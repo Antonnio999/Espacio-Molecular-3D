@@ -1,0 +1,65 @@
+ESPACIO MOLECULAR 3D
+Simulador de química para Ciencias Naturales de 8.° básico
+==========================================================
+
+DERECHOS DE AUTOR
+© 2026 Sebastián Ramírez. Todos los derechos reservados.
+Esta aplicación y su código son obra de Sebastián Ramírez. Se puede usar en clases con autorización del autor.
+No se permite copiarla, distribuirla, venderla, modificarla ni presentarla como propia sin su permiso por escrito.
+
+CÓMO ABRIRLO
+- Haga doble clic en "Espacio Molecular 3D.exe". Se abre a pantalla completa, como una aplicación.
+- Usa Microsoft Edge o Google Chrome por dentro (vienen en Windows 10 y 11), así que no hay que instalar nada.
+- Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
+- Si ya está abierta, el .exe solo la trae al frente: no abre otra ventana.
+- Mantenga juntos el .exe y la carpeta "recursos". Puede copiar la carpeta completa a un pendrive o a otro computador.
+- Si Windows muestra "Windows protegió su PC", apriete "Más información" y luego "Ejecutar de todas formas".
+  Aparece porque el programa es nuevo y no está firmado; no instala nada ni cambia la configuración del equipo.
+- Si el .exe no abre, abra "recursos\index.html" con Edge o Chrome: es la misma aplicación.
+
+TECLAS DE LA APLICACIÓN
+- F1: cómo se usa.
+- F2: modo presentación (oculta los paneles para proyectar). Esc para volver.
+- F8: pantalla de inicio.
+- F11: salir o entrar a pantalla completa.
+- Alt + F4: cerrar. También hay un botón "Cerrar la aplicación" en la pantalla de inicio y en el menú.
+
+LO QUE SE GUARDA
+- Lo construido en el Laboratorio libre se guarda solo y vuelve a aparecer al abrir la aplicación.
+- En Laboratorio libre > Acciones se puede guardar la construcción en un archivo (.em3d.json) para abrirla en otro computador.
+- El botón de la cámara (arriba a la derecha) guarda una imagen PNG de lo que se ve, con fondo blanco.
+- En Ajustes: calidad gráfica (bájela si el computador o el proyector andan lentos), menús grandes para proyectar,
+  entrar directo al último modo usado y borrar lo guardado.
+
+MODOS (menú ☰ arriba a la izquierda o pantalla de inicio)
+- Laboratorio libre: espacio vacío para dejar átomos y moléculas, unirlos con reglas de valencia (incluido el octeto expandido de S, P, Cl, Xe…), medir distancias y ángulos, ver electrones de valencia, polaridad, el tipo de cada enlace y redes cristalinas. La biblioteca tiene 119 sustancias (la mayoría inorgánicas: óxidos, ácidos, sales, iones poliatómicos y geometrías especiales) en secciones que se abren al tocarlas, con un buscador y una nota de dónde se encuentran en la vida real. Arriba al centro está el interruptor "Geometría real": encendido, cada molécula toma su forma según la TRPEV (por ejemplo, el SO₂ queda angular); apagado, los átomos quedan donde se dejan, incluso en línea recta.
+- Tema 1 · ¿Qué es la materia?: estados de la materia con dos recipientes: el agua como se ve (cubos de hielo que flotan y se derriten, burbujas al hervir, vapor y termómetro) y sus 48 moléculas; sustancias puras (elementos y compuestos) y mezclas homogéneas y heterogéneas.
+- Paletas de color (Ajustes o pantalla de inicio): laboratorio claro, noche, pizarra, papel, alto contraste y colores seguros para daltonismo.
+- Los controles de cada simulación están abajo, dentro de la pantalla. En Reacciones y ecuaciones, la reacción ocurre sola cuando la ecuación queda balanceada.
+- Tema 1 · Elementos en el entorno: universo, cuerpo humano, aire, corteza terrestre, C-H-O-N en la naturaleza, biomoléculas y el litio en Chile (piscinas de evaporación del salar de Atacama, reacción para obtener carbonato de litio, batería de ion litio e impactos ambientales).
+- Tema 2 · Modelos atómicos: los cuatro elementos de Empédocles y Aristóteles (comparados con la mirada actual), Demócrito y Leucipo, Dalton, Thomson (rayos catódicos y rayos canales de Goldstein), Rutherford (lámina de oro y el neutrón de Chadwick), Bohr (absorción y emisión de energía) y modelo mecanocuántico (orbitales y números cuánticos).
+- Experimentos (se exploran arrastrando objetos con el mouse): electricidad estática con dos globos, lana, papelitos y un soporte de metal; ensayo a la llama con el asa, el espectroscopio, el esquema de Bohr y fuegos artificiales; transferencia de calor con cucharas, reglas, un clip y un alambre de cobre en una taza con agua caliente, con cámara térmica y lupa de partículas.
+- Tema 2 · Arma un átomo: protones, neutrones, electrones e iones, con la configuración electrónica y el diagrama de Möller en un panel a la derecha. Además: Isótopos (12 elementos y radioisótopos en medicina, muestra de 100 átomos y masa atómica promedio) y Partículas (balanza protón vs. electrones con las masas de cada lado, y el átomo del tamaño de un estadio).
+- Tema 3 · Tabla periódica: tabla 3D con familias, estados, bloques y propiedades periódicas en relieve (incluida la afinidad electrónica); historia de la tabla (triadas de Döbereiner, hélice telúrica de Chancourtois, octavas de Newlands con sonido, espacios vacíos de Mendeléyev y orden por número atómico de Moseley); y un laboratorio de metales, no metales y metaloides (brillo, electricidad, calor y martillo).
+- Tema 4 · Enlace químico: formación de enlaces arrastrando átomos desde la tabla (flechas de atracción y repulsión, electrones de valencia que siempre se ven, enlaces que se forman y se rompen, con muchos átomos a la vez), octeto y dueto (tabla periódica de fondo con los electrones de valencia de cada elemento; se ilumina solo el camino hasta el gas noble al que se parece y el átomo pierde, gana o comparte electrones paso a paso), predicción del tipo de enlace con 2 a 4 elementos (arma compuestos como NaOH, CaCO₃ o metanol), enlace covalente, iónico y metálico (con el rótulo del tipo de enlace en cada unión, la nube de atracción entre los átomos y la estructura de Lewis en un panel a la derecha, que también puede transformar la molécula 3D), redes cristalinas y propiedades de los compuestos iónicos y covalentes (disolverse en agua, conducir la electricidad y calentar). La tabla de elementos usa los grupos 1A a 8A (se puede cambiar a 1–18), marca los metaloides con borde punteado e incluye los períodos 1 a 5 y algunos metales de transición comunes (Fe, Cu, Zn, Ag, Au).
+- Tema 4 · Geometría e interacciones: geometría molecular, polaridad, dipolo-dipolo y puentes de hidrógeno.
+- Reacciones y ecuaciones (puente a 1.° medio): balancear, ver de antemano los productos que se formarán y cómo se reordenan los átomos.
+- Desafíos: retos con comprobación automática.
+En el menú también está la "Guía para el docente" con los OA de cada modo.
+
+CONTROLES
+- Mouse: arrastrar el fondo gira la vista; clic derecho y arrastrar desplaza; la rueda acerca y aleja.
+- Dedos (pantallas táctiles): un dedo gira, dos dedos desplazan y acercan.
+- Teclado: mantener apretadas las flechas o WASD recorre el espacio con suavidad (con Shift, más rápido); + y - acercan; C centra; V R L M X cambian de herramienta; Supr quita el átomo tocado; Ctrl+Z deshace. La tecla de cada botón aparece en su esquina superior derecha.
+- En el Laboratorio libre y en Formación de enlaces el movimiento es inmersivo: W avanza hacia donde se mira, S retrocede, A y D van de lado, Espacio sube, Ctrl baja y Shift acelera. El mouse sigue funcionando igual.
+- Barra rápida (abajo, en esas dos secciones): arrastre elementos desde la tabla periódica a sus 10 casillas. Para colocar el elemento de una casilla: apriete su número (1 a 0) o haga clic en la casilla, y la vista previa sigue al cursor hasta que haga clic en el espacio; o arrastre la casilla directo al espacio y suéltela donde quiera. En el laboratorio también se puede arrastrar un elemento de la tabla al espacio. E oculta o muestra la barra (los números siguen funcionando). Clic derecho en una casilla la vacía; arrastrar de una casilla a otra las intercambia.
+- Todas estas teclas se pueden cambiar en Ajustes > Teclas para moverse y barra rápida.
+
+PARA MODIFICAR LA APLICACIÓN (opcional)
+El código fuente está en "codigo_fuente_espacio_molecular.zip" (se entrega aparte). Requiere Node.js.
+  1. Descomprimir y abrir una terminal en la carpeta.
+  2. npm install
+  3. node tools/build.mjs   (crea dist/Espacio_Molecular_3D.html; cópielo como recursos\index.html)
+El lanzador .exe está en la carpeta "exe" del código (lanzador.c). Se compila con zig:
+  python -m ziglang cc -target x86_64-windows-gnu -O2 -municode -Wl,--subsystem,windows -s lanzador.c lanzador.rc -o "Espacio Molecular 3D.exe" -ladvapi32 -lshell32 -luser32
+Los datos de los elementos y moléculas se generan con tools/gen_data.py (Python, con las librerías mendeleev y rdkit).
