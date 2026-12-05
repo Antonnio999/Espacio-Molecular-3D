@@ -12,7 +12,7 @@ function cerrarMenu() { if (menu) { menu.remove(); menu = null; } }
 function abrirMenu(x, y) {
   cerrarMenu();
   const enInicio = document.getElementById('app').classList.contains('en-portada');
-  const pantallaCompleta = !!document.fullscreenElement;
+  const pantallaCompleta = window.__em3d && window.__em3d.enPantallaCompleta ? window.__em3d.enPantallaCompleta() : !!document.fullscreenElement;
   const op = (texto, tecla, accion, visible = true) => visible ? { texto, tecla, accion } : null;
   const clic = (id) => () => { const b = document.getElementById(id); if (b) b.click(); };
   const items = [

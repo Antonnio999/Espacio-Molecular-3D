@@ -26,13 +26,18 @@ EN INTERNET, EN EL CELULAR Y COMO APLICACIÓN INSTALADA
 
 TECLAS DE LA APLICACIÓN
 - F1: cómo se usa.
-- F2: modo presentación (oculta los paneles para proyectar). Esc para volver.
+- Esc: abre y cierra los Ajustes (con pantalla completa, inicio, centrar, imagen, presentación, ayuda y cerrar).
+  Esc ya no saca de la pantalla completa.
+- F2: modo presentación (oculta los paneles para proyectar). F2 otra vez para volver.
 - F8: pantalla de inicio (también con el botón de la casa, arriba a la derecha).
 - F11: salir o entrar a pantalla completa.
 - Alt + F4: cerrar. También hay un botón "Cerrar la aplicación" en la pantalla de inicio y en el menú.
 
 LO QUE SE GUARDA
 - Lo construido en el Laboratorio libre se guarda solo y vuelve a aparecer al abrir la aplicación.
+- Los desafíos del laboratorio empiezan con el espacio limpio. Lo que se arma en un desafío no se guarda al cerrar;
+  al salir del desafío (o al volver a abrir la aplicación) vuelve lo que había en el laboratorio.
+- El avance en los desafíos (cuáles están logrados) sí se guarda.
 - En Laboratorio libre > Acciones se puede guardar la construcción en un archivo (.em3d.json) para abrirla en otro computador.
 - El botón de la cámara (arriba a la derecha) guarda una imagen PNG de lo que se ve, con fondo blanco.
 - En Ajustes: calidad gráfica ("Automática" ajusta la nitidez para que todo se mueva con fluidez; "Baja" para equipos lentos), menús grandes para proyectar,
@@ -82,4 +87,4 @@ APLICACIÓN DE ESCRITORIO PARA WINDOWS (recomendada)
 - Clic derecho sobre el espacio 3D: menú propio (inicio, centrar, imagen, pantalla completa, presentación, ayuda, ajustes, cerrar).
   La app de escritorio no tiene atajos de navegador: Ctrl+W, Ctrl+R o F5 no la cierran ni la recargan.
 - Para rehacer el instalador (opcional): en la carpeta "escritorio", npm install, luego npx electron-builder --win --dir
-  y makensis -INPUTCHARSET UTF8 -DVERSION=1.0.1 instalador.nsi.
+  y makensis -INPUTCHARSET UTF8 -DVERSION=1.0.2 instalador.nsi.

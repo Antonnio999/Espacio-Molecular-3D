@@ -1,7 +1,7 @@
 // Espacio Molecular 3D · aplicación de escritorio para Windows
 // © 2026 Sebastián Ramírez · Todos los derechos reservados.
 // Trae su propio motor (Electron), así que no depende de la configuración de Chrome o Edge.
-const { app, BrowserWindow, Menu, shell, net } = require('electron');
+const { app, BrowserWindow, Menu, shell, net, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -55,7 +55,7 @@ function crearVentana() {
     show: false, backgroundColor: '#F3F6FA', title: 'Espacio Molecular 3D',
     icon: path.join(__dirname, 'app', 'icono.ico'),
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: true, devTools: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: true, devTools: false, preload: path.join(__dirname, 'preload.js') },
   });
   ventana.maximize();
   ventana.once('ready-to-show', () => ventana.show());
@@ -76,9 +76,18 @@ function crearVentana() {
   ventana.webContents.on('zoom-changed', () => ventana.webContents.setZoomFactor(1));
   // los botones laterales del mouse (atrás y adelante) no hacen nada
   ventana.on('app-command', (e) => e.preventDefault());
+  // avisar a la página cuando la ventana entra o sale de pantalla completa
+  ventana.on('enter-full-screen', () => ventana.webContents.send('em3d:pantalla', true));
+  ventana.on('leave-full-screen', () => ventana.webContents.send('em3d:pantalla', false));
+  // si algo pidiera la pantalla completa "de página", se cambia por la de la ventana (que Esc no quita)
+  ventana.webContents.on('enter-html-full-screen', () => { ventana.webContents.executeJavaScript('document.fullscreenElement && document.exitFullscreen()').catch(() => {}); ventana.setFullScreen(true); });
   ventana.loadFile(archivo, { query: { exe: '1' } });
   ventana.on('closed', () => { ventana = null; });
 }
+
+ipcMain.handle('em3d:pantalla-completa', () => { if (!ventana) return false; ventana.setFullScreen(!ventana.isFullScreen()); return ventana.isFullScreen(); });
+ipcMain.handle('em3d:estado', () => !!(ventana && ventana.isFullScreen()));
+ipcMain.on('em3d:cerrar', () => app.quit());
 
 if (!app.requestSingleInstanceLock()) {
   app.quit(); // ya estaba abierta: se trae al frente esa ventana

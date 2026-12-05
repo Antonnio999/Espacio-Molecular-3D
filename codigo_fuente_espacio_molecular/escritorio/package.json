@@ -1,7 +1,7 @@
 {
   "name": "espacio-molecular-3d",
   "productName": "Espacio Molecular 3D",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Simulador de química en 3D para Ciencias Naturales de 8.° básico",
   "author": "Sebastián Ramírez",
   "license": "UNLICENSED",
@@ -20,7 +20,7 @@
     "productName": "Espacio Molecular 3D",
     "copyright": "© 2026 Sebastián Ramírez. Todos los derechos reservados.",
     "directories": { "output": "salida", "buildResources": "recursos" },
-    "files": ["main.js", "app/**"],
+    "files": ["main.js", "preload.js", "app/**"],
     "asar": true,
     "electronLanguages": ["es", "es-419", "en-US"],
     "afterPack": "./tools/icono.js",

@@ -12,6 +12,7 @@ export const AUTORIA = 'Espacio Molecular 3D · © 2026 Sebastián Ramírez · T
 // ¿Se abrió desde Espacio Molecular 3D.exe? (el lanzador agrega ?exe=1)
 export const EN_EXE = /[?&]exe=1/.test(location.search);
 export function cerrarApp() {
+  if (window.escritorio && window.escritorio.cerrar) { window.escritorio.cerrar(); return; }
   window.close();
   setTimeout(() => aviso('Para cerrar la aplicación, apriete <b>Alt + F4</b>.', 'info', 4000), 400);
 }
@@ -188,7 +189,20 @@ export function abrirAjustes(app) {
   caja.innerHTML = '';
   const a = app.ajustes;
   const cambiar = (k, v) => { a[k] = v; guardarAjustes(app); aplicarAjustes(app); };
+  const cerrarAj = () => { document.getElementById('ajustes').hidden = true; };
+  const tocar = (id) => () => { cerrarAj(); const b = document.getElementById(id); if (b) b.click(); };
+  const enInicio = app.modoId === 'inicio';
+  const presentando = document.getElementById('app').classList.contains('presentar');
   caja.append(
+    h('p', { class: 'ptxt suave' }, 'La tecla Esc abre y cierra esta pantalla.'),
+    h('div', { class: 'acciones aj-acciones' },
+      boton(app.enPantallaCompleta && app.enPantallaCompleta() ? 'Salir de pantalla completa (F11)' : 'Pantalla completa (F11)', () => { cerrarAj(); app.pantallaCompleta(); }),
+      enInicio ? null : boton('Volver al inicio (F8)', () => { cerrarAj(); app.irModo('inicio'); }),
+      enInicio ? null : boton('Centrar la vista (C)', tocar('btnCentrar')),
+      enInicio ? null : boton('Guardar una imagen', tocar('btnCaptura')),
+      enInicio ? null : boton(presentando ? 'Salir del modo presentación (F2)' : 'Modo presentación (F2)', () => { cerrarAj(); presentar(app, !presentando); }),
+      boton('Cómo se usa (F1)', tocar('btnAyuda')),
+      EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null),
     h('h3', {}, 'Paleta de colores'),
     h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
     selectorTemas(app, false),

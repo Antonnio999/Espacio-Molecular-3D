@@ -93,6 +93,9 @@ function mostrarLista(app, actual) {
 
 export function iniciarDesafio(app, d) {
   activo = d;
+  // los desafíos del laboratorio se hacen en un laboratorio limpio; lo construido antes no se pierde
+  app.extra.labDesafio = d.modo === 'libre';
+  if (d.modo === 'libre') app.extra.labDesafioNuevo = true;
   app.irModo(d.modo, d.sub);
   if (d.prep) setTimeout(() => d.prep(app), 60);
   d.base = null;
@@ -112,7 +115,11 @@ export function iniciarDesafio(app, d) {
         else decir(r.msg, 'alerta');
       }, 'primario'),
       boton('Otros desafíos', () => { if (lista && !lista.hidden) cerrarLista(); else mostrarLista(app, d); }, '', 'Mostrar u ocultar la lista de desafíos'),
-      boton('Salir', () => { activo = null; b.hidden = true; cerrarLista(); }, '', 'Cerrar el desafío')),
+      boton('Salir', () => {
+        activo = null; b.hidden = true; cerrarLista();
+        // al salir, el laboratorio vuelve a mostrar lo que tenía antes del desafío
+        if (app.extra.labDesafio) { app.extra.labDesafio = false; if (app.modoId === 'libre') { app.irModo('libre'); aviso('Volvió lo que tenía construido en el laboratorio.', 'ok', 3500); } }
+      }, '', 'Cerrar el desafío')),
   );
   if (d.base && d.base.size) decir('Arme una molécula nueva: las que ya estaban en el espacio no cuentan.', 'info');
   b.hidden = false;

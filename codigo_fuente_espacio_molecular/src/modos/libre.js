@@ -21,8 +21,12 @@ function valida(d) {
     && d.enlaces.every(e => Array.isArray(e) && e[0] >= 0 && e[0] < n && e[1] >= 0 && e[1] < n && e[0] !== e[1] && [1, 2, 3].includes(e[2]));
 }
 let ultimoGuardado = '', reloj = 0;
+// Durante un desafío del laboratorio se trabaja en un espacio aparte, que no se guarda al cerrar la app:
+// lo construido antes queda guardado tal cual y vuelve al salir del desafío
+let enDesafio = false, guardadoDesafio = null;
 function autoguardar() {
   if (!mundo) return;
+  if (enDesafio) { guardadoDesafio = mundo.serializar(); return; }
   const d = mundo.serializar();
   const txt = JSON.stringify(d);
   if (txt === ultimoGuardado) return;
@@ -176,10 +180,18 @@ export const libre = {
     window.addEventListener('pointerdown', bajarL, true);
     window.addEventListener('pointerup', soltarL, true);
     window.addEventListener('keydown', teclaL, true);
+    enDesafio = !!app.extra.labDesafio;
+    if (app.extra.labDesafioNuevo) { guardadoDesafio = null; app.extra.labDesafioNuevo = false; }
     if (app.extra.labBorrado) { guardado = null; app.extra.labBorrado = false; }
     else if (!guardado) { const g = leer('lab', null); if (valida(g) && g.atomos.length) guardado = g; }
-    let cargado = false;
-    if (guardado) { try { mundo.cargar(guardado); cargado = true; } catch (_) { mundo.limpiar(); } }
+    let cargado = false, vacio = false;
+    if (enDesafio) {
+      // el desafío parte con el laboratorio limpio (o con lo que se llevaba hecho en este mismo desafío)
+      if (guardadoDesafio && valida(guardadoDesafio) && guardadoDesafio.atomos.length) { try { mundo.cargar(guardadoDesafio); } catch (_) { mundo.limpiar(); } }
+      vacio = !mundo.atomos.length;
+      cargado = true;
+      setTimeout(() => aviso('Laboratorio limpio para el desafío. Lo que tenía construido quedó guardado y vuelve cuando sale del desafío.', 'info', 6000), 300);
+    } else if (guardado) { try { mundo.cargar(guardado); cargado = true; } catch (_) { mundo.limpiar(); } }
     if (!cargado) {
       mundo.agregarMolecula('h2o', new THREE.Vector3(-3.2, 0.4, 0));
       mundo.agregarMolecula('co2', new THREE.Vector3(0.6, -0.8, 1));
@@ -237,7 +249,7 @@ export const libre = {
     poner('elementos');
     app.barra.append(app.interaccion.barraHerramientas());
     ultimoGuardado = JSON.stringify(mundo.serializar()); reloj = 0;
-    if (!cargado) vista(app, new THREE.Vector3(0, 0, 0), 17, new THREE.Vector3(0.15, 0.22, 1));
+    if (!cargado || vacio) vista(app, new THREE.Vector3(0, 0, 0), 17, new THREE.Vector3(0.15, 0.22, 1));
     else if (!irA) app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1));
   },
   salir(app) {
@@ -248,8 +260,8 @@ export const libre = {
     window.removeEventListener('pointerup', soltarL, true);
     window.removeEventListener('keydown', teclaL, true);
     if (geoFlotante) { geoFlotante.remove(); geoFlotante = null; }
-    autoguardar();
-    guardado = mundo.serializar();
+    if (enDesafio) guardadoDesafio = mundo.serializar(); // solo en memoria: no se guarda al cerrar
+    else { autoguardar(); guardado = mundo.serializar(); }
     mundo.destruir();
     mundo = null;
   },

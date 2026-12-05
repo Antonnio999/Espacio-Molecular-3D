@@ -323,10 +323,23 @@ const zoom = (k) => {
 $('btnAcercar').addEventListener('click', () => zoom(0.75));
 $('btnAlejar').addEventListener('click', () => zoom(1.33));
 $('btnPiso').addEventListener('click', () => app.ponerPiso(!piso.visible));
-$('btnCompleta').addEventListener('click', () => {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  else if (raiz.requestFullscreen) raiz.requestFullscreen().catch(() => aviso('Este navegador no permite pantalla completa aquí.', 'alerta'));
-});
+// Pantalla completa: en la app de escritorio la pone la ventana misma (Esc no la quita); en el navegador se
+// "reserva" la tecla Esc para la app, así que para salir se usa F11, el botón o mantener apretado Esc
+const ESCRITORIO = window.escritorio && typeof window.escritorio.pantallaCompleta === 'function' ? window.escritorio : null;
+let pcEscritorio = false;
+if (ESCRITORIO && ESCRITORIO.alCambiar) ESCRITORIO.alCambiar((v) => { pcEscritorio = !!v; });
+if (ESCRITORIO && ESCRITORIO.estado) ESCRITORIO.estado().then((v) => { pcEscritorio = !!v; }).catch(() => {});
+app.enPantallaCompleta = () => (ESCRITORIO ? pcEscritorio : !!document.fullscreenElement);
+app.pantallaCompleta = () => {
+  if (ESCRITORIO) { ESCRITORIO.pantallaCompleta().then((v) => { pcEscritorio = !!v; }).catch(() => {}); return; }
+  if (document.fullscreenElement) { try { navigator.keyboard.unlock(); } catch (_) {} document.exitFullscreen().catch(() => {}); return; }
+  if (!raiz.requestFullscreen) { aviso('Este navegador no permite pantalla completa aquí.', 'alerta'); return; }
+  raiz.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+    try { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); } catch (_) {}
+  }).catch(() => aviso('Este navegador no permite pantalla completa aquí.', 'alerta'));
+};
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard.unlock(); } catch (_) {} } });
+$('btnCompleta').addEventListener('click', () => app.pantallaCompleta());
 const ayuda = $('ayuda');
 $('btnAyuda').addEventListener('click', () => { ayuda.hidden = false; });
 $('cerrarAyuda').addEventListener('click', () => { ayuda.hidden = true; });
@@ -416,10 +429,18 @@ window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'f1') { e.preventDefault(); ayuda.hidden = !ayuda.hidden; return; }
   if (k === 'f2') { e.preventDefault(); if (app.modoId !== 'inicio') presentar(app); return; }
+  if (k === 'f11') { e.preventDefault(); app.pantallaCompleta(); return; }
   if (k === 'f8') { e.preventDefault(); irModo('inicio'); return; }
   if (k === 'enter' && app.modoId === 'inicio' && $('portada').dataset.continuar && document.activeElement === document.body) { const [i, s] = JSON.parse($('portada').dataset.continuar); irModo(i, s); return; }
-  if (k === 'escape' && raiz.classList.contains('presentar')) { presentar(app, false); return; }
-  if (k === 'escape') { cerrarMenu(); ayuda.hidden = true; $('guia').hidden = true; $('ajustes').hidden = true; if (mundo) { mundo.seleccionar(null); app.ficha.ocultar(); } return; }
+  // Esc abre y cierra la pantalla de Ajustes (si hay otra ventana abierta, primero cierra esa)
+  if (k === 'escape') {
+    e.preventDefault();
+    const menuAbierto = $('menu') && !$('menu').hidden;
+    if (menuAbierto || !ayuda.hidden || !$('guia').hidden) { cerrarMenu(); ayuda.hidden = true; $('guia').hidden = true; return; }
+    if (!$('ajustes').hidden) { $('ajustes').hidden = true; return; }
+    abrirAjustes(app);
+    return;
+  }
   if (mundo && { v: 'mover', r: 'girar', l: 'enlazar', m: 'medir', x: 'borrar' }[k]) { it.poner({ v: 'mover', r: 'girar', l: 'enlazar', m: 'medir', x: 'borrar' }[k]); return; }
   if ((k === 'delete' || k === 'backspace') && mundo && mundo.sel && mundo.editable) {
     mundo.guardar(); mundo.quitarAtomo(mundo.sel); app.ficha.ocultar(); e.preventDefault(); return;
