@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="emF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D85FF"/><stop offset="1" stop-color="#1443B0"/></linearGradient>
+<radialGradient id="emO" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#FF9A8F"/><stop offset="0.5" stop-color="#E8402F"/><stop offset="1" stop-color="#A11A15"/></radialGradient>
+<radialGradient id="emH" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EDF1F7"/><stop offset="1" stop-color="#AEB9CB"/></radialGradient>
+</defs>
+<rect x="6" y="6" width="244" height="244" rx="58" fill="url(#emF)"/>
+<path d="M64 14h128a52 52 0 0 1 52 52v10C190 52 66 52 12 76V66a52 52 0 0 1 52-52z" fill="#FFFFFF" opacity="0.09"/>
+<ellipse cx="128" cy="214" rx="84" ry="12" fill="#0B2C7A" opacity="0.35"/>
+<g stroke="#DCE5F5" stroke-width="20" stroke-linecap="round"><line x1="128" y1="112" x2="58" y2="170"/><line x1="128" y1="112" x2="198" y2="170"/></g>
+<circle cx="128" cy="108" r="54" fill="url(#emO)"/>
+<circle cx="56" cy="172" r="33" fill="url(#emH)"/>
+<circle cx="200" cy="172" r="33" fill="url(#emH)"/>
+</svg>

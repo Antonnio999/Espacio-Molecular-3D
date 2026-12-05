@@ -1,0 +1,272 @@
+// Tema 1 · Elementos químicos en el entorno
+import * as THREE from 'three';
+import { h, aviso, seccion, interruptor, num, formulaHTML } from '../ui.js';
+import { EL, MOL, MOLECULAS, colorDe, radioCov } from '../quimica.js';
+import { GEO, matElemento, matColor, spriteTexto, ponerCilindro } from '../graficos.js';
+import { Mundo } from '../mundo.js';
+import { mostrarFichaMundo } from '../fichas.js';
+import { agregarMoleculaEnVista } from '../panel_lab.js';
+import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, reenviarEscena } from './comun.js';
+import { escenaLitio } from './escenas/litio.js';
+let esc = null;
+
+const DATOS = {
+  universo: {
+    titulo: '¿De qué está hecho el universo?', base: 'De cada 100 átomos del universo', tipo: 'atomos',
+    items: [['H', 92, '92 %'], ['He', 7.8, '7,8 %'], ['O', 0.06, '0,06 %'], ['C', 0.03, '0,03 %']],
+    cuenta: { H: 92, He: 7, O: 1 },
+    texto: 'Casi todo el universo es hidrógeno y helio, los elementos más simples. El oxígeno, el carbono y el resto se formaron después, dentro de las estrellas. Aquí se ven 100 átomos: en una muestra real, el oxígeno sería mucho más escaso que este único átomo.',
+  },
+  cuerpo: {
+    titulo: '¿De qué está hecho el cuerpo humano?', base: 'De cada 100 átomos del cuerpo', tipo: 'atomos',
+    items: [['H', 62, '62 %'], ['O', 24, '24 %'], ['C', 12, '12 %'], ['N', 1.1, '1,1 %'], ['Ca', 0.22, '0,22 %'], ['P', 0.22, '0,22 %']],
+    cuenta: { H: 62, O: 24, C: 12, N: 1, Ca: 1 },
+    texto: 'Contando átomos, el cuerpo es sobre todo hidrógeno y oxígeno, porque cerca del 60 % de nuestra masa es agua. El carbono forma el esqueleto de las biomoléculas. Solo cuatro elementos (C, H, O y N) suman más del 99 % de los átomos.',
+  },
+  aire: {
+    titulo: '¿De qué está hecho el aire?', base: 'De cada 100 moléculas de aire seco', tipo: 'moleculas',
+    items: [['N₂', 78.08, '78,08 %', 'N'], ['O₂', 20.95, '20,95 %', 'O'], ['Ar', 0.93, '0,93 %', 'Ar'], ['CO₂', 0.04, '0,04 %', 'C']],
+    cuenta: { n2: 78, o2: 21, Ar: 1 },
+    texto: 'El aire es una mezcla. Casi 4 de cada 5 moléculas son de nitrógeno (N₂) y 1 de cada 5 es de oxígeno (O₂). Para ver una sola molécula de dióxido de carbono habría que juntar unas 2500 moléculas de aire.',
+  },
+  corteza: {
+    titulo: '¿De qué está hecha la corteza terrestre?', base: 'De cada 100 g de corteza terrestre', tipo: 'barras',
+    items: [['O', 46.1], ['Si', 28.2], ['Al', 8.2], ['Fe', 5.6], ['Ca', 4.2], ['Na', 2.4], ['Mg', 2.3], ['K', 2.1]],
+    texto: 'En las rocas el oxígeno está combinado con silicio y metales, formando minerales como el cuarzo (SiO₂). Por eso, aunque lo respiramos como gas, el oxígeno es casi la mitad de la masa de la corteza.',
+  },
+};
+
+const CHON = {
+  C: { pos: [-4.5, 1.6, 0], mol: 'co2', texto: 'Forma el esqueleto de las biomoléculas porque puede unirse a 4 átomos, incluso a otros carbonos, formando cadenas y anillos. En el ciclo del carbono, las plantas captan CO₂ en la fotosíntesis y los seres vivos lo devuelven al respirar.' },
+  H: { pos: [4.5, 1.6, 0], mol: 'h2o', texto: 'Está en el agua y en todas las biomoléculas, siempre formando 1 enlace. En el Sol, la fusión de hidrógeno libera la energía que llega a la Tierra y hace posible la fotosíntesis.' },
+  O: { pos: [-4.5, -3.2, 0], mol: 'o2', texto: 'Lo usamos en la respiración celular para obtener energía de la glucosa. Es el 21 % del aire y forma parte del agua. En el ciclo del oxígeno, la fotosíntesis lo libera y la respiración lo consume.' },
+  N: { pos: [4.5, -3.2, 0], mol: 'n2', texto: 'Es parte de las proteínas y del ADN. Aunque forma el 78 % del aire, las plantas no pueden usar el N₂ directamente: bacterias del suelo lo transforman en compuestos que sí pueden absorber (fijación del nitrógeno).' },
+};
+
+let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);
+let PX = 1.5, PY = 1.5; // separación en la tabla de 10 × 10
+const Q_TABLA = new THREE.Quaternion(); // en la tabla, cada molécula queda horizontal
+
+function radioVis(s) { return (0.16 + 0.42 * radioCov(s)) * 1.25; }
+
+function particula(clave) {
+  const g = new THREE.Group();
+  if (clave === 'n2' || clave === 'o2') {
+    const s = clave === 'n2' ? 'N' : 'O', r = radioVis(s) * 0.8, d = clave === 'n2' ? 1.1 : 1.21;
+    const a = new THREE.Mesh(GEO.esfera, matElemento(s)), b = a.clone();
+    a.scale.setScalar(r); b.scale.setScalar(r); a.position.x = -d / 2; b.position.x = d / 2;
+    const c = new THREE.Mesh(GEO.cil, matElemento(s));
+    ponerCilindro(c, a.position, b.position, 0.08);
+    g.add(a, b, c);
+    g.userData.s = s; g.userData.r = d / 2 + r;
+  } else {
+    const m = new THREE.Mesh(GEO.esfera, matElemento(clave));
+    m.scale.setScalar(radioVis(clave));
+    g.add(m);
+    g.userData.s = clave; g.userData.r = radioVis(clave);
+  }
+  g.userData.v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(0.6, 1.4));
+  g.userData.w = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(0.8);
+  g.userData.clave = clave;
+  g.position.set(rnd(-1, 1) * (CAJA.x - 1), rnd(-1, 1) * (CAJA.y - 1), rnd(-1, 1) * (CAJA.z - 1));
+  return g;
+}
+
+function nube(app, d) {
+  // un recipiente transparente: en un gas las moléculas están muy separadas y se mueven al azar
+  const gas = d.tipo === 'moleculas';
+  CAJA = gas ? new THREE.Vector3(12, 8.5, 7) : new THREE.Vector3(9, 7.5, 5.5);
+  PX = gas ? 2.2 : 1.55; PY = gas ? 1.45 : 1.55;
+  const geo = new THREE.BoxGeometry(CAJA.x * 2, CAJA.y * 2, CAJA.z * 2);
+  const aristas = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: '#8C9BB8' }));
+  aristas.userData.propio = true;
+  const paredes = propia(geo, new THREE.MeshStandardMaterial({ color: '#D7E4F5', transparent: true, opacity: 0.07, depthWrite: false, side: THREE.BackSide }));
+  grupo.add(aristas, paredes);
+  const rot = spriteTexto(d.tipo === 'moleculas' ? 'Recipiente con aire · 100 moléculas' : 'Muestra de 100 átomos', 0.5, { color: '#5B667A', fondo: 'rgba(255,255,255,0.92)', borde: '#D5DBE5', tam: 44, peso: 800, padding: 16 });
+  rot.position.set(0, CAJA.y + 0.8, 0); rot.userData.rotGas = true;
+  grupo.add(rot);
+  parts = [];
+  for (const [clave, n] of Object.entries(d.cuenta)) for (let i = 0; i < n; i++) {
+    const p = particula(clave);
+    // en el gas las moléculas se ven más chicas (hay mucho espacio vacío); en la tabla, que quepan en su casilla
+    p.userData.escGas = gas ? 0.75 : 1;
+    p.userData.escTabla = Math.min(1, (gas && clave.length === 2 && clave !== 'Ar' ? PX * 0.42 : PY * 0.4) / p.userData.r);
+    p.scale.setScalar(p.userData.escGas);
+    parts.push(p); grupo.add(p);
+  }
+  let yAnt = Infinity;
+  // al ordenar: una tabla de 10 × 10 ("de cada 100"), cada tipo con su color y su cantidad al costado
+  const claves = Object.keys(d.cuenta);
+  let k = 0;
+  claves.forEach((cl) => {
+    const miembros = parts.filter(p => p.userData.clave === cl);
+    const fila0 = Math.floor(k / 10);
+    miembros.forEach((p) => {
+      const col = k % 10, fila = Math.floor(k / 10);
+      p.userData.destino = new THREE.Vector3((col - 4.5) * PX, (4.5 - fila) * PY, 0);
+      k++;
+    });
+    const fila1 = Math.floor((k - 1) / 10);
+    const nombre = (d.items.find(it => (it[3] || it[0]).toLowerCase() === (cl === 'n2' ? 'n' : cl === 'o2' ? 'o' : cl.toLowerCase())) || [cl])[0];
+    const etq = spriteTexto(`${nombre} · ${miembros.length}`, 0.6, { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: colorDe(miembros[0].userData.s), tam: 48, peso: 900, padding: 18 });
+    etq.center.set(0, 0.5);
+    let y = (4.5 - (fila0 + fila1) / 2) * PY;
+    if (y > yAnt - 0.8) y = yAnt - 0.8; // si dos grupos comparten fila, el letrero baja un poco
+    yAnt = y;
+    etq.position.set(5 * PX + 0.4, y, 0);
+    etq.visible = false; etq.userData.etqGrupo = true;
+    grupo.add(etq);
+  });
+}
+
+function barras(app, d) {
+  const base = propia(new THREE.BoxGeometry(d.items.length * 2.2 + 1, 0.12, 2.6), matColor('#E6EBF2'));
+  base.position.y = -0.06;
+  grupo.add(base);
+  d.items.forEach(([s, pct], i) => {
+    const x = (i - (d.items.length - 1) / 2) * 2.2;
+    const alto = pct * 0.2;
+    const col = new THREE.Mesh(GEO.cil, matElemento(s));
+    col.scale.set(0.55, alto, 0.55); col.position.set(x, alto / 2, 0);
+    const at = new THREE.Mesh(GEO.esfera, matElemento(s));
+    const r = radioVis(s) * 1.1; at.scale.setScalar(r); at.position.set(x, alto + r, 0);
+    const et = spriteTexto(`${s} · ${num(pct, 1)} %`, 0.5, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
+    et.position.set(x, alto + 2 * r + 0.55, 0);
+    grupo.add(col, at, et);
+  });
+}
+
+function chon(app) {
+  mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true } });
+  grandes = [];
+  for (const [s, d] of Object.entries(CHON)) {
+    const m = new THREE.Mesh(GEO.esfera, matElemento(s));
+    m.scale.setScalar(1.15); m.position.set(...d.pos);
+    m.userData.chon = s;
+    const et = spriteTexto(EL[s].n, 0.62, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 50, peso: 900, padding: 18 });
+    et.position.set(d.pos[0], d.pos[1] + 1.9, d.pos[2]);
+    const sim = spriteTexto(s, 0.9, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.8)', tam: 80 });
+    sim.position.set(d.pos[0], d.pos[1], d.pos[2] + 1.25);
+    grupo.add(m, et, sim);
+    grandes.push(m);
+    const lado = d.pos[0] < 0 ? -1 : 1;
+    mundo.agregarMolecula(d.mol, new THREE.Vector3(d.pos[0] + lado * 3.2, d.pos[1], 0.5));
+  }
+  mundo.agregarMolecula('glucosa', new THREE.Vector3(0, -0.8, 0));
+}
+
+function panel(app, d) {
+  const cont = [];
+  if (d) {
+    cont.push(seccion(d.base, h('div', { class: 'leyenda' }, ...d.items.map(([s, pct, txt, el]) => {
+      const sim = el || s;
+      return h('div', { class: 'ley' }, h('span', { class: 'punto', style: { background: colorDe(sim) } }), h('span', { class: 'ley-n', html: `${EL[sim] && s.length <= 2 ? EL[sim].n + ' (' + s + ')' : formulaHTML(s)}` }), h('b', {}, txt || `${num(pct, 1)} %`));
+    }))));
+    cont.push(texto(d.texto));
+    if (d.tipo !== 'barras') {
+      cont.push(seccion('Explorar', interruptor('Ordenar para contar (tabla de 10 × 10)', agrupar, (v) => {
+        agrupar = v;
+        grupo.children.forEach(o => { if (o.userData.etqGrupo) o.visible = v; if (o.userData.rotGas || o.isLineSegments || (o.isMesh && o.material && o.material.side === THREE.BackSide)) o.visible = !v; });
+        if (!v) parts.forEach(p => p.userData.v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize());
+        vista(app, new THREE.Vector3(v ? 1.8 : 0, 0, 0), v ? 10 * PX + 9 : CAJA.x * 2.6 + 6, v ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0.35, 0.3, 1));
+      }, 'Ordena las partículas en una tabla de 10 × 10 para contarlas')));
+      cont.push(texto(d.tipo === 'moleculas'
+        ? 'El aire es un gas: sus moléculas están muy separadas entre sí, con mucho espacio vacío, y se mueven al azar chocando con las paredes del recipiente. Al ordenarlas en una tabla de 10 × 10 se ve que 78 de cada 100 son de nitrógeno.'
+        : 'Es una muestra de 100 átomos. Al ordenarlos en una tabla de 10 × 10 se puede contar cuántos hay de cada elemento.', 'suave'));
+    }
+  }
+  app.panel.append(...cont);
+}
+
+function entrarSub(app, s) {
+  sub = s; agrupar = false;
+  grupo = new THREE.Group();
+  app.scene.add(grupo);
+  if (DATOS[s]) {
+    const d = DATOS[s];
+    if (d.tipo === 'barras') { barras(app, d); app.encuadrar(new THREE.Box3().setFromObject(grupo), new THREE.Vector3(0.1, 0.25, 1), 0.95); }
+    else { nube(app, d); vista(app, new THREE.Vector3(0, 0, 0), CAJA.x * 2.6 + 6, new THREE.Vector3(0.35, 0.3, 1)); }
+    panel(app, d);
+  } else if (s === 'chon') {
+    chon(app);
+    app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'), texto('Al centro está la glucosa (C₆H₁₂O₆), que reúne tres de ellos.', 'suave'));
+    app.encuadrar(new THREE.Box3().setFromObject(grupo).union(mundo.caja()), new THREE.Vector3(0, 0.1, 1), 0.95);
+  } else if (s === 'litio') {
+    esc = escenaLitio(app, grupo);
+  } else if (s === 'bio') {
+    mundo = new Mundo(app, { editable: false, ver: { simbolos: false, nombres: true } });
+    const bio = MOLECULAS.filter(m => m.cat === 'bio');
+    bio.forEach((m, i) => {
+      const a = (i / bio.length) * Math.PI * 2;
+      mundo.agregarMolecula(m.k, new THREE.Vector3(Math.cos(a) * 7.5, Math.sin(a) * 4.5, 0));
+    });
+    const alSel = (a) => {
+      if (!a) { app.ficha.ocultar(); return; }
+      const c = mundo.compDe(a);
+      const m = MOLECULAS.find(x => x.n === c.nombre);
+      mostrarFichaMundo(app, mundo, a, { acciones: m ? [['Abrir en el laboratorio', () => { app.extra.irA = (mm, al) => agregarMoleculaEnVista(app, mm, m.k, al); app.irModo('libre'); }]] : [] });
+    };
+    app.interaccion.activar(mundo, { herramientas: ['mover', 'girar', 'medir'], alSeleccionar: alSel });
+    app.barra.append(app.interaccion.barraHerramientas());
+    app.panel.append(
+      texto('Las biomoléculas son las moléculas de los seres vivos. Están formadas casi solo por <b>C, H, O y N</b> (y algo de P y S).'),
+      seccion('Lo que hay en el espacio', h('ul', { class: 'plista' },
+        ...bio.map(m => h('li', { html: `<b>${m.n}</b>: ${m.d}` })))),
+      seccion('Ver', interruptor('Símbolos de los átomos', false, (v) => mundo.setVer('simbolos', v)), interruptor('Nombres', true, (v) => mundo.setVer('nombres', v))),
+    );
+    app.encuadrar(mundo.caja(), new THREE.Vector3(0, 0.1, 1), 0.95);
+  }
+}
+
+export const entorno = {
+  ...reenviarEscena(() => esc),
+  entrar(app, s) { entrarSub(app, s); },
+  cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); },
+  salir(app) {
+    if (esc) { esc.salir(); esc = null; }
+    liberarGrupo(app, grupo); grupo = null; parts = [];
+    if (mundo) { mundo.destruir(); mundo = null; }
+  },
+  actualizar(app, dt, t) {
+    if (esc) { esc.actualizar(dt, t); return; }
+    if (mundo) mundo.actualizar(dt);
+    for (const p of parts) {
+      const u = p.userData;
+      if (agrupar && u.destino) {
+        // en la tabla, las moléculas quedan en diagonal para que se vean sus dos átomos sin chocar con las vecinas
+        p.position.lerp(u.destino, 1 - Math.exp(-dt * 3));
+        p.quaternion.slerp(Q_TABLA, 1 - Math.exp(-dt * 4));
+        p.scale.setScalar(THREE.MathUtils.lerp(p.scale.x, u.escTabla, 1 - Math.exp(-dt * 4)));
+      } else {
+        p.position.addScaledVector(u.v, dt * (sub === 'aire' ? 2.4 : 1.2));
+        for (const k of ['x', 'y', 'z']) {
+          const lim = CAJA[k] - 0.8;
+          if (p.position[k] > lim) { p.position[k] = lim; u.v[k] = -Math.abs(u.v[k]); }
+          if (p.position[k] < -lim) { p.position[k] = -lim; u.v[k] = Math.abs(u.v[k]); }
+        }
+        p.rotation.x += u.w.x * dt; p.rotation.y += u.w.y * dt;
+        if (u.escGas && Math.abs(p.scale.x - u.escGas) > 1e-3) p.scale.setScalar(THREE.MathUtils.lerp(p.scale.x, u.escGas, 1 - Math.exp(-dt * 4)));
+      }
+    }
+    if (sub === 'chon') grandes.forEach((m, i) => { m.position.y = CHON[m.userData.chon].pos[1] + Math.sin(t * 0.8 + i) * 0.12; });
+  },
+  caja() {
+    if (mundo && mundo.atomos.length) return mundo.caja().union(grupo ? new THREE.Box3().setFromObject(grupo) : new THREE.Box3());
+    return grupo ? new THREE.Box3().setFromObject(grupo) : null;
+  },
+  alTocar(app, ray) {
+    if (sub !== 'chon') return;
+    const hit = ray.intersectObjects(grandes, false)[0];
+    if (hit) {
+      const s = hit.object.userData.chon;
+      app.ficha.mostrar({ titulo: `${EL[s].n} <span class="sim">${s}</span>`, html: `<p>${CHON[s].texto}</p>` });
+      return;
+    }
+    if (mundo) {
+      const h2 = ray.intersectObjects(mundo.mallas(), false).find(x => x.object.userData.atomo);
+      if (h2) { mundo.seleccionar(h2.object.userData.atomo); mostrarFichaMundo(app, mundo, h2.object.userData.atomo); return; }
+      mundo.seleccionar(null);
+    }
+    app.ficha.ocultar();
+  },
+};

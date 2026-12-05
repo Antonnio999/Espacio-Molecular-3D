@@ -1,0 +1,58 @@
+import { libre } from './libre.js';
+import { entorno } from './entorno.js';
+import { modelos } from './modelos.js';
+import { atomo } from './atomo.js';
+import { tabla } from './tabla.js';
+import { enlace } from './enlace.js';
+import { fuerzas } from './fuerzas.js';
+import { reacciones } from './reacciones.js';
+import { desafios } from './desafios.js';
+import { inicio } from './inicio.js';
+import { materia } from './materia.js';
+import { experimentos } from './experimentos.js';
+
+const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+
+export const GRUPOS = [
+  { id: 'lab', nombre: 'Explorar' },
+  { id: 't1', nombre: 'Tema 1 · Elementos químicos en el entorno' },
+  { id: 't2', nombre: 'Tema 2 · Los modelos atómicos' },
+  { id: 't3', nombre: 'Tema 3 · Tabla periódica' },
+  { id: 't4', nombre: 'Tema 4 · Enlace químico' },
+  { id: 'exp', nombre: 'Experimentos' },
+  { id: 'mas', nombre: 'Puente a 1.° medio y práctica' },
+];
+
+export const MODOS = [
+  { id: 'libre', grupo: 'lab', nombre: 'Laboratorio libre', desc: 'Espacio vacío para construir átomos y moléculas', mod: libre,
+    icono: I('<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/><path d="M9.5 9.5l1.4 5M14.5 9.5l-1.4 5"/>') },
+  { id: 'materia', grupo: 't1', nombre: '¿Qué es la materia?', desc: 'Partículas en movimiento, estados y mezclas', mod: materia,
+    icono: I('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><circle cx="10" cy="16" r="1.2"/><circle cx="14" cy="14" r="1.2"/><circle cx="13" cy="18" r="1.2"/>'),
+    subs: [{ id: 'estados', nombre: 'Estados de la materia' }, { id: 'mezclas', nombre: 'Sustancias puras y mezclas' }] },
+  { id: 'entorno', grupo: 't1', nombre: 'Elementos en el entorno', desc: 'De qué está hecho el universo, el aire y los seres vivos', mod: entorno,
+    icono: I('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>'),
+    subs: [{ id: 'universo', nombre: 'Universo' }, { id: 'cuerpo', nombre: 'Cuerpo humano' }, { id: 'aire', nombre: 'Aire' }, { id: 'corteza', nombre: 'Corteza terrestre' }, { id: 'chon', nombre: 'C, H, O y N en la naturaleza' }, { id: 'bio', nombre: 'Biomoléculas' }, { id: 'litio', nombre: 'Litio: del salar a la batería' }] },
+  { id: 'modelos', grupo: 't2', nombre: 'Modelos atómicos', desc: 'De Demócrito al modelo mecanocuántico, con sus experimentos', mod: modelos,
+    icono: I('<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>'),
+    subs: [{ id: 'cuatro', nombre: 'Los cuatro elementos' }, { id: 'democrito', nombre: 'Demócrito y Leucipo' }, { id: 'dalton', nombre: 'Dalton' }, { id: 'thomson', nombre: 'Thomson' }, { id: 'rutherford', nombre: 'Rutherford' }, { id: 'bohr', nombre: 'Bohr' }, { id: 'cuantico', nombre: 'Mecanocuántico' }] },
+  { id: 'atomo', grupo: 't2', nombre: 'Arma un átomo', desc: 'Partículas subatómicas, isótopos y configuración electrónica', mod: atomo,
+    icono: I('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/><circle cx="20" cy="12" r="1.4"/>'),
+    subs: [{ id: 'armar', nombre: 'Arma un átomo' }, { id: 'isotopos', nombre: 'Isótopos y masa atómica' }, { id: 'particulas', nombre: 'Partículas: masa y tamaño' }] },
+  { id: 'tabla', grupo: 't3', nombre: 'Tabla periódica', desc: 'Su historia, propiedades periódicas y metales vs. no metales', mod: tabla,
+    icono: I('<rect x="3" y="5" width="4" height="4"/><rect x="17" y="5" width="4" height="4"/><rect x="3" y="10" width="4" height="4"/><rect x="8" y="10" width="4" height="4"/><rect x="12.5" y="10" width="4" height="4"/><rect x="17" y="10" width="4" height="4"/><rect x="3" y="15" width="18" height="4"/>'),
+    subs: [{ id: 'tabla3d', nombre: 'Tabla periódica 3D' }, { id: 'historia', nombre: 'Historia de la tabla periódica' }, { id: 'propiedades', nombre: 'Metales, no metales y metaloides' }] },
+  { id: 'enlace', grupo: 't4', nombre: 'Enlace químico', desc: 'Octeto, tipos de enlace, iones, metales y redes', mod: enlace,
+    icono: I('<circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="12" r="3.5"/><path d="M9.5 10.8h5M9.5 13.2h5"/>'),
+    subs: [{ id: 'formacion', nombre: 'Formación de enlaces (arrastrar átomos)' }, { id: 'octeto', nombre: 'Estabilidad: octeto y dueto' }, { id: 'prediccion', nombre: '¿Qué enlace se forma?' }, { id: 'covalente', nombre: 'Enlace covalente' }, { id: 'ionico', nombre: 'Enlace iónico' }, { id: 'metalico', nombre: 'Enlace metálico' }, { id: 'redes', nombre: 'Redes cristalinas' }, { id: 'propiedades', nombre: 'Iónicos y covalentes en la práctica' }] },
+  { id: 'fuerzas', grupo: 't4', nombre: 'Geometría e interacciones', desc: 'Formas de las moléculas, polaridad y fuerzas entre moléculas', mod: fuerzas,
+    icono: I('<circle cx="12" cy="8" r="3"/><circle cx="6" cy="16" r="2.2"/><circle cx="18" cy="16" r="2.2"/><path d="M10.3 10.3L7.4 14.3M13.7 10.3l2.9 4"/>'),
+    subs: [{ id: 'geometria', nombre: 'Geometría molecular' }, { id: 'polaridad', nombre: 'Polaridad' }, { id: 'puentes', nombre: 'Puentes de hidrógeno' }, { id: 'dipolo', nombre: 'Fuerzas dipolo-dipolo' }] },
+  { id: 'experimentos', grupo: 'exp', nombre: 'Experimentos', desc: 'Electricidad estática, color de las llamas y calor, para explorar con el mouse', mod: experimentos,
+    icono: I('<path d="M9 3h6M10 3v5.5L5.2 17.4A2.4 2.4 0 0 0 7.3 21h9.4a2.4 2.4 0 0 0 2.1-3.6L14 8.5V3"/><path d="M7.5 14.5h9"/>'),
+    subs: [{ id: 'globo', nombre: 'Electricidad estática' }, { id: 'llama', nombre: 'Luz y color: ensayo a la llama' }, { id: 'calor', nombre: 'Transferencia de calor' }] },
+  { id: 'reacciones', grupo: 'mas', nombre: 'Reacciones y ecuaciones', desc: 'Balancear y ver cómo se reordenan los átomos', mod: reacciones,
+    icono: I('<path d="M3 12h14M13 8l4 4-4 4"/><circle cx="20" cy="12" r="1.5"/>') },
+  { id: 'desafios', grupo: 'mas', nombre: 'Desafíos', desc: 'Retos para practicar con el simulador', mod: desafios,
+    icono: I('<path d="M8 4h8v4a4 4 0 0 1-8 0zM6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3M12 12v4M8 20h8"/>') },
+  { id: 'inicio', grupo: 'oculto', nombre: 'Pantalla de inicio', desc: '', mod: inicio, icono: '' },
+];

@@ -1,0 +1,321 @@
+// Transferencia de calor (conducción) con objetos de la vida diaria: cucharas, reglas, un clip y un alambre de cobre.
+// Se arrastran a una taza con agua caliente; el calor sube por el objeto y derrite una gotita de mantequilla con una lenteja.
+import * as THREE from 'three';
+import { h, seccion, boton, interruptor, aviso, controlesPantalla, sepDock } from '../../ui.js';
+import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
+import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { suave, texturaSuave } from './util.js';
+
+const MESA = -3;
+const LEN = 5.2; // largo de cada objeto
+const NS = 20; // tramos para calcular la temperatura
+const T_AMB = 20, T_AGUA = 80, T_FUNDE = 33;
+const S_MANT = 0.86; // altura relativa de la mantequilla
+const OBJETOS = [
+  { id: 'cobre', corto: 'Cobre', nombre: 'Alambre de cobre', forma: 'alambre', color: '#C8754A', metal: 0.85, rug: 0.28, D: 10, tipo: 'metal' },
+  { id: 'regla_metal', corto: 'Aluminio', nombre: 'Regla de aluminio', forma: 'regla', color: '#D5D9DE', metal: 0.85, rug: 0.3, D: 7, tipo: 'metal' },
+  { id: 'clip', corto: 'Clip', nombre: 'Clip estirado', forma: 'clip', color: '#AEB4BD', metal: 0.9, rug: 0.25, D: 2.6, tipo: 'metal' },
+  { id: 'cuchara_metal', corto: 'Cuchara de metal', nombre: 'Cuchara de metal', forma: 'cuchara', color: '#C9CED6', metal: 0.9, rug: 0.18, D: 1.6, tipo: 'metal' },
+  { id: 'cuchara_palo', corto: 'Cuchara de palo', nombre: 'Cuchara de palo', forma: 'palo', color: '#B98A55', metal: 0, rug: 0.8, D: 0.05, tipo: 'madera' },
+  { id: 'cuchara_plastico', corto: 'Cuchara de plástico', nombre: 'Cuchara de plástico', forma: 'cuchara', color: '#F2C230', metal: 0, rug: 0.45, D: 0.04, tipo: 'plástico' },
+  { id: 'regla_plastico', corto: 'Regla de plástico', nombre: 'Regla de plástico', forma: 'regla', color: '#6FB2EA', metal: 0, rug: 0.35, D: 0.04, tipo: 'plástico' },
+];
+const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false, orden: 20 };
+
+// paleta de la cámara térmica: azul (frío) → amarillo → rojo (caliente)
+const PALETA = ['#2340D9', '#1FA2E0', '#3CC36B', '#F2D33A', '#F08A24', '#E0301E', '#FFE3D6'];
+function colorTermico(T, out) {
+  const k = THREE.MathUtils.clamp((T - T_AMB) / (T_AGUA - T_AMB), 0, 1) * (PALETA.length - 2);
+  const i = Math.floor(k), f = k - i;
+  return out.set(PALETA[i]).lerp(new THREE.Color(PALETA[Math.min(i + 1, PALETA.length - 1)]), f);
+}
+
+export function escenaCalor(app, grupo) {
+  const raiz = new THREE.Group(); grupo.add(raiz);
+  const des = [];
+  const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
+  const st = { t: 0, termica: false, particulas: true, arrastre: null, ultimo: null };
+
+  // mesa
+  const mesa = new THREE.Mesh(new THREE.BoxGeometry(21, 0.4, 6), mat({ color: '#D9C2A0', roughness: 0.75 })); des.push(mesa.geometry);
+  mesa.position.set(-0.5, MESA - 0.2, 0); raiz.add(mesa);
+
+  // taza con agua caliente
+  const TX = -3.9, TR = 1.5, TH = 2.5, AGUA_Y = MESA + 2.0;
+  const matTaza = mat({ color: '#F4F1EA', roughness: 0.35, side: THREE.DoubleSide });
+  const taza = new THREE.Mesh(new THREE.CylinderGeometry(TR, TR * 0.92, TH, 48, 1, true), matTaza); des.push(taza.geometry);
+  taza.position.set(TX, MESA + TH / 2, 0); raiz.add(taza);
+  const fondoT = new THREE.Mesh(new THREE.CylinderGeometry(TR * 0.92, TR * 0.92, 0.12, 48), matTaza); des.push(fondoT.geometry); fondoT.position.set(TX, MESA + 0.06, 0); raiz.add(fondoT);
+  const borde = new THREE.Mesh(new THREE.TorusGeometry(TR, 0.06, 10, 64), matTaza); des.push(borde.geometry); borde.rotation.x = Math.PI / 2; borde.position.set(TX, MESA + TH, 0); raiz.add(borde);
+  const asaT = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.13, 12, 32, Math.PI * 1.2), matTaza); des.push(asaT.geometry); asaT.rotation.z = Math.PI * 0.4; asaT.position.set(TX - TR - 0.15, MESA + TH * 0.55, 0); raiz.add(asaT);
+  const matAgua = mat({ color: '#7FB6E6', roughness: 0.08, transparent: true, opacity: 0.85 });
+  const aguaM = new THREE.Mesh(new THREE.CylinderGeometry(TR - 0.06, TR * 0.92 - 0.06, AGUA_Y - MESA - 0.12, 48), matAgua); des.push(aguaM.geometry);
+  aguaM.position.set(TX, (AGUA_Y + MESA + 0.12) / 2, 0); raiz.add(aguaM);
+  const etTaza = letrero('Agua caliente (80 °C)', 0.5); etTaza.position.set(TX, MESA - 0.75, 2.2); raiz.add(etTaza);
+  // vapor
+  const vapor = [];
+  for (let i = 0; i < 18; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#B9C8DA', transparent: true, opacity: 0, depthWrite: false })); des.push(s.material);
+    s.userData = { f: Math.random(), x: rnd(-0.9, 0.9), z: rnd(-0.6, 0.6), v: rnd(0.15, 0.3) }; raiz.add(s); vapor.push(s);
+  }
+
+  // soporte de madera para los objetos
+  const RX0 = 0.4, RDX = 1.3;
+  const soporte = new THREE.Mesh(new THREE.BoxGeometry(RDX * 7 + 0.4, 0.55, 1.0), mat({ color: '#8C6239', roughness: 0.8 })); des.push(soporte.geometry);
+  soporte.position.set(RX0 + RDX * 3, MESA + 0.27, 0); raiz.add(soporte);
+
+  /* objetos */
+  const geoCaja = new THREE.BoxGeometry(1, 1, 1); des.push(geoCaja);
+  const matInv = new THREE.MeshBasicMaterial({ visible: false }); des.push(matInv);
+  const _v = new THREE.Vector3(), _c = new THREE.Color();
+  function malla(geo, o, colorBase) {
+    const m = new THREE.Mesh(geo, mat({ color: '#FFFFFF', metalness: o.metal, roughness: o.rug, vertexColors: true }));
+    des.push(geo);
+    return m;
+  }
+  function construir(o) {
+    const g = new THREE.Group();
+    const partes = [];
+    const caja = (w, hgt, d, y) => { const m = malla(new THREE.BoxGeometry(w, hgt, d, 1, Math.max(2, Math.round(hgt * 4)), 1), o); m.position.y = y; partes.push(m); };
+    const cil = (r, hgt, y, rz = 0, x = 0) => { const m = malla(new THREE.CylinderGeometry(r, r, hgt, 12, Math.max(2, Math.round(hgt * 4))), o); m.position.set(x, y, 0); m.rotation.z = rz; partes.push(m); };
+    if (o.forma === 'cuchara' || o.forma === 'palo') {
+      const cab = malla(new THREE.SphereGeometry(1, 24, 16), o); cab.scale.set(0.42, 0.62, o.forma === 'palo' ? 0.16 : 0.12); cab.position.y = 0.62; partes.push(cab);
+      if (o.forma === 'palo') cil(0.13, LEN - 1.1, 1.1 + (LEN - 1.1) / 2);
+      else caja(0.24, LEN - 1.1, 0.07, 1.1 + (LEN - 1.1) / 2);
+    } else if (o.forma === 'regla') {
+      caja(0.62, LEN, 0.07, LEN / 2);
+      for (let i = 1; i < 20; i++) { const m = new THREE.Mesh(GEO.cil, matColor('#2B3445')); m.scale.set(0.012, i % 5 ? 0.12 : 0.22, 0.012); m.rotation.z = Math.PI / 2; m.position.set(0.31 - (i % 5 ? 0.06 : 0.11), i * LEN / 20, 0.04); g.add(m); }
+    } else if (o.forma === 'clip') {
+      cil(0.045, LEN - 0.6, (LEN - 0.6) / 2);
+      cil(0.045, 0.5, LEN - 0.55, 0.9, 0.2); cil(0.045, 0.45, LEN - 0.2, -0.9, 0.18);
+    } else cil(0.07, LEN, LEN / 2);
+    // posición relativa (0 abajo, 1 arriba) de cada vértice, para pintarlo según su temperatura
+    partes.forEach(m => {
+      g.add(m); m.updateMatrix();
+      const pos = m.geometry.attributes.position;
+      const s = new Float32Array(pos.count);
+      for (let i = 0; i < pos.count; i++) { _v.fromBufferAttribute(pos, i).applyMatrix4(m.matrix); s[i] = THREE.MathUtils.clamp(_v.y / LEN, 0, 1); }
+      m.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
+      m.userData.s = s; m.userData.obj = o;
+    });
+    // gotita de mantequilla con una lenteja pegada
+    const mant = new THREE.Mesh(GEO.esfera, mat({ color: '#F6E27A', roughness: 0.4 })); mant.scale.set(0.26, 0.16, 0.2);
+    const ancho = o.forma === 'regla' ? 0.08 : o.forma === 'palo' ? 0.16 : 0.1;
+    mant.position.set(0, S_MANT * LEN, ancho); g.add(mant);
+    const lenteja = new THREE.Mesh(GEO.cil, mat({ color: '#C47A2C', roughness: 0.6 })); lenteja.scale.set(0.15, 0.05, 0.15); lenteja.rotation.x = Math.PI / 2;
+    raiz.add(lenteja);
+    // zona invisible para tomar el objeto con el mouse (los clips y alambres son muy delgados)
+    const hit = new THREE.Mesh(geoCaja, matInv); hit.scale.set(0.75, LEN, 0.5); hit.position.y = LEN / 2; hit.userData.obj = o; g.add(hit);
+    o.g = g; o.partes = partes; o.mant = mant; o.lenteja = lenteja; o.ancho = ancho; o.hit = hit;
+    raiz.add(g);
+  }
+  OBJETOS.forEach((o, i) => {
+    construir(o);
+    o.rack = new THREE.Vector3(RX0 + i * RDX, MESA + 0.08, 0);
+    o.et = letrero(o.corto, 0.44); o.et.userData.desfase = i % 2 ? 0.6 : 0; raiz.add(o.et);
+  });
+
+  // puntos que muestran el calor subiendo por el objeto
+  const geoPunto = new THREE.SphereGeometry(1, 8, 6); des.push(geoPunto);
+  const puntos = new THREE.InstancedMesh(geoPunto, mat({ color: '#FF7A2F', emissive: new THREE.Color('#FF5A1F'), emissiveIntensity: 0.6 }), 160);
+  puntos.count = 0; puntos.frustumCulled = false; raiz.add(puntos);
+
+  // lupa: las partículas del objeto vibran más donde está más caliente
+  const lupa = new THREE.Group(); lupa.position.set(-8.3, 4.4, 0); raiz.add(lupa);
+  const LR = 2.3;
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(LR, LR, 0.12, 64), mat({ color: '#F3F7FC', roughness: 0.6 })); disco.rotation.x = Math.PI / 2; disco.position.z = -0.1; des.push(disco.geometry); lupa.add(disco);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(LR, 0.12, 12, 80), mat({ color: '#2B3445', metalness: 0.5, roughness: 0.35 })); des.push(aro.geometry); lupa.add(aro);
+  const mangoL = new THREE.Mesh(GEO.cil, mat({ color: '#2B3445', roughness: 0.4 })); ponerCilindro(mangoL, new THREE.Vector3(LR * 0.7, -LR * 0.7, 0), new THREE.Vector3(LR * 1.25, -LR * 1.25, 0), 0.16); lupa.add(mangoL);
+  const parts = [];
+  for (let f = 0; f < 4; f++) for (let c = 0; c < 9; c++) {
+    const m = new THREE.Mesh(GEO.esferaB, mat({ color: '#9AA3B2', roughness: 0.4 })); m.scale.setScalar(0.19);
+    const base = new THREE.Vector3(-1.6 + c * 0.4, -0.6 + f * 0.4, 0.12); m.position.copy(base); lupa.add(m);
+    parts.push({ m, base, s: 0.15 + (c / 8) * 0.8, fase: rnd(0, 6) });
+  }
+  const etLupa = letrero('Partículas del objeto', 0.42); etLupa.position.set(-8.3, 7.15, 0); raiz.add(etLupa);
+  const etLupa2 = letrero('← más caliente      más frío →', 0.32, { color: '#5B667A' }); etLupa2.position.set(-8.3, 1.75, 0.2); raiz.add(etLupa2);
+
+  /* panel y controles */
+  const tbody = h('tbody');
+  app.panel.append(
+    texto('El calor pasa de un cuerpo caliente a uno frío. En un sólido viaja por <b>conducción</b>: las partículas que reciben energía vibran más y empujan a sus vecinas.'),
+    seccion('Pruebe con el mouse', lista([
+      'Arrastre un objeto a la taza con agua caliente.',
+      '¿En cuál se derrite primero la mantequilla y se cae la lenteja?',
+      'Use la cámara térmica para ver cómo sube el calor.',
+    ])),
+    seccion('Tiempos', h('div', { class: 'tabla-env' }, h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Objeto'), h('th', {}, 'Material'), h('th', {}, 'Se cayó'))), tbody))),
+    texto('Los metales son <b>buenos conductores</b> del calor; la madera y el plástico son <b>aislantes</b>. Por eso las ollas son de metal y sus mangos, de madera o plástico.', 'suave'),
+  );
+  function pintarTabla() {
+    tbody.innerHTML = '';
+    OBJETOS.forEach(o => tbody.append(h('tr', { class: o.cayo != null ? 'ok' : '' }, h('td', {}, o.nombre), h('td', {}, o.tipo), h('td', {}, o.cayo != null ? `${o.cayo.toFixed(1).replace('.', ',')} s` : o.enTaza ? (st.t - o.tEntrada > 40 ? 'no se derrite' : 'esperando…') : '·'))));
+  }
+  controlesPantalla(app,
+    boton('Meter todos a la taza', () => { OBJETOS.forEach(o => { if (!o.enTaza) meter(o); }); st.ultimo = OBJETOS[0]; }, 'primario'),
+    sepDock(),
+    interruptor('Cámara térmica', false, (v) => { st.termica = v; }),
+    interruptor('Lupa de partículas', true, (v) => { st.particulas = v; lupa.visible = v; etLupa.visible = v; etLupa2.visible = v; }),
+    sepDock(),
+    boton('Reiniciar', () => reiniciar()));
+
+  // pizarra con el orden en que se cayeron las lentejas
+  const podio = [];
+  const etPodio = letrero('Orden de llegada del calor', 0.44); etPodio.position.set(TX - 0.2, 6.0, 0); etPodio.visible = false; raiz.add(etPodio);
+  function ponerPodio() {
+    podio.splice(0).forEach(s => { raiz.remove(s); s.material.dispose(); });
+    const lista_ = OBJETOS.filter(o => o.cayo != null).sort((a, b) => a.cayo - b.cayo);
+    etPodio.visible = lista_.length > 0;
+    lista_.forEach((o, i) => {
+      const s = letrero(`${i + 1}.º ${o.nombre}: ${o.cayo.toFixed(1).replace('.', ',')} s`, 0.4, { color: '#B4411A', borde: '#F1C7B4' });
+      s.position.set(TX - 0.2, 5.4 - i * 0.55, 0); raiz.add(s); podio.push(s);
+    });
+  }
+  let ultimaRev = 0;
+
+  /* lógica */
+  function libreEnTaza() {
+    const usados = OBJETOS.filter(o => o.enTaza).map(o => o.hueco);
+    for (let i = 0; i < 7; i++) if (!usados.includes(i)) return i;
+    return 0;
+  }
+  function meter(o) {
+    o.enTaza = true; o.hueco = libreEnTaza(); o.tEntrada = st.t; st.ultimo = o;
+    const a = (o.hueco / 7) * Math.PI * 2 + 0.3;
+    o.meta = { p: new THREE.Vector3(TX + Math.cos(a) * 0.55, MESA + 0.2, Math.sin(a) * 0.55), rz: -Math.cos(a) * 0.22, rx: Math.sin(a) * 0.22 };
+    pintarTabla();
+  }
+  function sacar(o) { o.enTaza = false; o.meta = { p: o.rack.clone(), rz: 0, rx: 0 }; pintarTabla(); }
+  function reiniciar() {
+    OBJETOS.forEach(o => {
+      o.T = new Float32Array(NS).fill(T_AMB); o.enTaza = false; o.cayo = null; o.hueco = -1;
+      o.meta = { p: o.rack.clone(), rz: 0, rx: 0 }; o.g.position.copy(o.rack); o.g.rotation.set(0, 0, 0);
+      o.mant.scale.set(0.26, 0.16, 0.2); o.mant.material.opacity = 1; o.mant.material.transparent = false; o.mant.visible = true;
+      o.lenteja.userData = { estado: 'pegada', vy: 0 };
+    });
+    st.ultimo = null; pintarTabla(); ponerPodio();
+  }
+  const Tde = (o, s) => { const x = THREE.MathUtils.clamp(s * (NS - 1), 0, NS - 1), i = Math.floor(x), f = x - i; return o.T[i] * (1 - f) + o.T[Math.min(i + 1, NS - 1)] * f; };
+  const sInm = (o) => (o.enTaza && o.g.position.distanceTo(o.meta.p) < 0.3 ? THREE.MathUtils.clamp((AGUA_Y - o.g.position.y) / LEN, 0, 1) : 0);
+
+  reiniciar();
+  vista(app, new THREE.Vector3(-0.4, 1.5, 0), 24, new THREE.Vector3(0, 0.2, 1));
+  const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const _p = new THREE.Vector3(), _w = new THREE.Vector3();
+  const tocar = (ray) => { const hit = ray.intersectObjects(OBJETOS.map(o => o.hit), false)[0]; return hit ? hit.object.userData.obj : null; };
+
+  return {
+    alPasar(ray) { return !!tocar(ray); },
+    alPresionar(ray) {
+      const o = tocar(ray);
+      if (!o || !ray.ray.intersectPlane(PLANO, _p)) return false;
+      st.arrastre = { o, off: o.g.position.clone().sub(_p).setZ(0), meta: o.g.position.clone() };
+      st.ultimo = o;
+      if (o.enTaza) { o.enTaza = false; pintarTabla(); }
+      return true;
+    },
+    alArrastrar(ray) { if (st.arrastre && ray.ray.intersectPlane(PLANO, _p)) st.arrastre.meta.copy(_p).add(st.arrastre.off).setZ(0); },
+    alSoltar() {
+      const a = st.arrastre; st.arrastre = null;
+      if (!a) return;
+      const o = a.o, p = o.g.position;
+      if (Math.abs(p.x - TX) < TR + 0.9 && p.y > MESA - 0.5) meter(o); else sacar(o);
+    },
+    actualizar(dt, t) {
+      st.t += dt;
+      dt = Math.min(dt, 1 / 20);
+      // vapor del agua
+      vapor.forEach(s => {
+        const u = s.userData; u.f = (u.f + dt * u.v) % 1;
+        s.position.set(TX + u.x + Math.sin(t + u.z * 5) * 0.2, AGUA_Y + 0.2 + u.f * 3.2, u.z);
+        s.scale.setScalar(0.5 + u.f * 1.4); s.material.opacity = 0.45 * Math.sin(u.f * Math.PI);
+      });
+      let nPuntos = 0;
+      const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+      OBJETOS.forEach(o => {
+        // movimiento: la mano o hacia su lugar (taza o soporte)
+        if (st.arrastre && st.arrastre.o === o) {
+          o.g.position.lerp(st.arrastre.meta, Math.min(1, dt * 16)); o.g.position.y = Math.max(o.g.position.y, MESA + 0.1);
+          o.g.rotation.z += (0 - o.g.rotation.z) * Math.min(1, dt * 8); o.g.rotation.x += (0 - o.g.rotation.x) * Math.min(1, dt * 8);
+        } else {
+          o.g.position.lerp(o.meta.p, Math.min(1, dt * 6));
+          o.g.rotation.z += (o.meta.rz - o.g.rotation.z) * Math.min(1, dt * 6); o.g.rotation.x += (o.meta.rx - o.g.rotation.x) * Math.min(1, dt * 6);
+        }
+        // conducción del calor a lo largo del objeto
+        const si = sInm(o), nInm = Math.round(si * NS);
+        const sub = Math.max(1, Math.ceil(dt * o.D / 0.4));
+        const h_ = dt / sub, T = o.T;
+        for (let k = 0; k < sub; k++) {
+          for (let i = 0; i < nInm; i++) T[i] += (T_AGUA - T[i]) * Math.min(1, h_ * 8);
+          const nuevo = T.slice();
+          for (let i = 0; i < NS; i++) {
+            const izq = T[Math.max(0, i - 1)], der = T[Math.min(NS - 1, i + 1)];
+            nuevo[i] += h_ * (o.D * (izq + der - 2 * T[i]) - (si ? 0.012 : 0.05) * (T[i] - T_AMB));
+          }
+          T.set(nuevo);
+        }
+        // colores: natural o cámara térmica
+        const base = _c.set(o.color);
+        o.partes.forEach(m => {
+          const col = m.geometry.attributes.color, s = m.userData.s;
+          for (let i = 0; i < s.length; i++) {
+            const c = st.termica ? colorTermico(Tde(o, s[i]), new THREE.Color()) : base;
+            col.setXYZ(i, c.r, c.g, c.b);
+          }
+          col.needsUpdate = true;
+        });
+        // mantequilla y lenteja
+        o.g.updateMatrixWorld();
+        const Tm = Tde(o, S_MANT);
+        const len = o.lenteja.userData;
+        if (len.estado === 'pegada') {
+          o.lenteja.position.copy(o.mant.position).add(new THREE.Vector3(0, 0, 0.12)).applyMatrix4(o.g.matrixWorld);
+          o.lenteja.rotation.set(Math.PI / 2 + o.g.rotation.x, 0, o.g.rotation.z);
+          if (Tm > T_FUNDE) {
+            len.estado = 'cae'; len.vy = 0;
+            o.cayo = o.enTaza ? st.t - o.tEntrada : null;
+            o.mant.material.transparent = true;
+            if (o.cayo != null) { ponerPodio(); aviso(`${o.nombre}: la mantequilla se derritió y la lenteja cayó a los ${o.cayo.toFixed(1).replace('.', ',')} s.`, 'ok', 3500); }
+            pintarTabla();
+          }
+        } else if (len.estado === 'cae') {
+          len.vy -= 9.8 * dt; o.lenteja.position.y += len.vy * dt; o.lenteja.rotation.x += dt * 6;
+          const sobreTaza = Math.hypot(o.lenteja.position.x - TX, o.lenteja.position.z) < TR;
+          const piso = sobreTaza ? AGUA_Y - 0.05 : MESA + 0.03;
+          if (o.lenteja.position.y <= piso) { o.lenteja.position.y = piso; len.estado = 'suelo'; o.lenteja.rotation.set(Math.PI / 2, 0, 0); }
+        }
+        if (len.estado !== 'pegada') { o.mant.scale.x = Math.max(0.14, o.mant.scale.x - dt * 0.06); o.mant.scale.y = Math.max(0.05, o.mant.scale.y - dt * 0.05); o.mant.material.opacity = Math.max(0.55, o.mant.material.opacity - dt * 0.2); }
+        // etiquetas: el nombre sobre el objeto
+        _w.set(0, LEN + 0.45, 0).applyMatrix4(o.g.matrixWorld);
+        o.et.position.copy(_w).add(new THREE.Vector3(0, o.et.userData.desfase, 0)); o.et.visible = !o.enTaza || !!(st.arrastre && st.arrastre.o === o);
+        // puntos de calor subiendo desde el agua
+        if (si > 0) {
+          let frente = si; for (let i = Math.round(si * NS); i < NS; i++) { if (o.T[i] > 26) frente = i / (NS - 1); else break; }
+          const n = Math.min(12, Math.round((frente - si) * 30));
+          for (let j = 0; j < n && nPuntos < 160; j++) {
+            const u = ((st.t * (0.15 + Math.sqrt(o.D) * 0.12) + j / Math.max(n, 1)) % 1);
+            const s = si + (frente - si) * u;
+            _w.set(0, s * LEN, o.ancho + 0.04).applyMatrix4(o.g.matrixWorld);
+            mm.compose(_w, q, sc.setScalar(0.07)); puntos.setMatrixAt(nPuntos++, mm);
+          }
+        }
+      });
+      puntos.count = nPuntos; puntos.instanceMatrix.needsUpdate = true;
+      if (st.t - ultimaRev > 2) { ultimaRev = st.t; if (OBJETOS.some(o => o.enTaza && o.cayo == null)) pintarTabla(); }
+      // agua en la cámara térmica
+      matAgua.color.set(st.termica ? '#E0301E' : '#7FB6E6');
+      // lupa: partículas del último objeto puesto en la taza
+      const o = st.ultimo;
+      parts.forEach((p, i) => {
+        const T = o ? Tde(o, p.s) : T_AMB;
+        const amp = 0.02 + 0.13 * THREE.MathUtils.clamp((T - T_AMB) / (T_AGUA - T_AMB), 0, 1);
+        const irregular = o && o.tipo !== 'metal' ? 0.06 : 0;
+        p.m.position.set(p.base.x + Math.sin(t * 23 + p.fase) * amp + Math.sin(i * 7.1) * irregular, p.base.y + Math.cos(t * 19 + p.fase * 1.3) * amp + Math.cos(i * 3.3) * irregular, p.base.z);
+        colorTermico(T, p.m.material.color);
+      });
+      if (o && st.particulas) cambiarTexto(etLupa, `Partículas: ${o.nombre.toLowerCase()}`, OPT);
+    },
+    salir() { des.forEach(x => x.dispose()); puntos.dispose(); },
+    caja() { return new THREE.Box3().setFromObject(raiz); },
+  };
+}

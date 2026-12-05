@@ -1,0 +1,314 @@
+// Interacción con el mundo molecular: seleccionar, mover, girar, enlazar, medir y borrar
+import * as THREE from 'three';
+import { aviso, h } from './ui.js';
+import { lineaPuntos, ponerLineaPuntos, spriteTexto, cambiarTexto, MAT } from './graficos.js';
+import { EL } from './quimica.js';
+
+const ICONOS = {
+  mover: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
+  girar: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
+  enlazar: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.2"/><circle cx="18" cy="12" r="3.2"/><path d="M9.2 12h5.6"/></svg>',
+  medir: '<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>',
+  borrar: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+};
+const NOMBRES = { mover: 'Mover', girar: 'Girar', enlazar: 'Enlazar', medir: 'Medir', borrar: 'Borrar' };
+const TECLAS = { mover: 'V', girar: 'R', enlazar: 'L', medir: 'M', borrar: 'X' };
+const AYUDAS = {
+  mover: 'Arrastre una molécula para moverla. Si acerca un átomo con un electrón libre a otro, se unen. Mayús + arrastrar la gira.',
+  girar: 'Arrastre una molécula para girarla sobre sí misma.',
+  enlazar: 'Arrastre desde un átomo hasta otro para unirlos. Toque un enlace para hacerlo doble o triple.',
+  medir: 'Toque dos átomos para medir la distancia, o tres para medir el ángulo.',
+  borrar: 'Toque un átomo o un enlace para quitarlo.',
+};
+
+export class Interaccion {
+  constructor(app) {
+    this.app = app;
+    this.mundo = null;
+    this.herr = 'mover';
+    this.herrs = [];
+    this.estado = null;
+    this.ray = new THREE.Raycaster();
+    this.ptr = new THREE.Vector2();
+    this.medidos = [];
+    this.medGrupo = new THREE.Group();
+    this.lineaMed = null;
+    this.etiMed = spriteTexto(' ', 0.024, { color: '#FFFFFF', fondo: '#E0571F', tam: 44, peso: 800, padding: 16, depthTest: false, orden: 9 });
+    this.etiMed.material.sizeAttenuation = false;
+    this.etiMed.visible = false;
+    this.medGrupo.add(this.etiMed);
+    app.scene.add(this.medGrupo);
+    this.guia = lineaPuntos(9, '#1E6BFF', 0.06);
+    this.guia.visible = false;
+    app.scene.add(this.guia);
+    const el = app.renderer.domElement;
+    el.addEventListener('pointerdown', (e) => this.abajo(e), { capture: true });
+    el.addEventListener('pointermove', (e) => this.mover(e));
+    el.addEventListener('pointerup', (e) => this.arriba(e));
+    el.addEventListener('pointercancel', (e) => this.arriba(e));
+    this.barra = null;
+  }
+
+  activar(mundo, opt = {}) {
+    this.mundo = mundo;
+    this.herrs = opt.herramientas || ['mover', 'girar', 'enlazar', 'medir', 'borrar'];
+    this.herr = this.herrs[0];
+    this.alSeleccionar = opt.alSeleccionar || null;
+    this.limpiarMedida();
+  }
+  desactivar() {
+    this.mundo = null;
+    this.estado = null;
+    this.arrastreEsc = null;
+    this.limpiarMedida();
+    this.guia.visible = false;
+    this.app.controls.enabled = true;
+  }
+
+  barraHerramientas() {
+    const cont = h('div', { class: 'herramientas', role: 'toolbar', 'aria-label': 'Herramientas' });
+    this.botones = {};
+    for (const k of this.herrs) {
+      const b = h('button', { class: 'herr', title: `${NOMBRES[k]} (${TECLAS[k]}) · ${AYUDAS[k]}`, 'aria-pressed': String(k === this.herr), onclick: () => this.poner(k) },
+        h('span', { class: 'ico', html: ICONOS[k] }), h('span', { class: 'herr-txt' }, NOMBRES[k]), h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, TECLAS[k]));
+      this.botones[k] = b;
+      cont.append(b);
+    }
+    this.barra = cont;
+    return cont;
+  }
+  poner(k) {
+    if (!this.herrs.includes(k)) return;
+    this.herr = k;
+    if (this.botones) Object.entries(this.botones).forEach(([kk, b]) => b.setAttribute('aria-pressed', String(kk === k)));
+    if (k !== 'medir') this.limpiarMedida();
+    aviso(AYUDAS[k], 'info', 3000);
+  }
+
+  rayo(e) {
+    const r = this.app.renderer.domElement.getBoundingClientRect();
+    this.ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.ray.setFromCamera(this.ptr, this.app.camera);
+    return this.ray;
+  }
+  tocar(e) {
+    if (!this.mundo) return null;
+    this.rayo(e);
+    const hits = this.ray.intersectObjects(this.mundo.mallas(), false);
+    for (const hit of hits) {
+      if (hit.object.userData.atomo) return { atomo: hit.object.userData.atomo, punto: hit.point };
+      if (hit.object.userData.enlace) return { enlace: hit.object.userData.enlace, punto: hit.point };
+    }
+    return null;
+  }
+  puntoEnPlano(e, plano) {
+    this.rayo(e);
+    const p = new THREE.Vector3();
+    return this.ray.ray.intersectPlane(plano, p) ? p : null;
+  }
+
+  abajo(e) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const modo = this.app.modoActivo;
+    if (!this.mundo) {
+      if (modo && (modo.alTocar || modo.alPresionar)) this.inicio = { x: e.clientX, y: e.clientY };
+      // escenas con objetos que se arrastran con el mouse (globo, cucharas, frascos…)
+      if (modo && modo.alPresionar) {
+        this.rayo(e);
+        if (modo.alPresionar(this.app, this.ray, e)) {
+          this.arrastreEsc = { id: e.pointerId };
+          this.app.controls.enabled = false;
+          try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+          this.app.renderer.domElement.style.cursor = 'grabbing';
+          e.stopImmediatePropagation();
+        }
+      }
+      return;
+    }
+    this.inicio = { x: e.clientX, y: e.clientY };
+    if (this.estado) return;
+    const t = this.tocar(e);
+    if (!t) { this.estado = null; return; }
+    const m = this.mundo;
+    const cam = this.app.camera;
+    const normal = new THREE.Vector3(); cam.getWorldDirection(normal);
+    const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, t.punto);
+    const tomar = () => { this.app.controls.enabled = false; try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} };
+    if (t.atomo) { m.seleccionar(t.atomo); this.alSeleccionar && this.alSeleccionar(t.atomo); }
+    const herr = this.herr;
+    if (herr === 'mover' && t.atomo && this.mundo.editable !== 'nada') {
+      const c = m.compDe(t.atomo);
+      this.estado = { tipo: e.shiftKey ? 'girar' : 'mover', comp: c, plano, ultimo: t.punto.clone(), x: e.clientX, y: e.clientY, movio: false };
+      tomar();
+    } else if (herr === 'girar' && t.atomo) {
+      this.estado = { tipo: 'girar', comp: m.compDe(t.atomo), x: e.clientX, y: e.clientY, movio: false };
+      tomar();
+    } else if (herr === 'enlazar') {
+      if (t.atomo) { this.estado = { tipo: 'enlazar', desde: t.atomo, plano, movio: false }; tomar(); }
+      else if (t.enlace) {
+        const r = m.enlazar(t.enlace.a, t.enlace.b);
+        aviso(r.msg, r.ok ? 'ok' : 'alerta');
+        this.estado = { tipo: 'nada' }; tomar();
+      }
+    } else if (herr === 'borrar') {
+      m.guardar();
+      if (t.atomo) { aviso(`Se quitó un átomo de ${EL[t.atomo.s].n.toLowerCase()}.`, 'info', 2200); m.quitarAtomo(t.atomo); }
+      else if (t.enlace) { aviso('Se quitó el enlace.', 'info', 2200); m.quitarEnlace(t.enlace); }
+      this.alSeleccionar && this.alSeleccionar(null);
+      this.estado = { tipo: 'nada' }; tomar();
+    } else if (herr === 'medir' && t.atomo) {
+      if (this.medidos.length >= 3 || this.medidos.includes(t.atomo)) this.limpiarMedida();
+      this.medidos.push(t.atomo);
+      this.estado = { tipo: 'nada' }; tomar();
+    } else if (t.atomo) {
+      this.estado = { tipo: 'nada' }; tomar();
+    }
+  }
+
+  mover(e) {
+    const st = this.estado;
+    const modo = this.app.modoActivo;
+    if (!this.mundo && modo) {
+      if (this.arrastreEsc) { this.rayo(e); modo.alArrastrar && modo.alArrastrar(this.app, this.ray, e); return; }
+      if (modo.alPasar && e.pointerType === 'mouse' && !e.buttons) { this.rayo(e); this.app.renderer.domElement.style.cursor = modo.alPasar(this.app, this.ray) ? 'grab' : ''; }
+      return;
+    }
+    if (!st) {
+      if (this.mundo && e.pointerType === 'mouse' && !e.buttons) {
+        const t = this.tocar(e);
+        this.app.renderer.domElement.style.cursor = t ? (this.herr === 'borrar' ? 'not-allowed' : this.herr === 'mover' ? 'grab' : 'pointer') : '';
+      }
+      return;
+    }
+    const m = this.mundo;
+    if (!m) return;
+    if (st.tipo === 'mover') {
+      const p = this.puntoEnPlano(e, st.plano);
+      if (!p) return;
+      const d = p.clone().sub(st.ultimo);
+      m.moverComp(st.comp, d);
+      st.ultimo = p; st.movio = true;
+      this.app.renderer.domElement.style.cursor = 'grabbing';
+      st.candidato = m.editable ? this.buscarCandidato(st.comp) : null;
+      if (st.candidato) {
+        this.guia.visible = true;
+        ponerLineaPuntos(this.guia, st.candidato.x.p, st.candidato.y.p, m.radio(st.candidato.x), m.radio(st.candidato.y));
+      } else this.guia.visible = false;
+    } else if (st.tipo === 'girar') {
+      const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      st.x = e.clientX; st.y = e.clientY;
+      const cam = this.app.camera;
+      const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+      const der = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+      const q = new THREE.Quaternion().setFromAxisAngle(arriba, dx * 0.012).multiply(new THREE.Quaternion().setFromAxisAngle(der, dy * 0.012));
+      m.rotarComp(st.comp, q);
+      st.movio = true;
+    } else if (st.tipo === 'enlazar') {
+      const p = this.puntoEnPlano(e, st.plano);
+      if (!p) return;
+      st.movio = true;
+      this.guia.visible = true;
+      const t = this.tocar(e);
+      const fin = t && t.atomo && t.atomo !== st.desde ? t.atomo.p : p;
+      ponerLineaPuntos(this.guia, st.desde.p, fin, m.radio(st.desde), t && t.atomo ? m.radio(t.atomo) : 0);
+    }
+  }
+
+  buscarCandidato(comp) {
+    const m = this.mundo;
+    let mejor = null, dmin = Infinity;
+    for (const x of comp.atomos) {
+      if (m.electrones(x).libres < 1) continue;
+      for (const y of m.atomos) {
+        if (y.comp === comp || m.electrones(y).libres < 1) continue;
+        const d = x.p.distanceTo(y.p);
+        const lim = (m.radio(x) + m.radio(y)) * 1.15 + 0.6;
+        if (d < lim && d < dmin && m.puedeEnlazar(x, y).ok) { dmin = d; mejor = { x, y }; }
+      }
+    }
+    return mejor;
+  }
+
+  arriba(e) {
+    const st = this.estado;
+    const modo = this.app.modoActivo;
+    if (this.arrastreEsc) {
+      this.arrastreEsc = null;
+      this.app.controls.enabled = true;
+      this.app.renderer.domElement.style.cursor = '';
+      if (modo && modo.alSoltar) { this.rayo(e); modo.alSoltar(this.app, this.ray, e); }
+      this.inicio = null;
+      return;
+    }
+    const corto = this.inicio && Math.hypot(e.clientX - this.inicio.x, e.clientY - this.inicio.y) < 5;
+    if (!this.mundo && modo && modo.alTocar && corto && e.type === 'pointerup') { this.rayo(e); modo.alTocar(this.app, this.ray, e); }
+    if (!st) {
+      if (this.mundo && corto && e.type === 'pointerup') {
+        const t = this.tocar(e);
+        if (!t) { this.mundo.seleccionar(null); this.alSeleccionar && this.alSeleccionar(null); }
+      }
+      this.inicio = null;
+      return;
+    }
+    const m = this.mundo;
+    if (st.tipo === 'mover' && st.candidato && m) {
+      const { x, y } = st.candidato;
+      const r = m.enlazar(y, x);
+      aviso(r.msg, r.ok ? 'ok' : 'alerta');
+      this.alSeleccionar && this.alSeleccionar(m.sel);
+    } else if (st.tipo === 'mover' && st.movio && m) {
+      st.comp.dormido = true;
+    } else if (st.tipo === 'enlazar' && m) {
+      const t = this.tocar(e);
+      if (t && t.atomo && t.atomo !== st.desde) {
+        const r = m.enlazar(st.desde, t.atomo);
+        if (r.msg) aviso(r.msg, r.ok ? 'ok' : 'alerta');
+        this.alSeleccionar && this.alSeleccionar(m.sel);
+      }
+    }
+    this.guia.visible = false;
+    this.estado = null;
+    this.inicio = null;
+    this.app.controls.enabled = true;
+    try { this.app.renderer.domElement.releasePointerCapture(e.pointerId); } catch (_) {}
+    this.app.renderer.domElement.style.cursor = '';
+  }
+
+  limpiarMedida() {
+    this.medidos = [];
+    if (this.lineaMed) { this.medGrupo.remove(this.lineaMed); this.lineaMed.geometry.dispose(); this.lineaMed = null; }
+    this.etiMed.visible = false;
+  }
+
+  actualizar() {
+    const md = this.medidos;
+    if (!this.mundo || !md.length) { this.etiMed.visible = false; if (this.lineaMed) this.lineaMed.visible = false; return; }
+    if (md.some(a => !this.mundo.atomos.includes(a))) { this.limpiarMedida(); return; }
+    const pts = md.map(a => a.p.clone());
+    if (!this.lineaMed) {
+      this.lineaMed = new THREE.Line(new THREE.BufferGeometry(), MAT.medida);
+      this.lineaMed.renderOrder = 8;
+      this.medGrupo.add(this.lineaMed);
+    }
+    this.lineaMed.visible = pts.length > 1;
+    this.lineaMed.geometry.setFromPoints(pts.length > 1 ? pts : [pts[0], pts[0]]);
+    let txt = null, pos = null;
+    if (md.length === 2) {
+      const d = md[0].p.distanceTo(md[1].p) * 100;
+      txt = `${Math.round(d)} pm`;
+      pos = md[0].p.clone().lerp(md[1].p, 0.5);
+    } else if (md.length === 3) {
+      const v1 = md[0].p.clone().sub(md[1].p), v2 = md[2].p.clone().sub(md[1].p);
+      txt = `${(THREE.MathUtils.radToDeg(v1.angleTo(v2))).toFixed(1).replace('.', ',')}°`;
+      pos = md[1].p.clone();
+    } else if (md.length === 1) {
+      txt = 'Toque otro átomo'; pos = md[0].p.clone();
+    }
+    if (txt) {
+      if (this.etiMed.userData.t !== txt) { cambiarTexto(this.etiMed, txt, { color: '#FFFFFF', fondo: '#E0571F', tam: 44, peso: 800, padding: 16 }); this.etiMed.userData.t = txt; }
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.app.camera.quaternion);
+      this.etiMed.position.copy(pos).addScaledVector(up, 0.6);
+      this.etiMed.visible = true;
+    }
+  }
+}

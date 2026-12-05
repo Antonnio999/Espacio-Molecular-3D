@@ -1,0 +1,880 @@
+// Mundo molecular: átomos, enlaces, reglas de valencia, geometría y representaciones
+import * as THREE from 'three';
+import {
+  EL, MOL, esMetal, esNoble, electronesValencia, valencia, radioCov, radioVdw, radioIon,
+  contar, formulaTexto, nombreDe, masaMolar, tipoEnlace, EXPANDE, formulaVis,
+} from './quimica.js';
+import {
+  GEO, MAT, matElemento, ponerCilindro, spriteTexto, cambiarTexto, texTexto, flecha, ponerFlecha,
+  lineaPuntos, ponerLineaPuntos,
+} from './graficos.js';
+import { cargaTexto, formulaHTML, num, sub } from './ui.js';
+
+export const LIMITE = 45;
+const FACT_ORDEN = [1, 0.89, 0.8];
+const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3();
+
+const otro = (e, a) => (e.a === a ? e.b : e.a);
+
+// Nube que muestra la atracción entre dos átomos: más densa al centro y suave en los bordes
+export function matFuerza(color) {
+  return new THREE.ShaderMaterial({
+    uniforms: { c: { value: new THREE.Color(color) }, a: { value: 0.5 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 c; uniform float a; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(c, pow(f, 1.7) * a); }',
+    transparent: true, depthWrite: false,
+  });
+}
+const COL_FUERZA = { cov: '#18B4D8', ion: '#F07A2E' };
+const ESTILO_ROT = {
+  ion: { color: '#B23A1E', fondo: 'rgba(255,244,238,0.95)', borde: '#F0A07A' },
+  polar: { color: '#1E5AA8', fondo: 'rgba(238,245,255,0.95)', borde: '#9DB8E8' },
+  apolar: { color: '#1F7A45', fondo: 'rgba(236,250,241,0.95)', borde: '#8FD0A8' },
+};
+export function textoEnlace(e) {
+  if (e.t === 'ion') return { txt: 'iónico', k: 'ion' };
+  const t = tipoEnlace(e.a.s, e.b.s);
+  const k = t.tipo === 'apolar' || e.a.s === e.b.s ? 'apolar' : 'polar';
+  return { txt: `covalente ${k}${e.o === 2 ? ' · doble' : e.o === 3 ? ' · triple' : ''}`, k };
+}
+
+function anguloIdeal(dom, lp) {
+  if (dom <= 2) return 180;
+  if (dom === 3) return lp ? 118 : 120;
+  if (dom === 4) return [109.5, 107, 104.5, 104.5][lp] ?? 109.5;
+  return 90;
+}
+const SEMILLAS = {
+  1: [[0, 1, 0]], 2: [[1, 0, 0], [-1, 0, 0]],
+  3: [[1, 0, 0], [-0.5, 0.866, 0], [-0.5, -0.866, 0]],
+  4: [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]],
+};
+
+export class Mundo {
+  constructor(app, opt = {}) {
+    this.app = app;
+    this.grupo = new THREE.Group();
+    app.scene.add(this.grupo);
+    this.atomos = []; this.enlaces = []; this.comps = [];
+    this.sig = 1;
+    this.rep = opt.rep || 'kit';
+    this.ver = { simbolos: true, nombres: false, polaridad: false, electrones: false, auto: true, rotulos: false, fuerza: false, ...(opt.ver || {}) };
+    this.t = 0;
+    this.editable = opt.editable !== false;
+    this.historial = [];
+    this.sel = null;
+    this.sucio = true;
+    this.efectos = [];
+    this.alCambiar = null;
+    this.halo = new THREE.Mesh(GEO.esfera, MAT.halo);
+    this.halo.visible = false; this.halo.renderOrder = 2;
+    this.grupo.add(this.halo);
+  }
+
+  /* ---------- creación ---------- */
+  agregarAtomo(s, p, opt = {}) {
+    const a = {
+      id: this.sig++, s, p: p.clone(), f: new THREE.Vector3(), qx: opt.qx || 0, enl: [], dom: null,
+      fijo: !!opt.fijo, mesh: null, lab: null, dots: new THREE.Group(), q: 0, qp: 0,
+    };
+    a.mesh = new THREE.Mesh(GEO.esfera, matElemento(s));
+    a.mesh.castShadow = true;
+    a.mesh.userData.atomo = a;
+    a.lab = spriteTexto(s, 0.4, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10 });
+    a.lab.userData.texto = s;
+    a.dlt = spriteTexto('δ+', 0.34, { color: '#1E5AA8', tam: 64, peso: 900, contorno: '#FFFFFF' });
+    a.dlt.visible = false;
+    this.grupo.add(a.mesh, a.lab, a.dots, a.dlt);
+    this.atomos.push(a);
+    this.sucio = true;
+    return a;
+  }
+
+  crearEnlace(a, b, o = 1, t = 'cov', opt = {}) {
+    const e = { id: this.sig++, a, b, o, t, red: !!opt.red, g: new THREE.Group() };
+    this.grupo.add(e.g);
+    a.enl.push(e); b.enl.push(e);
+    this.enlaces.push(e);
+    this._construirEnlace(e);
+    this.sucio = true;
+    return e;
+  }
+
+  agregarMolecula(clave, centro = new THREE.Vector3(), opt = {}) {
+    const m = MOL[clave];
+    if (!m) return [];
+    const q = opt.rot || new THREE.Quaternion();
+    const nuevos = m.at.map(([s, x, y, z, qx]) => this.agregarAtomo(s, new THREE.Vector3(x, y, z).applyQuaternion(q).add(centro), { fijo: opt.fijo, qx: qx || 0 }));
+    m.b.forEach(([i, j, o, t, r]) => this.crearEnlace(nuevos[i], nuevos[j], o, t || 'cov', { red: !!r }));
+    this._recomponer();
+    const c = nuevos[0] && this.compDe(nuevos[0]);
+    if (c) c.dormido = !opt.relajar;
+    return nuevos;
+  }
+
+  quitarAtomo(a) {
+    [...a.enl].forEach(e => this.quitarEnlace(e));
+    this.grupo.remove(a.mesh, a.lab, a.dots, a.dlt);
+    a.lab.material.dispose(); a.dlt.material.dispose();
+    this.atomos.splice(this.atomos.indexOf(a), 1);
+    if (this.sel === a) this.seleccionar(null);
+    this.sucio = true;
+  }
+  quitarEnlace(e) {
+    this.grupo.remove(e.g);
+    e.a.enl.splice(e.a.enl.indexOf(e), 1);
+    e.b.enl.splice(e.b.enl.indexOf(e), 1);
+    this.enlaces.splice(this.enlaces.indexOf(e), 1);
+    this.sucio = true;
+    [e.a, e.b].forEach(x => { x.dom = null; });
+  }
+  limpiar() {
+    [...this.atomos].forEach(a => this.quitarAtomo(a));
+    this.comps.forEach(c => this._quitarDecoracionComp(c));
+    this.comps = [];
+    this.seleccionar(null);
+    this.sucio = true;
+  }
+  destruir() {
+    this.limpiar();
+    this.app.scene.remove(this.grupo);
+  }
+
+  /* ---------- reglas ---------- */
+  electrones(a) {
+    const ve = electronesValencia(a.s) ?? 0;
+    const val = valencia(a.s) ?? 0;
+    let cov = 0, gana = 0, pierde = 0;
+    for (const e of a.enl) {
+      if (e.red && e.t === 'ion') continue;
+      if (e.t === 'cov') cov += e.o;
+      else if (esMetal(a.s)) pierde += e.o; else gana += e.o;
+    }
+    // los átomos del período 3 en adelante pueden usar más electrones (octeto expandido: SO₂, H₂SO₄, PCl₅, SF₆…)
+    const usados = cov + gana + pierde + Math.abs(a.qx);
+    let vef = val;
+    if (EXPANDE.has(a.s) && usados > val) vef = Math.min(ve, val + 2 * Math.ceil((usados - val) / 2));
+    const libres = Math.max(0, vef - usados);
+    const tot = ve + gana - pierde - a.qx;
+    const lp = Math.max(0, Math.round((tot - cov - libres) / 2));
+    return { ve, val, cov, gana, pierde, libres, lp, q: pierde - gana + a.qx };
+  }
+
+  // ¿Puede a formar un enlace más usando un par libre? (octeto expandido, solo con O, F, Cl o N, que son más electronegativos)
+  puedeExpandir(a, b) {
+    if (!EXPANDE.has(a.s) || !['O', 'F', 'Cl', 'N'].includes(b.s) || (EL[b.s].en ?? 0) <= (EL[a.s].en ?? 0)) return false;
+    return this.electrones(a).lp > 0;
+  }
+  puedeEnlazar(a, b) {
+    const ea = EL[a.s], eb = EL[b.s];
+    if (a === b) return { ok: false, msg: '' };
+    const xe = (x, y) => (x.s === 'Xe' || x.s === 'Kr') && (y.s === 'F' || y.s === 'O');
+    if ((esNoble(a.s) || esNoble(b.s)) && !xe(a, b) && !xe(b, a)) {
+      const n = esNoble(a.s) ? ea : eb;
+      return { ok: false, msg: `El ${n.n.toLowerCase()} es un gas noble: ya tiene su capa de valencia completa y no forma enlaces.` };
+    }
+    if (esMetal(a.s) && esMetal(b.s)) return { ok: false, msg: 'Entre dos metales se forma un enlace metálico. Míralo en Enlace químico → Enlace metálico.' };
+    if (valencia(a.s) === null || valencia(b.s) === null) {
+      const n = valencia(a.s) === null ? ea : eb;
+      return { ok: false, msg: `En esta aplicación el ${n.n.toLowerCase()} no forma enlaces en el laboratorio. Pruebe con los elementos de los períodos 1 a 3.` };
+    }
+    const ex = a.enl.find(e => otro(e, a) === b);
+    let la = this.electrones(a).libres, lb = this.electrones(b).libres;
+    if (la < 1 && this.puedeExpandir(a, b)) la = 1;
+    if (lb < 1 && this.puedeExpandir(b, a)) lb = 1;
+    if (la < 1 || lb < 1) {
+      const n = la < 1 ? a : b;
+      const E = EL[n.s];
+      const v = valencia(n.s);
+      return { ok: false, msg: `El ${E.n.toLowerCase()} ya formó ${v === 1 ? 'su enlace' : `sus ${v} enlaces`}${esMetal(n.s) ? ' (ya cedió sus electrones de valencia)' : ': completó su ' + (n.s === 'H' ? 'dueto' : 'octeto')}.` };
+    }
+    if (ex && ex.o >= 3) return { ok: false, msg: 'Entre dos átomos se forman como máximo tres enlaces (enlace triple).' };
+    return { ok: true, ex, tipo: (esMetal(a.s) !== esMetal(b.s)) ? 'ion' : 'cov' };
+  }
+
+  enlazar(a, b, opt = {}) {
+    const r = this.puedeEnlazar(a, b);
+    if (!r.ok) return r;
+    if (opt.guardar !== false) this.guardar();
+    let e = r.ex, msg;
+    if (e) {
+      e.o += 1;
+      this._construirEnlace(e);
+      msg = e.t === 'ion' ? `Se transfiere otro electrón: ahora la carga es mayor.` : (e.o === 2 ? 'Enlace doble: los átomos comparten 2 pares de electrones.' : 'Enlace triple: los átomos comparten 3 pares de electrones.');
+    } else {
+      if (opt.colocar !== false && this.compDe(a) !== this.compDe(b)) this._colocar(a, b, r.tipo);
+      e = this.crearEnlace(a, b, 1, r.tipo);
+      if (r.tipo === 'ion') {
+        const met = esMetal(a.s) ? a : b, nom = met === a ? b : a;
+        this._efectoElectron(met, nom);
+        msg = `El ${EL[met.s].n.toLowerCase()} cede un electrón al ${EL[nom.s].n.toLowerCase()}: se forman iones que se atraen (enlace iónico).`;
+      } else {
+        const t = tipoEnlace(a.s, b.s);
+        msg = `Enlace covalente ${t.tipo === 'apolar' ? 'apolar' : 'polar'}: ${EL[a.s].n.toLowerCase()} y ${EL[b.s].n.toLowerCase()} comparten un par de electrones.`;
+      }
+    }
+    [a, b].forEach(x => { x.dom = null; });
+    e.aparece = 0; // el enlace nuevo crece desde cada átomo hacia el centro
+    this.sucio = true;
+    this._despertar(a);
+    return { ok: true, msg, enlace: e };
+  }
+
+  // Coloca la molécula de b para que b quede en un lugar libre de a
+  _colocar(a, b, tipo) {
+    const cb = this.compDe(b);
+    const hacia = _d.subVectors(b.p, a.p).normalize().clone();
+    if (hacia.lengthSq() < 0.5) hacia.set(1, 0, 0);
+    const libre = !this.ver.auto; // geometría libre: se respeta la dirección en que el usuario acercó el átomo
+    let da = libre ? hacia : this.dirLibre(a, hacia);
+    if (libre) {
+      // si en esa dirección ya hay otro vecino, se usa la dirección opuesta (así se arman cadenas en línea recta)
+      const vec = a.enl.map(e => new THREE.Vector3().subVectors(otro(e, a).p, a.p).normalize());
+      if (vec.some(v => v.dot(da) > 0.8)) {
+        const p1 = new THREE.Vector3(0, 1, 0).cross(da); if (p1.lengthSq() < 1e-3) p1.set(1, 0, 0).cross(da); p1.normalize();
+        const p2 = new THREE.Vector3().crossVectors(da, p1);
+        const cand = [da.clone().negate(), p1, p1.clone().negate(), p2, p2.clone().negate()];
+        let mejor = cand[0], peor = 2;
+        for (const c of cand) { const m = Math.max(...vec.map(v => v.dot(c))); if (m < peor - 1e-6) { peor = m; mejor = c; } }
+        da = mejor.clone();
+      }
+    }
+    const L = tipo === 'ion' ? radioIon(a.s) + radioIon(b.s) : (radioCov(a.s) + radioCov(b.s));
+    const db = libre ? da.clone().negate() : this.dirLibre(b, da.clone().negate());
+    const q = new THREE.Quaternion().setFromUnitVectors(db, da.clone().negate());
+    const destino = a.p.clone().addScaledVector(da, L);
+    const pivote = b.p.clone();
+    for (const x of cb.atomos) {
+      x.p.sub(pivote).applyQuaternion(q).add(destino);
+      x.dom = null;
+    }
+  }
+
+  dirLibre(a, hacia) {
+    const dom = this.dominios(a);
+    const libres = dom.filter(d => d.tipo === 'libre');
+    if (!libres.length) return hacia.clone().normalize();
+    let mejor = libres[0].v, mx = -2;
+    for (const d of libres) { const k = d.v.dot(hacia); if (k > mx) { mx = k; mejor = d.v; } }
+    return mejor.clone();
+  }
+
+  // Direcciones de pares libres y electrones desapareados (repulsión en la esfera)
+  dominios(a) {
+    const vec = a.enl.map(e => _w.subVectors(otro(e, a).p, a.p).clone().normalize());
+    const { lp, libres } = this.electrones(a);
+    const m = lp + libres;
+    if (!m) { a.dom = null; return []; }
+    const nCov = a.enl.filter(e => e.t === 'cov').length;
+    if (nCov >= 2 && nCov + m >= 5) {
+      const { L } = this._plantilla5(a);
+      if (L.length >= m) { a.dom = L.slice(0, m); return a.dom.map((v, i) => ({ v, tipo: i < lp ? 'par' : 'libre' })); }
+    }
+    let ex = a.dom && a.dom.length === m ? a.dom : null;
+    if (!ex) {
+      if (!vec.length) {
+        const base = SEMILLAS[m] || SEMILLAS[4];
+        ex = []; for (let i = 0; i < m; i++) ex.push(new THREE.Vector3(...base[i % base.length]).normalize());
+      } else {
+        const s = vec.reduce((acc, v) => acc.add(v), new THREE.Vector3()).negate();
+        if (s.lengthSq() < 1e-4) { s.set(0, 1, 0).cross(vec[0]); if (s.lengthSq() < 1e-4) s.set(0, 0, 1); }
+        s.normalize();
+        ex = []; for (let i = 0; i < m; i++) ex.push(s.clone().add(new THREE.Vector3(Math.sin(i * 2.4 + 1), Math.cos(i * 1.7 + 2), Math.sin(i * 3.1 + 0.5)).multiplyScalar(0.6)).normalize());
+      }
+    }
+    const it = a.dom && a.dom.length === m ? 4 : 30;
+    for (let k = 0; k < it; k++) {
+      for (let i = 0; i < m; i++) {
+        _e.set(0, 0, 0);
+        for (const v of vec) { _c.subVectors(ex[i], v); const L = Math.max(_c.length(), 0.05); _e.addScaledVector(_c, 1 / (L * L * L)); }
+        for (let j = 0; j < m; j++) if (j !== i) { _c.subVectors(ex[i], ex[j]); const L = Math.max(_c.length(), 0.05); _e.addScaledVector(_c, 1.15 / (L * L * L)); }
+        ex[i].addScaledVector(_e, 0.06).normalize();
+      }
+    }
+    a.dom = ex;
+    return ex.map((v, i) => ({ v, tipo: i < lp ? 'par' : 'libre' }));
+  }
+
+  largo(e) {
+    if (e.t === 'ion') return radioIon(e.a.s) + radioIon(e.b.s);
+    return (radioCov(e.a.s) + radioCov(e.b.s)) * FACT_ORDEN[Math.min(e.o, 3) - 1];
+  }
+
+  /* ---------- componentes (moléculas) ---------- */
+  _recomponer() {
+    const viejas = new Map();
+    this.comps.forEach(c => { c.atomos.forEach(a => viejas.set(a, c)); });
+    const visto = new Set(), nuevas = [];
+    for (const a of this.atomos) {
+      if (visto.has(a)) continue;
+      const pila = [a], atomos = [], enl = new Set();
+      visto.add(a);
+      while (pila.length) {
+        const x = pila.pop(); atomos.push(x);
+        for (const e of x.enl) { enl.add(e); const y = otro(e, x); if (!visto.has(y)) { visto.add(y); pila.push(y); } }
+      }
+      const ant = viejas.get(a);
+      nuevas.push({ id: this.sig++, atomos, enlaces: [...enl], dormido: ant ? ant.dormido && ant.atomos.length === atomos.length : false, fijo: atomos.some(x => x.fijo), eti: null, flecha: null });
+    }
+    this.comps.forEach(c => this._quitarDecoracionComp(c));
+    this.comps = nuevas;
+    for (const c of this.comps) {
+      c.atomos.forEach(a => { a.comp = c; });
+      const cnt = contar(c.atomos.map(a => a.s));
+      c.cuenta = cnt;
+      c.formula = formulaTexto(cnt);
+      c.ionica = c.enlaces.some(e => e.t === 'ion');
+      this._cargasParciales(c);
+    }
+    this.atomos.forEach(a => { const el = this.electrones(a); a.q = el.q; });
+    for (const c of this.comps) {
+      c.carga = c.atomos.reduce((s, a) => s + a.q, 0);
+      c.nombre = nombreDe(c.formula, c.atomos.length, c.carga) || null;
+      c.formulaVis = formulaVis(c.formula, c.carga);
+    }
+    this.sucio = false;
+    this._refrescarEtiquetas();
+    this._reconstruirElectrones();
+    if (this.alCambiar) this.alCambiar();
+  }
+  compDe(a) {
+    if (this.sucio) this._recomponer();
+    return a.comp;
+  }
+  _despertar(a) { if (this.sucio) this._recomponer(); if (a.comp) a.comp.dormido = false; }
+  _quitarDecoracionComp(c) {
+    if (c.eti) { this.grupo.remove(c.eti); c.eti.material.dispose(); c.eti = null; }
+    if (c.flecha) { this.grupo.remove(c.flecha); c.flecha = null; }
+  }
+  centroComp(c) {
+    const s = new THREE.Vector3();
+    c.atomos.forEach(a => s.add(a.p));
+    return s.multiplyScalar(1 / c.atomos.length);
+  }
+  moverComp(c, delta) {
+    c.atomos.forEach(a => a.p.add(delta));
+    const cen = this.centroComp(c);
+    if (cen.length() > LIMITE) { const k = (cen.length() - LIMITE) / cen.length(); c.atomos.forEach(a => a.p.addScaledVector(cen, -k)); }
+  }
+  rotarComp(c, q, centro = this.centroComp(c)) {
+    c.atomos.forEach(a => { a.p.sub(centro).applyQuaternion(q).add(centro); a.dom = null; });
+  }
+
+  _cargasParciales(c) {
+    c.atomos.forEach(a => { a.qp = 0; });
+    if (c.ionica) return;
+    for (const e of c.enlaces) {
+      const xa = EL[e.a.s].en, xb = EL[e.b.s].en;
+      if (xa == null || xb == null) continue;
+      const d = (xb - xa) * 0.3;
+      e.a.qp += d; e.b.qp -= d;
+    }
+  }
+  dipolo(c) {
+    if (c.ionica || c.atomos.length < 2) return new THREE.Vector3();
+    const cen = this.centroComp(c);
+    const v = new THREE.Vector3();
+    c.atomos.forEach(a => v.addScaledVector(_d.subVectors(a.p, cen), a.qp));
+    return v;
+  }
+
+  /* ---------- relajación (geometría según repulsión de pares) ---------- */
+  _relajar(c, n) {
+    const A = c.atomos;
+    if (A.length < 2 || c.fijo) { c.dormido = true; return; }
+    const kb = 0.55, ka = 0.22, kr = 0.12;
+    const vec = new Map(), vecCov = new Map();
+    A.forEach(a => { vec.set(a, new Set(a.enl.map(e => otro(e, a)))); vecCov.set(a, new Set(a.enl.filter(e => e.t === 'cov').map(e => otro(e, a)))); });
+    let maxF = 0;
+    for (let it = 0; it < n; it++) {
+      A.forEach(a => a.f.set(0, 0, 0));
+      for (const e of c.enlaces) {
+        _d.subVectors(e.b.p, e.a.p);
+        const L = _d.length() || 1e-6;
+        _d.multiplyScalar((L - this.largo(e)) * kb / L);
+        e.a.f.add(_d); e.b.f.sub(_d);
+      }
+      for (const a of A) {
+        const cov = a.enl.filter(e => e.t === 'cov');
+        if (cov.length < 2) continue;
+        const { lp, libres } = this.electrones(a);
+        if (cov.length + lp + libres >= 5) { this._vsepr5(a, cov, lp + libres, ka); continue; }
+        const th0 = THREE.MathUtils.degToRad(anguloIdeal(cov.length + lp + libres, lp));
+        for (let i = 0; i < cov.length; i++) for (let j = i + 1; j < cov.length; j++) {
+          const x = otro(cov[i], a), y = otro(cov[j], a);
+          const u = _d.subVectors(x.p, a.p), lu = u.length() || 1e-6; u.multiplyScalar(1 / lu);
+          const v = _e.subVectors(y.p, a.p), lv = v.length() || 1e-6; v.multiplyScalar(1 / lv);
+          const cs = THREE.MathUtils.clamp(u.dot(v), -1, 1), th = Math.acos(cs);
+          const f = ka * 1.6 * (th0 - th);
+          if (Math.abs(f) < 1e-6) continue;
+          const px = _w.copy(u).multiplyScalar(cs).sub(v);
+          if (px.lengthSq() < 1e-10) { px.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); px.addScaledVector(u, -px.dot(u)); }
+          px.normalize();
+          const py = _c.copy(v).multiplyScalar(cs).sub(u);
+          if (py.lengthSq() < 1e-10) py.copy(px); else py.normalize();
+          x.f.addScaledVector(px, f); y.f.addScaledVector(py, f);
+          a.f.addScaledVector(px, -f).addScaledVector(py, -f);
+        }
+      }
+      for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+        const x = A[i], y = A[j];
+        const mismoSigno = x.q && y.q && Math.sign(x.q) === Math.sign(y.q);
+        let R;
+        // dentro de un ion poliatómico (como el sulfato) los oxígenos con carga no se empujan como iones sueltos
+        let covCerca = vecCov.get(x).has(y);
+        if (!covCerca) for (const z of vecCov.get(x)) if (vecCov.get(z).has(y)) { covCerca = true; break; }
+        if (covCerca) continue;
+        if (mismoSigno) R = (radioIon(x.s) + radioIon(y.s)) * 1.35;
+        else {
+          const vx = vec.get(x);
+          if (vx.has(y)) continue;
+          let es13 = false;
+          for (const z of vx) if (vec.get(z).has(y)) { es13 = true; break; }
+          if (es13) continue;
+          R = (radioVdw(x.s) + radioVdw(y.s)) * 0.82;
+        }
+        _d.subVectors(y.p, x.p);
+        const L = _d.length() || 1e-6;
+        if (L >= R) continue;
+        _d.multiplyScalar(-(R - L) * kr / L);
+        x.f.add(_d); y.f.sub(_d);
+      }
+      maxF = 0;
+      for (const a of A) {
+        const m = a.f.length();
+        if (m > maxF) maxF = m;
+        const paso = Math.min(0.12, m * 0.5);
+        if (m > 1e-9) a.p.addScaledVector(a.f, paso / m);
+      }
+    }
+    if (maxF < 0.0025) c.dormido = true;
+  }
+
+  // 5 o 6 pares alrededor (PCl₅, SF₄, ClF₃, XeF₂, SF₆, XeF₄): se usa la figura ideal de la TRPEV.
+  // Bipirámide trigonal: los pares libres van al ecuador. Octaedro: dos pares libres quedan enfrentados.
+  _plantilla5(a) {
+    const cov = a.enl.filter(e => e.t === 'cov');
+    const { lp, libres } = this.electrones(a);
+    const m = lp + libres, n = cov.length, dom = n + m;
+    const V = cov.map(e => new THREE.Vector3().subVectors(otro(e, a).p, a.p).normalize());
+    const T = new Array(n).fill(null), L = [];
+    const perp = (v, u) => { const w = v.clone().addScaledVector(u, -v.dot(u)); if (w.lengthSq() < 1e-6) { w.set(1, 0, 0).addScaledVector(u, -u.x); if (w.lengthSq() < 1e-6) w.set(0, 0, 1).addScaledVector(u, -u.z); } return w.normalize(); };
+    const asignar = (idx, slots) => { // cada vecino a la posición libre más cercana; las que sobran son pares libres
+      const usado = new Array(slots.length).fill(false);
+      idx.forEach(i => { let b = -1, bd = -3; slots.forEach((sl, k) => { if (!usado[k] && sl.dot(V[i]) > bd) { bd = sl.dot(V[i]); b = k; } }); if (b >= 0) { usado[b] = true; T[i] = slots[b]; } });
+      slots.forEach((sl, k) => { if (!usado[k]) L.push(sl); });
+    };
+    let bi = 0, bj = 1, bd = 2;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const d = V[i].dot(V[j]); if (d < bd) { bd = d; bi = i; bj = j; } }
+    if (dom === 6 && m === 2 && n === 4) {
+      // cuadrada plana: el plano de los 4 vecinos; los pares libres, arriba y abajo
+      const N = new THREE.Vector3();
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const c = new THREE.Vector3().crossVectors(V[i], V[j]); if (c.dot(N) < 0) c.negate(); N.add(c); }
+      if (N.lengthSq() < 1e-6) N.set(0, 0, 1);
+      N.normalize();
+      const e1 = perp(V[0], N), e2 = new THREE.Vector3().crossVectors(N, e1);
+      L.length = 0;
+      asignar([0, 1, 2, 3], [e1, e2, e1.clone().negate(), e2.clone().negate()]);
+      L.length = 0; L.push(N.clone(), N.clone().negate());
+      return { T, L, V, cov };
+    }
+    let u;
+    if (n >= 2) u = V[bi].clone().sub(V[bj]).normalize();
+    else u = n ? V[0].clone() : new THREE.Vector3(0, 1, 0);
+    const resto = [];
+    for (let i = 0; i < n; i++) if (n < 2 || (i !== bi && i !== bj)) resto.push(i);
+    if (n >= 2) { T[bi] = u.clone(); T[bj] = u.clone().negate(); }
+    const e1 = perp(resto.length ? V[resto[0]] : new THREE.Vector3(0.3, 0.7, 0.2), u);
+    if (dom === 5) {
+      const q = new THREE.Quaternion().setFromAxisAngle(u, (2 * Math.PI) / 3);
+      const e2 = e1.clone().applyQuaternion(q), e3 = e2.clone().applyQuaternion(q);
+      asignar(resto, [e1, e2, e3]);
+    } else {
+      const e2 = new THREE.Vector3().crossVectors(u, e1);
+      asignar(resto, [e1, e2, e1.clone().negate(), e2.clone().negate()]);
+      if (n < 2) L.push(u.clone(), u.clone().negate());
+    }
+    return { T, L, V, cov };
+  }
+  _vsepr5(a, cov, nPares, ka) {
+    const { T, V } = this._plantilla5(a);
+    const f = new THREE.Vector3();
+    cov.forEach((e, i) => {
+      if (!T[i]) return;
+      const x = otro(e, a);
+      const L = x.p.distanceTo(a.p);
+      f.subVectors(T[i], V[i]).multiplyScalar(ka * 2.4 * L);
+      x.f.add(f); a.f.sub(f);
+    });
+  }
+
+  /* ---------- visuales ---------- */
+  radio(a) {
+    const ion = a.q !== 0;
+    if (this.rep === 'compacto') return ion ? radioIon(a.s) : radioVdw(a.s);
+    if (this.rep === 'varillas') return 0.15;
+    const base = ion ? 0.12 + 0.42 * radioIon(a.s) : 0.16 + 0.42 * radioCov(a.s);
+    return this.rep === 'lewis' ? base * 0.72 : base;
+  }
+
+  _construirEnlace(e) {
+    while (e.g.children.length) { const c = e.g.children[0]; e.g.remove(c); if (c.userData.desechable) c.material.dispose(); }
+    e.rot = null; e.nube = null;
+    // rótulo con el tipo de enlace y nube de atracción (se usan en Enlace químico)
+    const enRed = e.red && (e.a.fijo || e.b.fijo); // en las redes cristalinas serían demasiados rótulos
+    if (this.ver.rotulos && !enRed) {
+      const { txt, k } = textoEnlace(e);
+      e.rot = spriteTexto(txt, 0.021, { ...ESTILO_ROT[k], tam: 44, peso: 900, padding: 14, depthTest: false, orden: 16 });
+      e.rot.material.sizeAttenuation = false; // mismo tamaño en pantalla aunque se acerque la cámara
+      e.rot.userData.desechable = true; e.rot.userData.rotulo = true; e.rot.userData.texto = txt;
+      e.g.add(e.rot);
+    }
+    if (this.ver.fuerza && !enRed) {
+      e.nube = new THREE.Mesh(GEO.esfera, matFuerza(COL_FUERZA[e.t === 'ion' ? 'ion' : 'cov']));
+      e.nube.userData.desechable = true; e.nube.userData.noTocar = true; e.nube.renderOrder = 3;
+      e.g.add(e.nube);
+    }
+    if (e.t === 'ion') {
+      const lp = lineaPuntos(7, '#8E97A8', 0.05);
+      lp.children.forEach(m => { m.userData.enlace = e; });
+      e.g.add(lp);
+      return;
+    }
+    const n = e.o;
+    for (let k = 0; k < n; k++) {
+      for (const x of [e.a, e.b]) {
+        const mat = this.rep === 'lewis' ? MAT.ionico : (x.s === 'H' ? MAT.enlaceH : matElemento(x.s));
+        const m = new THREE.Mesh(GEO.cil, mat);
+        m.userData.enlace = e; m.userData.palito = true;
+        e.g.add(m);
+      }
+    }
+    if (this.rep === 'lewis') {
+      for (let k = 0; k < 2 * n; k++) { const d = new THREE.Mesh(GEO.esferaB, MAT.electron); d.scale.setScalar(0.07); d.userData.punto = true; e.g.add(d); }
+    }
+  }
+
+  _posFuerza(e, cam, crece = 1) {
+    const pa = e.a.p, pb = e.b.p;
+    _d.subVectors(pb, pa);
+    const L = _d.length() || 1e-6;
+    const dir = _d.clone().multiplyScalar(1 / L);
+    if (e.nube) {
+      // en un enlace polar la nube de electrones se corre hacia el átomo más electronegativo
+      let corr = 0;
+      if (e.t !== 'ion') { const xa = EL[e.a.s].en ?? 2, xb = EL[e.b.s].en ?? 2; corr = THREE.MathUtils.clamp((xb - xa) * 0.12, -0.22, 0.22); }
+      else corr = esMetal(e.a.s) ? 0.12 : -0.12;
+      const c = pa.clone().lerp(pb, 0.5 + corr);
+      e.nube.position.copy(c);
+      e.nube.quaternion.setFromUnitVectors(_w.set(1, 0, 0), dir);
+      const grosor = e.t === 'ion' ? 0.5 : 0.3 + 0.06 * e.o;
+      e.nube.scale.set(L * 0.5 + 0.12, grosor, grosor);
+      e.nube.material.uniforms.a.value = (e.t === 'ion' ? 0.42 : 0.55) * (0.85 + 0.15 * Math.sin(this.t * 3 + e.id)) * crece;
+    }
+    if (e.rot) {
+      // el rótulo va al lado del enlace, hacia afuera de la molécula, sin tapar los átomos
+      const vista = _e.subVectors(cam.position, pa).normalize();
+      const lado = new THREE.Vector3().crossVectors(dir, vista);
+      if (lado.lengthSq() < 1e-4) lado.set(0, 1, 0);
+      lado.normalize();
+      const cen = e.a.comp ? this.centroComp(e.a.comp) : pa;
+      const mid = pa.clone().lerp(pb, 0.5);
+      if (lado.dot(_c.subVectors(mid, cen)) < 0) lado.negate();
+      e.rot.position.copy(mid).addScaledVector(lado, 0.3);
+      // si el enlace se ve muy corto en pantalla (cámara lejos), el rótulo se oculta para no amontonar textos
+      const na = pa.clone().project(cam), nb = pb.clone().project(cam);
+      const largoPantalla = Math.hypot((na.x - nb.x) * cam.aspect, na.y - nb.y);
+      e.rot.visible = crece > 0.6 && largoPantalla > 0.12;
+    }
+  }
+
+  _posEnlace(e, cam) {
+    e.g.visible = this.rep !== 'compacto' || e.t === 'ion' || !!e.rot;
+    if (!e.g.visible) return;
+    const pa = e.a.p, pb = e.b.p;
+    if (e.aparece !== undefined && e.aparece < 1) e.aparece = Math.min(1, e.aparece + (this._dt || 0.016) * 2.2);
+    const crece = e.aparece === undefined ? 1 : e.aparece * e.aparece * (3 - 2 * e.aparece);
+    if (e.rot || e.nube) this._posFuerza(e, cam, crece);
+    if (e.t === 'ion') { const lp = e.g.children.find(m => m.isGroup); ponerLineaPuntos(lp, pa, pb, this.radio(e.a) * 0.9, this.radio(e.b) * 0.9); lp.scale.setScalar(1); lp.children.forEach((m, i) => { m.visible = i / lp.children.length <= crece; }); return; }
+    if (this.rep === 'compacto') { e.g.children.forEach(m => { if (m.userData.palito) m.visible = false; }); return; }
+    _d.subVectors(pb, pa);
+    const L = _d.length() || 1e-6;
+    const dir = _d.clone().multiplyScalar(1 / L);
+    const perp = this._perp(e, dir, cam);
+    const n = e.o;
+    const rep = this.rep;
+    const r = rep === 'varillas' ? [0.15, 0.085, 0.07][n - 1] : rep === 'lewis' ? 0.03 : [0.085, 0.062, 0.052][n - 1];
+    const sep = rep === 'varillas' ? 0.14 : rep === 'lewis' ? 0.0 : (n === 2 ? 0.105 : 0.15);
+    const offs = n === 1 ? [0] : n === 2 ? [-sep, sep] : [-sep, 0, sep];
+    const sticks = e.g.children.filter(m => m.userData.palito);
+    const lewis = rep === 'lewis';
+    for (let k = 0; k < (lewis ? 1 : n); k++) {
+      const oa = pa.clone().addScaledVector(perp, offs[k] ?? 0), ob = pb.clone().addScaledVector(perp, offs[k] ?? 0);
+      const mid = oa.clone().lerp(ob, 0.5);
+      ponerCilindro(sticks[2 * k], oa, crece < 1 ? oa.clone().lerp(mid, Math.max(0.02, crece)) : mid, r);
+      ponerCilindro(sticks[2 * k + 1], crece < 1 ? ob.clone().lerp(mid, Math.max(0.02, crece)) : mid, ob, r);
+      sticks[2 * k].visible = sticks[2 * k + 1].visible = true;
+    }
+    if (lewis) {
+      for (let k = 1; k < n; k++) { sticks[2 * k].visible = sticks[2 * k + 1].visible = false; }
+      const puntos = e.g.children.filter(m => m.userData.punto);
+      const vista = _e.subVectors(cam.position, pa).normalize();
+      const w = new THREE.Vector3().crossVectors(dir, vista).normalize();
+      const mid = pa.clone().lerp(pb, 0.5);
+      puntos.forEach((m, i) => {
+        const par = Math.floor(i / 2), lado = i % 2 ? 1 : -1;
+        const desp = (par - (n - 1) / 2) * 0.2;
+        m.position.copy(mid).addScaledVector(dir, desp).addScaledVector(w, lado * 0.13);
+      });
+    }
+  }
+  _perp(e, dir, cam) {
+    for (const [x, y] of [[e.a, e.b], [e.b, e.a]]) {
+      for (const f of x.enl) {
+        const z = otro(f, x);
+        if (z === y) continue;
+        const v = new THREE.Vector3().subVectors(z.p, x.p);
+        v.addScaledVector(dir, -v.dot(dir));
+        if (v.lengthSq() > 1e-3) return v.normalize();
+      }
+    }
+    const vista = cam ? new THREE.Vector3().subVectors(cam.position, e.a.p).normalize() : new THREE.Vector3(0, 0, 1);
+    const v = new THREE.Vector3().crossVectors(dir, vista);
+    if (v.lengthSq() < 1e-3) v.set(0, 1, 0).cross(dir);
+    if (v.lengthSq() < 1e-3) v.set(1, 0, 0).cross(dir);
+    return v.normalize();
+  }
+
+  _reconstruirElectrones() {
+    for (const a of this.atomos) {
+      while (a.dots.children.length) a.dots.remove(a.dots.children[0]);
+      if (!(this.ver.electrones || this.rep === 'lewis')) continue;
+      const { lp, libres } = this.electrones(a);
+      for (let i = 0; i < lp * 2; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.par); m.scale.setScalar(0.07); a.dots.add(m); }
+      for (let i = 0; i < libres; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.libre); m.scale.setScalar(0.085); a.dots.add(m); }
+    }
+  }
+  _posElectrones(a, r, cam) {
+    if (!a.dots.children.length) return;
+    const dom = this.dominios(a);
+    const vista = _e.subVectors(cam.position, a.p).normalize().clone();
+    let k = 0;
+    for (const d of dom) {
+      const c = a.p.clone().addScaledVector(d.v, r + 0.18);
+      if (d.tipo === 'par') {
+        const w = new THREE.Vector3().crossVectors(d.v, vista);
+        if (w.lengthSq() < 1e-4) w.set(0, 1, 0).cross(d.v);
+        w.normalize();
+        const m1 = a.dots.children[k++], m2 = a.dots.children[k++];
+        if (m1) m1.position.copy(c).addScaledVector(w, 0.085);
+        if (m2) m2.position.copy(c).addScaledVector(w, -0.085);
+      } else {
+        const m = a.dots.children[k++];
+        if (m) m.position.copy(c);
+      }
+    }
+  }
+
+  _refrescarEtiquetas() {
+    for (const a of this.atomos) {
+      const t = a.s + cargaTexto(a.q);
+      if (a.lab.userData.texto !== t) {
+        cambiarTexto(a.lab, t, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10 });
+        a.lab.userData.texto = t;
+      }
+      const dt = a.qp > 0 ? 'δ+' : 'δ−';
+      cambiarTexto(a.dlt, dt, { color: a.qp > 0 ? '#1E5AA8' : '#C8323C', tam: 64, peso: 900, contorno: '#FFFFFF' });
+    }
+    for (const c of this.comps) {
+      if (c.atomos.length < 2 && !this.ver.nombres) continue;
+      if (this.ver.nombres) {
+        const fs = (c.formulaVis || c.formula).replace(/\d+/g, (d) => sub(d));
+        let t = c.nombre ? `${c.nombre} · ${fs}` : fs;
+        if (this.ver.polaridad && c.atomos.length > 1) t += c.ionica ? ' · iónico' : (this.dipolo(c).length() > 0.12 ? ' · polar' : ' · apolar');
+        c.eti = spriteTexto(t, 0.026, { color: '#17202E', fondo: 'rgba(255,255,255,0.92)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
+        c.eti.material.sizeAttenuation = false;
+        this.grupo.add(c.eti);
+      }
+      if (this.ver.polaridad && !c.ionica && c.atomos.length > 1) {
+        c.flecha = flecha('#E0571F', 0.045);
+        this.grupo.add(c.flecha);
+      }
+    }
+  }
+
+  setRep(rep) {
+    this.rep = rep;
+    this.enlaces.forEach(e => this._construirEnlace(e));
+    this._reconstruirElectrones();
+  }
+  setVer(k, v) {
+    this.ver[k] = v;
+    if (k === 'electrones') this._reconstruirElectrones();
+    if (k === 'rotulos' || k === 'fuerza') this.enlaces.forEach(e => this._construirEnlace(e));
+    if (k === 'nombres' || k === 'polaridad') { this.comps.forEach(c => this._quitarDecoracionComp(c)); this._refrescarEtiquetas(); }
+    if (k === 'auto' && v) this.comps.forEach(c => { c.dormido = false; });
+  }
+
+  seleccionar(a) {
+    this.sel = a;
+    this.halo.visible = !!a;
+  }
+
+  _efectoElectron(desde, hasta) {
+    const m = new THREE.Mesh(GEO.esferaB, MAT.electron);
+    m.scale.setScalar(0.11);
+    this.grupo.add(m);
+    this.efectos.push({ m, desde, hasta, t: 0, dur: 0.9 });
+  }
+
+  /* ---------- ciclo ---------- */
+  actualizar(dt) {
+    this.t += dt; this._dt = dt;
+    if (this.sucio) this._recomponer();
+    const cam = this.app.camera;
+    if (this.ver.auto) {
+      for (const c of this.comps) if (!c.dormido && !c.fijo) this._relajar(c, 14);
+    }
+    for (const a of this.atomos) {
+      const r = this.radio(a);
+      a.mesh.position.copy(a.p);
+      a.mesh.scale.setScalar(r);
+      a.lab.visible = this.ver.simbolos;
+      if (a.lab.visible) {
+        _d.subVectors(cam.position, a.p).normalize();
+        a.lab.position.copy(a.p).addScaledVector(_d, r * 1.15 + 0.02);
+        const alto = Math.max(0.3, Math.min(0.8, r * 1.2));
+        const asp = a.lab.material.map.userData.aspecto || 1;
+        a.lab.scale.set(alto * asp, alto, 1);
+      }
+      a.dlt.visible = this.ver.polaridad && Math.abs(a.qp) > 0.07;
+      if (a.dlt.visible) {
+        _e.set(0, 1, 0).applyQuaternion(cam.quaternion);
+        _w.set(1, 0, 0).applyQuaternion(cam.quaternion);
+        a.dlt.position.copy(a.p).addScaledVector(_e, r * 0.95 + 0.12).addScaledVector(_w, r * 0.7);
+      }
+      this._posElectrones(a, r, cam);
+    }
+    for (const e of this.enlaces) this._posEnlace(e, cam);
+    for (const c of this.comps) {
+      if (c.eti) {
+        let ymax = -Infinity; const cen = this.centroComp(c);
+        c.atomos.forEach(a => { ymax = Math.max(ymax, a.p.y + this.radio(a)); });
+        c.eti.position.set(cen.x, ymax + 0.55, cen.z);
+      }
+      if (c.flecha) {
+        const v = this.dipolo(c);
+        if (v.length() < 0.12) c.flecha.visible = false;
+        else {
+          const cen = this.centroComp(c);
+          const dir = v.clone().normalize().negate();
+          const L = Math.min(3, 1.3 + v.length() * 1.6);
+          ponerFlecha(c.flecha, cen.clone().addScaledVector(dir, -L / 2), cen.clone().addScaledVector(dir, L / 2));
+        }
+      }
+    }
+    if (this.sel) {
+      this.halo.position.copy(this.sel.p);
+      this.halo.scale.setScalar(this.radio(this.sel) * 1.32 + 0.06);
+    }
+    for (let i = this.efectos.length - 1; i >= 0; i--) {
+      const f = this.efectos[i];
+      f.t += dt;
+      const k = Math.min(1, f.t / f.dur);
+      const s = k * k * (3 - 2 * k);
+      f.m.position.copy(f.desde.p).lerp(f.hasta.p, s);
+      f.m.position.y += Math.sin(Math.PI * s) * 0.5;
+      if (k >= 1) { this.grupo.remove(f.m); this.efectos.splice(i, 1); }
+    }
+  }
+
+  /* ---------- consultas ---------- */
+  mallas() {
+    const r = [];
+    for (const a of this.atomos) r.push(a.mesh);
+    for (const e of this.enlaces) e.g.traverse(m => { if (m.isMesh && !m.userData.punto && !m.userData.noTocar && m.visible) r.push(m); });
+    return r;
+  }
+  caja() {
+    const b = new THREE.Box3();
+    const r = new THREE.Vector3();
+    this.atomos.forEach(a => { r.setScalar(this.radio(a) + 0.4); b.expandByPoint(a.p.clone().add(r)); b.expandByPoint(a.p.clone().sub(r)); });
+    return b;
+  }
+
+  geometria(a) {
+    const cov = a.enl.filter(e => e.t === 'cov').length;
+    const { lp, libres } = this.electrones(a);
+    const dom = cov + lp + libres;
+    if (cov === 0) return null;
+    if (cov === 1) return 'Lineal';
+    if (dom === 2) return 'Lineal';
+    if (dom === 3) return cov === 3 ? 'Trigonal plana' : 'Angular';
+    if (dom === 4) return cov === 4 ? 'Tetraédrica' : cov === 3 ? 'Piramidal trigonal' : 'Angular';
+    if (dom === 5) return { 5: 'Bipirámide trigonal', 4: 'Balancín', 3: 'Forma de T', 2: 'Lineal' }[cov] || null;
+    if (dom === 6) return { 6: 'Octaédrica', 5: 'Pirámide cuadrada', 4: 'Cuadrada plana' }[cov] || null;
+    return null;
+  }
+  centro(c) {
+    let mejor = null, k = -1;
+    for (const a of c.atomos) {
+      const n = a.enl.filter(e => e.t === 'cov').length;
+      if (n > k || (n === k && a.s !== 'H' && (mejor.s === 'H' || (EL[a.s].en ?? 9) < (EL[mejor.s].en ?? 9)))) { mejor = a; k = n; }
+    }
+    return mejor;
+  }
+
+  infoComp(c) {
+    const out = { formula: c.formula, formulaVis: c.formulaVis || c.formula, carga: c.carga || 0, nombre: c.nombre, n: c.atomos.length };
+    out.masa = masaMolar(c.cuenta);
+    out.cuenta = c.cuenta;
+    const tipos = {};
+    for (const e of c.enlaces) {
+      let k;
+      if (e.t === 'ion') k = 'iónico';
+      else {
+        const t = tipoEnlace(e.a.s, e.b.s);
+        k = `covalente ${['simple', 'doble', 'triple'][e.o - 1]} ${t.tipo === 'apolar' ? 'apolar' : 'polar'}`;
+      }
+      const par = [e.a.s, e.b.s].sort().join('–');
+      const kk = `${k} ${par}`;
+      tipos[kk] = (tipos[kk] || 0) + 1;
+    }
+    out.enlaces = tipos;
+    if (c.atomos.length === 2 && !c.ionica) out.geometria = 'Lineal';
+    else if (c.atomos.length > 2 && !c.ionica) {
+      const ce = this.centro(c);
+      const g = this.geometria(ce);
+      out.geometria = g ? `${g} (en torno al ${EL[ce.s].n.toLowerCase()})` : null;
+    }
+    if (c.atomos.length > 1) out.polar = c.ionica ? null : this.dipolo(c).length() > 0.12;
+    out.incompleta = c.atomos.some(a => this.electrones(a).libres > 0);
+    return out;
+  }
+
+  /* ---------- historial ---------- */
+  serializar() {
+    const idx = new Map(this.atomos.map((a, i) => [a, i]));
+    return {
+      atomos: this.atomos.map(a => ({ s: a.s, p: a.p.toArray().map(v => +v.toFixed(3)), f: a.fijo ? 1 : 0, qx: a.qx || 0 })),
+      enlaces: this.enlaces.map(e => [idx.get(e.a), idx.get(e.b), e.o, e.t, e.red ? 1 : 0]),
+    };
+  }
+  cargar(d) {
+    this.limpiar();
+    const A = d.atomos.map(x => this.agregarAtomo(x.s, new THREE.Vector3(...x.p), { fijo: !!x.f, qx: x.qx || 0 }));
+    d.enlaces.forEach(([i, j, o, t, r]) => this.crearEnlace(A[i], A[j], o, t, { red: !!r }));
+    this._recomponer();
+    this.comps.forEach(c => { c.dormido = true; });
+  }
+  guardar() {
+    this.historial.push(this.serializar());
+    if (this.historial.length > 40) this.historial.shift();
+  }
+  deshacer() {
+    const d = this.historial.pop();
+    if (!d) return false;
+    this.cargar(d);
+    return true;
+  }
+}
