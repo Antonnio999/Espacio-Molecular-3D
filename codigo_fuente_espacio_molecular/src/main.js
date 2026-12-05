@@ -7,15 +7,21 @@ import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
 import { accionDe } from './controles.js';
-import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, presentar, capturar, EN_EXE, cerrarApp, aplicarTema } from './extras.js';
+import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, presentar, capturar, EN_EXE, cerrarApp, aplicarTema, prepararInstalacion } from './extras.js';
 import { leer, escribir } from './almacen.js';
+import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
+import { iniciarComoApp } from './comoapp.js';
 
 const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
 
 /* ---------- motor 3D ---------- */
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// en celulares y pantallas de alta densidad el suavizado de bordes cuesta mucho y casi no se nota
+const DPR = window.devicePixelRatio || 1;
+const renderer = new THREE.WebGLRenderer({ antialias: !LIVIANO && DPR < 2, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(SOFTWARE ? 0.75 : Math.min(DPR, MOVIL ? 1.5 : 1.75));
+if (TACTIL) document.documentElement.classList.add('tactil');
+const SIN_TARJETA = SOFTWARE;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -60,7 +66,7 @@ scene.add(relleno);
 
 // Polvo flotante: da profundidad al espacio sin necesidad de piso
 const polvo = (() => {
-  const n = 1100, pos = new Float32Array(n * 3);
+  const n = LIVIANO ? 450 : 1100, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const r = 18 + Math.random() * 60, u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2;
     const s = Math.sqrt(1 - u * u);
@@ -98,8 +104,80 @@ const app = {
   extra: {}, polvo,
 };
 app.ajustes = cargarAjustes();
+app.gpu = NOMBRE_GPU;
+app.sinTarjeta = SIN_TARJETA;
+
+// Calidad automática: si el equipo no alcanza unos 45 cuadros por segundo, la imagen se dibuja con menos
+// píxeles (un poco menos nítida, pero fluida); cuando sobra rendimiento, vuelve a la nitidez completa.
+app.calidad = {
+  modo: 'auto', actual: 0, max: 1, min: 1, techo: 1, ints: [], acum: 0, espera: 0, buenos: 0, prev: null, sinMejora: false, fps: 0, objetivo: 60,
+  poner(m) {
+    this.modo = m;
+    const tope = MOVIL ? 1.5 : 2;
+    this.max = m === 'alta' ? Math.min(DPR, tope) : m === 'media' ? Math.min(DPR, 1.25) : m === 'baja' ? Math.min(DPR, 1) * 0.75 : SOFTWARE ? Math.min(DPR, 1) * 0.85 : Math.min(DPR, MOVIL ? 1.5 : 1.75);
+    // en automático nunca baja tanto que se vea borroso (salvo sin tarjeta de video, donde la fluidez manda)
+    this.min = m === 'auto' ? Math.min(this.max, SOFTWARE ? 0.5 : MOVIL ? 0.65 : 0.8) : this.max;
+    this.sinMejora = false;
+    this.fijar(this.max);
+    this.reiniciar();
+  },
+  fijar(v) { v = Math.round(v * 100) / 100; if (v !== this.actual) { this.actual = v; renderer.setPixelRatio(v); } },
+  // al cambiar de sección cambia lo que hay que dibujar: se vuelve a medir desde cero
+  reiniciar() { this.ints = []; this.acum = 0; this.buenos = 0; this.prev = null; this.techo = this.max; this.espera = performance.now() + 2000; },
+  medir(crudo) {
+    if (crudo > 0.6) { this.ints = []; this.acum = 0; return; } // una pausa (pestaña oculta, carga) no cuenta
+    this.ints.push(crudo); this.acum += crudo;
+    if (this.acum < 1) return;
+    // se usa la mediana: una pausa aislada no debe hacer creer que el equipo es lento
+    const ord = this.ints.sort((x, y) => x - y), med = ord[ord.length >> 1];
+    this.ints = []; this.acum = 0;
+    const fps = 1 / med;
+    this.fps = fps;
+    if (this.modo !== 'auto') return;
+    const meta = Math.min(this.objetivo, 60);
+    const ahora = performance.now();
+    if (ahora < this.espera) return;
+    if (this.prev) {
+      // si bajar la nitidez no ayudó, el límite no es el dibujo (ahorro de batería, ventana en segundo plano): se deshace y no se vuelve a intentar
+      if (fps < this.prev.fps * 1.12) { this.fijar(this.prev.nivel); this.sinMejora = true; }
+      this.prev = null;
+      return;
+    }
+    if (fps < meta * 0.86 && this.actual > this.min && !this.sinMejora) {
+      this.prev = { nivel: this.actual, fps };
+      this.techo = this.actual * 0.97;
+      this.fijar(Math.max(this.min, this.actual * 0.85));
+      this.espera = ahora + 1500; this.buenos = 0;
+    } else if (fps > meta * 0.95) {
+      if (++this.buenos >= 3 && this.actual < this.techo) { this.fijar(Math.min(this.techo, this.actual * 1.12)); this.espera = ahora + 1200; this.buenos = 0; }
+    } else this.buenos = 0;
+  },
+};
+
+// Los "programas de dibujo" (shaders) que prepara la tarjeta de video se guardan para siempre:
+// así, al volver a una sección, no hay que prepararlos de nuevo (eso congelaba la app hasta medio segundo)
+let nProgramas = 0;
+function fijarProgramas() {
+  const P = renderer.info.programs || [];
+  if (P.length === nProgramas) return;
+  for (const p of P) if (!p.__fijo) { p.__fijo = true; p.usedTimes++; }
+  nProgramas = P.length;
+}
+// Al entrar a una sección, los programas nuevos se preparan en segundo plano (sin congelar la página);
+// mientras tanto se sigue viendo el último cuadro y el panel ya responde
+let dibujar = true, preparando = null;
+app.prepararDibujo = () => {
+  if (!renderer.compileAsync) return;
+  const yo = {};
+  preparando = yo; dibujar = false;
+  const fin = () => { if (preparando === yo) { preparando = null; dibujar = true; fijarProgramas(); } };
+  try { renderer.compileAsync(scene, camera).then(fin, fin); } catch (_) { fin(); }
+  setTimeout(fin, 3000); // por si el navegador nunca avisa
+};
+
 app.interaccion = new Interaccion(app);
 window.__em3d = app;
+window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
 
 app.ficha = {
   mostrar({ titulo, html, acciones = [] }) {
@@ -185,6 +263,7 @@ function irModo(id, sub) {
   if (app.modoActivo && app.modoId === def.id && app.modoActivo.cambiarSub) {
     app.subId = sub;
     app.modoActivo.cambiarSub(app, sub);
+    app.prepararDibujo();
   } else {
     if (app.modoActivo) {
       app.interaccion.desactivar();
@@ -193,8 +272,10 @@ function irModo(id, sub) {
     panel.innerHTML = ''; barra.innerHTML = ''; olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app);
     barra.hidden = true;
     limpiarAvisos();
+    app.calidad.reiniciar();
     app.modoActivo = def.mod; app.modoId = def.id; app.subId = sub;
     def.mod.entrar(app, sub);
+    app.prepararDibujo();
   }
   // si la sección no eligió dónde mostrar sus mensajes, se pone una línea de estado junto a sus primeros botones
   if (!hayDestino() && def.id !== 'inicio') {
@@ -227,7 +308,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', 'F2'], ['btnCompleta', 'F11'], ['btnAyuda', 'F1']].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', 'F8'], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', 'F2'], ['btnCompleta', 'F11'], ['btnAyuda', 'F1']].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -250,6 +331,7 @@ const ayuda = $('ayuda');
 $('btnAyuda').addEventListener('click', () => { ayuda.hidden = false; });
 $('cerrarAyuda').addEventListener('click', () => { ayuda.hidden = true; });
 $('btnAjustes').addEventListener('click', () => abrirAjustes(app));
+$('btnInicio').addEventListener('click', () => irModo('inicio'));
 $('cerrarAjustes').addEventListener('click', () => { $('ajustes').hidden = true; });
 $('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') e.target.hidden = true; });
 $('btnPresentar').addEventListener('click', () => presentar(app, true));
@@ -359,6 +441,9 @@ function ajustar() {
   if (!w || !hh) return;
   renderer.setSize(w, hh, false);
   camera.aspect = w / hh;
+  // en pantallas angostas (celular vertical) se abre el ángulo de visión para que a lo ancho se vea lo mismo que en un computador
+  const asp = w / hh, tanH = Math.tan(THREE.MathUtils.degToRad(21)) * 1.25;
+  camera.fov = asp < 1.25 ? Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(tanH / asp))) : 42;
   const plegado = $('panel').classList.contains('plegado');
   const izq = ((!plegado || raiz.classList.contains('en-portada')) && !raiz.classList.contains('presentar') && w > 1100) ? 182 : 0;
   // con el panel derecho abierto, el centro de la vista se corre a la izquierda para que no tape lo que se muestra
@@ -367,6 +452,7 @@ function ajustar() {
   const off = izq - der;
   if (off) camera.setViewOffset(w, hh, -off, 0, w, hh); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
+  if (raiz.classList.contains('en-portada')) encajarPortada(app);
 }
 app.ajustar = () => ajustar();
 new ResizeObserver(ajustar).observe(raiz);
@@ -374,10 +460,23 @@ ajustar();
 
 const reloj = new THREE.Clock();
 let primero = true;
+// Límite de cuadros: en pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos (60 a 72 por segundo, parejos):
+// se ve igual de fluido y la tarjeta de video trabaja y se calienta menos
+let ultRaf = 0, rafInts = [], refresco = 60, tick = 0;
 function cuadro() {
   requestAnimationFrame(cuadro);
-  if (document.hidden) { reloj.getDelta(); return; }
+  if (document.hidden) { reloj.getDelta(); ultRaf = 0; return; }
+  const ahora = performance.now();
+  if (ultRaf) {
+    const d = ahora - ultRaf;
+    if (d > 2 && d < 100) { rafInts.push(d); if (rafInts.length >= 90) { rafInts.sort((x, y) => x - y); refresco = 1000 / rafInts[45]; rafInts = []; } }
+  }
+  ultRaf = ahora;
+  const div = app.ajustes.fps === 'max' ? 1 : Math.max(1, Math.floor(refresco / 60 + 0.15));
+  app.calidad.objetivo = refresco / div;
+  if (div > 1 && (++tick % div) !== 0) return;
   const crudo = reloj.getDelta();
+  app.calidad.medir(crudo);
   const dt = Math.min(crudo, 0.05);
   app.t += dt;
   if (anim) {
@@ -394,12 +493,15 @@ function cuadro() {
   app.interaccion.actualizar();
   sol.position.copy(controls.target).add(new THREE.Vector3(8, 14, 10));
   sol.target.position.copy(controls.target);
-  renderer.render(scene, camera);
+  if (dibujar) { renderer.render(scene, camera); fijarProgramas(); }
+  else return;
   if (primero) { primero = false; $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 600); }
 }
 
 /* ---------- inicio ---------- */
 function inicio() {
+  iniciarComoApp();
+  prepararInstalacion();
   iniciarHotbar(app);
   let id = 'inicio', sub = null;
   const ult = leer('ultimo', null);
@@ -409,10 +511,11 @@ function inicio() {
     const def = MODOS.find(m => hsh === m.id || hsh.startsWith(m.id + '-'));
     if (def) { id = def.id; sub = hsh.length > def.id.length ? hsh.slice(def.id.length + 1) : null; }
   }
-  if (window.matchMedia('(max-width: 760px)').matches) $('panel').classList.add('plegado');
+  if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) $('panel').classList.add('plegado');
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   if (app.ajustes.piso) app.ponerPiso(true);
+  if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Ajustes (engranaje de arriba a la derecha) están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);
   requestAnimationFrame(cuadro);
 }

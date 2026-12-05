@@ -85,21 +85,37 @@ export class Interaccion {
     aviso(AYUDAS[k], 'info', 3000);
   }
 
-  rayo(e) {
+  rayo(e, dx = 0, dy = 0) {
     const r = this.app.renderer.domElement.getBoundingClientRect();
-    this.ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.ptr.set(((e.clientX + dx - r.left) / r.width) * 2 - 1, -((e.clientY + dy - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(this.ptr, this.app.camera);
     return this.ray;
   }
+  // con el dedo es difícil acertar a un átomo pequeño: si el toque cae justo al lado, se prueba alrededor
+  alrededor(e, probar) {
+    if (probar(this.rayo(e))) return true;
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return false;
+    for (const rad of [12, 24]) {
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        if (probar(this.rayo(e, Math.cos(a) * rad, Math.sin(a) * rad))) return true;
+      }
+    }
+    this.rayo(e);
+    return false;
+  }
   tocar(e) {
     if (!this.mundo) return null;
-    this.rayo(e);
-    const hits = this.ray.intersectObjects(this.mundo.mallas(), false);
-    for (const hit of hits) {
-      if (hit.object.userData.atomo) return { atomo: hit.object.userData.atomo, punto: hit.point };
-      if (hit.object.userData.enlace) return { enlace: hit.object.userData.enlace, punto: hit.point };
-    }
-    return null;
+    let res = null;
+    this.alrededor(e, (ray) => {
+      const hits = ray.intersectObjects(this.mundo.mallas(), false);
+      for (const hit of hits) {
+        if (hit.object.userData.atomo) { res = { atomo: hit.object.userData.atomo, punto: hit.point }; return true; }
+        if (hit.object.userData.enlace) { res = { enlace: hit.object.userData.enlace, punto: hit.point }; return true; }
+      }
+      return false;
+    });
+    return res;
   }
   puntoEnPlano(e, plano) {
     this.rayo(e);
@@ -114,8 +130,7 @@ export class Interaccion {
       if (modo && (modo.alTocar || modo.alPresionar)) this.inicio = { x: e.clientX, y: e.clientY };
       // escenas con objetos que se arrastran con el mouse (globo, cucharas, frascos…)
       if (modo && modo.alPresionar) {
-        this.rayo(e);
-        if (modo.alPresionar(this.app, this.ray, e)) {
+        if (this.alrededor(e, (ray) => modo.alPresionar(this.app, ray, e))) {
           this.arrastreEsc = { id: e.pointerId };
           this.app.controls.enabled = false;
           try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}

@@ -43,34 +43,55 @@ function posicion(e) {
   return new THREE.Vector3(x, 0, z);
 }
 
-function texturaFicha(e) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 160;
+// Todas las casillas (número, símbolo y nombre) van en una sola textura que se dibuja una vez y se guarda:
+// antes eran 118 texturas que se volvían a crear y a subir a la tarjeta de video cada vez que se abría la tabla
+const AT = 2048, CEL = 170, COLS = 12;
+let atlas = null, matTapa = null;
+function texturaAtlas() {
+  if (atlas) return atlas;
+  const cv = document.createElement('canvas'); cv.width = cv.height = AT;
   const g = cv.getContext('2d');
-  g.fillStyle = '#17202E';
-  g.textAlign = 'center';
-  g.font = '800 26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(String(e.z), 12, 32);
-  g.textAlign = 'center';
-  g.font = `900 ${e.s.length > 2 ? 56 : 70}px Nunito, system-ui, sans-serif`; g.fillText(e.s, 80, 104);
-  g.font = '700 20px Nunito, system-ui, sans-serif';
-  const n = e.n.length > 11 ? e.n.slice(0, 10) + '.' : e.n;
-  g.fillText(n, 80, 142);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
+  ELEMENTOS.forEach((e, i) => {
+    g.save();
+    g.translate((i % COLS) * CEL + 5, Math.floor(i / COLS) * CEL + 5);
+    g.fillStyle = '#17202E';
+    g.font = '800 26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(String(e.z), 12, 32);
+    g.textAlign = 'center';
+    g.font = `900 ${e.s.length > 2 ? 56 : 70}px Nunito, system-ui, sans-serif`; g.fillText(e.s, 80, 104);
+    g.font = '700 20px Nunito, system-ui, sans-serif';
+    const n = e.n.length > 11 ? e.n.slice(0, 10) + '.' : e.n;
+    g.fillText(n, 80, 142);
+    g.restore();
+  });
+  atlas = new THREE.CanvasTexture(cv); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
+  matTapa = new THREE.MeshBasicMaterial({ map: atlas, transparent: true });
+  return atlas;
+}
+// la tapa de cada casilla toma su pedacito de la textura común
+function geoTapaDe(i) {
+  const geo = new THREE.PlaneGeometry(0.9, 0.9); geo.rotateX(-Math.PI / 2);
+  const u0 = ((i % COLS) * CEL + 5) / AT, v0 = 1 - (Math.floor(i / COLS) * CEL + 5 + 160) / AT, k = 160 / AT;
+  const uv = geo.attributes.uv;
+  for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) * k, v0 + uv.getY(q) * k);
+  uv.needsUpdate = true;
+  return geo;
 }
 
 function construir(app) {
   grupo = new THREE.Group(); app.scene.add(grupo);
   const geo = new RoundedBoxGeometry(0.96, 1, 0.96, 2, 0.08);
   geo.translate(0, 0.5, 0);
-  const geoTapa = new THREE.PlaneGeometry(0.9, 0.9); geoTapa.rotateX(-Math.PI / 2);
-  piezas = ELEMENTOS.map(e => {
+  texturaAtlas();
+  const geosTapa = [];
+  piezas = ELEMENTOS.map((e, i) => {
     const base = posicion(e);
     const mat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.55, metalness: 0 });
     const cuerpo = new THREE.Mesh(geo, mat);
     cuerpo.position.copy(base);
     cuerpo.userData.el = e;
     cuerpo.castShadow = true;
-    const tapa = new THREE.Mesh(geoTapa, new THREE.MeshBasicMaterial({ map: texturaFicha(e), transparent: true }));
+    const gt = geoTapaDe(i); geosTapa.push(gt);
+    const tapa = new THREE.Mesh(gt, matTapa);
     tapa.position.copy(base);
     tapa.userData.el = e;
     const esfera = new THREE.Mesh(GEO.esfera, matElemento(e.s));
@@ -78,7 +99,7 @@ function construir(app) {
     grupo.add(cuerpo, tapa, esfera);
     return { e, cuerpo, tapa, esfera, base, alto: 0.25, objetivo: 0.25, lev: 0 };
   });
-  grupo.userData.propios = [geo, geoTapa];
+  grupo.userData.propios = [geo, ...geosTapa];
   for (let g = 1; g <= 18; g++) { const s = spriteTexto(String(g), 0.34, { color: '#586378', tam: 44, peso: 800 }); s.position.set((g - 9.5) * PASO, 0.15, -3 * PASO - 0.2); grupo.add(s); }
   for (let p = 1; p <= 7; p++) { const s = spriteTexto(String(p), 0.34, { color: '#586378', tam: 44, peso: 800 }); s.position.set(-9.5 * PASO - 0.2, 0.15, (p - 4) * PASO); grupo.add(s); }
   const nl = spriteTexto('Lantánidos', 0.3, { color: '#586378', tam: 40, peso: 800 }); nl.position.set(-7.6 * PASO, 0.15, 5 * PASO + 0.55); grupo.add(nl);
@@ -186,7 +207,7 @@ export const tabla = {
   },
   salir(app) {
     if (esc) { esc.salir(); esc = null; liberarGrupo(app, grupo); grupo = null; return; }
-    if (grupo) { grupo.userData.propios.forEach(g => g.dispose()); piezas.forEach(p => { p.cuerpo.material.dispose(); p.tapa.material.map.dispose(); p.tapa.material.dispose(); }); }
+    if (grupo) { grupo.userData.propios.forEach(g => g.dispose()); piezas.forEach(p => { p.cuerpo.material.dispose(); }); } // la textura de las casillas se guarda para la próxima vez
     liberarGrupo(app, grupo); grupo = null; piezas = []; ui = {}; est.sel = null;
   },
   actualizar(app, dt, t) {

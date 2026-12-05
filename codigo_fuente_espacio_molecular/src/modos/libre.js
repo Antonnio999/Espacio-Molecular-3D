@@ -8,6 +8,7 @@ import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
 import { vista } from './comun.js';
 import { EL, colorDe, radioCov } from '../quimica.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
+import { TACTIL } from '../dispositivo.js';
 import { spriteTexto } from '../graficos.js';
 import { leer, escribir, guardarComo, fechaArchivo } from '../almacen.js';
 
@@ -95,7 +96,7 @@ function empezarColocarLab(s, modo = 'clic') {
   const g = new THREE.Group();
   const esf = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshStandardMaterial({ color: colorDe(s), transparent: true, opacity: 0.4, depthWrite: false }));
   esf.scale.setScalar(0.2 + 0.42 * radioCov(s));
-  const t = spriteTexto(`${s} · clic para soltar`, 0.32, { color: '#1E5AA8', fondo: 'rgba(255,255,255,0.92)', borde: '#9DB8E8', tam: 44, peso: 900, padding: 14, depthTest: false, orden: 20 });
+  const t = spriteTexto(`${s} · ${TACTIL ? 'toque para soltar' : 'clic para soltar'}`, 0.32, { color: '#1E5AA8', fondo: 'rgba(255,255,255,0.92)', borde: '#9DB8E8', tam: 44, peso: 900, padding: 14, depthTest: false, orden: 20 });
   t.position.y = 0.9;
   g.add(esf, t); g.visible = false;
   appL.scene.add(g);
@@ -106,7 +107,8 @@ function empezarColocarLab(s, modo = 'clic') {
   if (p) { g.position.copy(p); g.visible = true; }
   aviso(modo === 'arrastre'
     ? `Suelte el ${EL[s].n.toLowerCase()} donde quiera dentro del espacio. Si lo suelta junto a un átomo con electrones libres, se unen.`
-    : `Mueva el ${EL[s].n.toLowerCase()} y haga clic donde quiera soltarlo. Si lo suelta junto a un átomo con electrones libres, se unen. Esc cancela.`, 'info');
+    : TACTIL ? `Toque el espacio donde quiera dejar el ${EL[s].n.toLowerCase()}. Si lo deja junto a un átomo con electrones libres, se unen.`
+      : `Mueva el ${EL[s].n.toLowerCase()} y haga clic donde quiera soltarlo. Si lo suelta junto a un átomo con electrones libres, se unen. Esc cancela.`, 'info');
 }
 function terminarColocarLab(desmarcar = true) {
   if (coloc) { appL.scene.remove(coloc.g); coloc.esf.geometry.dispose(); coloc.esf.material.dispose(); coloc.g.children[1].material.dispose(); coloc = null; }
@@ -134,7 +136,7 @@ function soltarL(e) {
   const p = enLienzo(e) ? planoL(e) : null;
   if (p) { e.stopPropagation(); e.preventDefault(); colocarEn(p); return; }
   coloc.modo = 'clic';
-  aviso(`Haga clic en el espacio para soltar el ${EL[coloc.s].n.toLowerCase()}. Esc cancela.`, 'info');
+  aviso(TACTIL ? `Toque el espacio para dejar el ${EL[coloc.s].n.toLowerCase()}.` : `Haga clic en el espacio para soltar el ${EL[coloc.s].n.toLowerCase()}. Esc cancela.`, 'info');
 }
 function colocarEn(p) {
   const s = coloc.s;
@@ -147,6 +149,11 @@ function colocarEn(p) {
     if (r && r.msg) aviso(r.msg, r.ok ? 'ok' : 'alerta');
   } else aviso(`Se colocó un átomo de ${EL[s].n.toLowerCase()}.`, 'ok');
   mundo.seleccionar(a); if (alSelL) alSelL(a);
+}
+function cancelL() {
+  if (!coloc || coloc.modo !== 'arrastre') return;
+  coloc.modo = 'clic';
+  aviso(`Toque el espacio donde quiera dejar el ${EL[coloc.s].n.toLowerCase()}.`, 'info');
 }
 function teclaL(e) {
   if (e.key === 'Escape' && coloc) { terminarColocarLab(); aviso('Se canceló la colocación.', 'info'); e.stopPropagation(); }
@@ -163,6 +170,7 @@ export const libre = {
     activarHotbar({
       alElegir: (s) => empezarColocarLab(s, 'clic'),
       alArrastrar: (s) => { if (!coloc || coloc.s !== s || coloc.modo !== 'arrastre') empezarColocarLab(s, 'arrastre'); },
+      alCancelar: cancelL,
     });
     window.addEventListener('pointermove', movL, true);
     window.addEventListener('pointerdown', bajarL, true);

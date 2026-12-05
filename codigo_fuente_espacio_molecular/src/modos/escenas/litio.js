@@ -223,9 +223,9 @@ export function escenaLitio(app, grupo) {
     actualizar(dt, t) {
       st.t += dt;
       if (gS.visible) {
-        if (st.play) { st.mes = Math.min(MESES, st.mes + dt * 1.2); if (st.mes >= MESES) { st.play = false; btnPlay.textContent = '▶ Avanzar'; } deslizador.value = String(st.mes); }
+        if (st.play) { st.mes = Math.min(MESES, st.mes + dt * 1.2); if (st.mes >= MESES) { st.play = false; btnPlay.textContent = '▶ Avanzar'; } const v = String(Math.round(st.mes * 10) / 10); if (deslizador.value !== v) deslizador.value = v; }
         const m = st.mes, etapa = Math.min(5, Math.floor(m / 3)), f = Math.min(1, (m - etapa * 3) / 3);
-        etDes.textContent = `Mes ${Math.floor(m)}`;
+        const txMes = `Mes ${Math.floor(m)}`; if (etDes.textContent !== txMes) etDes.textContent = txMes; // tocar la página solo cuando cambia
         cambiarTexto(etMes, m >= MESES ? 'Mes 18: salmuera lista' : `Mes ${Math.floor(m)}`, OPT);
         const conc = etapa >= 5 ? CONC[5] : CONC[etapa] + (CONC[etapa + 1] - CONC[etapa]) * f;
         balancin.rotation.z = Math.sin(t * 2) * 0.25;

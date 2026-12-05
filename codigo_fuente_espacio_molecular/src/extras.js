@@ -4,7 +4,8 @@ import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js'
 import { ajustesTeclas } from './controles.js';
 import { TEMAS, TEMA3D } from './temas.js';
 import { ponerTema3D } from './graficos.js';
-import logoUOH from './img/logo_uoh.png'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
+import logoUOH from './img/logo_uoh.png';
+import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
 
 export const VERSION = '1.0';
 export const AUTORIA = 'Espacio Molecular 3D · © 2026 Sebastián Ramírez · Todos los derechos reservados';
@@ -14,9 +15,86 @@ export function cerrarApp() {
   window.close();
   setTimeout(() => aviso('Para cerrar la aplicación, apriete <b>Alt + F4</b>.', 'info', 4000), 400);
 }
-const AJ_DEF = { calidad: 'alta', escala: 'normal', polvo: true, piso: false, directo: false, tema: 'claro' };
+/* ---------- app instalable (solo en la versión publicada en internet) ---------- */
+export const ES_WEB = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !!document.querySelector('link[rel="manifest"]');
+const mm = (q) => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
+export const INSTALADA = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || navigator.standalone === true;
+const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+let pedidoInstalar = null; // el navegador avisa que se puede instalar (Chrome, Edge, Android)
+const puedeInstalar = () => ES_WEB && !INSTALADA && (!!pedidoInstalar || ES_IOS);
+function refrescarInstalar() { document.querySelectorAll('.btn-instalar').forEach(b => { b.hidden = !puedeInstalar(); }); }
+export function prepararInstalacion() {
+  if (!ES_WEB) return;
+  // guarda la app en el equipo: abre más rápido y funciona sin internet
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalar = e; refrescarInstalar(); });
+  window.addEventListener('appinstalled', () => { pedidoInstalar = null; refrescarInstalar(); aviso('Listo: la aplicación quedó instalada. La próxima vez ábrala desde su ícono.', 'ok', 5000); });
+}
+async function instalar() {
+  if (pedidoInstalar) {
+    const p = pedidoInstalar; pedidoInstalar = null;
+    try { p.prompt(); await p.userChoice; } catch (_) {}
+    refrescarInstalar();
+    return;
+  }
+  if (ES_IOS) aviso('En el iPhone o iPad: toque el botón <b>Compartir</b> (el cuadrado con una flecha hacia arriba) y elija <b>Agregar a pantalla de inicio</b>.', 'info', 9000);
+}
+export function botonInstalar(clase = '') {
+  const b = boton('⤓ Instalar como app', instalar, 'btn-instalar ' + clase, 'Abre Espacio Molecular 3D en su propia ventana, sin la barra del navegador, y funciona sin internet');
+  b.hidden = !puedeInstalar();
+  return b;
+}
 
-export function cargarAjustes() { return { ...AJ_DEF, ...(leer('ajustes', {}) || {}) }; }
+const AJ_DEF = { calidad: 'auto', fps: '60', escala: 'normal', polvo: true, piso: false, directo: false, tema: 'claro', v: 2 };
+
+// Cuando el navegador dibuja sin la tarjeta de video: qué es y cómo arreglarlo, paso a paso
+export function ayudaSinTarjeta() {
+  if (!SOFTWARE) return null;
+  const ff = NAVEGADOR === 'firefox';
+  const pre = NAVEGADOR === 'edge' ? 'edge' : 'chrome';
+  const nombre = NAVEGADOR === 'edge' ? 'Edge' : NAVEGADOR === 'chrome' ? 'Chrome' : ff ? 'Firefox' : 'el navegador';
+  const copiar = (t) => {
+    const b = h('button', { class: 'btn mini' }, 'Copiar');
+    b.addEventListener('click', () => {
+      const ok = () => { b.textContent = '✓ Copiada'; setTimeout(() => { b.textContent = 'Copiar'; }, 1800); };
+      try { navigator.clipboard.writeText(t).then(ok, () => aviso(`Escriba la dirección a mano: ${t}`, 'info')); } catch (_) { aviso(`Escriba la dirección a mano: ${t}`, 'info'); }
+    });
+    return b;
+  };
+  const dir = (t) => [h('code', {}, t), ' ', copiar(t)];
+  const cerrar = h('li', {}, `Cierre ${nombre} por completo (todas sus ventanas, también la app instalada) y vuelva a abrirlo: si la tarjeta de video falló una vez, el navegador la deja apagada hasta reiniciarse.`);
+  if (ES_ESCRITORIO) {
+    return h('div', { class: 'sin-tarjeta', role: 'note' },
+      h('b', {}, 'La app no pudo usar la tarjeta de video'),
+      h('p', {}, `Windows le entregó “${NOMBRE_GPU || 'dibujo por software'}”, que dibuja con el procesador. Suele pasar cuando el controlador de video está desactualizado o falló.`),
+      h('ol', {},
+        h('li', {}, 'Cierre la aplicación y reinicie el computador.'),
+        h('li', {}, 'Si sigue igual, actualice el controlador de video (en computadores con AMD, desde el programa “AMD Software: Adrenalin Edition”; con NVIDIA, desde “GeForce Experience”; con Intel, desde Windows Update).')),
+      h('p', { class: 'suave' }, 'Mientras tanto, la app usa un modo liviano para moverse lo mejor posible.'));
+  }
+  const pasos = ff ? [
+    cerrar,
+    h('li', {}, 'Si sigue igual, abra Firefox, escriba ', ...dir('about:preferences'), ' en la barra, busque “Rendimiento” y active “Usar aceleración de hardware cuando esté disponible”. Cierre Firefox y ábralo de nuevo.'),
+  ] : [
+    cerrar,
+    h('li', {}, `Si sigue igual, abra ${nombre} (la ventana normal, no la app instalada), pegue en la barra `, ...dir(`${pre}://settings/system`), ' y active “Usar aceleración de gráficos cuando esté disponible”. Apriete “Reiniciar”.'),
+    h('li', {}, 'Si sigue igual, pegue ', ...dir(`${pre}://flags/#ignore-gpu-blocklist`), ', cambie “Override software rendering list” a “Enabled” y vuelva a reiniciar.'),
+    h('li', {}, 'En Windows también puede ir a Configuración → Sistema → Pantalla → Gráficos, elegir el navegador y marcar “Alto rendimiento”.'),
+  ];
+  return h('div', { class: 'sin-tarjeta', role: 'note' },
+    h('b', {}, 'La app se está dibujando sin la tarjeta de video'),
+    h('p', {}, `${nombre} está usando “${NOMBRE_GPU || 'dibujo por software'}”, que dibuja con el procesador: por eso se mueve lento. Para que use la tarjeta de video de este computador:`),
+    h('ol', {}, ...pasos,
+      h('li', {}, 'Si aún no cambia, actualice el controlador de video (en computadores con AMD, desde el programa “AMD Software: Adrenalin Edition”) y reinicie el computador.')),
+    h('p', { class: 'suave' }, 'Mientras tanto, la app usa un modo liviano para moverse lo mejor posible.'));
+}
+
+export function cargarAjustes() {
+  const g = leer('ajustes', {}) || {};
+  // versiones anteriores guardaban 'alta' por defecto: ahora la calidad se ajusta sola según la fluidez
+  if (g.v !== 2) { if (!g.calidad || g.calidad === 'alta') g.calidad = 'auto'; g.v = 2; }
+  return { ...AJ_DEF, ...g };
+}
 export function guardarAjustes(app) { escribir('ajustes', app.ajustes); }
 
 // Cambia la paleta de colores de toda la aplicación (paneles, fondo y etiquetas 3D)
@@ -49,10 +127,25 @@ export function selectorTemas(app, compacto, alCambiar) {
   return cont;
 }
 
+// Diagnóstico en vivo: cuadros por segundo, nitidez y tarjeta de video
+function medidorRendimiento(app) {
+  const p = h('p', { class: 'ptxt rend' });
+  const pintar = () => {
+    if (!p.isConnected) return;
+    const c = app.calidad;
+    const fps = Math.round(c.fps || 0);
+    p.innerHTML = `Ahora: <b>${fps || '…'} cuadros por segundo</b> · nitidez ${Math.round(c.actual * 100)} %${app.gpu ? ` · tarjeta de video: ${app.gpu.replace(/[<>&]/g, '')}` : ''}`
+      
+      + (fps && fps <= 32 && c.sinMejora ? '<br>El navegador limita la app a unos 30 cuadros por segundo: revise que el “ahorro de energía” del navegador o de Windows esté apagado y que el computador esté enchufado.' : '');
+    setTimeout(pintar, 1000);
+  };
+  setTimeout(pintar, 50);
+  return p;
+}
+
 export function aplicarAjustes(app) {
   const a = app.ajustes;
-  const dpr = window.devicePixelRatio || 1;
-  app.renderer.setPixelRatio(a.calidad === 'alta' ? Math.min(dpr, 2) : a.calidad === 'media' ? Math.min(dpr, 1.25) : 1);
+  app.calidad.poner(a.calidad);
   app.polvo.visible = a.polvo;
   app.raiz.classList.toggle('grande', a.escala === 'grande');
   app.ajustar();
@@ -100,8 +193,13 @@ export function abrirAjustes(app) {
     h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
     selectorTemas(app, false),
     h('h3', {}, 'Calidad gráfica'),
-    segmentado([['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),
-    h('p', { class: 'ptxt suave' }, 'Si el computador o el proyector andan lentos, baje la calidad.'),
+    segmentado([['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),
+    h('p', { class: 'ptxt suave' }, 'En “Automática” la imagen se vuelve un poco menos nítida cuando el equipo no alcanza a moverla con fluidez, y vuelve a la nitidez completa cuando puede. Si el computador o el proyector andan lentos, elija “Baja”.'),
+    medidorRendimiento(app),
+    ayudaSinTarjeta(),
+    h('h3', {}, 'Cuadros por segundo'),
+    segmentado([['60', '60 parejos (gasta menos)'], ['max', 'Lo máximo de la pantalla']], a.fps === 'max' ? 'max' : '60', (v) => cambiar('fps', v)),
+    h('p', { class: 'ptxt suave' }, 'Con 60 se ve fluido y el computador trabaja y se calienta menos. En pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos, siempre parejo.'),
     h('h3', {}, 'Tamaño de los menús'),
     segmentado([['normal', 'Normal'], ['grande', 'Grande (para proyectar)']], a.escala, (v) => cambiar('escala', v)),
     h('h3', {}, 'Al abrir la aplicación'),
@@ -112,6 +210,13 @@ export function abrirAjustes(app) {
     h('h3', {}, 'Teclas para moverse y barra rápida'),
     h('p', { class: 'ptxt suave' }, 'Se usan en el Laboratorio libre y en Formación de enlaces. Toque una tecla para cambiarla.'),
     ajustesTeclas(app, () => guardarAjustes(app)),
+    ...(ES_WEB ? [
+      h('h3', {}, 'Usar como aplicación'),
+      h('p', { class: 'ptxt suave' }, INSTALADA
+        ? 'Ya está usando la aplicación instalada: funciona sin internet y se actualiza sola cuando hay conexión.'
+        : 'Al instalarla, se abre desde un ícono en su propia ventana, sin la barra del navegador, y funciona sin internet. En Chrome o Edge use este botón; en el iPhone, Compartir → Agregar a pantalla de inicio.'),
+      h('div', { class: 'acciones' }, botonInstalar()),
+    ] : []),
     h('h3', {}, 'Datos guardados en este computador'),
     h('div', { class: 'acciones' },
       boton('Borrar lo construido en el laboratorio', function () { borrar('lab'); app.extra.labBorrado = true; this.textContent = '✓ Se borró lo construido en el laboratorio'; }),
@@ -141,6 +246,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
       h('div', { class: 'pt-marca' },
         h('div', { class: 'pt-logo', html: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="emF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D85FF"/><stop offset="1" stop-color="#1443B0"/></linearGradient><radialGradient id="emO" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#FF9A8F"/><stop offset="0.5" stop-color="#E8402F"/><stop offset="1" stop-color="#A11A15"/></radialGradient><radialGradient id="emH" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EDF1F7"/><stop offset="1" stop-color="#AEB9CB"/></radialGradient></defs><rect x="6" y="6" width="244" height="244" rx="58" fill="url(#emF)"/><path d="M64 14h128a52 52 0 0 1 52 52v10C190 52 66 52 12 76V66a52 52 0 0 1 52-52z" fill="#FFFFFF" opacity="0.09"/><ellipse cx="128" cy="214" rx="84" ry="12" fill="#0B2C7A" opacity="0.35"/><g stroke="#DCE5F5" stroke-width="20" stroke-linecap="round"><line x1="128" y1="112" x2="58" y2="170"/><line x1="128" y1="112" x2="198" y2="170"/></g><circle cx="128" cy="108" r="54" fill="url(#emO)"/><circle cx="56" cy="172" r="33" fill="url(#emH)"/><circle cx="200" cy="172" r="33" fill="url(#emH)"/></svg>' }),
         h('div', {}, h('h1', {}, 'Espacio Molecular ', h('span', {}, '3D')), h('p', {}, 'Simulador de química · Ciencias Naturales 8.° básico'))),
+      ayudaSinTarjeta(),
       h('div', { class: 'pt-acc' },
         h('button', { class: 'pt-lab', onclick: () => app.irModo('libre') },
           h('b', {}, 'Laboratorio libre'), h('span', {}, 'Un espacio vacío para construir átomos y moléculas')),
@@ -151,12 +257,54 @@ export function construirPortada(app, MODOS, GRUPOS) {
         boton('Guía para el docente', () => { document.getElementById('guia').hidden = false; }),
         boton('Cómo se usa', () => { document.getElementById('ayuda').hidden = false; }),
         boton('Ajustes', () => abrirAjustes(app)),
+        botonInstalar('primario'),
         interruptor('Al abrir, entrar directo al último modo', app.ajustes.directo, (v) => { app.ajustes.directo = v; guardarAjustes(app); }),
-        selectorTemas(app, true),
         EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null)),
+    selectorTemas(app, true),
   );
   const logo = h('img', { class: 'pt-inst', src: logoUOH, alt: "Universidad de O'Higgins", draggable: 'false' });
   logo.addEventListener('error', () => { logo.hidden = true; }); // si el archivo del logo no está, no se muestra nada
   p.append(logo, h('p', { class: 'pt-autor', title: 'Prohibida su reproducción, distribución o modificación sin autorización del autor.' }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'));
   p.dataset.continuar = defUlt ? JSON.stringify([defUlt.id, ult.sub]) : '';
+  encajarPortada(app);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => encajarPortada(app));
+}
+
+// Ajusta la pantalla de inicio al tamaño de la ventana para que todo se vea sin bajar ni subir:
+// prueba con 3, 4 y 5 columnas de tarjetas y se queda con la que permite mostrar todo más grande
+export function encajarPortada(app) {
+  const p = document.getElementById('portada'), caja = p && p.querySelector('.pt-caja');
+  if (!caja || p.hidden) return;
+  const cs = getComputedStyle(p);
+  const pl = parseFloat(cs.paddingLeft) || 0;
+  const aw = p.clientWidth - pl - (parseFloat(cs.paddingRight) || 0);
+  const ah = p.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  if (aw <= 40 || ah <= 40) return;
+  // en pantallas grandes se agranda un poco (se lee mejor proyectado)
+  const base = (app.ajustes.escala === 'grande' ? 1.18 : 1) * (p.clientWidth > 1500 && p.clientHeight > 820 ? 1.15 : 1);
+  const angosto = p.clientWidth <= 640;
+  const medir = (c, ancho) => { caja.style.width = ancho + 'px'; caja.style.setProperty('--cols', c); return caja.offsetHeight; };
+  let mejor = null;
+  caja.style.zoom = '1';
+  if (angosto) {
+    // celular: dos columnas que ocupan todo el ancho; se busca el tamaño más grande que cabe de alto
+    for (let s = Math.min(1, base); s >= 0.5; s -= 0.04) {
+      const ancho = Math.floor(aw / s);
+      if (medir(2, ancho) * s <= ah || s < 0.54) { mejor = { c: 2, ancho, s }; break; }
+    }
+  } else {
+    // 5 columnas (dos filas completas) si cabe igual de grande; si no, 4 o 3
+    for (const c of [5, 4, 3]) {
+      const ancho = c * 236 + (c - 1) * 10;
+      const s = Math.min(base, aw / ancho, ah / medir(c, ancho)) * 0.985;
+      if (!mejor || s > mejor.s + 0.03) mejor = { c, ancho, s };
+    }
+  }
+  caja.style.width = mejor.ancho + 'px';
+  caja.style.setProperty('--cols', mejor.c);
+  caja.style.zoom = String(Math.max(0.4, Math.floor(mejor.s * 1000) / 1000));
+  // el fondo se aclara justo detrás de las tarjetas y deja ver las moléculas a la derecha
+  const cubre = Math.min(1, (pl + mejor.ancho * mejor.s) / p.clientWidth);
+  p.style.setProperty('--pt-a', Math.round(cubre * 92) + '%');
+  p.style.setProperty('--pt-b', Math.min(100, Math.round(cubre * 100 + 28)) + '%');
 }

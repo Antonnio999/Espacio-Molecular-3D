@@ -533,7 +533,7 @@ export const formacion = {
     ui.log = h('ul', { class: 'fe-log' });
     ui.estado = h('p', { class: 'fe-estado' });
     ui.paleta = paletaElementos((s) => { if (!colocando || colocando.s !== s) empezarColocar(s, 'clic'); });
-    ui.paleta.addEventListener('pointerdown', (e) => { const b = e.target.closest('.pal-b'); if (b) empezarColocar(b.dataset.s, 'arrastre'); });
+    ui.paleta.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('.pal-b'); if (b) empezarColocar(b.dataset.s, 'arrastre'); });
     const herr = segmentado([['uno', 'Mover átomo'], ['mol', 'Mover molécula'], ['quitar', 'Quitar']], 'uno', (v) => { opc.herr = v; });
     const ejemplos = h('details', { class: 'fe-mas' }, h('summary', {}, 'Probar con un ejemplo'),
       h('div', { class: 'chips' }, ...[[['H', 'O', 'H'], 'H₂O'], [['H', 'Cl', 'H'], 'Cl + 2 H'], [['Na', 'Cl'], 'NaCl'], [['Mg', 'Cl', 'Cl'], 'MgCl₂'], [['C', 'O', 'O'], 'CO₂'], [['N', 'N'], 'N₂'], [['C', 'H', 'H', 'H', 'H'], 'CH₄'], [['N', 'H', 'H', 'H'], 'NH₃'], [['Na', 'Na', 'Na'], 'Metal'], [['Ne', 'Cl'], 'Gas noble']].map(([L, t]) => h('button', { class: 'chip', onclick: () => ejemplo(L) }, t))));
@@ -556,6 +556,7 @@ export const formacion = {
     activarHotbar({
       alElegir: (s) => empezarColocar(s, 'clic'),
       alArrastrar: (s) => { if (!colocando || colocando.s !== s || colocando.modo !== 'arrastre') empezarColocar(s, 'arrastre'); },
+      alCancelar: () => { if (colocando && colocando.modo === 'arrastre') { colocando.modo = 'clic'; ui.estado.textContent = `Toque el espacio para dejar el ${nombre(colocando.s)}.`; } },
     });
     vista(app, new THREE.Vector3(0, 0, 0), 14, new THREE.Vector3(0, 0.12, 1));
     refrescar();

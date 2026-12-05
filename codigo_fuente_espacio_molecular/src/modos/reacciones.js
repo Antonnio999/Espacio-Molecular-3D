@@ -229,17 +229,18 @@ function actAnim(app, dt) {
 
 function ecuacion(app) {
   const cont = h('div', { class: 'ecuacion', 'aria-label': 'Ecuación química' });
+  const fila = h('div', { class: 'ec-fila' });
   const sel = h('select', { class: 'sel', 'aria-label': 'Reacción', onchange: (e) => elegir(app, REACCIONES.find(r => r.id === e.target.value)) },
     ...REACCIONES.map(r => h('option', { value: r.id }, r.n)));
   sel.value = est.reac.id; sel.style.width = 'auto';
-  cont.append(sel, h('span', { class: 'dk-sep', 'aria-hidden': 'true' }));
+  fila.append(sel, h('span', { class: 'dk-sep', 'aria-hidden': 'true' }));
   ['r', 'p'].forEach((lado, li) => {
-    if (li === 1) cont.append(h('span', { class: 'flecha-ec' }, '→'));
+    if (li === 1) fila.append(h('span', { class: 'flecha-ec' }, '→'));
     est.reac[lado].forEach(([k], i) => {
-      if (i > 0) cont.append(h('span', { class: 'mas' }, '+'));
+      if (i > 0) fila.append(h('span', { class: 'mas' }, '+'));
       const e = especie(k);
       const val = h('b', { class: 'coef' }, String(est.coef[lado][i]));
-      cont.append(h('span', { class: 'esp' },
+      fila.append(h('span', { class: 'esp' },
         h('span', { class: 'coef-ctrl' },
           h('button', { class: 'cb', 'aria-label': 'Subir coeficiente', onclick: () => cambiarCoef(app, lado, i, 1) }, '+'),
           val,
@@ -248,11 +249,13 @@ function ecuacion(app) {
     });
   });
   const ok = balanceada();
-  cont.append(h('span', { class: 'estado-ec ' + (ok ? 'ok' : 'no') }, ok ? 'Balanceada' : 'Sin balancear'),
-    h('span', { class: 'dk-sep', 'aria-hidden': 'true' }),
+  fila.append(h('span', { class: 'estado-ec ' + (ok ? 'ok' : 'no') }, ok ? 'Balanceada' : 'Sin balancear'));
+  const acc = h('div', { class: 'ec-acc' },
     boton('Comprobar', () => reaccionar(app), 'primario', 'Revisa si la ecuación está balanceada y, si lo está, muestra la reacción'),
-    boton('Repetir', () => { if (!est.anim) { est.auto = null; construirReactantes(app); ecuacion(app); marcarEtapa(-1); if (ui.cuenta) ui.cuenta.innerHTML = ''; if (balanceada()) est.auto = 1.0; } }, '', 'Vuelve a los reactantes'),
-    boton('Solución', () => { if (est.anim) return; est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Mire cómo se reordenan los átomos.', 'info'); est.auto = 1.2; }, '', 'Muestra los coeficientes correctos'));
+    boton('Repetir', () => { if (!est.anim) { est.auto = null; construirReactantes(app); ecuacion(app); marcarEtapa(-1); if (ui.cuenta) ui.cuenta.innerHTML = ''; if (balanceada()) est.auto = 1.0; } }, '', 'Vuelve a mostrar la reacción con estos mismos coeficientes'),
+    boton('Solución', () => { if (est.anim) return; est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Mire cómo se reordenan los átomos.', 'info'); est.auto = 1.2; }, '', 'Muestra los coeficientes correctos'),
+    boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'));
+  cont.append(fila, acc);
   if (ui.ec && ui.ec.isConnected) ui.ec.replaceWith(cont); else app.barra.append(cont);
   ui.ec = cont;
   app.refrescarBarra();

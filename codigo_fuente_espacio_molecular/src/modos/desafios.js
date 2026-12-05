@@ -55,6 +55,41 @@ export const DESAFIOS = [
 
 let activo = null;
 const banner = () => document.getElementById('desafio');
+const GRUPOS_DES = [['libre', 'Construir moléculas'], ['atomo', 'Átomos e iones'], ['reacciones', 'Ecuaciones'], ['tabla', 'Tabla periódica']];
+
+// Lista de desafíos arriba a la derecha: para pasar al siguiente sin volver al menú Desafíos
+let lista = null;
+function cerrarLista() { if (lista) lista.hidden = true; }
+function mostrarLista(app, actual) {
+  if (!lista) {
+    lista = h('aside', { id: 'desLista', 'aria-label': 'Desafíos disponibles', hidden: true });
+    (app.raiz || document.getElementById('app')).append(lista);
+  }
+  const hechos = leer();
+  const n = DESAFIOS.filter(d => hechos[d.id]).length;
+  // se sugiere el primer desafío pendiente que viene después del actual
+  const i0 = Math.max(0, DESAFIOS.indexOf(actual));
+  const sig = [...DESAFIOS.slice(i0 + 1), ...DESAFIOS.slice(0, i0)].find(d => !hechos[d.id]);
+  lista.innerHTML = '';
+  const cuerpo = h('div', { class: 'dl-cuerpo' });
+  GRUPOS_DES.forEach(([m, t]) => {
+    cuerpo.append(h('p', { class: 'dl-g' }, t));
+    DESAFIOS.filter(d => d.modo === m).forEach(d => {
+      const hecho = !!hechos[d.id];
+      cuerpo.append(h('button', { class: 'dl-i' + (hecho ? ' hecho' : '') + (d === sig ? ' sig' : ''), 'aria-current': d === actual ? 'true' : 'false', title: d.d, onclick: () => { cerrarLista(); iniciarDesafio(app, d); } },
+        h('span', { class: 'dl-m', 'aria-hidden': 'true' }, hecho ? '✓' : ''), h('span', { class: 'dl-n' }, d.t), d === sig ? h('small', {}, 'Siguiente') : null));
+    });
+  });
+  lista.append(
+    h('div', { class: 'dl-cab' },
+      h('div', {}, h('b', {}, 'Desafíos'), h('small', {}, `${n} de ${DESAFIOS.length} logrados · toque uno para empezarlo`)),
+      h('button', { class: 'vbtn', title: 'Cerrar la lista', 'aria-label': 'Cerrar la lista', onclick: cerrarLista, html: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' })),
+    cuerpo);
+  lista.hidden = false;
+  const f = document.getElementById('ficha'); if (f) f.hidden = true; // la ficha usa el mismo rincón
+  const el = cuerpo.querySelector('.sig');
+  if (el) cuerpo.scrollTop = Math.max(0, el.offsetTop - cuerpo.offsetTop - cuerpo.clientHeight / 2 + el.offsetHeight / 2);
+}
 
 export function iniciarDesafio(app, d) {
   activo = d;
@@ -66,15 +101,18 @@ export function iniciarDesafio(app, d) {
   const decir = (t, tipo) => { msg.textContent = t; msg.dataset.tipo = tipo; msg.classList.remove('nueva'); void msg.offsetWidth; msg.classList.add('nueva'); };
   if (d.modo === 'libre' && app.extra.mundoLab) d.base = new Set(app.extra.mundoLab.atomos);
   b.innerHTML = '';
+  b.classList.remove('logrado');
+  cerrarLista();
   b.append(
     h('div', { class: 'des-t' }, h('small', {}, 'Desafío'), h('b', {}, d.t), h('span', {}, d.d), msg),
     h('div', { class: 'des-acc' },
       boton('Comprobar', () => {
         const r = d.check(app);
-        if (r.ok) { marcar(d.id); decir('¡Logrado! Puede elegir otro desafío en el menú Desafíos.', 'ok'); b.classList.add('logrado'); setTimeout(() => { b.classList.remove('logrado'); if (activo === d) { b.hidden = true; activo = null; } }, 4500); }
+        if (r.ok) { marcar(d.id); decir('¡Logrado! Elija el siguiente en la lista de la derecha.', 'ok'); b.classList.add('logrado'); mostrarLista(app, d); }
         else decir(r.msg, 'alerta');
       }, 'primario'),
-      boton('Salir', () => { activo = null; b.hidden = true; }, '', 'Cerrar el desafío')),
+      boton('Otros desafíos', () => { if (lista && !lista.hidden) cerrarLista(); else mostrarLista(app, d); }, '', 'Mostrar u ocultar la lista de desafíos'),
+      boton('Salir', () => { activo = null; b.hidden = true; cerrarLista(); }, '', 'Cerrar el desafío')),
   );
   if (d.base && d.base.size) decir('Arme una molécula nueva: las que ya estaban en el espacio no cuentan.', 'info');
   b.hidden = false;
@@ -87,7 +125,8 @@ export const desafios = {
     ['ch4', 'h2o', 'co2', 'nh3', 'o2'].forEach((k, i) => { const a = (i / 5) * Math.PI * 2; mundo.agregarMolecula(k, new THREE.Vector3(Math.cos(a) * 5, Math.sin(a) * 2.5, Math.sin(a) * 2)); });
     const hechos = leer();
     const n = DESAFIOS.filter(d => hechos[d.id]).length;
-    const grupos = [['libre', 'Construir moléculas'], ['atomo', 'Átomos e iones'], ['reacciones', 'Ecuaciones'], ['tabla', 'Tabla periódica']];
+    const grupos = GRUPOS_DES;
+    cerrarLista();
     app.panel.append(
       texto(`Elija un desafío. Se abrirá el modo correspondiente con el objetivo arriba de la pantalla. Cuando crea que lo logró, presione <b>Comprobar</b>.`),
       h('p', { class: 'progreso' }, h('b', {}, `${n} de ${DESAFIOS.length}`), ' desafíos logrados en este equipo'),

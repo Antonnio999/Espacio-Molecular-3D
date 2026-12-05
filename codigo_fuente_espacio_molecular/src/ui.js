@@ -53,6 +53,8 @@ export function limpiarAvisos() {
 // Panel derecho plegable para la información extensa (configuración electrónica, estructura de Lewis…)
 export function panelDerecho(app, titulo, { abierto = true, clase = '' } = {}) {
   quitarPanelDer(app);
+  // en un celular el panel derecho taparía el modelo: parte plegado y se abre tocando su título
+  try { if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) abierto = false; } catch (_) {}
   const cuerpo = h('div', { class: 'pd-cuerpo' });
   const tit = h('h2', { class: 'pd-tit' }, titulo);
   const btn = h('button', { class: 'pd-plegar', 'aria-expanded': String(abierto), 'aria-label': 'Mostrar u ocultar el panel', html: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>' });

@@ -7,6 +7,7 @@ import { accionDe, teclas, nombreTecla } from './controles.js';
 
 const N = 10;
 const ROT = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+let ultimoTipo = 'mouse';
 let app = null, raizBar = null, casillas = [], slots = [], activa = null, visible = true, arr = null, suprimirClic = 0, marcada = -1;
 
 function guardar() { escribir('hotbar', { slots, visible }); }
@@ -31,47 +32,87 @@ export function iniciarHotbar(a) {
   casillas = ROT.map((r, i) => {
     const c = h('button', { class: 'hb-slot', 'data-i': i }, h('span', { class: 'hb-n' }, r), h('span', { class: 'hb-el' }));
     c.addEventListener('click', () => elegir(i));
-    c.addEventListener('contextmenu', (e) => { e.preventDefault(); if (slots[i]) { slots[i] = null; guardar(); pintar(); } });
+    c.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      // con el dedo, mantener apretado abre el menú contextual: eso no debe vaciar la casilla
+      if (ultimoTipo !== 'mouse') return;
+      if (slots[i]) { slots[i] = null; guardar(); pintar(); }
+    });
     return c;
   });
   raizBar.append(...casillas, h('span', { class: 'hb-ayuda' }));
   app.raiz.append(raizBar);
   pintar();
+  window.addEventListener('pointerdown', (e) => { ultimoTipo = e.pointerType || 'mouse'; }, true);
 
-  // arrastrar un elemento de la tabla (o de otra casilla) hasta una casilla
+  // arrastrar un elemento de la tabla (o de otra casilla) hasta una casilla o al espacio.
+  // Con el mouse el arrastre empieza al mover. Con el dedo: en la barra empieza al mover; en la tabla
+  // (que está en un panel que se desplaza) hay que mantener el dedo apretado un momento, para no confundirlo con desplazar.
+  const limpiar = () => {
+    if (!arr) return;
+    clearTimeout(arr.t);
+    if (arr.chip) { arr.chip.remove(); suprimirClic = performance.now(); }
+    // se quita después de que el modo revise dónde se soltó (sus oyentes van después de este)
+    setTimeout(() => { if (!arr || !arr.chip) app.raiz.classList.remove('arrastrando-el'); }, 0);
+    casillas.forEach(x => x.classList.remove('destino'));
+    arr = null;
+  };
+  const mostrarChip = (x, y) => {
+    arr.chip = h('div', { class: 'hb-arrastre' + (arr.tactil ? ' tactil' : ''), html: `<span class="hb-sim" style="background:${colorDe(arr.s)};color:${tintaSobre(colorDe(arr.s))}">${arr.s}</span>` });
+    document.body.append(arr.chip);
+    // con el dedo, los paneles se vuelven transparentes mientras se arrastra para poder soltar en el espacio que tapan
+    if (arr.tactil) app.raiz.classList.add('arrastrando-el');
+    moverChip(x, y);
+    if (activa && !visible) mostrar(true, false); // al arrastrar, la barra aparece para poder soltar en ella
+    // el modo muestra la vista previa real del átomo en el espacio; al soltar ahí, lo coloca
+    if (activa && activa.alArrastrar) activa.alArrastrar(arr.s);
+  };
+  const moverChip = (x, y) => {
+    // con el dedo, la fichita va un poco más arriba para que el dedo no la tape
+    arr.chip.style.transform = arr.tactil ? `translate(${x - 26}px, ${y - 92}px)` : `translate(${x - 22}px, ${y - 22}px)`;
+    const sobre = document.elementFromPoint(x, y);
+    const c = sobre && sobre.closest && sobre.closest('.hb-slot');
+    casillas.forEach(z => z.classList.toggle('destino', z === c));
+    // con el mouse, sobre el espacio 3D se ve el átomo en vista previa, así que la fichita se esconde
+    arr.chip.hidden = !arr.tactil && !!(activa && activa.alArrastrar && sobre === app.renderer.domElement);
+  };
   window.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
+    limpiar(); // si quedó un arrastre a medias (por ejemplo, un toque interrumpido), se descarta
     const b = e.target.closest && e.target.closest('.pal-b, .hb-slot');
     if (!b) return;
     const s = b.classList.contains('pal-b') ? b.dataset.s : slots[+b.dataset.i];
     if (!s) return;
-    arr = { s, desde: b.classList.contains('hb-slot') ? +b.dataset.i : -1, x: e.clientX, y: e.clientY, chip: null };
+    const tactil = e.pointerType !== 'mouse';
+    const enBarra = b.classList.contains('hb-slot');
+    arr = { s, desde: enBarra ? +b.dataset.i : -1, x: e.clientX, y: e.clientY, chip: null, id: e.pointerId, tactil, listo: !tactil || enBarra, t: 0 };
+    if (!arr.listo) {
+      const yo = arr;
+      arr.t = setTimeout(() => {
+        if (arr !== yo || yo.chip) return;
+        yo.listo = true;
+        try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+        mostrarChip(yo.x, yo.y);
+      }, 300);
+    }
   }, true);
   window.addEventListener('pointermove', (e) => {
-    if (!arr) return;
-    if (!arr.chip && Math.hypot(e.clientX - arr.x, e.clientY - arr.y) > 7) {
-      arr.chip = h('div', { class: 'hb-arrastre', html: `<span class="hb-sim" style="background:${colorDe(arr.s)};color:${tintaSobre(colorDe(arr.s))}">${arr.s}</span>` });
-      document.body.append(arr.chip);
-      if (activa && !visible) mostrar(true, false); // al arrastrar, la barra aparece para poder soltar en ella
-      // el modo muestra la vista previa real del átomo en el espacio; al soltar ahí, lo coloca
-      if (activa && activa.alArrastrar) activa.alArrastrar(arr.s);
+    if (!arr || e.pointerId !== arr.id) return;
+    if (!arr.chip) {
+      const d = Math.hypot(e.clientX - arr.x, e.clientY - arr.y);
+      if (!arr.listo) { if (d > 10) limpiar(); else { arr.x = e.clientX; arr.y = e.clientY; } return; } // el dedo se movió antes: es desplazar el panel
+      if (d > 7) mostrarChip(e.clientX, e.clientY);
+      return;
     }
-    if (arr.chip) {
-      arr.chip.style.transform = `translate(${e.clientX - 22}px, ${e.clientY - 22}px)`;
-      const sobre = document.elementFromPoint(e.clientX, e.clientY);
-      const c = sobre && sobre.closest && sobre.closest('.hb-slot');
-      casillas.forEach(x => x.classList.toggle('destino', x === c));
-      // sobre el espacio 3D se ve el átomo en vista previa, así que la fichita se esconde
-      arr.chip.hidden = !!(activa && activa.alArrastrar && sobre === app.renderer.domElement);
-    }
+    moverChip(e.clientX, e.clientY);
   }, true);
+  // mientras se arrastra con el dedo, la página no debe desplazarse
+  window.addEventListener('touchmove', (e) => { if (arr && (arr.chip || (arr.listo && arr.tactil))) e.preventDefault(); }, { passive: false, capture: true });
   window.addEventListener('pointerup', (e) => {
-    if (!arr) return;
-    const a2 = arr; arr = null;
-    if (!a2.chip) return;
-    a2.chip.remove();
-    suprimirClic = performance.now(); // soltar después de arrastrar nunca cuenta como clic en un botón
-    casillas.forEach(x => x.classList.remove('destino'));
+    if (!arr || e.pointerId !== arr.id) return;
+    const a2 = arr;
+    if (!a2.chip) { limpiar(); return; }
+    limpiar();
     const sobre = document.elementFromPoint(e.clientX, e.clientY);
     const c = sobre && sobre.closest && sobre.closest('.hb-slot');
     if (c) {
@@ -79,9 +120,17 @@ export function iniciarHotbar(a) {
       if (a2.desde >= 0) { const t = slots[i]; slots[i] = a2.s; slots[a2.desde] = t; } // de casilla a casilla: se intercambian
       else slots[i] = a2.s;
       guardar(); pintar();
-      aviso(`${EL[a2.s].n} quedó en la casilla ${ROT[i]}: apriete ${ROT[i]}, haga clic en la casilla o arrástrela al espacio para colocarlo.`, 'ok');
+      aviso(`${EL[a2.s].n} quedó en la casilla ${ROT[i]}: apriete ${ROT[i]}, toque la casilla o arrástrela al espacio para colocarlo.`, 'ok');
     }
   }, true);
+  // si el navegador interrumpe el toque, la fichita no queda pegada en la pantalla
+  window.addEventListener('pointercancel', (e) => {
+    if (!arr || e.pointerId !== arr.id) return;
+    const tenia = !!arr.chip;
+    limpiar();
+    if (tenia && activa && activa.alCancelar) activa.alCancelar();
+  }, true);
+  window.addEventListener('blur', () => limpiar());
   // el clic que termina un arrastre no debe colocar el elemento
   window.addEventListener('click', (e) => {
     if (performance.now() - suprimirClic < 350 && e.target.closest && e.target.closest('.pal-b, .hb-slot')) { e.stopPropagation(); e.preventDefault(); }

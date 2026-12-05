@@ -1,12 +1,14 @@
 // Recursos gráficos compartidos: geometrías, materiales y textos en 3D
 import * as THREE from 'three';
 import { colorDe, tintaSobre } from './quimica.js';
+import { LIVIANO as MOVIL, MODESTO } from './dispositivo.js';
 
+// en celulares y equipos modestos las esferas y cilindros tienen menos caras (se ven casi igual y se dibujan más rápido)
 export const GEO = {
-  esfera: new THREE.SphereGeometry(1, 40, 28),
+  esfera: MOVIL ? new THREE.SphereGeometry(1, 22, 16) : MODESTO ? new THREE.SphereGeometry(1, 28, 20) : new THREE.SphereGeometry(1, 34, 24),
   esferaB: new THREE.SphereGeometry(1, 16, 12),
-  cil: new THREE.CylinderGeometry(1, 1, 1, 20, 1),
-  cono: new THREE.ConeGeometry(1, 1, 20),
+  cil: new THREE.CylinderGeometry(1, 1, 1, MOVIL ? 12 : 18, 1),
+  cono: new THREE.ConeGeometry(1, 1, MOVIL ? 14 : 20),
   toro: new THREE.TorusGeometry(1, 0.012, 8, 128),
 };
 
@@ -77,9 +79,9 @@ export function texTexto(texto, opt = {}) {
   const { color = '#17202E', fondo = null, borde = null, peso = 900, tam = 64, padding = 14, contorno = null } = opt;
   const k = [temaId, texto, color, fondo, borde, peso, tam, contorno].join('|');
   if (cacheTex.has(k)) { const t = cacheTex.get(k); cacheTex.delete(k); cacheTex.set(k, t); return t; }
-  if (cacheTex.size > 400) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
+  if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
     let i = 0;
-    for (const [kk, t] of cacheTex) { if (i++ >= 120) break; t.dispose(); cacheTex.delete(kk); }
+    for (const [kk, t] of cacheTex) { if (i++ >= (MOVIL ? 50 : 110)) break; t.dispose(); cacheTex.delete(kk); }
   }
   const cv = document.createElement('canvas');
   const g = cv.getContext('2d');
