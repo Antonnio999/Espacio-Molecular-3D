@@ -134,5 +134,5 @@ for (const t of TAMANOS) {
 log(`\nSecciones recorridas: ${lista.length} en ${TAMANOS.length} tamaños · pantallas con solapes: ${conSolapes} · errores de consola: ${errores.length}`);
 errores.slice(0, 40).forEach(log);
 fs.writeFileSync(path.join(SALIDA, 'informe.txt'), informe.join('\n') + '\n');
-c.cerrar();
+// terminar() necesita la conexión abierta para pedirle al navegador que se cierre: no cerrarla antes
 terminar(errores.length ? 1 : 0);
