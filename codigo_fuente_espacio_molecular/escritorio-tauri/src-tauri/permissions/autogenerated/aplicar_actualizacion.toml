@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-aplicar-actualizacion"
+description = "Enables the aplicar_actualizacion command without any pre-configured scope."
+commands.allow = ["aplicar_actualizacion"]
+
+[[permission]]
+identifier = "deny-aplicar-actualizacion"
+description = "Denies the aplicar_actualizacion command without any pre-configured scope."
+commands.deny = ["aplicar_actualizacion"]

@@ -46,7 +46,8 @@ pub fn run() -> Result<(), ErrorApp> {
             comandos::pantalla_completa,
             comandos::estado,
             comandos::cerrar,
-            comandos::guardar_archivo
+            comandos::guardar_archivo,
+            comandos::aplicar_actualizacion
         ])
         .setup(|app| {
             let datos = ventana::carpeta_datos(app.handle())?;
@@ -54,10 +55,13 @@ pub fn run() -> Result<(), ErrorApp> {
             // la versión más nueva que haya en el computador: la del instalador o una descargada después
             let elegida = pagina::elegir(pagina::leer_descargada(&carpeta_nueva));
             let version = elegida.version.clone();
-            app.manage(elegida);
+            // versión de este ejecutable (tauri.conf.json): la que muestra la pantalla de inicio
+            let version_app = app.package_info().version.to_string();
+            app.manage(pagina::Servida::nueva(elegida));
             app.manage(archivo::UltimaCarpeta::default());
-            ventana::crear(app.handle(), &datos)?;
-            actualizacion::iniciar(app.handle().clone(), carpeta_nueva, version);
+            app.manage(actualizacion::EstadoNovedad::default());
+            ventana::crear(app.handle(), &datos, &version_app)?;
+            actualizacion::iniciar(app.handle().clone(), carpeta_nueva, version, version_app);
             Ok(())
         })
         .on_window_event(ventana::al_evento)

@@ -5,10 +5,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// número de versión que se muestra en Ajustes: el de la app de escritorio (escritorio-tauri/src-tauri/tauri.conf.json),
-// que también da nombre al instalador. Si esa carpeta no está, el de package.json.
+// número de versión oficial (el de la pantalla de inicio, Ajustes y version.json): el de la app de escritorio
+// (escritorio-tauri/src-tauri/tauri.conf.json), que también da nombre al instalador. Si esa carpeta no está, el de package.json.
 const confTauri = path.join(raiz, 'escritorio-tauri/src-tauri/tauri.conf.json');
 const VERSION_APP = JSON.parse(fs.readFileSync(fs.existsSync(confTauri) ? confTauri : path.join(raiz, 'package.json'), 'utf8')).version;
+if (!/^\d+\.\d+\.\d+$/.test(VERSION_APP)) throw new Error(`La versión de tauri.conf.json debe ser mayor.menor.parche (ej. 1.2.0), no "${VERSION_APP}"`);
+// la misma versión en los 3 archivos de la app de escritorio: si alguno quedó atrás, se avisa y no se arma nada
+if (fs.existsSync(confTauri)) {
+  const otras = {
+    'escritorio-tauri/src-tauri/Cargo.toml': (/^version\s*=\s*"([^"]+)"/m.exec(fs.readFileSync(path.join(raiz, 'escritorio-tauri/src-tauri/Cargo.toml'), 'utf8')) || [])[1],
+    'escritorio-tauri/package.json': JSON.parse(fs.readFileSync(path.join(raiz, 'escritorio-tauri/package.json'), 'utf8')).version,
+  };
+  for (const [archivo, v] of Object.entries(otras)) {
+    if (v !== VERSION_APP) throw new Error(`Versiones distintas: tauri.conf.json dice ${VERSION_APP} y ${archivo} dice ${v}. Deben ser iguales.`);
+  }
+}
+// página oficial de descargas (la abre el botón "Actualizar a vX.Y.Z" de la pantalla de inicio)
+const URL_DESCARGA = 'https://github.com/antonnio999/Espacio-Molecular-3D/releases/latest';
 const r = await esbuild.build({
   entryPoints: [path.join(raiz, 'src/main.js')],
   loader: { '.png': 'dataurl' },
@@ -58,7 +71,12 @@ const version = (await import('node:crypto')).createHash('sha256').update(web).d
 fs.writeFileSync(path.join(dirWeb, 'sw.js'), fs.readFileSync(path.join(raiz, 'web/sw.plantilla.js'), 'utf8').replace('__VERSION__', version));
 fs.copyFileSync(path.join(raiz, 'web/manifest.webmanifest'), path.join(dirWeb, 'manifest.webmanifest'));
 for (const f of fs.readdirSync(path.join(raiz, 'web/iconos'))) fs.copyFileSync(path.join(raiz, 'web/iconos', f), path.join(dirWeb, 'iconos', f));
-fs.writeFileSync(path.join(dirWeb, 'version.json'), JSON.stringify({ version: VERSION }) + '\n');
+// version.json: archivo liviano que leen todas las ediciones para saber si hay algo nuevo (sin la API de GitHub,
+// así no hay límite de consultas aunque un colegio entero comparta la misma dirección de internet).
+//   version      fecha y hora de este armado: Electron 1.0.x y Tauri 1.1.0 ya instalados lo comparan como texto para
+//                descargar la página nueva. NUNCA cambiar su formato (si no, esas apps dejarían de actualizarse).
+//   version_app  versión oficial de la app (mayor.menor.parche): el botón "Actualizar a vX.Y.Z".
+fs.writeFileSync(path.join(dirWeb, 'version.json'), JSON.stringify({ version: VERSION, version_app: VERSION_APP, fecha: VERSION.slice(0, 10), url_descarga: URL_DESCARGA }) + '\n');
 
 // App de escritorio (Electron): la misma página, guardada dentro de la carpeta escritorio/app
 const dirEsc = path.join(raiz, 'escritorio/app');

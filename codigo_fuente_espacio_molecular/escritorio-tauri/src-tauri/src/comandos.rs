@@ -1,8 +1,11 @@
 //! Los únicos comandos que la página puede llamar: los mismos tres canales que tenía Electron, más
-//! "Guardar como" con el diálogo del sistema (Plan B de la Fase 2, ver archivo.rs; en macOS y Linux también).
+//! "Guardar como" con el diálogo del sistema (Plan B de la Fase 2, ver archivo.rs; en macOS y Linux también) y
+//! "Usar la versión descargada" (botón de la pantalla de inicio).
 //! Son `async` para no tocar la ventana desde un comando síncrono (en Windows eso puede trabar la app).
 
+use crate::actualizacion::EstadoNovedad;
 use crate::archivo::{self, Pedido, UltimaCarpeta};
+use crate::pagina::{self, Servida};
 use crate::{ventana, ErrorApp};
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -64,6 +67,30 @@ pub async fn pantalla_completa(window: WebviewWindow) -> Result<bool, ErrorApp> 
 #[tauri::command]
 pub async fn estado(window: WebviewWindow) -> Result<bool, ErrorApp> {
     Ok(window.is_fullscreen()?)
+}
+
+/// Empieza a usar la página más nueva que ya se descargó (`actualizacion.rs`), sin cerrar la app: desde ahora el
+/// protocolo `em3d` entrega esa y la página se recarga sola (mismo origen: lo guardado no cambia).
+/// No recibe nada de la página: solo vuelve a leer y revisar el archivo descargado en la carpeta de la app.
+/// Devuelve `false` si no hay una página descargada más nueva que la que se está usando.
+#[tauri::command]
+pub async fn aplicar_actualizacion(app: AppHandle) -> Result<bool, ErrorApp> {
+    let Some(servida) = app.try_state::<Servida>() else {
+        return Ok(false);
+    };
+    let carpeta = ventana::carpeta_datos(&app)?.join(pagina::CARPETA_NUEVA);
+    let Some(nueva) = pagina::leer_descargada(&carpeta)
+        .and_then(|html| pagina::mas_nueva_que(html, &servida.version()))
+    else {
+        return Ok(false);
+    };
+    let cambio = servida.usar(nueva);
+    if cambio {
+        if let Some(n) = app.try_state::<EstadoNovedad>() {
+            n.marcar_aplicada();
+        }
+    }
+    Ok(cambio)
 }
 
 /// Cierra la app (Electron: 'em3d:cerrar' → app.quit()).

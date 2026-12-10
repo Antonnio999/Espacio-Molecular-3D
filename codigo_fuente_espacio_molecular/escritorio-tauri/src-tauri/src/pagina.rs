@@ -1,8 +1,11 @@
 //! Qué página muestra la app: la que vino dentro del ejecutable o una más nueva descargada después
 //! (igual que `archivoAUsar()` de Electron). Las dos se entregan por el mismo protocolo `em3d`,
 //! así que el origen (y con él lo guardado en `localStorage`) nunca cambia al actualizarse.
+//! La descargada se puede empezar a usar sin cerrar la app (botón "Usar la versión descargada" de la pantalla de
+//! inicio): `Servida` cambia la página que se entrega y la página se recarga.
 
 use std::path::Path;
+use std::sync::RwLock;
 
 /// La página armada por `tools/build.mjs` (variante de escritorio). La copia `tools/armar.mjs`.
 pub static HTML_INCLUIDO: &[u8] = include_bytes!("../../app/index.html");
@@ -50,19 +53,58 @@ pub fn leer_descargada(carpeta: &Path) -> Option<Vec<u8>> {
 /// Usa la descargada solo si es más nueva que la incluida y pesa más de 500 000 caracteres.
 pub fn elegir(descargada: Option<Vec<u8>>) -> Pagina {
     let incluida = version_de(HTML_INCLUIDO).unwrap_or_default().to_owned();
-    if let Some(html) = descargada {
-        let nueva = version_de(&html).map(str::to_owned);
-        if let Some(version) = nueva {
-            if version.as_str() > incluida.as_str() && largo_js(&html) > LARGO_MINIMO {
-                // vive mientras la app esté abierta: se entrega sin copiarla en cada pedido
-                let html: &'static [u8] = Box::leak(html.into_boxed_slice());
-                return Pagina { html, version };
-            }
-        }
+    descargada
+        .and_then(|html| mas_nueva_que(html, &incluida))
+        .unwrap_or(Pagina {
+            html: HTML_INCLUIDO,
+            version: incluida,
+        })
+}
+
+/// La página descargada, solo si es más nueva que `version` y pesa más de 500 000 caracteres.
+pub fn mas_nueva_que(html: Vec<u8>, version: &str) -> Option<Pagina> {
+    let nueva = version_de(&html)?.to_owned();
+    if nueva.as_str() <= version || largo_js(&html) <= LARGO_MINIMO {
+        return None;
     }
-    Pagina {
-        html: HTML_INCLUIDO,
-        version: incluida,
+    // vive mientras la app esté abierta: se entrega sin copiarla en cada pedido
+    let html: &'static [u8] = Box::leak(html.into_boxed_slice());
+    Some(Pagina {
+        html,
+        version: nueva,
+    })
+}
+
+/// La página que entrega el protocolo `em3d` en este momento.
+pub struct Servida(RwLock<Pagina>);
+
+impl Servida {
+    /// Empieza con la página elegida al abrir.
+    pub fn nueva(p: Pagina) -> Self {
+        Self(RwLock::new(p))
+    }
+
+    /// El HTML que se entrega ahora.
+    pub fn html(&self) -> &'static [u8] {
+        self.0.read().map(|p| p.html).unwrap_or(HTML_INCLUIDO)
+    }
+
+    /// Su versión (`AAAA-MM-DD HH:MM:SS`).
+    pub fn version(&self) -> String {
+        self.0.read().map(|p| p.version.clone()).unwrap_or_default()
+    }
+
+    /// Cambia a `otra` solo si es más nueva que la que se entrega (se revisa de nuevo con el candado tomado).
+    /// Devuelve `true` si cambió.
+    pub fn usar(&self, otra: Pagina) -> bool {
+        let Ok(mut actual) = self.0.write() else {
+            return false;
+        };
+        if otra.version.as_str() <= actual.version.as_str() {
+            return false;
+        }
+        *actual = otra;
+        true
     }
 }
 
@@ -122,6 +164,41 @@ mod pruebas {
         assert_eq!(p.html, HTML_INCLUIDO);
         // no hay descargada
         assert_eq!(elegir(None).version, incluida);
+    }
+
+    #[test]
+    fn cambia_a_la_descargada_solo_si_es_mas_nueva() {
+        let s = Servida::nueva(elegir(None));
+        let incluida = s.version();
+        assert_eq!(s.html(), HTML_INCLUIDO);
+        // incompleta o más vieja: no se usa
+        assert!(mas_nueva_que(pagina_con("2999-01-01 00:00:00", 10), &incluida).is_none());
+        assert!(mas_nueva_que(
+            pagina_con("2000-01-01 00:00:00", LARGO_MINIMO + 1),
+            &incluida
+        )
+        .is_none());
+        assert!(mas_nueva_que(vec![b'x'; LARGO_MINIMO + 10], &incluida).is_none());
+        // más nueva y completa: se entrega desde ahora
+        let Some(p) = mas_nueva_que(
+            pagina_con("2999-01-01 00:00:00", LARGO_MINIMO + 1),
+            &incluida,
+        ) else {
+            unreachable!("debería servir");
+        };
+        assert!(s.usar(p));
+        assert_eq!(s.version(), "2999-01-01 00:00:00");
+        assert_ne!(s.html(), HTML_INCLUIDO);
+        // la misma versión otra vez (o una más vieja): no cambia
+        let Some(p) = mas_nueva_que(
+            pagina_con("2999-01-01 00:00:00", LARGO_MINIMO + 1),
+            &incluida,
+        ) else {
+            unreachable!("debería servir");
+        };
+        assert!(!s.usar(p));
+        assert!(!s.usar(elegir(None)));
+        assert_eq!(s.version(), "2999-01-01 00:00:00");
     }
 
     #[test]

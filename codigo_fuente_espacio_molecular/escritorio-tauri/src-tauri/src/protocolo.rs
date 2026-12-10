@@ -6,14 +6,15 @@
 //! En macOS (WKWebView) y Linux (WebKitGTK) el origen es `em3d://localhost`, tal cual. Cada sistema guarda lo
 //! suyo en su propio computador, así que los dos orígenes nunca se mezclan.
 //!
-//! Entrega la página elegida al abrir (`pagina.rs`): la que vino en el ejecutable o una versión más nueva
-//! descargada. Las dos salen por este mismo protocolo, así que el origen no cambia al actualizarse.
+//! Entrega la página elegida (`pagina.rs`): la que vino en el ejecutable o una versión más nueva descargada
+//! (al abrir o con el botón "Usar la versión descargada"). Las dos salen por este mismo protocolo, así que el
+//! origen no cambia al actualizarse.
 
 use std::borrow::Cow;
 use tauri::http::{header, HeaderValue, Request, Response, StatusCode};
 use tauri::Manager;
 
-use crate::pagina::{Pagina, HTML_INCLUIDO};
+use crate::pagina::{Servida, HTML_INCLUIDO};
 
 /// Nombre del protocolo propio.
 pub const ESQUEMA: &str = "em3d";
@@ -40,8 +41,8 @@ pub fn responder<R: tauri::Runtime>(
 ) -> Response<Cow<'static, [u8]>> {
     let html = contexto
         .app_handle()
-        .try_state::<Pagina>()
-        .map(|p| p.html)
+        .try_state::<Servida>()
+        .map(|p| p.html())
         .unwrap_or(HTML_INCLUIDO);
     respuesta_para(pedido.uri().path(), html)
 }

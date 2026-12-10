@@ -11,6 +11,7 @@ import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarP
 import { leer, escribir } from './almacen.js';
 import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
 import { iniciarComoApp } from './comoapp.js';
+import { buscarNovedades } from './novedad.js';
 
 const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
@@ -539,5 +540,7 @@ function inicio() {
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Ajustes (engranaje de arriba a la derecha) están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);
   requestAnimationFrame(cuadro);
+  // versión oficial más nueva: se busca en segundo plano y, si hay, aparece un botón en la pantalla de inicio
+  buscarNovedades(() => encajarPortada(app));
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(inicio); else inicio();

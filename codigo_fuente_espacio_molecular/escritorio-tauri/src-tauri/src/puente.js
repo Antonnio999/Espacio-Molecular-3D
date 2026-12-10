@@ -7,6 +7,8 @@
 //     y, solo aquí, guardarArchivo(): el diálogo "Guardar como" del sistema (el de WebView2 se titula con una
 //     advertencia; Electron muestra "Guardar como"; WKWebView y WebKitGTK no tienen showSaveFilePicker).
 //     src/almacen.js lo usa solo si existe.
+//     Además: version (la de este ejecutable), novedad() y aplicarActualizacion() para el botón "Actualizar" de la
+//     pantalla de inicio (src/novedad.js). Rust busca la versión nueva y avisa con __em3dNovedad (evento 'em3d-novedad').
 //   · window.__EM3D_ESCRITORIO__ = 'tauri' (la página sabe que está en la app de escritorio)
 //   · los botones atrás/adelante del mouse y Alt + ← / → no hacen nada (Electron: 'app-command');
 //     en macOS tampoco ⌘R, ⌘P, ⌘F, ⌘[ / ⌘] ni ⌘ + ← / → (estos dos, solo fuera de los campos de texto)
@@ -14,7 +16,7 @@
 //   · cerrar nunca queda bloqueado por la pregunta "¿salir del sitio?" (Electron: 'will-prevent-unload')
 //   · si algo pidiera la pantalla completa "de página", se usa la de la ventana (Electron: 'enter-html-full-screen')
 //   · sin corrector ortográfico (Electron: spellcheck:false)
-// No da acceso al computador: solo llama a los cuatro comandos propios que permite capabilities/principal.json.
+// No da acceso al computador: solo llama a los cinco comandos propios que permite capabilities/principal.json.
 // Es el mismo en Windows, macOS y Linux.
 (() => {
   'use strict';
@@ -40,6 +42,17 @@
   // Rust llama a esta función al entrar o salir de pantalla completa (como 'em3d:pantalla' en Electron)
   fijo('__em3dPantalla', avisarPantalla, false);
   fijo('__EM3D_ESCRITORIO__', 'tauri', false);
+
+  // ---- versión nueva (actualizacion.rs): Rust avisa aquí; la pantalla de inicio la lee y escucha 'em3d-novedad' ----
+  const VERSION_APP = '__EM3D_VERSION_APP__'; // la pone Rust al crear la ventana (tauri.conf.json)
+  let novedad = null;
+  const copia = () => (novedad ? { app: novedad.app, url: novedad.url, descargada: novedad.descargada } : null);
+  fijo('__em3dNovedad', (d) => {
+    if (!d || typeof d !== 'object') return;
+    novedad = { app: typeof d.app === 'string' ? d.app : null, url: typeof d.url === 'string' ? d.url : null, descargada: d.descargada === true };
+    try { window.dispatchEvent(new CustomEvent('em3d-novedad', { detail: copia() })); } catch (_) { /* nada */ }
+  }, false);
+
   fijo('escritorio', Object.freeze({
     // pantalla completa de la ventana: la tecla Esc no la quita (Esc abre los Ajustes de la app)
     pantallaCompleta: () => invocar('pantalla_completa'),
@@ -58,6 +71,12 @@
       const c = (v) => encodeURIComponent(String(v == null ? '' : v));
       return invocar('guardar_archivo', datos, { headers: { 'em3d-nombre': c(nombre), 'em3d-descripcion': c(descripcion), 'em3d-ext': c(ext) } });
     },
+    // versión de este ejecutable (la página puede ser más nueva si se descargó una actualización)
+    version: VERSION_APP,
+    // lo último que avisó Rust: { app: '1.2.0' | null, url, descargada } o null si todavía no se sabe nada
+    novedad: () => copia(),
+    // empieza a usar la página más nueva que ya se descargó; devuelve true si hay que recargar
+    aplicarActualizacion: () => invocar('aplicar_actualizacion'),
   }), true);
 
   // ---- atrás / adelante: nunca (la app usa el # de la dirección para saber en qué sección está) ----

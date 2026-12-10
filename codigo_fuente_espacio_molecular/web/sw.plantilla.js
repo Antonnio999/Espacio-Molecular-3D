@@ -13,6 +13,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // version.json siempre se pide a internet y nunca se guarda (dice si hay una versión más nueva)
+  if (new URL(req.url).pathname.endsWith('/version.json')) return;
   const pagina = req.mode === 'navigate' || req.url.endsWith('/index.html');
   if (pagina) {
     // primero la red (con un tope de espera) y, si no hay conexión, la copia guardada

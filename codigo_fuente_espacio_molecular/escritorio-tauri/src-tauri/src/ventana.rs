@@ -15,13 +15,26 @@ use tauri::Webview;
 use tauri::{AppHandle, Manager, Url, WebviewWindow, WebviewWindowBuilder, Window, WindowEvent};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{protocolo, ErrorApp};
+use crate::{actualizacion, protocolo, ErrorApp};
 
 /// Etiqueta de la ventana principal (la misma de tauri.conf.json y capabilities/principal.json).
 pub const ETIQUETA: &str = "main";
 
 /// Script que se inyecta antes que la página: `window.escritorio`, bloqueo de atrás/adelante, etc.
 const PUENTE: &str = include_str!("puente.js");
+/// Marca del puente que se reemplaza por la versión de este ejecutable.
+const MARCA_VERSION: &str = "__EM3D_VERSION_APP__";
+
+/// El puente con la versión de este ejecutable (`window.escritorio.version`). Solo pasan letras, números y `.+-`:
+/// queda dentro de un texto de JavaScript.
+pub fn puente(version_app: &str) -> String {
+    let limpia: String = version_app
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '+' | '-'))
+        .take(40)
+        .collect();
+    PUENTE.replace(MARCA_VERSION, &limpia)
+}
 
 /// Al cerrar con la X (o Alt+F4): la página guarda lo construido (su `pagehide`) y después pide cerrar.
 /// Es lo mismo que hace `window.escritorio.cerrar()` del puente.
@@ -48,7 +61,7 @@ pub struct ContenidoOculto(AtomicBool);
 
 /// Crea la ventana con los mismos datos que Electron: 1366×820, mínimo 900×600, fondo #F3F6FA, título,
 /// oculta hasta que la página carga y entonces se muestra maximizada (sin destello blanco).
-pub fn crear(app: &AppHandle, datos: &Path) -> Result<(), ErrorApp> {
+pub fn crear(app: &AppHandle, datos: &Path, version_app: &str) -> Result<(), ErrorApp> {
     let cfg = app
         .config()
         .app
@@ -75,7 +88,7 @@ pub fn crear(app: &AppHandle, datos: &Path) -> Result<(), ErrorApp> {
         cfg.additional_browser_args.as_deref().unwrap_or_default(),
     ));
     constructor
-        .initialization_script(PUENTE)
+        .initialization_script(puente(version_app))
         // la ventana solo muestra la app: nunca navega a otra página ni a un archivo soltado encima
         .on_navigation(move |url| {
             if es_propia(url) {
@@ -91,12 +104,14 @@ pub fn crear(app: &AppHandle, datos: &Path) -> Result<(), ErrorApp> {
         })
         // como 'ready-to-show' de Electron: se muestra (maximizada) recién cuando la página está lista
         .on_page_load(move |w, carga| {
-            if matches!(carga.event(), PageLoadEvent::Finished)
-                && !mostrada.swap(true, Ordering::SeqCst)
-            {
-                let _ = w.maximize();
-                let _ = w.show();
-                let _ = w.set_focus();
+            if matches!(carga.event(), PageLoadEvent::Finished) {
+                if !mostrada.swap(true, Ordering::SeqCst) {
+                    let _ = w.maximize();
+                    let _ = w.show();
+                    let _ = w.set_focus();
+                }
+                // si ya se sabe de una versión nueva (por ejemplo, después de recargar), la pantalla de inicio lo muestra
+                actualizacion::reenviar(&w);
             }
         })
         .build()?;
@@ -333,6 +348,20 @@ mod pruebas {
         ] {
             assert!(!es_propia(&u(s)), "{s} NO debería ser propia");
         }
+    }
+
+    #[test]
+    fn el_puente_lleva_la_version_de_este_ejecutable() {
+        assert_eq!(PUENTE.matches(MARCA_VERSION).count(), 1);
+        let p = puente("1.2.0");
+        assert!(p.contains("'1.2.0'"));
+        assert!(!p.contains(MARCA_VERSION));
+        // nada que pueda salirse del texto de JavaScript
+        let p = puente("1.2.0';alert(1);'\\\n</script>");
+        assert!(
+            p.contains("'1.2.0alert1script'"),
+            "solo letras, números y . + -"
+        );
     }
 
     #[cfg(windows)]

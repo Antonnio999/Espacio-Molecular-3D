@@ -6,9 +6,10 @@ import { TEMAS, TEMA3D } from './temas.js';
 import { ponerTema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
 import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
+import { VERSION, botonesNovedad } from './novedad.js';
 
-// la pone tools/build.mjs al armar (la misma de la app de escritorio); sin armar, la última conocida
-export const VERSION = typeof EM3D_VERSION === 'string' ? EM3D_VERSION : '1.1.0'; // eslint-disable-line no-undef
+// versión instalada: la pone tools/build.mjs al armar (la de tauri.conf.json); en Tauri, la del ejecutable
+export { VERSION };
 export const AUTORIA = 'Espacio Molecular 3D · © 2026 Sebastián Ramírez · Todos los derechos reservados';
 // ¿Se abrió desde Espacio Molecular 3D.exe? (el lanzador agrega ?exe=1)
 export const EN_EXE = /[?&]exe=1/.test(location.search);
@@ -273,13 +274,17 @@ export function construirPortada(app, MODOS, GRUPOS) {
         boton('Cómo se usa', () => { document.getElementById('ayuda').hidden = false; }),
         boton('Ajustes', () => abrirAjustes(app)),
         botonInstalar('primario'),
+        ...botonesNovedad(), // "Actualizar a vX.Y.Z": solo aquí y solo si hay una versión oficial más nueva
         interruptor('Al abrir, entrar directo al último modo', app.ajustes.directo, (v) => { app.ajustes.directo = v; guardarAjustes(app); }),
         EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null)),
     selectorTemas(app, true),
   );
   const logo = h('img', { class: 'pt-inst', src: logoUOH, alt: "Universidad de O'Higgins", draggable: 'false' });
   logo.addEventListener('error', () => { logo.hidden = true; }); // si el archivo del logo no está, no se muestra nada
-  p.append(logo, h('p', { class: 'pt-autor', title: 'Prohibida su reproducción, distribución o modificación sin autorización del autor.' }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'));
+  // abajo a la derecha: derechos de autor y, a su lado, la versión instalada (la misma que dice Ajustes)
+  p.append(logo, h('div', { class: 'pt-esquina' },
+    h('p', { class: 'pt-autor', title: 'Prohibida su reproducción, distribución o modificación sin autorización del autor.' }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'),
+    h('span', { class: 'pt-version', title: `Espacio Molecular 3D, versión ${VERSION}` }, `v${VERSION}`)));
   p.dataset.continuar = defUlt ? JSON.stringify([defUlt.id, ult.sub]) : '';
   encajarPortada(app);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => encajarPortada(app));

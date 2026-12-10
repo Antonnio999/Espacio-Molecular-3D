@@ -350,7 +350,10 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .tecla-b { min-width: 96px; font-weight: 900; }
 .tecla-b.esperando { border-color: var(--vivo); color: var(--vivo); }
 #portada .pt-inst { background: #FFFFFF; border-radius: 12px; padding: 6px 10px; position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); height: 64px; width: auto; max-width: 240px; object-fit: contain; user-select: none; }
-#portada .pt-autor { position: fixed; z-index: 21; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0; font-size: 0.66rem; font-weight: 700; color: var(--suave); opacity: 0.7; letter-spacing: 0.02em; user-select: none; text-align: right; line-height: 1.3; }
+/* abajo a la derecha: derechos de autor y, a su lado, la versión instalada (en una pastilla que se lee en todas las paletas) */
+#portada .pt-esquina { position: fixed; z-index: 21; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: flex-end; gap: 12px; max-width: calc(100vw - 32px); }
+#portada .pt-autor { margin: 0; min-width: 0; font-size: 0.66rem; font-weight: 700; color: var(--suave); opacity: 0.7; letter-spacing: 0.02em; user-select: none; text-align: right; line-height: 1.3; }
+#portada .pt-version { flex: none; font-size: 0.72rem; font-weight: 800; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta); background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 4px 9px; box-shadow: 0 1px 3px rgba(23, 32, 46, 0.08); user-select: none; }
 #portada .pt-temas { position: fixed; z-index: 21; left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 4px 6px 4px 12px; box-shadow: var(--sombra); }
 #portada .pt-temas .tema-p { width: 24px; height: 24px; }
 .chip.activo { background: var(--vivo); color: var(--sobre-vivo); border-color: var(--vivo); }
@@ -495,6 +498,9 @@ kbd { font-family: inherit; font-weight: 900; font-size: 0.8rem; background: var
 .pt-pie { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .pt-pie .pt-salir { margin-left: auto; color: var(--alerta); }
 .pt-pie .interr { margin-left: 6px; font-size: 0.86rem; color: var(--suave); }
+/* hay una versión oficial más nueva (opcional): verde suave para que se note sin parecer un error */
+.pt-pie .btn-novedad, .pt-pie .btn-novedad-aplicar { background: var(--ok-suave); border-color: var(--ok); color: var(--tinta); }
+.pt-pie .btn-novedad:hover, .pt-pie .btn-novedad-aplicar:hover { border-color: var(--vivo); }
 #app.en-portada #arribaIzq, #app.en-portada #vistaCtl, #app.en-portada #barra, #app.en-portada #ficha, #app.en-portada #desafio { display: none !important; }
 
 /* ajustes */
@@ -540,7 +546,10 @@ kbd { font-family: inherit; font-weight: 900; font-size: 0.8rem; background: var
   #portada .pt-inst { height: 40px; top: 12px; right: 12px; }
   .hb-slot { width: 30px; height: 34px; } .hb-sim { width: 24px; height: 24px; font-size: 0.78rem; } .hb-ayuda { display: none; } .hotbar { gap: 3px; padding: 4px; }
   #portada { padding: calc(62px + env(safe-area-inset-top, 0px)) 16px calc(64px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--fondo) 90%, transparent); }
-  #portada .pt-autor { max-width: calc(100vw - 210px); font-size: 0.6rem; }
+  /* la paleta de abajo a la izquierda mide ~190 px: la esquina deja 14 px libres entre las dos */
+  #portada .pt-esquina { max-width: calc(100vw - 232px); gap: 8px; }
+  #portada .pt-autor { font-size: 0.6rem; }
+  #portada .pt-version { font-size: 0.66rem; padding: 3px 7px; }
   #portada .pt-temas > small, #portada .pt-temas .pt-tema-n { display: none; }
   #portada .pt-temas { padding: 4px 6px; }
   .pt-logo { width: 68px; height: 68px; }
