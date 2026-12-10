@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, hayDestino, notaEstado, destinoAvisos, quitarPanelDer, sincronizarControles, olvidarControles } from './ui.js';
+import { h, aviso, limpiarAvisos, hayDestino, notaEstado, destinoAvisos, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas } from './ui.js';
+import { crearLetreros, NIVELES } from './letreros.js';
+import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
 import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
@@ -177,6 +179,9 @@ app.prepararDibujo = () => {
 };
 
 app.interaccion = new Interaccion(app);
+app.letreros = crearLetreros(app);
+// zona de arriba al centro: selectores principales e instrucciones de cada sección
+app.centro = $('arribaCentro');
 window.__em3d = app;
 window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
 
@@ -228,6 +233,25 @@ app.ponerPiso = (v) => {
 
 /* ---------- menú de modos ---------- */
 const menu = $('menu'), btnMenu = $('btnMenu');
+// avance de cada sección: • visitada · “2/4” en curso · ✓ completa
+function marcaAvance(k) {
+  const e = estadoProgreso(k);
+  if (e.completo) return h('span', { class: 'm-av ok', title: 'Completada', 'aria-label': ' (completada)' }, '✓');
+  if (e.total && e.hechos) return h('span', { class: 'm-av medio', title: `${e.hechos} de ${e.total} logros` }, `${e.hechos}/${e.total}`);
+  if (e.visto) return h('span', { class: 'm-av', title: 'Visitada', 'aria-label': ' (visitada)' }, '•');
+  return null;
+}
+function pintarAvance() {
+  const el = $('modoAvance');
+  const e = app.modoId && app.modoId !== 'inicio' ? estadoProgreso(claveProgreso(app.modoId, app.subId)) : null;
+  const ver = !!(e && e.total);
+  el.hidden = !ver;
+  if (!ver) return;
+  el.classList.toggle('ok', e.completo);
+  el.textContent = e.completo ? '✓ Completada' : `${e.hechos} de ${e.total}`;
+  el.title = `Avance en esta sección: ${e.hechos} de ${e.total}`;
+}
+alCambiarProgreso(() => pintarAvance());
 function construirMenu() {
   menu.innerHTML = '';
   for (const g of GRUPOS) {
@@ -236,11 +260,11 @@ function construirMenu() {
       const item = h('div', { class: 'mitem' + (app.modoId === m.id ? ' activo' : '') },
         h('button', { class: 'mbtn', onclick: () => { irModo(m.id, m.subs ? m.subs[0].id : null); cerrarMenu(); } },
           h('span', { class: 'mico', html: m.icono }),
-          h('span', { class: 'mtxt' }, h('b', {}, m.nombre), h('small', {}, m.desc))),
+          h('span', { class: 'mtxt' }, h('b', {}, m.nombre, m.subs ? null : marcaAvance(claveProgreso(m.id))), h('small', {}, m.desc))),
         m.subs ? h('div', { class: 'msubs' }, ...m.subs.map(s => h('button', {
           class: 'msub' + (app.modoId === m.id && app.subId === s.id ? ' activo' : ''),
           onclick: () => { irModo(m.id, s.id); cerrarMenu(); },
-        }, s.nombre))) : null);
+        }, s.nombre, marcaAvance(claveProgreso(m.id, s.id))))) : null);
       sec.append(item);
     }
     menu.append(sec);
@@ -271,6 +295,7 @@ function irModo(id, sub) {
       app.modoActivo.salir && app.modoActivo.salir(app);
     }
     panel.innerHTML = ''; barra.innerHTML = ''; olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app);
+    app.centro.innerHTML = ''; cerrarVentanitas(); app.carrusel = null; app.libreCfg = null;
     barra.hidden = true;
     limpiarAvisos();
     app.calidad.reiniciar();
@@ -287,7 +312,12 @@ function irModo(id, sub) {
   }
   sincronizarControles(app);
   barra.hidden = !barra.children.length;
+  app.letreros.reiniciar();
+  // las secciones que encuadran en la zona libre lo hacen de nuevo cuando la barra ya está a la vista
+  if (app.libreCfg) requestAnimationFrame(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); });
   const enPortada = def.id === 'inicio';
+  if (!enPortada) visitar(claveProgreso(def.id, sub));
+  else verInterfaz(true);
   raiz.classList.toggle('en-portada', enPortada);
   if (enPortada) construirPortada(app, MODOS, GRUPOS); else escribir('ultimo', { id: def.id, sub });
   $('portada').hidden = !enPortada;
@@ -297,6 +327,7 @@ function irModo(id, sub) {
   const grupoNom = GRUPOS.find(g => g.id === def.grupo)?.nombre || '';
   $('modoTitulo').textContent = subNom || def.nombre;
   $('modoSub').textContent = subNom ? def.nombre : grupoNom.replace(/^Tema (\d) · .*/, 'Tema $1');
+  pintarAvance();
   try { history.replaceState(null, '', '#' + def.id + (sub ? '-' + sub : '')); } catch (_) {}
   if (piso.visible) setTimeout(app.ajustarPiso, 50);
 }
@@ -313,6 +344,7 @@ app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
+  if (app.libreCfg) { app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir); return; }
   const m = app.modoActivo;
   app.encuadrar(m && m.caja ? m.caja(app) : null);
 });
@@ -362,6 +394,46 @@ $('btnPanel').addEventListener('click', () => {
   $('btnPanel').setAttribute('aria-expanded', String(!col));
   ajustar();
 });
+
+/* ---------- letreros 3D: Todos / Al pasar / Ninguno ---------- */
+const btnLetreros = $('btnLetreros');
+app.ponerLetreros = (v) => {
+  app.letreros.poner(v);
+  const n = app.letreros.nivel, nombre = NIVELES.find(x => x[0] === n)[1];
+  btnLetreros.dataset.nivel = n;
+  btnLetreros.title = `Letreros 3D: ${nombre} (toque para cambiar)`;
+  btnLetreros.setAttribute('aria-label', btnLetreros.title);
+};
+app.ponerLetreros(app.letreros.nivel);
+btnLetreros.addEventListener('click', () => {
+  const i = NIVELES.findIndex(x => x[0] === app.letreros.nivel);
+  app.ponerLetreros(NIVELES[(i + 1) % NIVELES.length][0]);
+  aviso({ todos: 'Letreros: se ven todos.', pasar: 'Letreros: aparecen al pasar el mouse (o tocar) cerca.', ninguno: 'Letreros: ocultos.' }[app.letreros.nivel], 'info', 2400);
+});
+
+/* ---------- ocultar toda la interfaz (tecla H) ---------- */
+function verInterfaz(v) {
+  raiz.classList.toggle('sin-ui', !v);
+  $('verUI').hidden = v;
+  cerrarVentanitas();
+  if (!v) { cerrarMenu(); app.ficha.ocultar(); }
+  setTimeout(() => app.ajustar(), 30);
+}
+app.verInterfaz = verInterfaz;
+$('verUI').addEventListener('click', () => verInterfaz(true));
+
+// al girar la cámara arrastrando, la barra y los selectores se atenúan para no estorbar la vista
+{
+  let ini = null, hecho = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { ini = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener('pointermove', (e) => {
+    if (!ini || !e.buttons || !controls.enabled) return;
+    if (Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 8) { clearTimeout(hecho); raiz.classList.add('girando'); }
+  });
+  const soltar = () => { ini = null; clearTimeout(hecho); hecho = setTimeout(() => raiz.classList.remove('girando'), 250); };
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
+}
 
 /* ---------- teclado ---------- */
 // Recorrido con WASD / flechas: movimiento continuo y suave mientras se mantiene la tecla (Shift = más rápido)
@@ -436,6 +508,8 @@ window.addEventListener('keydown', (e) => {
   // Esc abre y cierra la pantalla de Ajustes (si hay otra ventana abierta, primero cierra esa)
   if (k === 'escape') {
     e.preventDefault();
+    if (cerrarVentanitas()) return;
+    if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
     if (menuAbierto || !ayuda.hidden || !$('guia').hidden) { cerrarMenu(); ayuda.hidden = true; $('guia').hidden = true; return; }
     if (!$('ajustes').hidden) { $('ajustes').hidden = true; return; }
@@ -446,6 +520,8 @@ window.addEventListener('keydown', (e) => {
   if ((k === 'delete' || k === 'backspace') && mundo && mundo.sel && mundo.editable) {
     mundo.guardar(); mundo.quitarAtomo(mundo.sel); app.ficha.ocultar(); e.preventDefault(); return;
   }
+  if (k === 'h' && app.modoId !== 'inicio') { verInterfaz(raiz.classList.contains('sin-ui')); return; }
+  if ((k === ',' || k === '.') && app.carrusel && app.carrusel.isConnected) { app.carrusel.paso(k === ',' ? -1 : 1); e.preventDefault(); return; }
   if (k === 'c') { $('btnCentrar').click(); return; }
   if (k === 'f' && mundo && mundo.sel) { app.irA(mundo.sel.p.clone(), 6); return; }
   if (k === '+' || k === '=' || k === '-' || k === '_') { teclasMov.add(k === '=' ? '+' : k === '_' ? '-' : k); e.preventDefault(); return; }
@@ -458,6 +534,35 @@ window.addEventListener('blur', () => { teclasMov.clear(); teclasInm.clear(); })
 window.addEventListener('beforeunload', (e) => { if (app.inmersiva && teclasInm.has('bajar')) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- tamaño y ciclo ---------- */
+// Rectángulo de la pantalla que no tapan los paneles ni las barras (para las secciones que piden app.encuadrarLibre)
+app.areaLibre = () => {
+  const A = raiz.getBoundingClientRect();
+  let x0 = 0, x1 = A.width, y0 = 0, y1 = A.height;
+  const caja = (el) => { if (!el || el.hidden || !el.offsetWidth) return null; return el.getBoundingClientRect(); };
+  const izq = caja($('panel'));
+  if (izq && !$('panel').classList.contains('plegado') && izq.width < A.width * 0.5) x0 = izq.right - A.left + 8;
+  for (const el of [fichaEl, app.panelDer && app.panelDer.isConnected && !app.panelDer.classList.contains('plegado') ? app.panelDer : null]) {
+    const r = caja(el); if (r && r.left - A.left > A.width * 0.5) x1 = Math.min(x1, r.left - A.left - 8);
+  }
+  const vc = caja($('vistaCtl'));
+  if (vc) y0 = Math.max(y0, vc.bottom - A.top + 4);
+  for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
+  const bc = caja(barra);
+  if (bc && bc.height > 0) y1 = Math.min(y1, bc.top - A.top - 4);
+  if (x1 - x0 < A.width * 0.3) { x0 = 0; x1 = A.width; }
+  if (y1 - y0 < A.height * 0.3) { y0 = 0; y1 = A.height; }
+  return { x0, x1, y0, y1, W: A.width, H: A.height };
+};
+// Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre
+app.encuadrarLibre = (cajaMundo, dir, margen = 1.06) => {
+  app.libreCfg = { caja: cajaMundo.clone(), dir: dir || new THREE.Vector3(0, 0.08, 1), margen };
+  ajustar();
+  const a = app.areaLibre(), t = cajaMundo.getSize(new THREE.Vector3());
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max(t.y * a.H / (2 * tanH * (a.y1 - a.y0)), t.x * a.H / (2 * tanH * (a.x1 - a.x0))) * margen + t.z / 2;
+  app.irA(cajaMundo.getCenter(new THREE.Vector3()), THREE.MathUtils.clamp(d, 4, 100), app.libreCfg.dir);
+};
+
 function ajustar() {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
@@ -471,13 +576,20 @@ function ajustar() {
   // con el panel derecho abierto, el centro de la vista se corre a la izquierda para que no tape lo que se muestra
   const pd = app.panelDer;
   const der = pd && pd.isConnected && !pd.classList.contains('plegado') && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
-  const off = izq - der;
-  if (off) camera.setViewOffset(w, hh, -off, 0, w, hh); else camera.clearViewOffset();
+  let off = izq - der, offY = 0;
+  if (app.libreCfg && !raiz.classList.contains('en-portada')) {
+    const a = app.areaLibre();
+    off = Math.round((a.x0 + a.x1) / 2 - w / 2);
+    offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
+  }
+  if (off || offY) camera.setViewOffset(w, hh, -off, -offY, w, hh); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
   if (raiz.classList.contains('en-portada')) encajarPortada(app);
 }
 app.ajustar = () => ajustar();
-new ResizeObserver(ajustar).observe(raiz);
+new ResizeObserver(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); else ajustar(); }).observe(raiz);
+// la barra de abajo cambia de alto (preguntas, pestañas plegadas): la zona libre se recalcula
+new ResizeObserver(() => { if (app.libreCfg) ajustar(); }).observe(barra);
 ajustar();
 
 const reloj = new THREE.Clock();
@@ -513,6 +625,7 @@ function cuadro() {
   polvo.rotation.y += dt * 0.004;
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
+  app.letreros.actualizar(Math.min(crudo, 0.1));
   sol.position.copy(controls.target).add(new THREE.Vector3(8, 14, 10));
   sol.target.position.copy(controls.target);
   if (dibujar) { renderer.render(scene, camera); fijarProgramas(); }

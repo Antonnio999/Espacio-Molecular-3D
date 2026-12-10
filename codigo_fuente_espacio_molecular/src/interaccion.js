@@ -185,7 +185,11 @@ export class Interaccion {
     const modo = this.app.modoActivo;
     if (!this.mundo && modo) {
       if (this.arrastreEsc) { this.rayo(e); modo.alArrastrar && modo.alArrastrar(this.app, this.ray, e); return; }
-      if (modo.alPasar && e.pointerType === 'mouse' && !e.buttons) { this.rayo(e); this.app.renderer.domElement.style.cursor = modo.alPasar(this.app, this.ray) ? 'grab' : ''; }
+      if (modo.alPasar && e.pointerType === 'mouse' && !e.buttons) {
+        this.rayo(e);
+        const r = modo.alPasar(this.app, this.ray); // true = se puede arrastrar; un texto = ese cursor (p. ej. 'pointer')
+        this.app.renderer.domElement.style.cursor = typeof r === 'string' ? r : r ? 'grab' : '';
+      }
       return;
     }
     if (!st) {

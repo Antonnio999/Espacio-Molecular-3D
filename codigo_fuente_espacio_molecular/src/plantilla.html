@@ -572,12 +572,13 @@ kbd { font-family: inherit; font-weight: 900; font-size: 0.8rem; background: var
 .vbtn[aria-pressed="true"] .tecla-esq { color: #5B667A; }
 .btn .tecla-esq { position: static; margin-left: 6px; vertical-align: 1px; }
 /* interruptor de geometría a la vista en el laboratorio */
-.geo-flotante { position: absolute; z-index: 8; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc((100% + 380px - 430px) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--linea); border-left: 4px solid #1F9E4D; border-radius: 14px; box-shadow: var(--sombra); padding: 6px 12px 6px 8px; width: max-content; max-width: min(470px, calc(100% - 860px)); min-width: 250px; }
+.geo-flotante { position: absolute; z-index: 8; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc((100% + 380px - 500px) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--linea); border-left: 4px solid #1F9E4D; border-radius: 14px; box-shadow: var(--sombra); padding: 6px 12px 6px 8px; width: max-content; max-width: min(470px, calc(100% - 930px)); min-width: 250px; }
 .geo-flotante.apagada { border-left-color: #D08A00; }
 .geo-flotante .interr { font-weight: 900; white-space: nowrap; }
 .geo-flotante small { font-size: 0.72rem; color: var(--suave); font-weight: 700; line-height: 1.25; }
 #app.en-portada .geo-flotante, #app.presentar .geo-flotante { display: none; }
 @media (max-width: 1250px) { .geo-flotante small { display: none; } .geo-flotante { min-width: 0; max-width: none; } }
+@media (max-width: 1180px) { .geo-flotante { top: calc(66px + env(safe-area-inset-top, 0px)); } }
 @media (max-width: 900px) { .geo-flotante { top: auto; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); left: 50%; } }
 /* biblioteca de moléculas: buscador y secciones que se abren */
 .bib-buscar { width: 100%; border: 1px solid var(--linea); border-radius: 10px; padding: 8px 10px; font: 700 0.86rem Nunito, system-ui, sans-serif; background: var(--sup); color: var(--tinta); }
@@ -717,6 +718,151 @@ img, a { -webkit-user-drag: none; }
 .menu-propio kbd { font: 800 0.7rem/1 inherit; font-family: inherit; color: var(--suave); background: var(--sup); border: 1px solid var(--linea); border-radius: 5px; padding: 3px 6px; }
 .mp-sep { height: 1px; background: var(--linea); margin: 4px 6px; }
 .aj-acciones { justify-content: flex-start; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+
+/* ================= v2.0: componentes nuevos ================= */
+#arribaCentro { position: absolute; z-index: 11; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(380px + env(safe-area-inset-left, 0px)); right: calc(520px + env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+#arribaCentro > * { pointer-events: auto; max-width: 100%; }
+#app:has(#panel.plegado) #arribaCentro { left: calc(12px + env(safe-area-inset-left, 0px)); }
+#app.en-portada #arribaCentro { display: none !important; }
+.fila-centro { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.selector-grande { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; padding: 4px; box-shadow: var(--sombra); }
+.selector-grande .segb { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 0.9rem; padding: 7px 12px; }
+.selector-grande .segb svg, .btn-centro svg { width: 20px; height: 20px; }
+.selector-grande .segb[aria-pressed="true"] { background: var(--vivo); color: var(--sobre-vivo); box-shadow: none; }
+.btn.btn-centro { display: flex; align-items: center; gap: 8px; white-space: nowrap; height: 44px; border-radius: 14px; background: var(--panel); box-shadow: var(--sombra); }
+.btn.btn-centro[aria-pressed="true"] { background: var(--solido); color: var(--sobre-solido); border-color: var(--solido); }
+
+.instruccion { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--linea); border-left: 4px solid var(--vivo); border-radius: 12px; padding: 8px 8px 8px 12px; box-shadow: var(--sombra); max-width: 460px; }
+.instruccion p { margin: 0; font-size: 0.86rem; font-weight: 700; line-height: 1.35; }
+.ins-x { width: 28px; height: 28px; flex: none; border: 0; border-radius: 8px; background: var(--gris); display: grid; place-items: center; }
+.ins-x svg { width: 14px; height: 14px; }
+.ins-q { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--vivo); background: var(--sup); color: var(--vivo); font-weight: 900; font-size: 1rem; box-shadow: var(--sombra); }
+
+.avance-chip { flex: none; margin-left: auto; font-size: 0.72rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: var(--gris); color: var(--tinta); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.avance-chip.ok { background: var(--ok-suave); color: var(--ok); }
+.m-av { margin-left: 6px; font-size: 0.78rem; font-weight: 900; color: var(--vivo); }
+.m-av.ok { color: var(--ok); }
+.m-av.medio { font-size: 0.7rem; }
+.msub.activo .m-av { color: inherit; }
+
+#barra > .franja { order: 0; }
+#barra > .linea-env { order: 3; }
+#barra > * { order: 1; transition: opacity 0.2s; }
+#app.girando #barra > *, #app.girando #arribaCentro { opacity: 0.18; }
+#arribaCentro { transition: opacity 0.2s; }
+#barra:has(.ventanita:not([hidden])) { z-index: 30; }
+
+.ventanita { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); z-index: 30; background: var(--sup); border: 1px solid var(--linea); border-radius: 14px; box-shadow: 0 18px 44px rgba(23, 32, 46, 0.22); padding: 8px; }
+
+.carrusel { position: relative; display: flex; align-items: center; gap: 2px; }
+.cr-f, .rp-b, .linea-f, .linea-plg { width: 34px; height: 36px; flex: none; border: 1px solid var(--linea); border-radius: 9px; background: var(--sup); display: grid; place-items: center; padding: 0; font-weight: 900; }
+.cr-f:hover, .rp-b:hover, .linea-f:hover, .linea-plg:hover { border-color: var(--vivo); }
+.cr-f svg, .rp-b svg, .linea-f svg, .linea-plg svg { width: 18px; height: 18px; }
+.cr-c { display: flex; align-items: center; gap: 8px; border: 1px solid var(--linea); border-radius: 9px; background: var(--sup); height: 36px; padding: 0 10px; min-width: 168px; text-align: left; }
+.cr-c:hover, .cr-c[aria-expanded="true"] { border-color: var(--vivo); }
+.cr-mini { width: 26px; height: 26px; flex: none; display: grid; place-items: center; }
+.cr-mini svg { width: 26px; height: 26px; }
+.cr-t { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.cr-nom { font-size: 0.84rem; font-weight: 900; white-space: nowrap; }
+.cr-cnt { font-size: 0.68rem; font-weight: 800; color: var(--suave); white-space: nowrap; }
+.cr-rejilla:not([hidden]) { display: grid; grid-template-columns: repeat(var(--n, 4), 112px); gap: 6px; }
+.cr-op { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 2px solid var(--linea); border-radius: 12px; background: var(--sup); padding: 8px 4px; position: relative; text-align: center; }
+.cr-op:hover { border-color: var(--vivo); }
+.cr-op[aria-selected="true"] { border-color: var(--vivo); background: var(--vivo-suave); }
+.cr-op-m { width: 52px; height: 52px; display: grid; place-items: center; }
+.cr-op-m svg { width: 52px; height: 52px; }
+.cr-op b { font-size: 0.82rem; font-weight: 900; line-height: 1.2; }
+.cr-op small { font-size: 0.7rem; font-weight: 700; color: var(--suave); line-height: 1.2; }
+.cr-op.hecho::after { content: '✓'; position: absolute; top: 3px; right: 6px; color: var(--ok); font-weight: 900; }
+.cr-mini svg, .cr-op-m svg { stroke-width: 1.6; }
+
+.baccion { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 11px; min-width: 128px; border: 1px solid var(--linea); border-radius: 9px; background: var(--gris); font-weight: 900; font-size: 0.86rem; white-space: nowrap; }
+.baccion:hover { border-color: var(--vivo); }
+.ba-rel { position: absolute; inset: 0; background: color-mix(in srgb, var(--vivo) 24%, transparent); transform: scaleX(0); transform-origin: left center; pointer-events: none; }
+.ba-ico, .ba-txt { position: relative; }
+.ba-ico { width: 20px; height: 20px; display: grid; place-items: center; }
+.ba-ico svg { width: 20px; height: 20px; }
+.baccion[data-estado="corriendo"] { border-color: var(--vivo); background: var(--sup); }
+.baccion[data-estado="pausado"] { background: var(--sup); }
+.baccion[data-estado="hecho"] { border-color: var(--ok); background: var(--ok-suave); }
+.baccion[data-estado="hecho"] .ba-rel { display: none; }
+.baccion[data-estado="hecho"] .ba-ico { color: var(--ok); }
+
+.reproductor { display: flex; align-items: center; gap: 4px; }
+.rp-pasos { display: flex; gap: 3px; margin: 0 2px; }
+.rp-paso { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--linea); background: var(--sup); font-weight: 900; font-size: 0.82rem; color: var(--suave); padding: 0; }
+.rp-paso:hover { border-color: var(--vivo); }
+.rp-paso.ok { border-color: var(--ok); color: var(--ok); }
+.rp-paso[aria-current="step"] { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); }
+.rp-vel { width: 46px; font-size: 0.78rem; }
+
+.capas { position: relative; }
+.capas-b { display: flex; align-items: center; gap: 7px; height: 36px; }
+.capas-i svg, .capas-f svg { width: 18px; height: 18px; display: block; }
+.capas-f svg { width: 14px; height: 14px; }
+.capas-caja:not([hidden]) { display: flex; flex-direction: column; gap: 4px; min-width: 240px; left: auto; right: 0; transform: none; }
+.capas-caja .interr { font-size: 0.86rem; padding: 7px 8px; white-space: nowrap; }
+
+.franja { width: min(720px, 100%); background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; box-shadow: var(--sombra); padding: 7px 12px; }
+.fr-fila { display: flex; align-items: center; gap: 10px; min-height: 2.8em; }
+.fr-txt { flex: 1; min-width: 0; font-size: 0.9rem; font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fr-mas { flex: none; border: 0; background: none; color: var(--vivo); font-weight: 900; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 2px; }
+.fr-det { font-size: 0.86rem; font-weight: 600; line-height: 1.45; max-height: 24vh; overflow: auto; border-bottom: 1px solid var(--linea); padding-bottom: 6px; margin-bottom: 4px; }
+.fr-det p { margin: 0 0 4px; }
+.fr-extra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; min-height: 2.8em; font-size: 0.9rem; font-weight: 700; text-align: center; }
+.preg { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
+.preg b { font-weight: 900; }
+.preg .btn { min-width: 58px; }
+.preg-res { width: 100%; margin: 0; font-size: 0.86rem; line-height: 1.4; }
+.preg-res.ok { color: var(--ok); }
+.preg-res.no { color: var(--alerta); }
+
+.linea-env { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.linea-env > .linea { flex: 0 1 auto; }
+.linea-env > .linea-f, .linea-env > .linea-cnt { display: none; }
+.linea-env > .linea-plg, .linea-env > .linea-f { background: var(--panel); box-shadow: var(--sombra); border-radius: 12px; }
+.linea-env.plegada > .linea-f { display: grid; }
+.linea-env.plegada > .linea-cnt { display: block; font-size: 0.74rem; font-weight: 900; color: var(--suave); background: var(--panel); border: 1px solid var(--linea); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.linea-env.plegada .hito:not([aria-selected="true"]) { display: none; }
+.linea-env.plegada .hito { padding: 3px 12px; align-items: center; }
+.linea-env.plegada .linea { padding: 3px; }
+.linea-env.plegada .hito small { display: none; }
+
+.pista3d { position: absolute; left: 0; top: 0; z-index: 24; pointer-events: none; background: var(--solido); color: var(--sobre-solido); font-size: 0.8rem; font-weight: 800; padding: 5px 10px; border-radius: 8px; white-space: nowrap; box-shadow: var(--sombra); }
+
+#btnLetreros .lt-no { display: none; }
+#btnLetreros[data-nivel="ninguno"] .lt-no { display: inline; }
+#btnLetreros[data-nivel="pasar"] svg { stroke-dasharray: 3.2 2.4; }
+#btnLetreros[data-nivel="ninguno"] { background: var(--gris); }
+
+/* ocultar toda la interfaz (H) */
+#verUI { position: absolute; z-index: 45; right: 14px; bottom: 14px; opacity: 0.4; }
+#verUI:hover, #verUI:focus-visible { opacity: 1; }
+#app.sin-ui #arribaIzq, #app.sin-ui #vistaCtl, #app.sin-ui #barra, #app.sin-ui #arribaCentro, #app.sin-ui #ficha, #app.sin-ui .panel-der, #app.sin-ui .hotbar, #app.sin-ui #desafio, #app.sin-ui #desLista, #app.sin-ui .ficha-enlace, #app.sin-ui .geo-flotante, #app.sin-ui .pista3d { display: none !important; }
+#app.presentar #arribaCentro .ins-q, #app.presentar #arribaCentro .instruccion { display: none; }
+#app.presentar #arribaCentro { left: 12px; right: 12px; }
+#app.grande #arribaCentro { zoom: 1.18; }
+
+@media (max-width: 1250px) { #arribaCentro { top: calc(66px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); } }
+@media (max-width: 1100px) { #arribaCentro { left: calc(380px + env(safe-area-inset-left, 0px)); } }
+@media (max-width: 760px) {
+  #arribaCentro { left: 8px; right: 8px; top: calc(64px + env(safe-area-inset-top, 0px)); }
+  .selector-grande .segb { padding: 6px 8px; font-size: 0.8rem; }
+  .btn.btn-centro span { display: none; }
+  .cr-c { min-width: 0; }
+  .cr-rejilla:not([hidden]) { grid-template-columns: repeat(2, 112px); }
+  .franja { padding: 6px 8px; }
+  .fr-txt { font-size: 0.82rem; }
+}
+@media (max-height: 520px) {
+  #arribaCentro { top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(min(300px, 42vw) + 16px); right: 8px; align-items: flex-start; }
+  .franja { padding: 3px 10px; }
+  .fr-fila, .fr-extra { min-height: 0; }
+  .fr-txt { -webkit-line-clamp: 1; font-size: 0.8rem; }
+}
+.tactil .cr-f, .tactil .rp-b, .tactil .linea-f, .tactil .linea-plg { width: 40px; height: 40px; }
+.tactil .cr-c, .tactil .baccion, .tactil .capas-b { height: 40px; }
+.tactil .rp-paso { width: 36px; height: 36px; }
 </style>
 
 <div id="app">
@@ -731,7 +877,7 @@ img, a { -webkit-user-drag: none; }
     </div>
     <nav id="menu" hidden aria-label="Modos y temas"></nav>
     <aside id="panel" aria-label="Panel del modo">
-      <div class="panel-cab"><div class="pc-t"><small id="modoSub"></small><h2 id="modoTitulo">Laboratorio libre</h2></div><span id="panelTitulo" hidden></span>
+      <div class="panel-cab"><div class="pc-t"><small id="modoSub"></small><h2 id="modoTitulo">Laboratorio libre</h2></div><span id="panelTitulo" hidden></span><span id="modoAvance" class="avance-chip" hidden></span>
         <button id="btnPanel" aria-expanded="true" title="Mostrar u ocultar el panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
       <p id="estadoPanel" class="nota-estado general" hidden role="status" aria-live="polite"></p>
       <div id="panelCuerpo" class="panel-cuerpo"></div>
@@ -741,6 +887,7 @@ img, a { -webkit-user-drag: none; }
   <div id="vistaCtl" role="toolbar" aria-label="Vista">
     <button class="vbtn" id="btnInicio" title="Volver a la pantalla de inicio (F8)"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg></button>
     <span class="vsep" aria-hidden="true"></span>
+    <button class="vbtn" id="btnLetreros" title="Letreros 3D"><svg viewBox="0 0 24 24"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/><path class="lt-no" d="M4 21 21 4"/></svg></button>
     <button class="vbtn" id="btnCentrar" title="Centrar la vista (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button class="vbtn" id="btnAcercar" title="Acercar (+)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button>
     <button class="vbtn" id="btnAlejar" title="Alejar (−)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
@@ -754,6 +901,7 @@ img, a { -webkit-user-drag: none; }
 
   <section id="portada" hidden aria-label="Pantalla de inicio"></section>
   <div id="desafio" hidden></div>
+  <div id="arribaCentro"></div>
   <div id="barra" hidden></div>
   <aside id="ficha" hidden aria-live="polite"></aside>
   <div id="avisos" aria-live="polite"></div>
@@ -767,7 +915,7 @@ img, a { -webkit-user-drag: none; }
       <h3>Con los dedos</h3>
       <dl class="teclas"><dt>Un dedo</dt><dd>Girar la vista o mover una pieza</dd><dt>Dos dedos</dt><dd>Desplazarse y acercar o alejar</dd></dl>
       <h3>Con el teclado</h3>
-      <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer</dd><dt><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · modo presentación (oculta los paneles)</dd><dt><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa) · menú rápido sobre el espacio</dd></dl>
+      <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer</dd><dt><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · modo presentación (oculta los paneles)</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa) · menú rápido sobre el espacio</dd></dl>
       <h3>Para construir</h3>
       <p class="ptxt">En el Laboratorio libre, toque un elemento de la tabla para dejarlo en el espacio. Si antes tocó un átomo con electrones libres, el nuevo se une a él. También puede acercar dos átomos hasta que aparezca una línea punteada y soltar para unirlos. Las reglas de valencia impiden uniones imposibles y explican por qué.</p>
       <p class="ptxt suave">Los modelos son simplificaciones: los colores son una convención, los enlaces no son palitos y los átomos no tienen bordes nítidos.</p>
@@ -825,6 +973,7 @@ img, a { -webkit-user-drag: none; }
     </div>
   </div>
   <button id="salirPres" class="btn" hidden>Salir de la presentación (Esc)</button>
+  <button id="verUI" class="btn" hidden>Mostrar los controles (H)</button>
 
   <div id="carga"><div><span class="logo-carga"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="ecF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D85FF"/><stop offset="1" stop-color="#1443B0"/></linearGradient><radialGradient id="ecO" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#FF9A8F"/><stop offset="0.5" stop-color="#E8402F"/><stop offset="1" stop-color="#A11A15"/></radialGradient><radialGradient id="ecH" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EDF1F7"/><stop offset="1" stop-color="#AEB9CB"/></radialGradient></defs><rect x="6" y="6" width="244" height="244" rx="58" fill="url(#ecF)"/><path d="M64 14h128a52 52 0 0 1 52 52v10C190 52 66 52 12 76V66a52 52 0 0 1 52-52z" fill="#FFFFFF" opacity="0.09"/><ellipse cx="128" cy="214" rx="84" ry="12" fill="#0B2C7A" opacity="0.35"/><g stroke="#DCE5F5" stroke-width="20" stroke-linecap="round"><line x1="128" y1="112" x2="58" y2="170"/><line x1="128" y1="112" x2="198" y2="170"/></g><circle cx="128" cy="108" r="54" fill="url(#ecO)"/><circle cx="56" cy="172" r="33" fill="url(#ecH)"/><circle cx="200" cy="172" r="33" fill="url(#ecH)"/></svg></span><span class="anillo"></span>Preparando el espacio…</div></div>
 </div>

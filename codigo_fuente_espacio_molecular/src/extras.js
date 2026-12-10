@@ -7,6 +7,8 @@ import { ponerTema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
 import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
 import { VERSION, botonesNovedad } from './novedad.js';
+import { NIVELES } from './letreros.js';
+import { borrarProgreso } from './progreso.js';
 
 // versión instalada: la pone tools/build.mjs al armar (la de tauri.conf.json); en Tauri, la del ejecutable
 export { VERSION };
@@ -201,6 +203,7 @@ export function abrirAjustes(app) {
       boton(app.enPantallaCompleta && app.enPantallaCompleta() ? 'Salir de pantalla completa (F11)' : 'Pantalla completa (F11)', () => { cerrarAj(); app.pantallaCompleta(); }),
       enInicio ? null : boton('Volver al inicio (F8)', () => { cerrarAj(); app.irModo('inicio'); }),
       enInicio ? null : boton('Centrar la vista (C)', tocar('btnCentrar')),
+      enInicio ? null : boton('Ocultar la interfaz (H)', () => { cerrarAj(); app.verInterfaz(false); }),
       enInicio ? null : boton('Guardar una imagen', tocar('btnCaptura')),
       enInicio ? null : boton(presentando ? 'Salir del modo presentación (F2)' : 'Modo presentación (F2)', () => { cerrarAj(); presentar(app, !presentando); }),
       boton('Cómo se usa (F1)', tocar('btnAyuda')),
@@ -216,6 +219,9 @@ export function abrirAjustes(app) {
     h('h3', {}, 'Cuadros por segundo'),
     segmentado([['60', '60 parejos (gasta menos)'], ['max', 'Lo máximo de la pantalla']], a.fps === 'max' ? 'max' : '60', (v) => cambiar('fps', v)),
     h('p', { class: 'ptxt suave' }, 'Con 60 se ve fluido y el computador trabaja y se calienta menos. En pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos, siempre parejo.'),
+    h('h3', {}, 'Letreros 3D'),
+    segmentado(NIVELES, app.letreros.nivel, (v) => app.ponerLetreros(v)),
+    h('p', { class: 'ptxt suave' }, '“Al pasar” muestra cada letrero solo cuando el mouse (o el dedo) está cerca. También se cambia con el botón de etiqueta de arriba a la derecha.'),
     h('h3', {}, 'Tamaño de los menús'),
     segmentado([['normal', 'Normal'], ['grande', 'Grande (para proyectar)']], a.escala, (v) => cambiar('escala', v)),
     h('h3', {}, 'Al abrir la aplicación'),
@@ -236,7 +242,8 @@ export function abrirAjustes(app) {
     h('h3', {}, 'Datos guardados en este computador'),
     h('div', { class: 'acciones' },
       boton('Borrar lo construido en el laboratorio', function () { borrar('lab'); app.extra.labBorrado = true; this.textContent = '✓ Se borró lo construido en el laboratorio'; }),
-      boton('Borrar el progreso de los desafíos', function () { borrar('desafios'); this.textContent = '✓ Se borró el progreso de los desafíos'; })),
+      boton('Borrar el progreso de los desafíos', function () { borrar('desafios'); this.textContent = '✓ Se borró el progreso de los desafíos'; }),
+      boton('Borrar el avance de las secciones', function () { borrarProgreso(); this.textContent = '✓ Se borró el avance'; })),
     h('p', { class: 'ptxt suave' }, `Espacio Molecular 3D · versión ${VERSION}. Funciona sin internet. Lo construido y los ajustes se guardan solo en este computador.`),
     h('p', { class: 'ptxt suave' }, '© 2026 Sebastián Ramírez. Todos los derechos reservados. Prohibida su reproducción, distribución o modificación sin autorización del autor.'),
   );

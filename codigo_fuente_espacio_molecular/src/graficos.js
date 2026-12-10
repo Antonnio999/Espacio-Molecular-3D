@@ -114,6 +114,8 @@ export function spriteTexto(texto, alto = 0.5, opt = {}) {
   s.scale.set(alto * t.userData.aspecto, alto, 1);
   s.renderOrder = opt.orden ?? 5;
   s.userData.alto = alto;
+  // “letrero” = texto informativo (no el símbolo pegado a un átomo): entra en los niveles Todos / Al pasar / Ninguno
+  s.userData.letrero = !!opt.fondo || String(texto).length > 3;
   return s;
 }
 export function cambiarTexto(s, texto, opt = {}) {

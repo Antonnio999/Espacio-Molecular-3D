@@ -1,6 +1,6 @@
 // Ayudas comunes para los modos
 import * as THREE from 'three';
-import { h, limpiarAvisos, quitarPanelDer, olvidarControles } from '../ui.js';
+import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasPlegables } from '../ui.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 
 export function reiniciarUI(app) {
@@ -8,6 +8,9 @@ export function reiniciarUI(app) {
   app.interaccion.desactivar();
   app.panel.innerHTML = '';
   app.barra.innerHTML = '';
+  if (app.centro) app.centro.innerHTML = '';
+  cerrarVentanitas();
+  app.carrusel = null; app.libreCfg = null;
   olvidarControles();
   app.ficha.ocultar();
   quitarPanelDer(app);
@@ -79,6 +82,7 @@ export function barraSubs(app, modoId, lista, actual) {
   const cont = h('div', { class: 'linea', role: 'tablist', 'aria-label': 'Partes de la sección' });
   lista.forEach(([id, nombre, peq]) => cont.append(h('button', { class: 'hito', role: 'tab', 'aria-selected': String(id === actual), onclick: () => { if (id !== actual) app.irModo(modoId, id); } }, h('small', {}, peq), h('b', {}, nombre))));
   app.barra.append(cont);
+  pestanasPlegables(app, cont);
   if (app.refrescarBarra) app.refrescarBarra();
   return cont;
 }
@@ -89,7 +93,7 @@ export function reenviarEscena(obtener) {
     alPresionar(app, ray, e) { const s = obtener(); return !!(s && s.alPresionar && s.alPresionar(ray, e)); },
     alArrastrar(app, ray, e) { const s = obtener(); if (s && s.alArrastrar) s.alArrastrar(ray, e); },
     alSoltar(app, ray, e) { const s = obtener(); if (s && s.alSoltar) s.alSoltar(ray, e); },
-    alPasar(app, ray) { const s = obtener(); return !!(s && s.alPasar && s.alPasar(ray)); },
+    alPasar(app, ray) { const s = obtener(); return (s && s.alPasar && s.alPasar(ray)) || false; },
   };
 }
 
@@ -108,5 +112,85 @@ export function seccionDeEscenas(modoId, ESCENAS, PARTES) {
     caja() { return esc ? esc.caja() : null; },
     alTocar(app, ray, e) { if (esc && esc.alTocar) esc.alTocar(ray, e); },
     ...reenviarEscena(() => esc),
+  };
+}
+
+/* ---------- objetos 3D que se pueden tocar ----------
+   Cada sección registra sus objetos con un nombre y una acción. Al pasar el mouse crecen un poco y muestran
+   su nombre; un punto discreto (hotspot) avisa que se pueden tocar. La sección reenvía alPasar y alTocar. */
+let texPunto = null;
+function texturaPunto() {
+  if (texPunto) return texPunto;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+  const g = cv.getContext('2d');
+  g.beginPath(); g.arc(48, 48, 40, 0, Math.PI * 2); g.fillStyle = 'rgba(30,107,255,0.18)'; g.fill();
+  g.beginPath(); g.arc(48, 48, 24, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill();
+  g.lineWidth = 7; g.strokeStyle = '#1E6BFF'; g.stroke();
+  g.beginPath(); g.arc(48, 48, 10, 0, Math.PI * 2); g.fillStyle = '#1E6BFF'; g.fill();
+  texPunto = new THREE.CanvasTexture(cv); texPunto.colorSpace = THREE.SRGBColorSpace;
+  return texPunto;
+}
+const seVe = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+
+export function crearClickeables(app) {
+  const lista = []; // { obj, nombre, alClic, base, punto }
+  let sobre = null;
+  const pista = h('div', { class: 'pista3d', role: 'tooltip', hidden: true });
+  app.raiz.append(pista);
+  const lienzo = app.renderer.domElement;
+  const seguir = (e) => {
+    if (!sobre) return;
+    const r = app.raiz.getBoundingClientRect();
+    pista.style.transform = `translate(${Math.round(e.clientX - r.left + 14)}px, ${Math.round(e.clientY - r.top + 18)}px)`;
+  };
+  const fuera = () => marcar(null);
+  lienzo.addEventListener('pointermove', seguir);
+  lienzo.addEventListener('pointerleave', fuera);
+  function marcar(it) {
+    if (it === sobre) return;
+    sobre = it;
+    pista.hidden = !it;
+    if (it) pista.textContent = it.nombre;
+  }
+  function buscar(ray) {
+    const visibles = lista.filter(it => seVe(it.obj));
+    const hits = ray.intersectObjects(visibles.map(it => it.obj), true);
+    for (const hit of hits) {
+      for (let o = hit.object; o; o = o.parent) {
+        const it = visibles.find(x => x.obj === o);
+        if (it) return it;
+      }
+    }
+    return null;
+  }
+  return {
+    // punto: dónde va el hotspot respecto del objeto (en sus unidades), o null para no ponerlo
+    agregar(obj, { nombre, alClic, punto = [0, 1, 0], tam = 0.55 }) {
+      const it = { obj, nombre, alClic, base: obj.scale.clone(), k: 0, punto: null };
+      if (punto) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaPunto(), transparent: true, depthTest: false, depthWrite: false }));
+        s.position.set(punto[0], punto[1], punto[2] || 0);
+        s.renderOrder = 18; s.scale.setScalar(tam); s.userData.tam = tam;
+        obj.add(s); it.punto = s;
+      }
+      lista.push(it);
+      return it;
+    },
+    quitar(obj) { const i = lista.findIndex(it => it.obj === obj); if (i >= 0) { const [it] = lista.splice(i, 1); if (it.punto) { it.punto.material.dispose(); obj.remove(it.punto); } } },
+    alPasar(ray) { const it = buscar(ray); marcar(it); return it ? 'pointer' : false; },
+    alTocar(ray) { const it = buscar(ray); if (!it) return false; marcar(null); it.alClic(); return true; },
+    actualizar(dt, t) {
+      for (const it of lista) {
+        it.k += ((it === sobre ? 1 : 0) - it.k) * Math.min(1, dt * 12);
+        it.obj.scale.copy(it.base).multiplyScalar(1 + 0.12 * it.k);
+        if (it.punto) it.punto.scale.setScalar(it.punto.userData.tam * (1 + 0.14 * Math.sin(t * 3.2)) / Math.max(0.01, it.obj.scale.x));
+      }
+    },
+    limpiar() {
+      lienzo.removeEventListener('pointermove', seguir);
+      lienzo.removeEventListener('pointerleave', fuera);
+      lista.forEach(it => { if (it.punto) { it.punto.material.dispose(); it.obj.remove(it.punto); } });
+      lista.length = 0; sobre = null; pista.remove();
+    },
   };
 }
