@@ -379,29 +379,70 @@ export class Mundo {
   }
 
   /* ---------- relajación (geometría según repulsión de pares) ---------- */
+  // Lo que depende solo de los enlaces (largos, ángulos ideales, pares que pueden chocar) se calcula una vez por
+  // molécula: el componente `c` se rehace entero cada vez que cambian sus enlaces (_recomponer).
+  _prepRelajar(c) {
+    if (c._rel) return c._rel;
+    const A = c.atomos;
+    const vec = new Map(), vecCov = new Map();
+    A.forEach(a => { vec.set(a, new Set(a.enl.map(e => otro(e, a)))); vecCov.set(a, new Set(a.enl.filter(e => e.t === 'cov').map(e => otro(e, a)))); });
+    const largos = c.enlaces.map(e => this.largo(e));
+    // ángulos: por cada átomo con 2 o más enlaces covalentes, sus vecinos y el ángulo ideal (o la figura de 5-6 pares)
+    const angulos = [];
+    for (const a of A) {
+      const cov = a.enl.filter(e => e.t === 'cov');
+      if (cov.length < 2) continue;
+      const { lp, libres } = this.electrones(a);
+      if (cov.length + lp + libres >= 5) angulos.push({ a, cov, pares5: lp + libres, x: null, th0: 0 });
+      else angulos.push({ a, cov, pares5: 0, x: cov.map(e => otro(e, a)), th0: THREE.MathUtils.degToRad(anguloIdeal(cov.length + lp + libres, lp)) });
+    }
+    // pares de átomos que se repelen si se acercan demasiado, con su distancia mínima
+    const px = [], py = [], pr = [];
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+      const x = A[i], y = A[j];
+      const mismoSigno = x.q && y.q && Math.sign(x.q) === Math.sign(y.q);
+      let R;
+      // dentro de un ion poliatómico (como el sulfato) los oxígenos con carga no se empujan como iones sueltos
+      let covCerca = vecCov.get(x).has(y);
+      if (!covCerca) for (const z of vecCov.get(x)) if (vecCov.get(z).has(y)) { covCerca = true; break; }
+      if (covCerca) continue;
+      if (mismoSigno) R = (radioIon(x.s) + radioIon(y.s)) * 1.35;
+      else {
+        const vx = vec.get(x);
+        if (vx.has(y)) continue;
+        let es13 = false;
+        for (const z of vx) if (vec.get(z).has(y)) { es13 = true; break; }
+        if (es13) continue;
+        R = (radioVdw(x.s) + radioVdw(y.s)) * 0.82;
+      }
+      px.push(x); py.push(y); pr.push(R);
+    }
+    c._rel = { largos, angulos, px, py, pr: Float64Array.from(pr) };
+    return c._rel;
+  }
+
   _relajar(c, n) {
     const A = c.atomos;
     if (A.length < 2 || c.fijo) { c.dormido = true; return; }
     const kb = 0.55, ka = 0.22, kr = 0.12;
-    const vec = new Map(), vecCov = new Map();
-    A.forEach(a => { vec.set(a, new Set(a.enl.map(e => otro(e, a)))); vecCov.set(a, new Set(a.enl.filter(e => e.t === 'cov').map(e => otro(e, a)))); });
+    const { largos, angulos, px: PX, py: PY, pr: PR } = this._prepRelajar(c);
+    const E = c.enlaces;
     let maxF = 0;
     for (let it = 0; it < n; it++) {
-      A.forEach(a => a.f.set(0, 0, 0));
-      for (const e of c.enlaces) {
+      for (const a of A) a.f.set(0, 0, 0);
+      for (let k = 0; k < E.length; k++) {
+        const e = E[k];
         _d.subVectors(e.b.p, e.a.p);
         const L = _d.length() || 1e-6;
-        _d.multiplyScalar((L - this.largo(e)) * kb / L);
+        _d.multiplyScalar((L - largos[k]) * kb / L);
         e.a.f.add(_d); e.b.f.sub(_d);
       }
-      for (const a of A) {
-        const cov = a.enl.filter(e => e.t === 'cov');
-        if (cov.length < 2) continue;
-        const { lp, libres } = this.electrones(a);
-        if (cov.length + lp + libres >= 5) { this._vsepr5(a, cov, lp + libres, ka); continue; }
-        const th0 = THREE.MathUtils.degToRad(anguloIdeal(cov.length + lp + libres, lp));
-        for (let i = 0; i < cov.length; i++) for (let j = i + 1; j < cov.length; j++) {
-          const x = otro(cov[i], a), y = otro(cov[j], a);
+      for (const g of angulos) {
+        const a = g.a;
+        if (!g.x) { this._vsepr5(a, g.cov, g.pares5, ka); continue; }
+        const X = g.x, th0 = g.th0;
+        for (let i = 0; i < X.length; i++) for (let j = i + 1; j < X.length; j++) {
+          const x = X[i], y = X[j];
           const u = _d.subVectors(x.p, a.p), lu = u.length() || 1e-6; u.multiplyScalar(1 / lu);
           const v = _e.subVectors(y.p, a.p), lv = v.length() || 1e-6; v.multiplyScalar(1 / lv);
           const cs = THREE.MathUtils.clamp(u.dot(v), -1, 1), th = Math.acos(cs);
@@ -416,23 +457,8 @@ export class Mundo {
           a.f.addScaledVector(px, -f).addScaledVector(py, -f);
         }
       }
-      for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-        const x = A[i], y = A[j];
-        const mismoSigno = x.q && y.q && Math.sign(x.q) === Math.sign(y.q);
-        let R;
-        // dentro de un ion poliatómico (como el sulfato) los oxígenos con carga no se empujan como iones sueltos
-        let covCerca = vecCov.get(x).has(y);
-        if (!covCerca) for (const z of vecCov.get(x)) if (vecCov.get(z).has(y)) { covCerca = true; break; }
-        if (covCerca) continue;
-        if (mismoSigno) R = (radioIon(x.s) + radioIon(y.s)) * 1.35;
-        else {
-          const vx = vec.get(x);
-          if (vx.has(y)) continue;
-          let es13 = false;
-          for (const z of vx) if (vec.get(z).has(y)) { es13 = true; break; }
-          if (es13) continue;
-          R = (radioVdw(x.s) + radioVdw(y.s)) * 0.82;
-        }
+      for (let k = 0; k < PX.length; k++) {
+        const x = PX[k], y = PY[k], R = PR[k];
         _d.subVectors(y.p, x.p);
         const L = _d.length() || 1e-6;
         if (L >= R) continue;
@@ -443,7 +469,9 @@ export class Mundo {
       for (const a of A) {
         const m = a.f.length();
         if (m > maxF) maxF = m;
-        const paso = Math.min(0.12, m * 0.5);
+        // paso = fuerza × 0,25 (antes 0,5): con 0,5 los carbonos del medio de una cadena o un anillo se pasaban de
+        // largo y quedaban yendo y viniendo para siempre (etanol, benceno, glucosa… nunca se dormían)
+        const paso = Math.min(0.12, m * 0.25);
         if (m > 1e-9) a.p.addScaledVector(a.f, paso / m);
       }
     }

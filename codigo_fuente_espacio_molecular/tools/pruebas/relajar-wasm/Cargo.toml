@@ -1,0 +1,20 @@
+[package]
+name = "relajar-wasm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Prototipo (Fase 3): Mundo._relajar en WebAssembly, solo para medir contra la versión en JS. No forma parte de la app."
+
+# Sin dependencias: se compila con `cargo build --release --target wasm32-unknown-unknown`.
+[lib]
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# Carpeta propia: no es parte del workspace de la app.
+[workspace]

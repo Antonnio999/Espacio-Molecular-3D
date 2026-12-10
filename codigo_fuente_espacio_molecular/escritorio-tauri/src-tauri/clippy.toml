@@ -1,0 +1,6 @@
+# Las reglas estrictas (sin unwrap/expect/panic/indexación) son para el código de la app.
+# En las pruebas automáticas un fallo DEBE detener la prueba, así que ahí se permiten.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true

@@ -7,6 +7,28 @@ DERECHOS DE AUTOR
 Esta aplicación y su código son obra de Sebastián Ramírez. Se puede usar en clases con autorización del autor.
 No se permite copiarla, distribuirla, venderla, modificarla ni presentarla como propia sin su permiso por escrito.
 
+QUÉ ARCHIVO DESCARGAR (VERSIÓN 1.1.0, LA NUEVA RECOMENDADA)
+Todos los archivos están en https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.1.0
+Descargue solo el de su computador:
+- Windows 10 u 11 (recomendada):     Espacio-Molecular-3D_1.1.0_Windows_Instalador.exe
+    Pesa unos 2 MB, usa el motor web WebView2 que ya trae Windows y no pide permisos de administrador.
+- Mac con chip Apple (M1, M2, M3, M4) o con procesador Intel:
+                                     Espacio-Molecular-3D_1.1.0_macOS-Universal_AppleSilicon-e-Intel.dmg
+    Un solo archivo sirve para todos los Mac. Instalar en 2 pasos:
+      1. Abrir el .dmg y arrastrar "Espacio Molecular 3D" a Aplicaciones.
+      2. La primera vez: clic derecho (o Control + clic) sobre la app > Abrir > Abrir. Después abre normal.
+    (Hace falta porque no está firmada con una cuenta de Apple. En macOS 15 o más nuevo, si no aparece "Abrir":
+     Ajustes del Sistema > Privacidad y seguridad > al final, "Abrir igualmente".)
+- Linux, casi cualquier distribución: Espacio-Molecular-3D_1.1.0_Linux_x86-64.AppImage
+    Clic derecho > Propiedades > Permisos > "Permitir ejecutar como programa" (o chmod +x) y doble clic.
+- Ubuntu, Debian o Linux Mint:       Espacio-Molecular-3D_1.1.0_Linux_Ubuntu-Debian-Mint_amd64.deb
+    Doble clic para instalarlo (o en la terminal: sudo apt install ./ y el nombre del archivo).
+- Sin instalar nada:                 Espacio_Molecular_3D_1.1.0.html (doble clic, se abre en cualquier navegador)
+                                     o la web: https://antonnio999.github.io/Espacio-Molecular-3D/
+- Versión anterior para Windows (Electron 1.0.0 / 1.0.2): "Instalar Espacio Molecular 3D 1.0.0.exe" sigue disponible
+  en el enlace de OneDrive y el código QR de siempre, solo como respaldo y para no romper enlaces antiguos.
+  Las novedades salen desde la 1.1.0 (edición liviana hecha con Tauri).
+
 CÓMO ABRIRLO
 - Haga doble clic en "Espacio Molecular 3D.exe". Se abre a pantalla completa, como una aplicación.
 - Usa Microsoft Edge o Google Chrome por dentro (vienen en Windows 10 y 11), así que no hay que instalar nada.
@@ -78,13 +100,20 @@ El lanzador .exe está en la carpeta "exe" del código (lanzador.c). Se compila 
 Los datos de los elementos y moléculas se generan con tools/gen_data.py (Python, con las librerías mendeleev y rdkit).
 
 APLICACIÓN DE ESCRITORIO PARA WINDOWS (recomendada)
-- "Instalar Espacio Molecular 3D 1.0.0.exe" instala la aplicación propia: no necesita navegador, usa la tarjeta de video
-  directamente (aunque Chrome o Edge la tengan bloqueada) y funciona sin internet.
+- El instalador de la 1.1.0 ("Espacio-Molecular-3D_1.1.0_Windows_Instalador.exe" en GitHub; en OneDrive,
+  "Instalar Espacio Molecular 3D 1.1.0 (Windows - Recomendada).exe") instala la aplicación propia: se abre en su propia ventana, sin abrir el navegador,
+  con el motor web que ya trae Windows (WebView2). Usa la tarjeta de video directamente (aunque Chrome o Edge la tengan
+  bloqueada) y funciona sin internet.
+- Si a este computador le falta ese motor (es raro en Windows 10 y 11), el instalador lo descarga e instala una sola vez:
+  solo esa vez necesita internet.
+- Si estaba instalada la versión anterior, el instalador la quita sola. Lo construido en el Laboratorio libre no pasa solo:
+  antes de instalar, guárdelo en la versión anterior con Laboratorio libre > Acciones > "Guardar construcción…" y, en la
+  versión nueva, ábralo con "Abrir construcción…".
 - Se instala solo para el usuario, sin pedir permisos de administrador, con accesos directos en el escritorio y en el menú Inicio.
 - Si Windows muestra "Windows protegió su PC", apriete "Más información" y "Ejecutar de todas formas" (el instalador no está firmado).
 - Se desinstala desde Configuración > Aplicaciones > Espacio Molecular 3D.
 - Cuando hay internet, descarga sola las versiones nuevas publicadas en GitHub y las usa la próxima vez que se abre.
 - Clic derecho sobre el espacio 3D: menú propio (inicio, centrar, imagen, pantalla completa, presentación, ayuda, ajustes, cerrar).
   La app de escritorio no tiene atajos de navegador: Ctrl+W, Ctrl+R o F5 no la cierran ni la recargan.
-- Para rehacer el instalador (opcional): en la carpeta "escritorio", npm install, luego npx electron-builder --win --dir
-  y makensis -INPUTCHARSET UTF8 -DVERSION=1.0.2 instalador.nsi.
+- Para rehacer el instalador (opcional): en la carpeta "escritorio-tauri", npm ci y luego node tools/armar.mjs
+  (necesita Rust y las herramientas de C++ de Visual Studio). El instalador queda en "escritorio-tauri\salida".

@@ -1,0 +1,13 @@
+# Dependencias y archivos generados: no se suben a GitHub
+node_modules/
+target/
+.datos-medicion/
+__pycache__/
+codigo_fuente_espacio_molecular/dist/
+codigo_fuente_espacio_molecular/escritorio/app/
+codigo_fuente_espacio_molecular/escritorio-tauri/app/
+codigo_fuente_espacio_molecular/escritorio-tauri/salida/
+codigo_fuente_espacio_molecular/escritorio-tauri/verificacion/
+codigo_fuente_espacio_molecular/escritorio-tauri/src-tauri/gen/
+codigo_fuente_espacio_molecular/escritorio-tauri/src-tauri/target/
+codigo_fuente_espacio_molecular/tools/pruebas/relajar-wasm/target/

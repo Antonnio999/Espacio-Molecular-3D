@@ -25,7 +25,7 @@ function abrirMenu(x, y) {
     op('Cómo se usa', 'F1', clic('btnAyuda')),
     op('Ajustes', '', clic('btnAjustes')),
     EN_EXE ? '-' : null,
-    op('Cerrar la aplicación', 'Alt+F4', cerrarApp, EN_EXE),
+    op('Cerrar la aplicación', /Mac/.test(navigator.platform || '') ? '⌘Q' : 'Alt+F4', cerrarApp, EN_EXE), // en macOS se cierra con ⌘Q
   ].filter(Boolean);
   menu = document.createElement('div');
   menu.className = 'menu-propio';

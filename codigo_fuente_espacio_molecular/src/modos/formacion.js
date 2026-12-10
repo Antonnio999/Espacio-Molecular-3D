@@ -372,6 +372,17 @@ function tarjeta() {
   if (html !== T._html) { T._html = html; T.innerHTML = html; }
   T.hidden = !html;
   if (html) {
+    // que no tape los botones de las barras de abajo ("Flechas de fuerza", "Electrones"…): si alguna pasa por debajo
+    // de la ficha, la ficha sube y queda justo encima
+    const W = T.getBoundingClientRect(), A = app.raiz.getBoundingClientRect();
+    let tope = Infinity;
+    for (const x of [...app.barra.children, document.getElementById('hotbar')]) {
+      if (!x || x.hidden || x.offsetParent === null) continue;
+      const r = x.getBoundingClientRect();
+      if (r.height > 0 && r.right > W.left && r.left < W.right && r.top > A.top + A.height * 0.4) tope = Math.min(tope, r.top);
+    }
+    const abajo = tope < Infinity ? `${Math.round(A.bottom - tope + 10)}px` : '';
+    if (T.style.bottom !== abajo) T.style.bottom = abajo;
     const R = T.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
     const tapa = atomos.some(x => { const v = x.p.clone().project(app.camera); const px = L.left + (v.x + 1) / 2 * L.width, py = L.top + (1 - v.y) / 2 * L.height; return px > R.left - 30 && px < R.right + 30 && py > R.top - 30 && py < R.bottom + 30; });
     T.classList.toggle('tenue', tapa);

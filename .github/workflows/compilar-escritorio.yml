@@ -1,0 +1,149 @@
+# Compila los instaladores de Espacio Molecular 3D para Windows, macOS y Linux en GitHub Actions.
+#
+# Cuándo corre:
+#   · A mano: pestaña Actions → "Compilar app de escritorio" → Run workflow. Deja los instaladores como
+#     "artefactos" (se descargan desde el resumen de la ejecución). Sirve para probar sin publicar nada.
+#   · Al subir una etiqueta que empieza con v (por ejemplo v1.2.0): compila los 3 sistemas y, SOLO si los 3
+#     terminan bien, publica el Release de GitHub con los instaladores y el HTML suelto.
+#
+# Archivos que entrega (la versión sale de escritorio-tauri/src-tauri/tauri.conf.json):
+#   Windows  Espacio-Molecular-3D_<versión>_Windows_Instalador.exe                 (NSIS, solo para el usuario)
+#   macOS    Espacio-Molecular-3D_<versión>_macOS-Universal_AppleSilicon-e-Intel.dmg (un solo archivo para todos los Mac;
+#                                                                                    firma "ad-hoc", sin Apple ID)
+#   Linux    Espacio-Molecular-3D_<versión>_Linux_x86-64.AppImage                  (casi cualquier distribución)
+#            Espacio-Molecular-3D_<versión>_Linux_Ubuntu-Debian-Mint_amd64.deb
+#   Web      Espacio_Molecular_3D_<versión>.html                                   (se abre en el navegador, sin instalar)
+#
+# CODIGO = carpeta del repositorio donde están src/, tools/ y escritorio-tauri/.
+name: Compilar app de escritorio
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CODIGO: codigo_fuente_espacio_molecular
+
+jobs:
+  compilar:
+    name: ${{ matrix.nombre }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: Windows
+            sistema: windows-latest
+            args: ''
+          - nombre: macOS
+            sistema: macos-latest
+            args: '--target universal-apple-darwin'
+          - nombre: Linux
+            sistema: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.sistema }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bibliotecas de Linux (WebKitGTK, GTK y OpenSSL)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev libxdo-dev patchelf file libfuse2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.100.1'
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Caché de Rust (acelera las compilaciones siguientes)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ env.CODIGO }}/escritorio-tauri/src-tauri -> target
+          key: ${{ matrix.nombre }}
+
+      - name: Dependencias del frontend y de Tauri
+        shell: bash
+        run: |
+          npm ci --prefix "$CODIGO"
+          npm ci --prefix "$CODIGO/escritorio-tauri"
+
+      - name: Armar la página (src/ → escritorio-tauri/app/index.html)
+        working-directory: ${{ env.CODIGO }}/escritorio-tauri
+        run: node tools/armar.mjs --solo-html
+
+      - name: Pruebas de Rust
+        working-directory: ${{ env.CODIGO }}/escritorio-tauri/src-tauri
+        run: cargo test
+
+      - name: Compilar y empaquetar
+        working-directory: ${{ env.CODIGO }}/escritorio-tauri
+        shell: bash
+        run: npx tauri build ${{ matrix.args }}
+
+      - name: Poner nombres claros (versión y sistema)
+        shell: bash
+        run: |
+          set -euo pipefail
+          V=$(node -p "require('./$CODIGO/escritorio-tauri/src-tauri/tauri.conf.json').version")
+          T="$CODIGO/escritorio-tauri/src-tauri/target"
+          N="Espacio-Molecular-3D_${V}"
+          mkdir -p entregables
+          case "${{ matrix.nombre }}" in
+            Windows)
+              cp "$T"/release/bundle/nsis/*-setup.exe "entregables/${N}_Windows_Instalador.exe" ;;
+            macOS)
+              cp "$T"/universal-apple-darwin/release/bundle/dmg/*.dmg "entregables/${N}_macOS-Universal_AppleSilicon-e-Intel.dmg" ;;
+            Linux)
+              cp "$T"/release/bundle/appimage/*.AppImage "entregables/${N}_Linux_x86-64.AppImage"
+              cp "$T"/release/bundle/deb/*.deb "entregables/${N}_Linux_Ubuntu-Debian-Mint_amd64.deb"
+              cp "$CODIGO/dist/Espacio_Molecular_3D.html" "entregables/Espacio_Molecular_3D_${V}.html" ;;
+          esac
+          ls -la entregables
+
+      - name: Guardar los instaladores como artefactos
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.nombre }}
+          if-no-files-found: error
+          path: entregables/*
+
+  publicar:
+    name: Publicar Release
+    needs: compilar
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: entregables
+          merge-multiple: true
+
+      - name: Crear (o actualizar) el Release con los instaladores
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          V=$(node -p "require('./$CODIGO/escritorio-tauri/src-tauri/tauri.conf.json').version")
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $V de tauri.conf.json"; exit 1
+          fi
+          sed "s/{VERSION}/$V/g" .github/notas-release.md > notas.md
+          ls -la entregables
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" entregables/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notas.md --title "Espacio Molecular 3D $V"
+          else
+            gh release create "$GITHUB_REF_NAME" entregables/* --title "Espacio Molecular 3D $V" --notes-file notas.md --latest
+          fi

@@ -127,21 +127,80 @@ export function controlesVista(app, mundo, opt = {}) {
   return seccion('Representación', rep, h('div', { class: 'interrs' }, ...lista));
 }
 
-// Punto libre cerca del centro de la vista
-export function lugarLibre(app, mundo, radio = 1.5) {
+// Parte de la pantalla que no tapan los paneles ni las barras, en coordenadas de la cámara (de -1 a 1)
+export function zonaLibre(app) {
+  const L = app.renderer.domElement.getBoundingClientRect();
+  let x0 = L.left, x1 = L.right, y0 = L.top, y1 = L.bottom;
+  const caja = (el) => { if (!el || el.hidden || el.offsetParent === null) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+  const izq = caja(document.getElementById('panel'));
+  if (izq && izq.right < L.left + L.width * 0.6) x0 = Math.max(x0, izq.right);
+  for (const el of [document.getElementById('ficha'), ...document.querySelectorAll('.panel-der:not(.plegado)')]) {
+    const r = caja(el); if (r && r.left > L.left + L.width * 0.4) x1 = Math.min(x1, r.left);
+  }
+  const arriba = caja(document.getElementById('vistaCtl'));
+  if (arriba) y0 = Math.max(y0, arriba.bottom);
+  for (const el of [...app.barra.children, document.getElementById('hotbar')]) {
+    const r = caja(el); if (r && r.top > L.top + L.height * 0.5) y1 = Math.min(y1, r.top);
+  }
+  if (x1 - x0 < L.width * 0.25) { x0 = L.left; x1 = L.right; } // pantalla muy angosta: mejor toda la vista que nada
+  if (y1 - y0 < L.height * 0.25) { y0 = L.top; y1 = L.bottom; }
+  const nx = (x) => ((x - L.left) / L.width) * 2 - 1, ny = (y) => 1 - ((y - L.top) / L.height) * 2;
+  const m = 0.04; // un poco de aire junto a los bordes
+  return { x0: nx(x0) + m, x1: nx(x1) - m, y0: ny(y1) + m, y1: ny(y0) - m };
+}
+
+// ¿Se ve completa en la zona libre una esfera de radio r con centro en p?
+export function cabeEnVista(app, p, r = 0, zona = zonaLibre(app)) {
+  const cam = app.camera, v = p.clone().project(cam);
+  if (v.z > 1) return false;
+  const ry = r / (cam.position.distanceTo(p) * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)), rx = ry / cam.aspect;
+  return v.x - rx >= zona.x0 && v.x + rx <= zona.x1 && v.y - ry >= zona.y0 && v.y + ry <= zona.y1;
+}
+
+// Mueve la cámara (sin girarla) para que la esfera de radio r en p quede centrada y completa en la zona libre
+export function verEnZona(app, p, r) {
+  const cam = app.camera, z = zonaLibre(app), tg = Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+  const medioAlto = (z.y1 - z.y0) / 2, medioAncho = (z.x1 - z.x0) / 2;
+  const actual = cam.position.distanceTo(app.controls.target);
+  const dist = Math.min(100, Math.max(actual, r / (tg * Math.min(medioAlto, medioAncho * cam.aspect) * 0.92)));
+  const der = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), arr = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+  const alto = dist * tg, ancho = alto * cam.aspect;
+  const destino = p.clone().addScaledVector(der, -((z.x0 + z.x1) / 2) * ancho).addScaledVector(arr, -((z.y0 + z.y1) / 2) * alto);
+  app.irA(destino, dist);
+}
+
+// Punto libre cerca del centro de la parte visible (la que no tapan los paneles). rVer = radio de lo que se agrega:
+// se busca un lugar donde se vea completo.
+export function lugarLibre(app, mundo, radio = 1.5, rVer = 0) {
   const t = app.controls.target.clone();
   const cam = app.camera;
   const der = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
   const arr = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-  const ndc = new THREE.Vector3();
-  for (let k = 0; k < 500; k++) {
+  const zona = zonaLibre(app);
+  const alto = cam.position.distanceTo(t) * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2), ancho = alto * cam.aspect;
+  const centro = t.clone().addScaledVector(der, ((zona.x0 + zona.x1) / 2) * ancho).addScaledVector(arr, ((zona.y0 + zona.y1) / 2) * alto);
+  let cerca = null;
+  for (let k = 0; k < 400; k++) {
     const d = 1.6 * Math.sqrt(k), a = k * 2.39996;
-    const p = t.clone().addScaledVector(der, d * Math.cos(a)).addScaledVector(arr, d * Math.sin(a) * 0.7);
-    // que no quede detrás de la barra de herramientas ni fuera de la pantalla
-    if (k < 400) { ndc.copy(p).project(cam); if (ndc.y < -0.5 || ndc.y > 0.75 || Math.abs(ndc.x) > 0.75) continue; }
-    if (mundo.atomos.every(x => x.p.distanceTo(p) > radio + 1.4)) return p;
+    const p = centro.clone().addScaledVector(der, d * Math.cos(a)).addScaledVector(arr, d * Math.sin(a) * 0.7);
+    if (!mundo.atomos.every(x => x.p.distanceTo(p) > radio + 1.4)) continue;
+    // que se vea completo: no detrás de un panel o de una barra, ni fuera de la pantalla
+    if (cabeEnVista(app, p, rVer, zona)) return p;
+    // si no cabe en la vista de ahora, el lugar libre más cercano al centro (y la cámara se aleja para mostrarlo:
+    // ver mostrarAgregados)
+    if (!cerca) cerca = p;
   }
-  return t.add(new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 4 - 2, 0));
+  return cerca || centro.add(new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 4 - 2, 0));
+}
+
+// Después de agregar átomos (desde el índice i0): si no se ven completos, la cámara se aleja lo justo y los centra
+export function mostrarAgregados(app, mundo, i0) {
+  const nuevos = mundo.atomos.slice(i0);
+  if (!nuevos.length) return;
+  const c = nuevos.reduce((s, a) => s.add(a.p), new THREE.Vector3()).multiplyScalar(1 / nuevos.length);
+  let r = 0;
+  for (const a of nuevos) r = Math.max(r, a.p.distanceTo(c) + mundo.radio(a));
+  if (!cabeEnVista(app, c, r)) verEnZona(app, c, r);
 }
 
 export function completarH(mundo, comp) {
@@ -181,7 +240,9 @@ export function agregarElemento(app, mundo, s, alSel) {
     }
   }
   mundo.guardar();
-  const a = mundo.agregarAtomo(s, lugarLibre(app, mundo));
+  const i0 = mundo.atomos.length;
+  const a = mundo.agregarAtomo(s, lugarLibre(app, mundo, 1.5, 0.7));
+  mostrarAgregados(app, mundo, i0);
   mundo.seleccionar(a);
   alSel && alSel(a);
   return a;
@@ -192,8 +253,12 @@ export function agregarMoleculaEnVista(app, mundo, clave, alSel) {
   const m = MOL[clave];
   let r = 0;
   m.at.forEach(([, x, y, z]) => { r = Math.max(r, Math.hypot(x, y, z)); });
-  const p = lugarLibre(app, mundo, r + 0.6);
+  const i0 = mundo.atomos.length;
+  const p = lugarLibre(app, mundo, r + 0.6, r + 0.7);
   const A = mundo.agregarMolecula(clave, p);
+  // si con el acercamiento de ahora no cabe en la parte visible (una molécula grande, como la glucosa), la cámara
+  // se aleja lo justo y la deja centrada, nunca detrás del panel
+  mostrarAgregados(app, mundo, i0);
   mundo.seleccionar(A[0]);
   alSel && alSel(A[0]);
   return A;

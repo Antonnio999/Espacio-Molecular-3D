@@ -1,0 +1,3 @@
+# Sin conversión de fin de línea: cada archivo queda byte a byte igual en Windows, macOS y Linux
+# (también en GitHub Actions, donde Windows convertiría a CRLF).
+* -text

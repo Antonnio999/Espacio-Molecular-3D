@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { h, aviso, seccion, segmentado, interruptor, num } from '../ui.js';
 import { ELEMENTOS, EL, colorDe, configuracion, configAbreviada, electronesValencia, valencia } from '../quimica.js';
-import { GEO, matElemento, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
+import { GEO, matElemento, spriteTexto, flecha, ponerFlecha, temaActual } from '../graficos.js';
+import { PALETA, PALETA_SEGURA, TINTA, SIN_DATO, ESCALA, colorEscala } from './paleta_tabla.js';
 import { htmlElemento, filas } from '../fichas.js';
 import { reiniciarUI, liberarGrupo, texto, vista, barraSubs, reenviarEscena } from './comun.js';
 import { escenaHistoria } from './escenas/historia.js';
@@ -14,28 +15,22 @@ const PARTES = [['tabla3d', 'Tabla periódica 3D', 'Familias y tendencias'], ['h
 let esc = null;
 
 const PASO = 1.06;
-const COLORES = {
-  serie: {
-    'Metal alcalino': '#FFC4AE', 'Metal alcalinotérreo': '#FFE09E', 'Metal de transición': '#E6D6F6', 'Metal del bloque p': '#D3DFEE',
-    'Metaloide': '#CDEBCB', 'No metal': '#C7E8FA', 'Halógeno': '#BDE7DE', 'Gas noble': '#DED3FB', 'Lantánido': '#F9D3E8', 'Actínido': '#F4CCCC',
-  },
-  est: { 'sólido': '#E0E5EC', 'líquido': '#B9DCFF', 'gas': '#FFE3A3', 'desconocido': '#F3F3F3' },
-  b: { s: '#FFCDBC', p: '#C9E4FA', d: '#FFEFB0', f: '#D7F0CE' },
-  clase: { metal: '#D6DCE5', nometal: '#C7E8FA', metaloide: '#CDEBCB', noble: '#DED3FB' },
-};
-const NOM_COLOR = { serie: 'Familia', est: 'Estado a 25 °C', b: 'Bloque', clase: 'Metal o no metal' };
+const ENV = 0.36; // cuánto aporta la luz del entorno a las casillas (con 0.36 la cara de arriba queda del color de la paleta)
+// colores en paleta_tabla.js; con la paleta "Colores seguros" de la app se usa la versión para daltonismo
+const colores = () => (temaActual() === 'daltonismo' ? PALETA_SEGURA : PALETA);
+const NOM_COLOR = { serie: 'Familia', est: 'Estado a 25 °C', b: 'Bloque', clase: 'Metal o no metal', valor: 'Propiedad' };
 const NOM_CLASE = { metal: 'Metal', nometal: 'No metal', metaloide: 'Metaloide', noble: 'Gas noble' };
 const PROP = {
   ninguna: { n: 'Sin relieve' },
-  rc: { n: 'Radio atómico', u: 'pm', tend: 'Aumenta al bajar en un grupo (hay más niveles de energía) y disminuye al avanzar en un período de izquierda a derecha (el núcleo atrae con más fuerza a los electrones).', g: 1, p: -1 },
-  en: { n: 'Electronegatividad', u: '', tend: 'Aumenta hacia arriba y hacia la derecha. El flúor es el más electronegativo. Los gases nobles casi no forman enlaces, así que no tienen valor.', g: -1, p: 1 },
-  ae: { n: 'Afinidad electrónica', u: 'kJ/mol', tend: 'Es la energía que se libera cuando un átomo gana un electrón. Tiende a aumentar hacia la derecha de cada período: los halógenos son los que más liberan, y los gases nobles no la tienen. En el libro aparece con signo negativo porque es energía liberada.', g: -1, p: 1 },
-  ie: { n: 'Energía de ionización', u: 'kJ/mol', tend: 'Es la energía para quitar un electrón. Aumenta hacia arriba y hacia la derecha: los gases nobles retienen con más fuerza sus electrones.', g: -1, p: 1 },
-  m: { n: 'Masa atómica', u: 'u', tend: 'Aumenta casi siempre con el número atómico, porque el núcleo tiene más protones y neutrones.', g: 1, p: 1 },
-  d: { n: 'Densidad', u: 'g/cm³', tend: 'No sigue una tendencia simple. Los más densos están en el centro del período 6 (osmio e iridio).', g: 0, p: 0 },
+  rc: { n: 'Radio atómico', u: 'pm', dec: 0, tend: 'Aumenta al bajar en un grupo (hay más niveles de energía) y disminuye al avanzar en un período de izquierda a derecha (el núcleo atrae con más fuerza a los electrones).', g: 1, p: -1 },
+  en: { n: 'Electronegatividad', u: '', dec: 2, tend: 'Aumenta hacia arriba y hacia la derecha. El flúor es el más electronegativo. Los gases nobles casi no forman enlaces, así que no tienen valor.', g: -1, p: 1 },
+  ae: { n: 'Afinidad electrónica', u: 'kJ/mol', dec: 0, tend: 'Es la energía que se libera cuando un átomo gana un electrón. Tiende a aumentar hacia la derecha de cada período: los halógenos son los que más liberan, y los gases nobles no la tienen. En el libro aparece con signo negativo porque es energía liberada.', g: -1, p: 1 },
+  ie: { n: 'Energía de ionización', u: 'kJ/mol', dec: 0, tend: 'Es la energía para quitar un electrón. Aumenta hacia arriba y hacia la derecha: los gases nobles retienen con más fuerza sus electrones.', g: -1, p: 1 },
+  m: { n: 'Masa atómica', u: 'u', dec: 1, tend: 'Aumenta casi siempre con el número atómico, porque el núcleo tiene más protones y neutrones.', g: 1, p: 1 },
+  d: { n: 'Densidad', u: 'g/cm³', dec: 2, tend: 'No sigue una tendencia simple. Los más densos están en el centro del período 6 (osmio e iridio).', g: 0, p: 0 },
 };
 
-let grupo = null, piezas = [], est = { color: 'serie', prop: 'ninguna', esferas: false, sel: null }, ui = {}, flechas = null;
+let grupo = null, piezas = [], est = { color: 'serie', colorAntes: 'serie', prop: 'ninguna', esferas: false, sel: null }, ui = {}, flechas = null, rango = null;
 
 function posicion(e) {
   const x = (e.x - 9.5) * PASO;
@@ -54,7 +49,7 @@ function texturaAtlas() {
   ELEMENTOS.forEach((e, i) => {
     g.save();
     g.translate((i % COLS) * CEL + 5, Math.floor(i / COLS) * CEL + 5);
-    g.fillStyle = '#17202E';
+    g.fillStyle = TINTA;
     g.font = '800 26px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(String(e.z), 12, 32);
     g.textAlign = 'center';
     g.font = `900 ${e.s.length > 2 ? 56 : 70}px Nunito, system-ui, sans-serif`; g.fillText(e.s, 80, 104);
@@ -64,7 +59,7 @@ function texturaAtlas() {
     g.restore();
   });
   atlas = new THREE.CanvasTexture(cv); atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 4;
-  matTapa = new THREE.MeshBasicMaterial({ map: atlas, transparent: true });
+  matTapa = new THREE.MeshBasicMaterial({ map: atlas, transparent: true, toneMapped: false });
   return atlas;
 }
 // la tapa de cada casilla toma su pedacito de la textura común
@@ -85,7 +80,9 @@ function construir(app) {
   const geosTapa = [];
   piezas = ELEMENTOS.map((e, i) => {
     const base = posicion(e);
-    const mat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.55, metalness: 0 });
+    // sin el ajuste de tono de la escena (que aclara y apaga los colores): la cara de arriba se ve del color de la
+    // paleta y los costados, más oscuros, dan el relieve
+    const mat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.6, metalness: 0, envMapIntensity: ENV, toneMapped: false });
     const cuerpo = new THREE.Mesh(geo, mat);
     cuerpo.position.copy(base);
     cuerpo.userData.el = e;
@@ -117,14 +114,21 @@ function aplicar() {
   const k = est.prop;
   let min = Infinity, max = -Infinity;
   if (k !== 'ninguna') piezas.forEach(({ e }) => { const v = valorProp(e, k); if (v !== null) { min = Math.min(min, v); max = Math.max(max, v); } });
+  rango = k !== 'ninguna' ? { min, max } : null;
+  const cat = est.color === 'valor' ? 'serie' : est.color; // sin una propiedad elegida, "Propiedad" se ve como "Familia"
+  const porValor = est.color === 'valor' && k !== 'ninguna', mapa = colores()[cat];
   piezas.forEach(p => {
     const e = p.e;
-    let c = COLORES[est.color][e[est.color]] || '#EEE';
+    let c = mapa[e[cat]] || SIN_DATO;
     if (k === 'ninguna') p.objetivo = 0.25;
     else {
       const v = valorProp(e, k);
-      if (v === null) { p.objetivo = 0.12; c = '#F1F1F1'; }
-      else p.objetivo = 0.3 + 4.3 * (v - min) / ((max - min) || 1);
+      if (v === null) { p.objetivo = 0.12; c = SIN_DATO; }
+      else {
+        const t = (v - min) / ((max - min) || 1);
+        p.objetivo = 0.3 + 4.3 * t;
+        if (porValor) c = colorEscala(t);
+      }
     }
     if (est.esferas) p.objetivo = 0.12;
     p.cuerpo.material.color.set(c);
@@ -152,8 +156,16 @@ function aplicar() {
 }
 
 function leyenda() {
-  const mapa = COLORES[est.color];
   ui.leyenda.innerHTML = '';
+  if (est.color === 'valor' && rango) { // escala de colores de la propiedad, con sus valores extremos
+    const pr = PROP[est.prop], f = (v) => `${num(v, pr.dec)}${pr.u ? ' ' + pr.u : ''}`;
+    ui.leyenda.append(
+      h('div', { class: 'ley-escala', style: { background: `linear-gradient(90deg, ${ESCALA.join(', ')})` }, role: 'img', 'aria-label': `${pr.n}: de ${f(rango.min)} a ${f(rango.max)}` }),
+      h('div', { class: 'ley-ext' }, h('span', {}, f(rango.min)), h('span', {}, pr.n), h('span', {}, f(rango.max))),
+      h('div', { class: 'ley' }, h('span', { class: 'punto cuad', style: { background: SIN_DATO } }), h('span', { class: 'ley-n' }, 'Sin dato')));
+    return;
+  }
+  const mapa = colores()[est.color === 'valor' ? 'serie' : est.color];
   ui.leyenda.append(...Object.entries(mapa).map(([k, c]) => h('div', { class: 'ley' }, h('span', { class: 'punto cuad', style: { background: c } }), h('span', { class: 'ley-n' }, est.color === 'clase' ? NOM_CLASE[k] : est.color === 'b' ? `Bloque ${k}` : k[0].toUpperCase() + k.slice(1)))));
 }
 
@@ -180,6 +192,8 @@ function seleccionar(app, e) {
   });
 }
 
+function ponerColor(v) { est.color = v; if (v !== 'valor') est.colorAntes = v; if (ui.col) ui.col.poner(v); }
+
 export const tabla = {
   ...reenviarEscena(() => esc),
   entrar(app, sub = 'tabla3d') {
@@ -198,9 +212,23 @@ export const tabla = {
     app.panel.append(
       texto('Los elementos se ordenan por número atómico. Los de una misma <b>columna (grupo)</b> tienen los mismos electrones de valencia y se parecen. Cada <b>fila (período)</b> corresponde a un nivel de energía. Toque una casilla para ver su ficha.'),
       buscar,
-      seccion('Colorear por', segmentado(Object.entries(NOM_COLOR).map(([k, t]) => [k, t]), est.color, (v) => { est.color = v; aplicar(); }), ui.leyenda),
-      seccion('Relieve: propiedades periódicas', segmentado(Object.entries(PROP).map(([k, p]) => [k, p.n]), est.prop, (v) => { est.prop = v; if (v !== 'ninguna') { est.esferas = false; ui.esf.poner(false); } aplicar(); }, 'vertical'), ui.tend),
-      seccion('Tamaño de los átomos', (ui.esf = interruptor('Mostrar átomos a escala', est.esferas, (v) => { est.esferas = v; aplicar(); }, 'Esferas con el radio atómico de cada elemento'))),
+      seccion('Colorear por', (ui.col = segmentado(Object.entries(NOM_COLOR).map(([k, t]) => [k, t]), est.color, (v) => {
+        est.color = v;
+        if (v !== 'valor') est.colorAntes = v;
+        else if (est.prop === 'ninguna') { est.prop = 'en'; ui.rel.poner('en'); est.esferas = false; ui.esf.poner(false); } // el color por valor necesita una propiedad
+        aplicar();
+      })), ui.leyenda),
+      seccion('Relieve: propiedades periódicas', (ui.rel = segmentado(Object.entries(PROP).map(([k, p]) => [k, p.n]), est.prop, (v) => {
+        est.prop = v;
+        if (v !== 'ninguna') { est.esferas = false; ui.esf.poner(false); ponerColor('valor'); } // la altura y el color muestran la misma escala
+        else if (est.color === 'valor') ponerColor(est.colorAntes);
+        aplicar();
+      }, 'vertical')), ui.tend),
+      seccion('Tamaño de los átomos', (ui.esf = interruptor('Mostrar átomos a escala', est.esferas, (v) => {
+        est.esferas = v;
+        if (v && est.prop !== 'ninguna') { est.prop = 'ninguna'; ui.rel.poner('ninguna'); if (est.color === 'valor') ponerColor(est.colorAntes); }
+        aplicar();
+      }, 'Esferas con el radio atómico de cada elemento'))),
     );
     leyenda(); aplicar();
     vista(app, new THREE.Vector3(0, 0, 1.7), 21.5, new THREE.Vector3(0, 0.95, 0.75));
