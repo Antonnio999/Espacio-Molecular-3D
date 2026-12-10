@@ -20,7 +20,8 @@ const GUION = arg('guion', '');
 const PERFIL = path.join(AQUI, 'verificacion', `.perfil-v2-${process.pid}`);
 const SUELTO = path.resolve(FUENTE, arg('archivo', 'dist/Espacio_Molecular_3D.html'));
 const PUERTO = 9336;
-const TAMANOS = [[1366, 768], [1920, 1080]];
+// otros tamaños: --tamanos=390x844,844x390
+const TAMANOS = arg('tamanos', '1366x768,1920x1080').split(',').map((t) => t.split('x').map(Number));
 
 const SECCIONES = [
   'libre', 'materia-estados', 'materia-mezclas',

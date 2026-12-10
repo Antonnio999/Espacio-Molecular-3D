@@ -182,6 +182,8 @@ app.interaccion = new Interaccion(app);
 app.letreros = crearLetreros(app);
 // zona de arriba al centro: selectores principales e instrucciones de cada sección
 app.centro = $('arribaCentro');
+// en el celular el panel baja lo que ocupe esa zona, para no quedar debajo
+new ResizeObserver(() => { const a = app.centro.offsetHeight; raiz.style.setProperty('--alto-centro', a ? `${a + 4}px` : '0px'); }).observe(app.centro);
 window.__em3d = app;
 window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
 
@@ -248,7 +250,7 @@ function pintarAvance() {
   el.hidden = !ver;
   if (!ver) return;
   el.classList.toggle('ok', e.completo);
-  el.textContent = e.completo ? '✓ Completada' : `${e.hechos} de ${e.total}`;
+  el.textContent = (e.completo ? '✓ ' : '') + `${e.hechos} de ${e.total}`;
   el.title = `Avance en esta sección: ${e.hechos} de ${e.total}`;
 }
 alCambiarProgreso(() => pintarAvance());
@@ -547,6 +549,8 @@ app.areaLibre = () => {
   const vc = caja($('vistaCtl'));
   if (vc) y0 = Math.max(y0, vc.bottom - A.top + 4);
   for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
+  // en el celular vertical, el título del panel (plegado) queda a lo ancho: tampoco se dibuja debajo de él
+  if (izq && $('panel').classList.contains('plegado') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
   const bc = caja(barra);
   if (bc && bc.height > 0) y1 = Math.min(y1, bc.top - A.top - 4);
   if (x1 - x0 < A.width * 0.3) { x0 = 0; x1 = A.width; }

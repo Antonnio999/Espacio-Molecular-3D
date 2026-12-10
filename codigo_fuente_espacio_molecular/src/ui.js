@@ -355,6 +355,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   el.pausar = pausar;
   el.reiniciar = reiniciar;
   el.ir = ir;
+  el.fijar = (seg) => { t = Math.min(total(), Math.max(0, seg)); andando = false; pintar(true); }; // deja la escena en un instante
   el.actualizar = (dt) => {
     if (andando) { t = Math.min(total(), t + dt * vel); if (t >= total() - 1e-4) andando = false; }
     pintar();
