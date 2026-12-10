@@ -58,6 +58,12 @@ export async function guardarComo(nombre, contenido, tipo, ext, descripcion) {
     try { await dl.save({ filename: nombreSeguro(nombre, true), data: blob }); return 'dialogo'; }
     catch (e) { if (!e || e.code !== 'declined') console.warn('No se pudo guardar el archivo:', e && e.code); return null; }
   }
+  // App de escritorio (Tauri): el "Guardar como" de Windows. Solo existe ahí; la web y Electron siguen igual.
+  const esc = window.escritorio;
+  if (esc && typeof esc.guardarArchivo === 'function') {
+    try { return (await esc.guardarArchivo(nombreSeguro(nombre, false), blob, descripcion, ext)) === 'dialogo' ? 'dialogo' : null; }
+    catch (e) { console.warn('No se pudo guardar el archivo:', e); }
+  }
   if (window.showSaveFilePicker) {
     try {
       const fh = await window.showSaveFilePicker({ suggestedName: nombreSeguro(nombre, false), types: [{ description: descripcion, accept: { [tipo]: [ext] } }] });

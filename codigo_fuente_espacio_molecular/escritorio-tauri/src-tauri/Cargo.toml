@@ -1,0 +1,59 @@
+[package]
+name = "espacio-molecular-3d"
+version = "1.1.0"
+description = "Espacio Molecular 3D: simulador de química"
+authors = ["Sebastián Ramírez"]
+edition = "2021"
+rust-version = "1.94"
+publish = false
+
+[lib]
+name = "espacio_molecular_3d"
+path = "src/lib.rs"
+
+[[bin]]
+name = "espacio-molecular-3d"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+# Sin la función "devtools": en el ejecutable de producción no hay herramientas de desarrollo (como devTools:false en Electron)
+tauri = { version = "=2.13.0", features = [] }
+tauri-plugin-opener = "=2.7.3"
+serde = { version = "=1.0.230", features = ["derive"] }
+thiserror = "=2.0.21"
+# una sola ventana: si se abre de nuevo, se trae al frente la que ya estaba (requestSingleInstanceLock de Electron)
+tauri-plugin-single-instance = "=2.5.5"
+# solo para DESCARGAR versiones nuevas desde GitHub Pages; TLS, certificados y proxy de Windows (decisión 10)
+reqwest = { version = "=0.13.5", default-features = false, features = ["native-tls", "system-proxy"] }
+serde_json = "=1.0.157"
+# Plan B aprobado: el diálogo "Guardar como" de Windows desde Rust (WebView2 titula el suyo con una advertencia).
+# Es el mismo motor de tauri-plugin-dialog, pero sin el plugin: este no inyecta alert()/confirm() en la página
+# ni trae tauri-plugin-fs.
+# gtk3 = el diálogo de GTK en Linux (las mismas versiones de GTK que ya usa Tauri); en Windows y macOS no cambia nada
+rfd = { version = "=0.18.0", default-features = false, features = ["gtk3"] }
+
+[features]
+# Solo para medir (tabla Electron vs. Tauri): un ejecutable optimizado igual al de producción, pero con el
+# puerto de depuración abierto en 127.0.0.1 y su propia carpeta de datos. Nunca se usa para el instalador.
+medicion = []
+
+[profile.release]
+opt-level = "s"      # el .exe casi no calcula (el dibujo lo hace WebView2): manda el tamaño
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+debug = false
+incremental = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

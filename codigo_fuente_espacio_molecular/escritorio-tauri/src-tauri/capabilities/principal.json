@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "principal",
+  "description": "La página solo puede pedir pantalla completa, preguntar si está en pantalla completa, cerrar la app y guardar un archivo donde la persona elija en el diálogo de Windows. Nada más.",
+  "windows": ["main"],
+  "permissions": ["allow-pantalla-completa", "allow-estado", "allow-cerrar", "allow-guardar-archivo"]
+}

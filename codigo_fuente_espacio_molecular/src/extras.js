@@ -7,7 +7,8 @@ import { ponerTema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
 import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
 
-export const VERSION = '1.0';
+// la pone tools/build.mjs al armar (la misma de la app de escritorio); sin armar, la última conocida
+export const VERSION = typeof EM3D_VERSION === 'string' ? EM3D_VERSION : '1.1.0'; // eslint-disable-line no-undef
 export const AUTORIA = 'Espacio Molecular 3D · © 2026 Sebastián Ramírez · Todos los derechos reservados';
 // ¿Se abrió desde Espacio Molecular 3D.exe? (el lanzador agrega ?exe=1)
 export const EN_EXE = /[?&]exe=1/.test(location.search);
@@ -210,7 +211,7 @@ export function abrirAjustes(app) {
     segmentado([['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),
     h('p', { class: 'ptxt suave' }, 'En “Automática” la imagen se vuelve un poco menos nítida cuando el equipo no alcanza a moverla con fluidez, y vuelve a la nitidez completa cuando puede. Si el computador o el proyector andan lentos, elija “Baja”.'),
     medidorRendimiento(app),
-    ayudaSinTarjeta(),
+    ayudaSinTarjeta() || '', // (si hay tarjeta de video no hay ayuda: sin esto, append() escribía "null")
     h('h3', {}, 'Cuadros por segundo'),
     segmentado([['60', '60 parejos (gasta menos)'], ['max', 'Lo máximo de la pantalla']], a.fps === 'max' ? 'max' : '60', (v) => cambiar('fps', v)),
     h('p', { class: 'ptxt suave' }, 'Con 60 se ve fluido y el computador trabaja y se calienta menos. En pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos, siempre parejo.'),

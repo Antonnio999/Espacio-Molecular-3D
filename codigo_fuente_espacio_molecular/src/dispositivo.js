@@ -23,6 +23,6 @@ export const GPU = (() => {
 export const SOFTWARE = /swiftshader|basic render|llvmpipe|software|warp/i.test(GPU);
 // modo liviano: celulares y navegadores sin tarjeta de video
 export const LIVIANO = MOVIL || SOFTWARE;
-export const ES_ESCRITORIO = /Electron\//.test(navigator.userAgent);
+export const ES_ESCRITORIO = /Electron\//.test(navigator.userAgent) || window.__EM3D_ESCRITORIO__ === 'tauri';
 export const NAVEGADOR = /Edg\//.test(navigator.userAgent) ? 'edge' : /OPR\//.test(navigator.userAgent) ? 'opera' : /Chrome\//.test(navigator.userAgent) ? 'chrome' : /Firefox\//.test(navigator.userAgent) ? 'firefox' : 'otro';
 export const NOMBRE_GPU = GPU.replace(/^ANGLE \((.*)\)$/, '$1').replace(/\s*\(0x[0-9a-f]+\)/i, '').replace(/ Direct3D.*$/, '').replace(/,\s*$/, '').replace(/^Google Inc\. \(([^)]*)\),?\s*/, '').replace(/^([^,]+),\s*(.*\1.*)$/, '$2');

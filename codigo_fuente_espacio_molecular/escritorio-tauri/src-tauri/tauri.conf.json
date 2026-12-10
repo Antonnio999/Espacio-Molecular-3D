@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Espacio Molecular 3D",
+  "mainBinaryName": "Espacio Molecular 3D",
+  "version": "1.1.0",
+  "identifier": "cl.sebastianramirez.espaciomolecular3d",
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "url": "em3d://localhost/index.html?exe=1",
+        "title": "Espacio Molecular 3D",
+        "width": 1366,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true,
+        "maximized": false,
+        "visible": false,
+        "resizable": true,
+        "backgroundColor": "#F3F6FA",
+        "windowClassname": "EspacioMolecular3D",
+        "useHttpsScheme": false,
+        "zoomHotkeysEnabled": false,
+        "browserAcceleratorKeys": false,
+        "generalAutofillEnabled": false,
+        "dragDropEnabled": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,SkiaGraphite --ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --force_high_performance_gpu"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "publisher": "Sebastián Ramírez",
+    "copyright": "© 2026 Sebastián Ramírez. Todos los derechos reservados.",
+    "shortDescription": "Simulador de química en 3D para Ciencias Naturales de 8.° básico",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Spanish"],
+        "customLanguageFiles": { "Spanish": "windows/Spanish.nsh" },
+        "displayLanguageSelector": false,
+        "installerHooks": "windows/hooks.nsh",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "windows/lateral.bmp",
+        "headerImage": "windows/encabezado.bmp",
+        "compression": "lzma"
+      }
+    }
+  }
+}

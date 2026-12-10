@@ -2,12 +2,18 @@
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const raiz = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// número de versión que se muestra en Ajustes: el de la app de escritorio (escritorio-tauri/src-tauri/tauri.conf.json),
+// que también da nombre al instalador. Si esa carpeta no está, el de package.json.
+const confTauri = path.join(raiz, 'escritorio-tauri/src-tauri/tauri.conf.json');
+const VERSION_APP = JSON.parse(fs.readFileSync(fs.existsSync(confTauri) ? confTauri : path.join(raiz, 'package.json'), 'utf8')).version;
 const r = await esbuild.build({
   entryPoints: [path.join(raiz, 'src/main.js')],
   loader: { '.png': 'dataurl' },
   bundle: true, format: 'iife', minify: true, target: 'es2020', write: false, legalComments: 'none',
+  define: { EM3D_VERSION: JSON.stringify(VERSION_APP) },
   banner: { js: '/*! Espacio Molecular 3D · © 2026 Sebastián Ramírez · Todos los derechos reservados. Prohibida su reproducción, distribución o modificación sin autorización del autor. */' },
 });
 let js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
@@ -59,5 +65,5 @@ const dirEsc = path.join(raiz, 'escritorio/app');
 fs.mkdirSync(dirEsc, { recursive: true });
 fs.writeFileSync(path.join(dirEsc, 'index.html'), local);
 fs.copyFileSync(path.join(raiz, 'exe/icono.ico'), path.join(dirEsc, 'icono.ico'));
-console.log('versión', VERSION);
+console.log('versión', VERSION, '· app', VERSION_APP);
 console.log('listo', (local.length / 1024).toFixed(0) + ' KB', r.warnings.length ? r.warnings : '');

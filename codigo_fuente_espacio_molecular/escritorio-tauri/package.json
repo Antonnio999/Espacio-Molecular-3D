@@ -1,0 +1,15 @@
+{
+  "name": "espacio-molecular-3d-escritorio-tauri",
+  "private": true,
+  "version": "1.1.0",
+  "description": "App de escritorio de Espacio Molecular 3D con Tauri v2 (no se publica en npm)",
+  "type": "module",
+  "scripts": {
+    "html": "node tools/armar.mjs --solo-html",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
+    "resedit": "2.0.3"
+  }
+}

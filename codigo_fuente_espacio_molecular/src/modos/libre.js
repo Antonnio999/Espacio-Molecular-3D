@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Mundo } from '../mundo.js';
 import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interruptor } from '../ui.js';
-import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, agregarElemento, agregarMoleculaEnVista, lugarLibre } from '../panel_lab.js';
+import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, agregarElemento, agregarMoleculaEnVista, lugarLibre, mostrarAgregados } from '../panel_lab.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
 import { vista } from './comun.js';
@@ -207,11 +207,11 @@ export const libre = {
     if (irA) { app.extra.irA = null; setTimeout(() => irA(mundo, alSel), 30); }
 
     const redes = [
-      ['Cloruro de sodio', () => { mundo.guardar(); redIonica(mundo, lugarLibre(app, mundo, 4), 'Na', 'Cl', 1, 3); mundo.setRep('compacto'); app.extra.rep = 'compacto'; aviso('Red iónica de NaCl: cada ion queda rodeado por 6 iones de carga opuesta.', 'ok'); }, 'Red iónica'],
-      ['Óxido de magnesio', () => { mundo.guardar(); redIonica(mundo, lugarLibre(app, mundo, 4), 'Mg', 'O', 2, 3); aviso('Red iónica de MgO, con iones Mg²⁺ y O²⁻.', 'ok'); }, 'Red iónica'],
-      ['Diamante', () => { mundo.guardar(); redDiamante(mundo, lugarLibre(app, mundo, 4), 2); aviso('Diamante: cada carbono forma 4 enlaces covalentes en forma de tetraedro.', 'ok'); }, 'Red covalente'],
-      ['Grafito', () => { mundo.guardar(); redGrafito(mundo, lugarLibre(app, mundo, 5)); aviso('Grafito: capas de hexágonos de carbono que se deslizan entre sí.', 'ok'); }, 'Red covalente en capas'],
-      ['Cobre', () => { mundo.guardar(); redMetal(mundo, lugarLibre(app, mundo, 4), 'Cu', 'fcc', 2); aviso('Red metálica de cobre (cúbica centrada en las caras).', 'ok'); }, 'Red metálica'],
+      ['Cloruro de sodio', () => { mundo.guardar(); const i0 = mundo.atomos.length; redIonica(mundo, lugarLibre(app, mundo, 4, 4), 'Na', 'Cl', 1, 3); mundo.setRep('compacto'); app.extra.rep = 'compacto'; mostrarAgregados(app, mundo, i0); aviso('Red iónica de NaCl: cada ion queda rodeado por 6 iones de carga opuesta.', 'ok'); }, 'Red iónica'],
+      ['Óxido de magnesio', () => { mundo.guardar(); const i0 = mundo.atomos.length; redIonica(mundo, lugarLibre(app, mundo, 4, 4), 'Mg', 'O', 2, 3); mostrarAgregados(app, mundo, i0); aviso('Red iónica de MgO, con iones Mg²⁺ y O²⁻.', 'ok'); }, 'Red iónica'],
+      ['Diamante', () => { mundo.guardar(); const i0 = mundo.atomos.length; redDiamante(mundo, lugarLibre(app, mundo, 4, 4), 2); mostrarAgregados(app, mundo, i0); aviso('Diamante: cada carbono forma 4 enlaces covalentes en forma de tetraedro.', 'ok'); }, 'Red covalente'],
+      ['Grafito', () => { mundo.guardar(); const i0 = mundo.atomos.length; redGrafito(mundo, lugarLibre(app, mundo, 5, 5)); mostrarAgregados(app, mundo, i0); aviso('Grafito: capas de hexágonos de carbono que se deslizan entre sí.', 'ok'); }, 'Red covalente en capas'],
+      ['Cobre', () => { mundo.guardar(); const i0 = mundo.atomos.length; redMetal(mundo, lugarLibre(app, mundo, 4, 4), 'Cu', 'fcc', 2); mostrarAgregados(app, mundo, i0); aviso('Red metálica de cobre (cúbica centrada en las caras).', 'ok'); }, 'Red metálica'],
     ];
 
     const tabs = h('div', { class: 'tabs', role: 'tablist' });
