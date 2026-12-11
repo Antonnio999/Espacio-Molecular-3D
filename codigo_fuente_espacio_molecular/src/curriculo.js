@@ -1,6 +1,6 @@
 // Objetivos de aprendizaje (OA) del currículum chileno y las secciones que trabajan cada uno.
 // Lo usan la pantalla de inicio (filtro por curso, buscador por OA y mapa) y el menú.
-// Los textos son un resumen del objetivo, no la cita literal.
+// Los textos son un resumen del objetivo, no la cita literal, salvo el OA 18 de 1.° medio (texto oficial de Currículum Nacional).
 export const CURSOS = [
   { id: '8', nombre: '8.° básico' },
   { id: '1m', nombre: '1.° medio' },
@@ -44,7 +44,7 @@ export const OAS = [
     claves: 'reaccion combustion oxidacion fermentacion evidencias llama',
     secciones: [['reacciones', null]] },
   { id: '1m-18', curso: '1m', num: 18, eje: 'Química', corto: 'Conservación de la materia',
-    texto: 'En una reacción se reordenan los átomos: se conservan su número y la masa total.',
+    texto: 'Desarrollar un modelo que describa cómo el número total de átomos no varía en una reacción química y cómo la masa se conserva aplicando la ley de la conservación de la materia.',
     claves: 'conservacion masa lavoisier balance ecuacion atomos reaccion',
     secciones: [['reacciones', null]] },
   { id: '1m-19', curso: '1m', num: 19, eje: 'Química', corto: 'Formación de compuestos',

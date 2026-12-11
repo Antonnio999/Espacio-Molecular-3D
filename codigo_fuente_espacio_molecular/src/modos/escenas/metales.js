@@ -1,8 +1,9 @@
 // Laboratorio: metales, no metales y metaloides. Se prueban brillo, conductividad eléctrica y térmica, y maleabilidad.
 import * as THREE from 'three';
-import { h, seccion, boton, aviso } from '../../ui.js';
+import { h, seccion, aviso, segmentado, controlesPantalla, botonAccion, franja, instruccion } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
+import { definirHitos, hito } from '../../progreso.js';
 import { suave, texturaSuave } from './util.js';
 
 // elec y term de 0 a 1; mal: true si se deforma sin romperse
@@ -17,13 +18,31 @@ const MUESTRAS = {
   I: { n: 'Yodo', tipo: 'nometal', color: '#4B3F5E', metal: 0.35, rug: 0.35, brillo: 'Un poco, gris violeta', elec: 0, term: 0.03, mal: false, nota: 'Forma cristales oscuros que se quiebran con facilidad. Disuelto en alcohol se usa como desinfectante.' },
 };
 const PRUEBAS = [['brillo', 'Brillo'], ['elec', 'Electr.'], ['term', 'Calor'], ['mal', 'Golpe']];
+const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+// botones de las 4 pruebas: ícono, nombre corto y qué hace
+const BOTONES = {
+  brillo: { t: 'Brillo', ayuda: 'Alumbrar la muestra y mirar su brillo', icono: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>') },
+  elec: { t: 'Electricidad', ayuda: 'Probar si conduce la electricidad', icono: ic('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>') },
+  term: { t: 'Calor', ayuda: 'Calentar un extremo', icono: ic('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.4-5 .1 2 1 3 2.1 3C12 12 10 8 12 3z"/>') },
+  mal: { t: 'Golpe', ayuda: 'Golpear con el martillo', icono: ic('<path d="M14 5l5 5-3 3-5-5z"/><path d="M12.5 9.5 4 18l2 2 8.5-8.5"/>') },
+};
+// "Predice y prueba": qué se pregunta antes de cada prueba y cuál es la respuesta correcta de cada muestra
+const PREGUNTAS = {
+  brillo: { q: '¿Cuánto brillará?', op: ['Mucho', 'Poco', 'Nada'], ok: (d) => (d.metal > 0.5 ? 0 : d.metal > 0.2 ? 1 : 2) },
+  elec: { q: '¿Se encenderá la ampolleta?', op: ['Sí, fuerte', 'Débil', 'No'], ok: (d) => (d.elec >= 0.5 ? 0 : d.elec >= 0.15 ? 1 : 2) },
+  term: { q: '¿Cómo avanzará el calor?', op: ['Rápido', 'Lento', 'Casi nada'], ok: (d) => (d.term >= 0.5 ? 0 : d.term >= 0.2 ? 1 : 2) },
+  mal: { q: '¿Qué pasará con el golpe?', op: ['Se aplana', 'Se quiebra'], ok: (d) => (d.mal ? 0 : 1) },
+};
+const CLASES = ['metal', 'nometal', 'metaloide'];
+const PROGRESO = 'tabla/propiedades';
 const TIPO = { metal: 'Metal', nometal: 'No metal', metaloide: 'Metaloide' };
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const NSEG = 14;
 
 export function escenaMetales(app, grupo) {
-  const st = { sel: 'Cu', prueba: null, k: 0, res: {}, t: 0 };
-  Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; });
+  const st = { sel: 'Cu', prueba: null, k: 0, t: 0, modo: 'explorar', pausa: false, res: null, clase: {}, preds: {}, ok: 0, total: 0, listo: false };
+  const limpiarResultados = () => { st.res = {}; Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; }); st.clase = {}; st.preds = {}; st.ok = st.total = 0; };
+  limpiarResultados();
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
@@ -32,12 +51,21 @@ export function escenaMetales(app, grupo) {
 
   // mesa y bandeja de muestras
   const mesa = new THREE.Mesh(new THREE.BoxGeometry(17, 0.35, 7.5), mat({ color: '#D9C2A0', roughness: 0.7 })); des.push(mesa.geometry); mesa.position.set(0, -2.2, 0); raiz.add(mesa);
-  const bandeja = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.12, 1.7), mat({ color: '#FFFFFF', roughness: 0.5 })); des.push(bandeja.geometry); bandeja.position.set(0, -1.96, -2.6); raiz.add(bandeja);
+  const bandeja = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.12, 1.9), mat({ color: '#FFFFFF', roughness: 0.5 })); des.push(bandeja.geometry); bandeja.position.set(0, -1.96, -2.6); raiz.add(bandeja);
+  // las 8 muestras se eligen directamente sobre la mesa
+  const clics = crearClickeables(app);
+  const matInv = new THREE.MeshBasicMaterial({ visible: false }); des.push(matInv);
+  const marca = new THREE.Mesh(geoBarra, mat({ color: '#1E6BFF', emissive: new THREE.Color('#1E6BFF'), emissiveIntensity: 0.45 })); marca.scale.set(1.65, 0.06, 1.3); raiz.add(marca);
   const enBandeja = {};
   Object.keys(MUESTRAS).forEach((s, i) => {
-    const b = new THREE.Mesh(geoBarra, mats[s]); b.scale.set(1.2, 0.3, 0.45); b.position.set(-6.65 + i * 1.9, -1.75, -2.6); b.userData.muestra = s; raiz.add(b);
-    const t = letrero(s, 0.42); t.position.set(b.position.x, -1.05, -2.6); raiz.add(t);
-    enBandeja[s] = b;
+    const d = MUESTRAS[s];
+    const g = new THREE.Group(); g.position.set(-6.65 + i * 1.9, -1.64, -2.6); raiz.add(g);
+    // en la bandeja se usa un material menos espejado para que se reconozca el color de cada muestra
+    const b = new THREE.Mesh(geoBarra, mat({ color: d.color, metalness: d.metal * 0.5, roughness: Math.max(0.35, d.rug) })); b.scale.set(1.3, 0.5, 0.65); g.add(b);
+    const zona = new THREE.Mesh(geoBarra, matInv); zona.scale.set(1.8, 2, 1.5); zona.position.y = 0.6; g.add(zona);
+    const t = letrero(s, 0.55); t.position.set(0, 0.85, 0); g.add(t);
+    clics.agregar(g, { nombre: `Probar: ${d.n}`, alClic: () => elegir(s), punto: [0, 1.5, 0], tam: 0.42 });
+    enBandeja[s] = g;
   });
 
   // la muestra que se prueba (barra dividida en segmentos para ver el calor avanzar)
@@ -103,15 +131,12 @@ export function escenaMetales(app, grupo) {
   martillo.position.set(0, 2.2, 0.8);
 
   // panel
-  const chips = h('div', { class: 'chips' });
-  Object.entries(MUESTRAS).forEach(([s, d]) => { const b = h('button', { class: 'chip' + (s === st.sel ? ' sel' : ''), title: d.n, onclick: () => { chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('sel', x === b)); elegir(s); } }, `${s} · ${d.n.split(' ')[0]}`); chips.append(b); });
-  const botones = h('div', { class: 'acciones' }, ...PRUEBAS.map(([k, n]) => boton({ brillo: 'Mirar su brillo', elec: 'Probar si conduce electricidad', term: 'Calentar un extremo', mal: 'Golpear con el martillo' }[k], () => probar(k), k === 'brillo' ? 'primario' : '')));
   const tablaRes = h('tbody');
   const notaEl = h('div');
+  const marcador = h('p', { class: 'progreso', hidden: true });
   app.panel.append(
-    texto('Los elementos se clasifican en <b>metales</b>, <b>no metales</b> y <b>metaloides</b> según sus propiedades. Elija una muestra y póngala a prueba.'),
-    seccion('Muestras', chips),
-    seccion('Pruebas', botones, notaEl),
+    texto('Los elementos se clasifican en <b>metales</b>, <b>no metales</b> y <b>metaloides</b> según sus propiedades. Toque una muestra de la mesa y póngala a prueba.'),
+    marcador, notaEl,
     seccion('Resultados', h('div', { class: 'tabla-env' }, h('table', { class: 'tablita compacta' },
       h('thead', {}, h('tr', {}, h('th', {}, ''), ...PRUEBAS.map(([, n]) => h('th', {}, n)), h('th', {}, 'Tipo'))), tablaRes))),
     seccion('Resumen', lista([
@@ -121,19 +146,39 @@ export function escenaMetales(app, grupo) {
     ])),
   );
 
+  // barra: solo las 4 pruebas; en “Predice y prueba”, además la pregunta
+  const botones = {};
+  PRUEBAS.forEach(([k]) => { const b = BOTONES[k]; botones[k] = botonAccion({ icono: b.icono, texto: b.t, titulo: b.ayuda, alPresionar: () => pulsar(k) }); });
+  const preg = franja(); preg.hidden = true;
+  controlesPantalla(app, ...Object.values(botones));
+  app.barra.append(preg);
+  const selector = segmentado([['explorar', 'Explorar'], ['predecir', 'Predice y prueba']], st.modo, (v) => cambiarModo(v), 'selector-grande');
+  app.centro.append(h('div', { class: 'fila-centro', 'data-reserva': true }, selector));
+  const ins = instruccion(app, 'Toque una <b>muestra</b> de la mesa y luego una de las 4 pruebas.');
+  ins.el.setAttribute('data-reserva', '');
+
+  const tieneTodas = (s) => PRUEBAS.every(([k]) => st.res[s][k]);
+  const predecir = () => st.modo === 'predecir';
   function pintarTabla() {
     tablaRes.innerHTML = '';
     Object.entries(MUESTRAS).forEach(([s, d]) => {
       const r = st.res[s];
-      const completo = PRUEBAS.every(([k]) => r[k]);
+      const completo = tieneTodas(s) && (!predecir() || st.clase[s] != null);
       const celda = (k) => {
         if (!r[k]) return '·';
         if (k === 'brillo') return d.brillo.split(',')[0];
         if (k === 'mal') return d.mal ? 'Se aplana' : 'Se quiebra';
         const v = d[k]; return v >= 0.5 ? 'Conduce' : v >= 0.15 ? 'A medias' : 'No conduce';
       };
-      tablaRes.append(h('tr', { class: completo ? 'ok' : '' }, h('td', { html: `<b>${s}</b>` }), ...PRUEBAS.map(([k]) => h('td', {}, celda(k))), h('td', {}, completo ? TIPO[d.tipo] : '¿?')));
+      const marcaPred = (k) => { const p = st.preds[`${s}-${k}`]; return !predecir() || p == null || !r[k] ? '' : p ? ' ✓' : ' ✗'; };
+      tablaRes.append(h('tr', { class: (completo ? 'ok' : '') + (s === st.sel ? ' sel' : '') }, h('td', { html: `<b>${s}</b>` }), ...PRUEBAS.map(([k]) => h('td', {}, celda(k) + marcaPred(k))), h('td', {}, completo ? TIPO[d.tipo] : '¿?')));
     });
+    marcador.hidden = !predecir();
+    marcador.innerHTML = `Predicciones acertadas: <b>${st.ok} de ${st.total}</b>`;
+  }
+
+  function estadoBotones() {
+    PRUEBAS.forEach(([k]) => { const b = botones[k]; b.estado(st.prueba === k && !st.listo ? (st.pausa ? 'pausado' : 'corriendo') : st.res[st.sel][k] ? 'hecho' : 'listo'); if (st.prueba !== k) b.avance(0); });
   }
 
   function colocar(s) {
@@ -141,24 +186,55 @@ export function escenaMetales(app, grupo) {
     segs.forEach(m => { m.material.color.set(d.color); m.material.metalness = d.metal; m.material.roughness = d.rug; m.material.emissive.set('#000000'); m.visible = true; });
     prueba.scale.set(1, 1, 1);
     trozos.forEach(t => { t.m.visible = false; t.m.material.color.set(d.color); t.m.material.metalness = d.metal; t.m.material.roughness = d.rug; });
-    Object.entries(enBandeja).forEach(([k, b]) => { b.visible = k !== s; });
+    marca.position.set(enBandeja[s].position.x, -1.9, -2.6);
     cambiarTexto(etqMuestra, `${d.n} (${s})`, OPT);
   }
   function elegir(s) {
-    st.sel = s; st.prueba = null; colocar(s); etqRes.visible = false;
-    notaEl.innerHTML = ''; mostrarEquipo(null);
+    st.sel = s; st.prueba = null; st.pausa = false; colocar(s); etqRes.visible = false;
+    notaEl.innerHTML = ''; mostrarEquipo(null); estadoBotones(); pintarTabla(); preg.hidden = true;
+    if (predecir() && tieneTodas(s) && st.clase[s] == null) preguntarTipo();
+  }
+  function pulsar(k) {
+    if (st.prueba === k && !st.listo) { st.pausa = !st.pausa; estadoBotones(); return; }
+    if (predecir() && !st.res[st.sel][k]) { preguntar(k); return; }
+    probar(k);
+  }
+  const opciones = (lista_, alElegir) => lista_.map((t, i) => h('button', { class: 'btn', onclick: () => alElegir(i) }, t));
+  function preguntar(k) {
+    const s = st.sel, d = MUESTRAS[s], P = PREGUNTAS[k];
+    st.prueba = null; st.pausa = false; colocar(s); mostrarEquipo(k); etqRes.visible = false; estadoBotones();
+    preg.hidden = false;
+    preg.contenido(h('div', { class: 'preg' }, h('b', {}, `${d.n}: ${P.q}`), ...opciones(P.op, (i) => { st.eleccion = { s, k, i }; preg.contenido(h('div', { class: 'preg' }, `Predijiste: “${P.op[i]}”. Veamos…`)); probar(k); })));
+  }
+  function preguntarTipo() {
+    const s = st.sel, d = MUESTRAS[s];
+    preg.hidden = false;
+    preg.contenido(h('div', { class: 'preg' }, h('b', {}, `Con lo que viste, ¿qué es el ${d.n.split(' (')[0].toLowerCase()}?`), ...opciones(CLASES.map(c => TIPO[c]), (i) => {
+      const bien = CLASES[i] === d.tipo;
+      st.clase[s] = i; st.total++; if (bien) st.ok++;
+      pintarTabla();
+      preg.contenido(h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Correcto' : '✗ No'}: es ${TIPO[d.tipo].toLowerCase()}. ${d.nota}`));
+    })));
+  }
+  function cambiarModo(v) {
+    st.modo = v; limpiarResultados(); elegir(st.sel);
+    if (v === 'predecir') { preg.hidden = false; preg.contenido(h('div', { class: 'preg' }, 'Toque una prueba: antes de verla, anote qué cree que pasará.')); }
   }
   function mostrarEquipo(k) {
     eqBrillo.visible = k === 'brillo'; eqElec.visible = k === 'elec'; eqTerm.visible = k === 'term'; eqMal.visible = k === 'mal';
   }
   function probar(k) {
-    colocar(st.sel); st.prueba = k; st.k = 0; mostrarEquipo(k); etqRes.visible = false;
+    colocar(st.sel); st.prueba = k; st.k = 0; st.pausa = false; st.listo = false; mostrarEquipo(k); etqRes.visible = false;
     st.calor = new Array(NSEG).fill(0); st.cayo = false;
-    notaEl.innerHTML = '';
+    notaEl.innerHTML = ''; estadoBotones();
   }
   function terminar() {
     const s = st.sel, d = MUESTRAS[s], k = st.prueba;
-    st.res[s][k] = true; pintarTabla();
+    const e = st.eleccion && st.eleccion.s === s && st.eleccion.k === k ? st.eleccion : null;
+    st.eleccion = null; st.listo = true;
+    const bien = e ? e.i === PREGUNTAS[k].ok(d) : null;
+    if (e) { st.preds[`${s}-${k}`] = bien; st.total++; if (bien) st.ok++; }
+    st.res[s][k] = true; pintarTabla(); estadoBotones(); botones[k].avance(1);
     const txt = {
       brillo: d.metal > 0.5 ? `Brillo metálico: refleja la luz.` : d.metal > 0.2 ? 'Brilla poco.' : 'Opaco: no refleja la luz.',
       elec: d.elec >= 0.5 ? '¡La ampolleta se enciende!' : d.elec >= 0.15 ? 'La ampolleta brilla débil: conduce a medias.' : 'La ampolleta no enciende: no conduce.',
@@ -168,19 +244,28 @@ export function escenaMetales(app, grupo) {
     cambiarTexto(etqRes, txt, { ...OPT, color: '#1F4FA8', borde: '#C9D8F2' }); etqRes.visible = true;
     notaEl.innerHTML = '';
     notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` }), h('p', { class: 'suave', html: d.nota })));
-    if (PRUEBAS.every(([p]) => st.res[s][p])) aviso(`Con las cuatro pruebas: el ${d.n.toLowerCase()} es ${TIPO[d.tipo].toLowerCase()}.`, 'ok', 4500);
+    if (e) preg.contenido(h('div', { class: 'preg' }, h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Acertaste' : '✗ No fue así'}: ${txt}`),
+      tieneTodas(s) ? h('button', { class: 'btn primario', onclick: preguntarTipo }, '¿Qué es entonces?') : null));
+    if (tieneTodas(s)) {
+      hito(PROGRESO, s);
+      if (!predecir()) aviso(`Con las cuatro pruebas: el ${d.n.toLowerCase()} es ${TIPO[d.tipo].toLowerCase()}.`, 'ok', 4500);
+    }
   }
 
-  elegir('Cu'); pintarTabla();
-  vista(app, new THREE.Vector3(0, 0, 0.5), 15.5, new THREE.Vector3(0, 0.42, 1));
+  definirHitos(PROGRESO, Object.keys(MUESTRAS).length);
+  elegir('Cu');
+  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-8, -2.4, -3.4), new THREE.Vector3(8, 3.6, 2.8)), new THREE.Vector3(0, 0.42, 1), 1);
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(0.08, 0.08, 0.08);
   return {
     actualizar(dt, t) {
+      clics.actualizar(dt, t);
+      if (st.pausa) return;
       st.t += dt;
       const d = MUESTRAS[st.sel], k = st.prueba;
       if (!k) return;
       const antes = st.k; st.k += dt;
+      if (!st.listo) botones[k].avance(k === 'term' ? Math.max(st.k / 7, st.calor[NSEG - 1] / 0.3) : st.k / (k === 'brillo' ? 1.2 : k === 'elec' ? 1.5 : 1.6));
       if (k === 'brillo') {
         const on = Math.min(1, st.k * 2);
         luzSpot.intensity = 60 * on;
@@ -216,8 +301,7 @@ export function escenaMetales(app, grupo) {
         else cera.position.set(xf, -0.56, 0.8);
         etqTerm.position.set(xf + 0.9, 0.6, 0.8); etqTerm.visible = !st.cayo;
         cambiarTexto(reloj, st.cayo ? `La cera cayó a los ${st.tCae.toFixed(1).replace('.', ',')} s` : `Tiempo: ${st.k.toFixed(1).replace('.', ',')} s`, OPT);
-        if ((st.cayo && st.k - st.tCae > 0.8 && !st.listo) || (st.k > 7 && !st.listo)) { st.listo = true; terminar(); }
-        if (antes === 0) st.listo = false;
+        if (!st.listo && ((st.cayo && st.k - st.tCae > 0.8) || st.k > 7)) terminar();
         llama.scale.y = 0.75 * (1 + 0.1 * Math.sin(t * 13));
       } else if (k === 'mal') {
         const f = st.k;
@@ -245,11 +329,9 @@ export function escenaMetales(app, grupo) {
         if (antes < 1.6 && f >= 1.6) terminar();
       }
     },
-    alTocar(ray) {
-      const hit = ray.intersectObjects(Object.values(enBandeja).filter(b => b.visible), false)[0];
-      if (hit) { const s = hit.object.userData.muestra; chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('sel', x.textContent.startsWith(s + ' '))); elegir(s); }
-    },
-    salir() { des.forEach(x => x.dispose()); instE.dispose(); },
+    alPasar(ray) { return clics.alPasar(ray); },
+    alTocar(ray) { clics.alTocar(ray); },
+    salir() { clics.limpiar(); des.forEach(x => x.dispose()); instE.dispose(); },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };
 }

@@ -438,6 +438,7 @@ export function pestanasPlegables(app, linea) {
     if (!v) requestAnimationFrame(() => { const sel = linea.querySelector('[aria-selected="true"]'); if (sel && linea.scrollWidth > linea.clientWidth) linea.scrollLeft = Math.max(0, sel.offsetLeft - (linea.clientWidth - sel.offsetWidth) / 2); });
   };
   plg.addEventListener('click', () => poner(!env.classList.contains('plegada'), true));
-  poner(!!leer('pestanas-plegadas', false), false);
+  // en el celular acostado vienen plegadas (si la persona no eligió otra cosa): dejan más alto para el dibujo 3D
+  poner(!!leer('pestanas-plegadas', matchMedia('(max-height: 520px) and (orientation: landscape)').matches), false);
   return env;
 }

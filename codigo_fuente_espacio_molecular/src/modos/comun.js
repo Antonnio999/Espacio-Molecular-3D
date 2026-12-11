@@ -2,6 +2,14 @@
 import * as THREE from 'three';
 import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasPlegables } from '../ui.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
+import { colorDe } from '../quimica.js';
+
+// dibujo chico de una sustancia (un círculo por átomo) para el carrusel
+export function miniAtomos(simbolos) {
+  const n = Math.min(simbolos.length, 5);
+  const pos = n === 1 ? [[24, 24]] : n === 2 ? [[15, 24], [33, 24]] : n === 3 ? [[24, 14], [13, 32], [35, 32]] : n === 4 ? [[15, 15], [33, 15], [15, 33], [33, 33]] : [[24, 24], [12, 12], [36, 12], [12, 36], [36, 36]];
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">${simbolos.slice(0, 5).map((s, i) => `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="${n > 2 ? 9.5 : 11}" style="fill:${colorDe(s)};stroke:#5B667A;stroke-width:1"/>`).join('')}</svg>`;
+}
 
 export function reiniciarUI(app) {
   limpiarAvisos();

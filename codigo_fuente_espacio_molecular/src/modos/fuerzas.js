@@ -1,45 +1,112 @@
 // Tema 4 · Geometría molecular, polaridad e interacciones entre moléculas
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num } from '../ui.js';
+import { h, aviso, seccion, segmentado, interruptor, boton, num, carrusel, menuCapas, controlesPantalla, sepDock, instruccion, IC } from '../ui.js';
 import { EL, MOL } from '../quimica.js';
 import { GEO, MAT, spriteTexto, cambiarTexto, arco, lineaPuntos, ponerLineaPuntos } from '../graficos.js';
 import { Mundo } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
-import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, miniAtomos } from './comun.js';
 
 let sub = null, mundo = null, grupo = null, est = {};
 const etq = (t, alto = 0.45) => spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
 
 /* ---------- Geometría ---------- */
 const GEOS = [
-  ['co2', 'Lineal', '2 zonas de enlace, 0 pares libres'],
-  ['bf3', 'Trigonal plana', '3 zonas de enlace, 0 pares libres'],
-  ['ch4', 'Tetraédrica', '4 enlaces, 0 pares libres'],
-  ['nh3', 'Piramidal trigonal', '3 enlaces, 1 par libre'],
-  ['h2o', 'Angular', '2 enlaces, 2 pares libres'],
+  ['co2', 'Lineal', 'CO₂', '2 zonas, 0 pares libres', '180°'],
+  ['bf3', 'Trigonal plana', 'BF₃', '3 zonas, 0 pares libres', '120°'],
+  ['ch4', 'Tetraédrica', 'CH₄', '4 enlaces, 0 pares libres', '109,5°'],
+  ['nh3', 'Piramidal trigonal', 'NH₃', '3 enlaces, 1 par libre', '≈ 107°'],
+  ['h2o', 'Angular', 'H₂O', '2 enlaces, 2 pares libres', '≈ 104,5°'],
 ];
+const SEPARACION = 4.3;
 function geometria(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true, electrones: false, auto: false } });
-  est = { arcos: [], lobulos: [], lp: true, items: [] };
-  GEOS.forEach(([k, g], i) => {
-    const x = (i - 2) * 4.3;
-    const A = mundo.agregarMolecula(k, new THREE.Vector3(x, 0, 0));
-    const c = mundo.compDe(A[0]);
-    const t = etq(g, 0.5); t.position.set(x, -2.6, 0); grupo.add(t);
-    est.items.push({ c, t });
-  });
+  est = { arcos: [], lobulos: [], lp: true, verArcos: true, items: [], foco: null };
+
+  const filas = GEOS.map(([, forma, f, zonas, ang], i) => h('tr', { class: 'tocable', tabindex: '0', title: `Ver ${f} ampliada`, onclick: () => enfocar(app, i), onkeydown: (e) => { if (e.key === 'Enter') enfocar(app, i); } },
+    h('td', {}, f), h('td', {}, zonas), h('td', {}, forma), h('td', {}, ang)));
+  est.filas = filas;
   app.panel.append(
     texto('La forma de una molécula depende de cuántas <b>zonas de electrones</b> rodean al átomo central. Los pares de electrones se repelen y se alejan lo más posible entre sí (teoría de repulsión de pares electrónicos, TRPEV).'),
-    h('div', { class: 'tabla-env' }, h('table', { class: 'tablita', html: '<thead><tr><th>Molécula</th><th>Alrededor del átomo central</th><th>Forma</th><th>Ángulo</th></tr></thead><tbody>' +
-      [['CO₂', '2 zonas, 0 pares libres', 'Lineal', '180°'], ['BF₃', '3 zonas, 0 pares libres', 'Trigonal plana', '120°'], ['CH₄', '4 enlaces, 0 pares libres', 'Tetraédrica', '109,5°'], ['NH₃', '3 enlaces, 1 par libre', 'Piramidal', '≈ 107°'], ['H₂O', '2 enlaces, 2 pares libres', 'Angular', '≈ 104,5°']].map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') + '</tbody>' })),
-    seccion('Ver', interruptor('Pares libres como nubes', true, (v) => { est.lp = v; }), interruptor('Electrones de valencia', false, (v) => mundo.setVer('electrones', v)), interruptor('Ángulos', true, (v) => { est.verArcos = v; est.arcos.forEach(a => { a.linea.visible = a.et.visible = v; }); })),
+    h('div', { class: 'tabla-env' }, h('table', { class: 'tablita' }, h('thead', { html: '<tr><th>Molécula</th><th>Alrededor del átomo central</th><th>Forma</th><th>Ángulo</th></tr>' }), h('tbody', {}, filas))),
     texto('Los pares libres empujan más que los pares de enlace: por eso el ángulo del agua (104,5°) es menor que el del metano (109,5°).', 'suave'),
   );
-  est.verArcos = true;
-  app.interaccion.activar(mundo, { herramientas: ['girar', 'mover', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
-  app.barra.append(app.interaccion.barraHerramientas());
-  app.encuadrar(mundo.caja().union(new THREE.Box3(new THREE.Vector3(-1, -3, -1), new THREE.Vector3(1, 1, 1))), new THREE.Vector3(0, 0.15, 1), 0.9);
+
+  est.carrusel = carrusel(app, {
+    items: GEOS.map(([k, forma, f]) => ({ id: k, t: f, sub: forma, mini: miniAtomos(MOL[k].at.map(a => a[0])) })),
+    valor: null, etiqueta: 'Molécula en foco', vacio: 'Las 5', unidad: 'moléculas',
+    alCambiar: (k) => enfocar(app, GEOS.findIndex(g => g[0] === k)),
+  });
+  const capas = menuCapas(app, [
+    { id: 'lp', t: 'Pares libres como nubes', v: true, alCambiar: (v) => { est.lp = v; } },
+    { id: 'electrones', t: 'Electrones de valencia', v: false, alCambiar: (v) => mundo.setVer('electrones', v) },
+    { id: 'angulos', t: 'Ángulos', v: true, alCambiar: (v) => { est.verArcos = v; est.arcos.forEach(a => { a.linea.visible = a.et.visible = v; }); } },
+  ]);
+  est.volver = h('button', { class: 'btn btn-centro', hidden: true, 'data-reserva': '', onclick: () => enfocar(app, null), html: `${IC.izq}<span>Ver las 5 moléculas</span>` });
+  app.centro.append(est.volver);
+  est.ins = instruccion(app, '<b>Toque una molécula</b> para verla ampliada y medir sus ángulos de cerca.');
+
+  app.interaccion.activar(mundo, { herramientas: ['girar', 'mover', 'medir'], alSeleccionar: (a) => { if (est.foco != null) mostrarFichaMundo(app, mundo, a); else app.ficha.ocultar(); } });
+  const dock = controlesPantalla(app, est.carrusel, capas, sepDock(), app.interaccion.barraHerramientas());
+  dock.classList.add('una-fila');
+
+  // clic o toque sobre una molécula (sin arrastrar): se ve ampliada
+  const el = app.renderer.domElement;
+  let desde = null;
+  const bajar = (e) => { desde = (e.button === 0 || e.pointerType !== 'mouse') ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; };
+  const subir = (e) => {
+    const d = desde; desde = null;
+    if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 6) return;
+    if (est.foco != null || app.interaccion.herr === 'medir') return;
+    const i = moleculaBajo(app, e);
+    if (i >= 0) enfocar(app, i);
+  };
+  const pasar = (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons || est.foco != null || app.interaccion.herr === 'medir') return;
+    el.style.cursor = moleculaBajo(app, e) >= 0 ? 'pointer' : '';
+  };
+  el.addEventListener('pointerdown', bajar); el.addEventListener('pointerup', subir); el.addEventListener('pointermove', pasar);
+  est.quitarOyentes = () => { el.removeEventListener('pointerdown', bajar); el.removeEventListener('pointerup', subir); el.removeEventListener('pointermove', pasar); el.style.cursor = ''; };
+
+  enfocar(app, null);
+}
+// qué molécula quedó bajo el puntero (se acepta un margen alrededor y su letrero)
+function moleculaBajo(app, e) {
+  const rayo = app.interaccion.rayo(e).ray;
+  let mejor = -1, d = Infinity;
+  est.items.forEach((it) => {
+    const dm = Math.min(rayo.distanceToPoint(mundo.centro(it.c).p) / 1.9, rayo.distanceToPoint(it.t.position) / 0.8);
+    if (dm < 1 && dm < d) { d = dm; mejor = it.i; }
+  });
+  return mejor;
+}
+// foco = índice de la molécula ampliada; null = las cinco juntas
+function enfocar(app, foco) {
+  est.foco = foco;
+  app.interaccion.limpiarMedida();
+  app.ficha.ocultar();
+  mundo.limpiar();
+  est.items.forEach(({ t }) => { grupo.remove(t); t.material.dispose(); });
+  est.items = [];
+  GEOS.forEach(([k, forma, f], i) => {
+    if (foco != null && i !== foco) return;
+    const x = foco != null ? 0 : (i - 2) * SEPARACION;
+    const A = mundo.agregarMolecula(k, new THREE.Vector3(x, 0, 0));
+    const t = etq(foco != null ? `${f} · ${forma}` : forma, foco != null ? 0.42 : 0.5);
+    t.position.set(x, foco != null ? -2.2 : -2.6, 0); grupo.add(t);
+    est.items.push({ i, c: mundo.compDe(A[0]), t });
+  });
+  actGeometria();
+  est.filas.forEach((tr, i) => tr.classList.toggle('sel', i === foco));
+  est.carrusel.poner(foco != null ? GEOS[foco][0] : null);
+  est.volver.hidden = foco == null;
+  if (foco != null) est.ins.ocultar();
+  app.renderer.domElement.style.cursor = '';
+  const caja = foco != null
+    ? new THREE.Box3(new THREE.Vector3(-2.2, -2.6, -1), new THREE.Vector3(2.2, 1.9, 1))
+    : new THREE.Box3(new THREE.Vector3(-2 * SEPARACION - 1.8, -3, -1), new THREE.Vector3(2 * SEPARACION + 1.8, 1.9, 1));
+  app.encuadrarLibre(caja, new THREE.Vector3(0, 0.15, 1), foco != null ? 1.1 : 1.02);
 }
 function actGeometria() {
   est.arcos.forEach(a => { grupo.remove(a.linea, a.et); a.linea.geometry.dispose(); a.linea.material.dispose(); a.et.material.dispose(); });
@@ -219,6 +286,7 @@ export const fuerzas = {
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
   salir(app) {
+    est.quitarOyentes?.();
     if (mundo) { mundo.destruir(); mundo = null; }
     liberarGrupo(app, grupo); grupo = null; est = {};
   },

@@ -1,9 +1,9 @@
 // Ensayo a la llama: cada elemento da a la llama colores propios (modelo de Bohr: los electrones emiten luz al volver a su nivel).
-// La muestra se lleva a la llama arrastrando el asa con el mouse, o tocando un vidrio de reloj.
+// La muestra se lleva a la llama tocando un vidrio de reloj del mesón, o arrastrando el asa con el mouse.
 import * as THREE from 'three';
-import { h, seccion, boton, controlesPantalla, sepDock } from '../../ui.js';
+import { h, seccion, boton, controlesPantalla, instruccion } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
 import { colorLuz, texturaSuave, suave } from './util.js';
 
 // color que se ve en la llama y líneas principales del espectro de emisión (nm, intensidad relativa)
@@ -73,7 +73,7 @@ export function escenaLlama(app, grupo) {
   const etMechero = add(letrero('Mechero', 0.55)); etMechero.position.set(BX, MESA - 0.9, 1.8);
 
   // vidrios de reloj con las sales
-  const VX0 = 0.6, VDX = 1.15, VZ = 1.4;
+  const VX0 = 0.4, VDX = 1.36, VZ = 1.4;
   const geoVidrio = new THREE.SphereGeometry(0.42, 24, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38); des.push(geoVidrio);
   const matVid = new THREE.MeshStandardMaterial({ color: '#DDEAF5', transparent: true, opacity: 0.55, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }); des.push(matVid);
   const vidrios = Object.entries(SALES).map(([s, d], i) => {
@@ -81,10 +81,9 @@ export function escenaLlama(app, grupo) {
     const v = new THREE.Mesh(geoVidrio, matVid); g.add(v);
     const polvo = new THREE.Mesh(GEO.esfera, mat({ color: s === 'Cu' ? '#3E9C8F' : '#F7F7F5', roughness: 0.9 })); polvo.scale.set(0.27, 0.08, 0.27); polvo.position.y = -0.33; g.add(polvo);
     const et = letrero(s, 0.46); et.position.set(0, -0.66, 0.45); g.add(et);
-    v.userData.sal = s; polvo.userData.sal = s;
+    g.scale.setScalar(1.3);
     return { s, g, v, polvo };
   });
-  const etSales = add(letrero('Sales de distintos metales', 0.52)); etSales.position.set(VX0 + 3 * VDX, MESA - 0.9, VZ + 0.4);
 
   // asa de alambre (se arrastra): la punta es el origen del grupo
   const asa = new THREE.Group(); add(asa);
@@ -100,9 +99,11 @@ export function escenaLlama(app, grupo) {
   const matInv = new THREE.MeshBasicMaterial({ visible: false }); des.push(matInv);
   const agarre = new THREE.Mesh(GEO.cil, matInv); ponerCilindro(agarre, new THREE.Vector3(0, 0, 0), pA.clone().add(new THREE.Vector3(1.7, 0.55, 0)), 0.35);
   asa.add(alambre, mango, lazo, muestra, agarre);
-  const REPOSO = new THREE.Vector3(VX0 + 7 * VDX + 0.2, MESA + 0.9, VZ - 0.2);
+  const REPOSO = new THREE.Vector3(-1.5, MESA + 1.25, VZ - 0.6);
   asa.position.copy(REPOSO);
-  const pistaAsa = add(letrero('Arrastre el asa: tome una sal y llévela a la llama', 0.58, { color: '#1E5AA8', borde: '#9DB8E8' }));
+  // anillo bajo la sal que está puesta en el asa
+  const marca = add(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 40), mat({ color: '#1E6BFF', emissive: new THREE.Color('#1E6BFF'), emissiveIntensity: 0.5 }))); des.push(marca.geometry);
+  marca.rotation.x = Math.PI / 2; marca.visible = false;
 
   // modelo de Bohr (esquema)
   const bohr = new THREE.Group(); bohr.position.set(8.6, 2.4, 0); bohr.scale.setScalar(0.85); add(bohr);
@@ -118,7 +119,7 @@ export function escenaLlama(app, grupo) {
   const tEstado = add(letrero('Sin calentar: estado fundamental', 0.52)); tEstado.position.set(8.6, -0.35, 0);
 
   // espectroscopio: una caja con su pantalla, que se ve desde cualquier ángulo
-  const espec = new THREE.Group(); espec.position.set(1.7, 7.0, -0.4); add(espec);
+  const espec = new THREE.Group(); espec.position.set(1.7, 5.9, -0.4); add(espec);
   const caja = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.9, 0.6), mat({ color: '#F4F6F9', roughness: 0.5 })); des.push(caja.geometry); espec.add(caja);
   const pant = new THREE.Mesh(new THREE.BoxGeometry(8.0, 1.2, 0.62), mat({ color: '#1B2130', roughness: 0.6 })); des.push(pant.geometry); pant.position.y = -0.15; espec.add(pant);
   const ESC_X = (nm) => -3.8 + ((nm - 380) / 400) * 7.6;
@@ -128,7 +129,7 @@ export function escenaLlama(app, grupo) {
   }
   [400, 500, 600, 700].forEach(nm => { const s = spriteTexto(`${nm} nm`, 0.26, { color: '#5B667A', tam: 36, peso: 800 }); s.position.set(ESC_X(nm), 0.62, 0.34); espec.add(s); });
   const lineas = new THREE.Group(); lineas.position.z = 0.33; espec.add(lineas);
-  const tEsp = add(letrero('Espectroscopio: colores que emite el elemento', 0.58)); tEsp.position.set(1.7, 8.45, -0.4);
+  const tEsp = add(letrero('Espectroscopio: colores que emite el elemento', 0.58)); tEsp.position.set(1.7, 7.35, -0.4);
 
   // fuegos artificiales: partículas de color sobre el fondo (sin cielo pintado)
   const mortero = add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.2, 20), mat({ color: '#5B667A', roughness: 0.5 }))); mortero.position.set(-8.2, MESA + 0.6, 0); des.push(mortero.geometry);
@@ -153,13 +154,16 @@ export function escenaLlama(app, grupo) {
     ])),
     texto('En la sala este ensayo lo hace el profesor: hay una llama y algunas sales son tóxicas.', 'suave'),
   );
-  const chips = h('div', { class: 'chips' }, ...Object.entries(SALES).map(([s, d]) => {
-    const b = h('button', { class: 'chip', title: d.sal }, h('span', { class: 'punto', style: { background: d.color } }), ` ${s}`);
-    b.addEventListener('click', () => llevar(s));
-    return b;
-  }));
-  controlesPantalla(app, chips, sepDock(), boton('Sacar de la llama', () => { st.auto = { pasos: [REPOSO.clone()], i: 0 }; }), boton('Lanzar fuego artificial', () => lanzar(), 'primario'));
-  const marcarChip = () => chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('sel', x.textContent.trim() === st.carga));
+  controlesPantalla(app, boton('Sacar de la llama', () => { st.auto = { pasos: [REPOSO.clone()], i: 0 }; }), boton('Lanzar fuego artificial', () => lanzar(), 'primario'));
+  // las sales se eligen directamente en el mesón
+  const clk = crearClickeables(app);
+  const geoZona = new THREE.CylinderGeometry(0.5, 0.5, 1.1, 12); des.push(geoZona);
+  vidrios.forEach(v => {
+    const zona = new THREE.Mesh(geoZona, matInv); zona.position.y = -0.4; v.g.add(zona);
+    clk.agregar(v.g, { nombre: SALES[v.s].sal, alClic: () => llevar(v.s), punto: [0, 0.25, 0], tam: 0.38 });
+  });
+  const ins = instruccion(app, '<b>Toque una sal</b> del mesón, o arrastre el asa hasta una sal y luego a la llama.');
+  ins.el.dataset.reserva = '';
 
   const PUNTO_LLAMA = new THREE.Vector3(BX + 0.05, Y_LLAMA + 1.2, 0);
   function llevar(s) {
@@ -170,7 +174,8 @@ export function escenaLlama(app, grupo) {
   function cargarSal(s) {
     if (st.carga === s) return;
     st.carga = s; muestra.visible = true; matMuestra.color.set(s === 'Cu' ? '#3E9C8F' : '#FFFFFF');
-    marcarChip(); pistaAsa.visible = false;
+    const v = vidrios.find(x => x.s === s);
+    marca.position.set(v.g.position.x, MESA + 0.06, v.g.position.z); marca.visible = true;
   }
   function ponerElemento(s) {
     if (st.el === s) return;
@@ -206,13 +211,13 @@ export function escenaLlama(app, grupo) {
     t.position.copy(f.hasta).add(new THREE.Vector3(0, -2.3, 0.2)); t.userData.vida = 2.4; add(t); st.ondas.push({ etiqueta: t });
   }
 
-  vista(app, new THREE.Vector3(0, 2.4, 0), 27, new THREE.Vector3(0, 0.12, 1));
+  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-9.6, MESA - 1.4, -0.5), new THREE.Vector3(11.2, 7.8, 0.5)), new THREE.Vector3(0, 0.12, 1), 1.02);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.2);
   const _p = new THREE.Vector3();
   const tocaAsa = (ray) => ray.intersectObjects([alambre, mango, lazo, muestra, agarre], false).length > 0;
 
   return {
-    alPasar(ray) { return tocaAsa(ray) || ray.intersectObjects(vidrios.map(v => v.polvo).concat(vidrios.map(v => v.v)), false).length > 0; },
+    alPasar(ray) { const sobre = clk.alPasar(ray); return sobre || tocaAsa(ray); },
     alPresionar(ray) {
       if (!tocaAsa(ray) || !ray.ray.intersectPlane(PLANO, _p)) return false;
       st.auto = null; st.arrastre = { off: asa.position.clone().sub(_p), meta: asa.position.clone() };
@@ -220,12 +225,10 @@ export function escenaLlama(app, grupo) {
     },
     alArrastrar(ray) { if (st.arrastre && ray.ray.intersectPlane(PLANO, _p)) st.arrastre.meta.copy(_p).add(st.arrastre.off); },
     alSoltar() { st.arrastre = null; },
-    alTocar(ray) {
-      const hit = ray.intersectObjects(vidrios.map(v => v.polvo).concat(vidrios.map(v => v.v)), false)[0];
-      if (hit) llevar(hit.object.userData.sal);
-    },
+    alTocar(ray) { clk.alTocar(ray); },
     actualizar(dt, t) {
       st.t += dt;
+      clk.actualizar(dt, t);
       // movimiento del asa: la mano, el recorrido automático o quieta
       if (st.arrastre) { asa.position.lerp(st.arrastre.meta, Math.min(1, dt * 16)); asa.position.y = Math.max(asa.position.y, MESA + 0.3); }
       else if (st.auto) {
@@ -249,7 +252,6 @@ export function escenaLlama(app, grupo) {
       const latido = 1 + Math.sin(t * 11) * 0.03;
       llamaCol.scale.y = 4.1 * latido; llamaExt.scale.y = 2.6 * latido;
       matMuestra.emissive.copy(col).multiplyScalar(0.8 * k);
-      pistaAsa.position.copy(asa.position).add(new THREE.Vector3(0.4, 2.3, 0));
       // electrón en el esquema de Bohr: absorbe, queda excitado y emite al bajar
       const ciclo = st.el && k > 0.5 ? (st.t % 2.4) / 2.4 : 0;
       let r = radios[0];
@@ -305,6 +307,7 @@ export function escenaLlama(app, grupo) {
       chispasGeo.attributes.position.needsUpdate = true; chispasGeo.attributes.color.needsUpdate = true;
     },
     salir() {
+      clk.limpiar();
       while (lineas.children.length) { const c = lineas.children.pop(); c.geometry.dispose(); c.material.dispose(); }
       des.forEach(x => x.dispose());
       st.ondas.forEach(f => { if (f.onda) { f.onda.geometry.dispose(); f.onda.material.dispose(); } });

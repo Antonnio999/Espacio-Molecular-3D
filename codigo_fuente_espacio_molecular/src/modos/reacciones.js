@@ -1,23 +1,30 @@
-// Reacciones químicas y ecuaciones: balancear y ver cómo se reordenan los átomos
+// Reacciones químicas y ecuaciones, en dos momentos separados:
+//   1 · armar la ecuación (coeficientes, conteo de átomos y balanza de masas)
+//   2 · ver la animación (reproductor por pasos: se rompen enlaces, se reordenan, se forman otros)
 import * as THREE from 'three';
-import { h, aviso, seccion, boton, interruptor, num, formulaHTML, sub, segmentado } from '../ui.js';
+import { h, aviso, seccion, boton, num, formulaHTML, sub, segmentado, reproductor, menuCapas, controlesPantalla, limpiarControles, cerrarVentanitas, IC } from '../ui.js';
 import { EL, MOL, contar, formulaTexto, masaMolar, radioIon, radioCov, colorDe } from '../quimica.js';
-import { GEO, ponerCilindro, spriteTexto } from '../graficos.js';
+import { GEO, ponerCilindro, spriteTexto, cambiarTexto } from '../graficos.js';
 import { Mundo } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
-import { reiniciarUI, texto, vista, letrero, liberarGrupo } from './comun.js';
+import { texto, letrero, liberarGrupo, propia } from './comun.js';
 
 export const REACCIONES = [
-  { id: 'agua', n: 'Formación de agua', r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]], t: 'El hidrógeno arde en presencia de oxígeno y forma agua. Se usa como combustible limpio en algunos cohetes y buses.' },
-  { id: 'metano', n: 'Combustión del metano', r: [['ch4', 1], ['o2', 2]], p: [['co2', 1], ['h2o', 2]], t: 'Es lo que ocurre en la llama de una cocina a gas natural: el metano reacciona con oxígeno y libera energía.' },
-  { id: 'amoniaco', n: 'Síntesis del amoníaco', r: [['n2', 1], ['h2', 3]], p: [['nh3', 2]], t: 'Con esta reacción (proceso de Haber) se fabrican los fertilizantes nitrogenados.' },
-  { id: 'hcl', n: 'Formación de cloruro de hidrógeno', r: [['h2', 1], ['cl2', 1]], p: [['hcl', 2]], t: 'El cloruro de hidrógeno disuelto en agua es el ácido clorhídrico, presente en el jugo gástrico.' },
-  { id: 'nacl', n: 'Formación de cloruro de sodio', r: [['Na', 2], ['cl2', 1]], p: [['NaCl', 2]], t: 'El sodio (un metal) reacciona con el cloro (un gas tóxico) y forma la sal común. Aquí se muestra cada par de iones Na⁺ Cl⁻.' },
-  { id: 'carbono', n: 'Combustión del carbono', r: [['C', 1], ['o2', 1]], p: [['co2', 1]], t: 'El carbón arde y forma dióxido de carbono. El carbono sólido se representa aquí como un átomo suelto.' },
-  { id: 'peroxido', n: 'Descomposición del agua oxigenada', r: [['h2o2', 2]], p: [['h2o', 2], ['o2', 1]], t: 'El agua oxigenada burbujea en una herida porque se descompone y libera oxígeno.' },
-  { id: 'propano', n: 'Combustión del propano', r: [['c3h8', 1], ['o2', 5]], p: [['co2', 3], ['h2o', 4]], t: 'Es la reacción del gas licuado de los balones en estufas y calefones.' },
-  { id: 'fotosintesis', n: 'Fotosíntesis', r: [['co2', 6], ['h2o', 6]], p: [['glucosa', 1], ['o2', 6]], t: 'Las plantas usan la energía de la luz para transformar dióxido de carbono y agua en glucosa y oxígeno.' },
+  { id: 'agua', n: 'Formación de agua', r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]], estados: { r: ['g', 'g'], p: ['l'] }, t: 'El hidrógeno arde en presencia de oxígeno y forma agua. Se usa como combustible limpio en algunos cohetes y buses.' },
+  { id: 'metano', n: 'Combustión del metano', r: [['ch4', 1], ['o2', 2]], p: [['co2', 1], ['h2o', 2]], estados: { r: ['g', 'g'], p: ['g', 'g'] }, t: 'Es lo que ocurre en la llama de una cocina a gas natural: el metano reacciona con oxígeno y libera energía.' },
+  { id: 'amoniaco', n: 'Síntesis del amoníaco', r: [['n2', 1], ['h2', 3]], p: [['nh3', 2]], estados: { r: ['g', 'g'], p: ['g'] }, t: 'Con esta reacción (proceso de Haber) se fabrican los fertilizantes nitrogenados.' },
+  { id: 'hcl', n: 'Formación de cloruro de hidrógeno', r: [['h2', 1], ['cl2', 1]], p: [['hcl', 2]], estados: { r: ['g', 'g'], p: ['g'] }, t: 'El cloruro de hidrógeno disuelto en agua es el ácido clorhídrico, presente en el jugo gástrico.' },
+  { id: 'nacl', n: 'Formación de cloruro de sodio', r: [['Na', 2], ['cl2', 1]], p: [['NaCl', 2]], estados: { r: ['s', 'g'], p: ['s'] }, t: 'El sodio (un metal) reacciona con el cloro (un gas tóxico) y forma la sal común. Aquí se muestra cada par de iones Na⁺ Cl⁻.' },
+  { id: 'carbono', n: 'Combustión del carbono', r: [['C', 1], ['o2', 1]], p: [['co2', 1]], estados: { r: ['s', 'g'], p: ['g'] }, t: 'El carbón arde y forma dióxido de carbono. El carbono sólido se representa aquí como un átomo suelto.' },
+  { id: 'peroxido', n: 'Descomposición del agua oxigenada', r: [['h2o2', 2]], p: [['h2o', 2], ['o2', 1]], estados: { r: ['ac'], p: ['l', 'g'] }, t: 'El agua oxigenada burbujea en una herida porque se descompone y libera oxígeno.' },
+  { id: 'propano', n: 'Combustión del propano', r: [['c3h8', 1], ['o2', 5]], p: [['co2', 3], ['h2o', 4]], estados: { r: ['g', 'g'], p: ['g', 'g'] }, t: 'Es la reacción del gas licuado de los balones en estufas y calefones.' },
+  { id: 'fotosintesis', n: 'Fotosíntesis', r: [['co2', 6], ['h2o', 6]], p: [['glucosa', 1], ['o2', 6]], estados: { r: ['g', 'l'], p: ['ac', 'g'] }, t: 'Las plantas usan la energía de la luz para transformar dióxido de carbono y agua en glucosa y oxígeno.' },
 ];
+
+const ESTADOS = '(s) sólido · (l) líquido · (g) gaseoso · (ac) disuelto en agua';
+// los tres momentos de la animación (segundos a velocidad ×1)
+const PASOS = [{ t: 'Se rompen los enlaces', dur: 0.6 }, { t: 'Los átomos se reordenan', dur: 1.65 }, { t: 'Se forman enlaces nuevos', dur: 0.75 }];
+const T_UNIDOS = PASOS[0].dur + PASOS[1].dur;
 
 export function especie(k) {
   if (MOL[k]) { const m = MOL[k]; return { at: m.at, b: m.b.map(([i, j, o]) => [i, j, o, 'cov']), formula: formulaTexto(contar(m.at.map(a => a[0]))), n: m.n }; }
@@ -50,7 +57,7 @@ function distribuir(lado, coef) {
     const e = especie(k), r = radioEsp(e), n = coef[i];
     const cols = Math.max(1, Math.ceil(Math.sqrt(n * 0.8)));
     const filas = Math.ceil(n / cols);
-    return { k, e, r, n, cols, filas, ancho: cols * 2 * r };
+    return { k, e, r, n, cols, filas, ancho: cols * 2 * r, estado: est.reac.estados[lado][i] };
   });
   const sep = 1.2;
   const total = bloques.reduce((s, b) => s + b.ancho, 0) + sep * (bloques.length - 1);
@@ -89,7 +96,7 @@ function letreros(lado, fantasma) {
     const top = b.filas * b.r;
     alto = Math.max(alto, top);
     x0 = Math.min(x0, b.x - b.ancho / 2); x1 = Math.max(x1, b.x + b.ancho / 2);
-    const f = letrero(`${b.n} ${sub(b.e.formula)}`, 0.5 * k, fantasma ? { color: '#5B667A' } : {});
+    const f = letrero(`${b.n} ${sub(b.e.formula)} (${b.estado})`, 0.5 * k, fantasma ? { color: '#5B667A' } : {});
     f.position.set(b.x, top + 0.45 + 0.55 * k, 0);
     const nombre = b.e.n.charAt(0).toUpperCase() + b.e.n.slice(1);
     const nm = spriteTexto(nombre, 0.3 * k, { color: '#5B667A', contorno: '#FFFFFF', tam: 44, peso: 800, depthTest: false, orden: 20 });
@@ -113,46 +120,88 @@ function fantasmas() {
   });
 }
 function rotular() {
+  const regimen = est.plan ? est.plan.regimen : 'reac';
   liberarGrupo(null, est.etq);
   est.etq = new THREE.Group(); est.etq.visible = est.nombres; mundo.app.scene.add(est.etq);
-  if (est.hecho) { letreros('p', false); return; }
-  if (!est.anim) letreros('r', false);
+  if (regimen === 'prod') { letreros('p', false); return; }
+  if (regimen === 'reac') letreros('r', false);
   letreros('p', true);
   const fl = spriteTexto('→', 1.3 * Math.max(1, anchoEscena() / 15), { color: '#9AA3B2', tam: 80, peso: 900, depthTest: false, orden: 20 });
   est.etq.add(fl);
 }
 
+/* ---------- balanza de masas ---------- */
+const masa = (c) => Object.entries(c).reduce((s, [el, n]) => s + EL[el].m * n, 0);
+const OPT_BAL = (color) => ({ color, fondo: 'rgba(255,255,255,0.95)', borde: '#D5DBE5', tam: 44, peso: 800, padding: 14, depthTest: false, orden: 19 });
+function crearBalanza(app) {
+  const g = new THREE.Group();
+  const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25 });
+  const pie = propia(new THREE.ConeGeometry(0.45, 0.9, 4), mat('#5B667A')); pie.position.y = -0.5;
+  const viga = propia(new THREE.BoxGeometry(1, 0.13, 0.4), mat('#8A93A3'));
+  g.add(pie, viga);
+  const platos = ['#1E5AA8', '#2E8B57'].map((color) => {
+    const p = new THREE.Group();
+    const disco = propia(new THREE.CylinderGeometry(1.15, 1.0, 0.14, 40), mat(color)); disco.position.y = -0.85;
+    const hilo = propia(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 8), mat('#8A93A3')); hilo.position.y = -0.42;
+    const t = spriteTexto('0 u', 0.5, OPT_BAL(color)); t.position.y = -1.45;
+    p.add(disco, hilo, t); g.add(p);
+    return { p, t, color };
+  });
+  const veredicto = spriteTexto('Masa', 0.44, OPT_BAL('#17202E')); veredicto.position.y = 0.6; g.add(veredicto);
+  app.scene.add(g);
+  return { g, viga, platos, veredicto, L: 3, ang: 0, meta: 0 };
+}
+// tamaño y lugar de la balanza según lo ancha y alta que sea la escena
+function ubicarBalanza() {
+  const bal = est.bal;
+  const k = Math.max(1, anchoEscena() / 15);
+  let alto = 0;
+  for (const l of ['r', 'p']) distribuir(l, est.coef[l]).bloques.forEach(b => { alto = Math.max(alto, b.filas * b.r); });
+  bal.L = THREE.MathUtils.clamp(anchoEscena() * 0.2 / k, 3, 6);
+  bal.g.scale.setScalar(k);
+  bal.g.position.set(0, -alto - 1.4 * k, 0);
+  bal.viga.scale.x = 2 * bal.L;
+  const mR = masa(conteo('r')), mP = masa(conteo('p')), igual = Math.abs(mR - mP) < 0.01;
+  cambiarTexto(bal.platos[0].t, `Reactantes: ${num(mR, 2)} u`, OPT_BAL(bal.platos[0].color));
+  cambiarTexto(bal.platos[1].t, `Productos: ${num(mP, 2)} u`, OPT_BAL(bal.platos[1].color));
+  cambiarTexto(bal.veredicto, igual ? 'La masa se conserva' : 'Así no se conserva la masa', OPT_BAL(igual ? '#1F7A47' : '#B23A1E'));
+  bal.meta = igual ? 0 : THREE.MathUtils.clamp((mR - mP) / Math.max(mR, mP) * 0.35, -0.16, 0.16);
+}
+function moverBalanza(dt) {
+  const bal = est.bal;
+  bal.ang += (bal.meta - bal.ang) * Math.min(1, dt * 5);
+  bal.viga.rotation.z = bal.ang;
+  bal.platos.forEach(({ p }, i) => { const x = i ? bal.L : -bal.L; p.position.set(x * Math.cos(bal.ang), x * Math.sin(bal.ang), 0); });
+}
+
 function construirReactantes(app) {
   mundo.limpiar();
-  est.hecho = false;
+  est.plan = null;
   const { out } = distribuir('r', est.coef.r);
   out.forEach(({ e, cen }) => {
     const A = e.at.map(([s, x, y, z]) => mundo.agregarAtomo(s, new THREE.Vector3(x, y, z).add(cen), { fijo: true }));
     e.b.forEach(([i, j, o, t]) => mundo.crearEnlace(A[i], A[j], o, t));
   });
   mundo.setVer('nombres', false);
-  fantasmas(); rotular();
-  app.encuadrar(cajaTotal(), new THREE.Vector3(0, 0.12, 1), 0.85);
+  fantasmas(); rotular(); ubicarBalanza();
+  encuadrar(app);
 }
 function cajaTotal() {
   const b = mundo.caja();
   if (est.etq) b.union(new THREE.Box3().setFromObject(est.etq));
   const p = distribuir('p', est.coef.p);
   p.out.forEach(({ cen, e }) => b.expandByPoint(cen.clone().addScalar(radioEsp(e))).expandByPoint(cen.clone().subScalar(radioEsp(e))));
+  if (est.verBalanza) {
+    const { g, L } = est.bal, k = g.scale.x, y = g.position.y;
+    b.expandByPoint(new THREE.Vector3(-(L + 2) * k, y - 2.2 * k, 0)).expandByPoint(new THREE.Vector3((L + 2) * k, y + 0.9 * k, 0));
+  }
   return b;
 }
+const encuadrar = (app) => app.encuadrarLibre(cajaTotal(), new THREE.Vector3(0, 0.12, 1), 1);
 
-function reaccionar(app) {
-  est.auto = null;
-  if (est.anim) return;
-  if (est.hecho) { aviso('La reacción ya ocurrió. Toque “Repetir” para verla de nuevo.', 'info'); return; }
-  if (!balanceada()) {
-    const a = conteo('r'), b = conteo('p');
-    const malos = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(s => a[s] !== b[s]).map(s => `${EL[s].n.toLowerCase()} (${a[s] || 0} en reactantes y ${b[s] || 0} en productos)`);
-    aviso(`Así la reacción no puede ocurrir: no coinciden los átomos de ${malos.join(' y ')}. Los átomos no se crean ni se destruyen, solo se reordenan.`, 'alerta', 6500);
-    if (ui.ec) { ui.ec.classList.remove('sacudir'); void ui.ec.offsetWidth; ui.ec.classList.add('sacudir'); }
-    return;
-  }
+/* ---------- la animación: todo depende del instante t, así se puede pausar, retroceder y repetir ---------- */
+// a qué lugar de los productos va cada átomo de los reactantes
+function prepararPlan() {
   const { out } = distribuir('p', est.coef.p);
   const destinos = {};
   const productos = [];
@@ -160,71 +209,110 @@ function reaccionar(app) {
     const idx = e.at.map(([s, x, y, z]) => {
       const p = new THREE.Vector3(x, y, z).add(cen);
       (destinos[s] = destinos[s] || []).push(p);
-      return { s, p, n: destinos[s].length - 1 };
+      return p;
     });
     productos.push({ e, idx });
   });
   const porEl = {};
   mundo.atomos.forEach(a => (porEl[a.s] = porEl[a.s] || []).push(a));
-  const asignado = new Map();
+  const asignado = new Map(), enLugar = new Map();
   for (const s of Object.keys(destinos)) {
     const A = (porEl[s] || []).slice().sort((p, q) => p.p.y - q.p.y || p.p.x - q.p.x);
-    const D = destinos[s].map((p, i) => ({ p, i })).sort((p, q) => p.p.y - q.p.y || p.p.x - q.p.x);
-    D.forEach((d, k) => { if (A[k]) asignado.set(A[k], d.p); });
+    const D = destinos[s].slice().sort((p, q) => p.y - q.y || p.x - q.x);
+    D.forEach((d, k) => { if (A[k]) { asignado.set(A[k], d); enLugar.set(d, A[k]); } });
   }
   const centros = new Map();
   mundo.comps.forEach(c => { const cc = mundo.centroComp(c); c.atomos.forEach(a => centros.set(a, cc)); });
-  est.rotos = mundo.enlaces.reduce((n, e) => n + e.o, 0);
-  [...mundo.enlaces].forEach(e => mundo.quitarEnlace(e));
-  est.anim = {
-    t: 0,
+  const enlR = mundo.enlaces.map(e => [e.a, e.b, e.o, e.t]);
+  const enlP = [];
+  productos.forEach(({ e, idx }) => e.b.forEach(([i, j, o, t]) => { const A = enLugar.get(idx[i]), B = enLugar.get(idx[j]); if (A && B) enlP.push([A, B, o, t]); }));
+  const orden = (l) => l.reduce((n, [, , o]) => n + o, 0);
+  est.plan = {
+    regimen: 'reac', t: 0, enlR, enlP, rotos: orden(enlR), formados: orden(enlP),
     datos: mundo.atomos.map(a => {
       const dir = a.p.clone().sub(centros.get(a) || a.p);
       if (dir.lengthSq() < 1e-4) dir.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
       dir.normalize();
       return { a, ini: a.p.clone(), sep: a.p.clone().addScaledVector(dir, 0.9), fin: asignado.get(a) || a.p.clone() };
     }),
-    productos,
   };
-  rotular();
 }
-function marcarEtapa(i) {
-  if (!ui.etapas) return;
-  [...ui.etapas.children].forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('ok', k < i); });
-}
-function actAnim(app, dt) {
-  const an = est.anim;
-  if (!an) return;
-  an.t += dt * (est.vel || 1);
-  marcarEtapa(an.t < 0.6 ? 0 : an.t < 2.25 ? 1 : 2);
-  const t = an.t;
-  for (const d of an.datos) {
-    if (t < 0.6) { const k = t / 0.6, s = k * k * (3 - 2 * k); d.a.p.lerpVectors(d.ini, d.sep, s); }
+function ponerInstante(app, t) {
+  const P = est.plan;
+  if (!P || t === P.t) return;
+  P.t = t;
+  const t1 = PASOS[0].dur;
+  for (const d of P.datos) {
+    if (t <= 0) d.a.p.copy(d.ini);
+    else if (t < t1) { const k = t / t1, s = k * k * (3 - 2 * k); d.a.p.lerpVectors(d.ini, d.sep, s); }
     else {
-      const k = Math.min(1, (t - 0.6) / 1.6), s = k * k * (3 - 2 * k);
+      const k = Math.min(1, (t - t1) / (T_UNIDOS - t1 - 0.05)), s = k * k * (3 - 2 * k);
       d.a.p.lerpVectors(d.sep, d.fin, s);
       d.a.p.y += Math.sin(Math.PI * s) * 1.4;
     }
     d.a.dom = null;
   }
-  if (t >= 2.25) {
-    // formar los enlaces de los productos
-    const pos = new Map();
-    an.datos.forEach(d => pos.set(d.fin, d.a));
-    for (const { e, idx } of an.productos) {
-      const A = idx.map(x => pos.get(x.p) || [...pos.entries()].find(([p]) => p.distanceTo(x.p) < 1e-3)?.[1]);
-      e.b.forEach(([i, j, o, tt]) => { if (A[i] && A[j]) mundo.crearEnlace(A[i], A[j], o, tt); });
-    }
-    est.anim = null; est.hecho = true;
-    marcarEtapa(3);
-    const formados = mundo.enlaces.reduce((n, e) => n + e.o, 0);
-    if (ui.cuenta) ui.cuenta.innerHTML = `Se rompieron <b>${est.rotos}</b> enlaces y se formaron <b>${formados}</b> nuevos. Los átomos son los mismos: solo cambió cómo están unidos.`;
-    liberarGrupo(null, est.fant); est.fant = null;
-    rotular();
-    app.encuadrar(mundo.caja(), new THREE.Vector3(0, 0.12, 1), 1.1);
+  const regimen = t <= 0 ? 'reac' : t < T_UNIDOS ? 'rotos' : 'prod';
+  if (regimen === P.regimen) return;
+  P.regimen = regimen;
+  [...mundo.enlaces].forEach(e => mundo.quitarEnlace(e));
+  (regimen === 'reac' ? P.enlR : regimen === 'prod' ? P.enlP : []).forEach(([a, b, o, tt]) => mundo.crearEnlace(a, b, o, tt));
+  if (est.fant) est.fant.visible = regimen !== 'prod';
+  rotular();
+  if (regimen === 'prod') est.hecho = true;
+  ui.cuenta.innerHTML = regimen === 'prod' ? `Se rompieron <b>${P.rotos}</b> enlaces y se formaron <b>${P.formados}</b> nuevos. Los átomos son los mismos: solo cambió cómo están unidos.` : '';
+}
 
-    pintarPanel(app);
+function marcarEtapa(i) {
+  if (!ui.etapas) return;
+  [...ui.etapas.children].forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('ok', k < i); });
+}
+const problema = () => {
+  const a = conteo('r'), b = conteo('p');
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(s => a[s] !== b[s]).map(s => `${EL[s].n.toLowerCase()} (${a[s] || 0} en reactantes y ${b[s] || 0} en productos)`).join(' y ');
+};
+// cambia entre “armar la ecuación” y “ver la animación”
+function irFase(app, fase) {
+  est.auto = null;
+  if (fase === 'ver' && !balanceada()) {
+    est.selector.poner('armar');
+    aviso(`Así la reacción no puede ocurrir: no coinciden los átomos de ${problema()}. Los átomos no se crean ni se destruyen, solo se reordenan.`, 'alerta', 6500);
+    if (ui.ec) { ui.ec.classList.remove('sacudir'); void ui.ec.offsetWidth; ui.ec.classList.add('sacudir'); }
+    return;
   }
+  est.fase = fase;
+  est.selector.poner(fase);
+  marcarEtapa(-1); ui.cuenta.innerHTML = '';
+  app.ficha.ocultar();
+  pintarBarra(app);
+  construirReactantes(app);
+  if (fase === 'ver') { prepararPlan(); ui.rep.reproducir(); }
+}
+function capas(app) {
+  return menuCapas(app, [
+    { id: 'nombres', t: 'Nombres de las moléculas', v: est.nombres, alCambiar: (v) => { est.nombres = v; if (est.etq) est.etq.visible = v; } },
+    { id: 'simbolos', t: 'Símbolos', v: est.simbolos, alCambiar: (v) => { est.simbolos = v; mundo.setVer('simbolos', v); } },
+    { id: 'balanza', t: 'Balanza de masas', v: est.verBalanza, alCambiar: (v) => { est.verBalanza = v; est.bal.g.visible = v; encuadrar(app); } },
+  ]);
+}
+// la ecuación escrita en una línea, con los estados
+function resumen() {
+  const lado = (l) => est.reac[l].map(([k], i) => `${est.coef[l][i] > 1 ? `<b>${est.coef[l][i]}</b> ` : ''}${formulaHTML(especie(k).formula)}<small>(${est.reac.estados[l][i]})</small>`).join(' + ');
+  return `${lado('r')} <span class="flecha-ec">→</span> ${lado('p')}`;
+}
+function pintarBarra(app) {
+  cerrarVentanitas();
+  limpiarControles(app);
+  if (ui.ec) { ui.ec.remove(); ui.ec = null; }
+  ui.rep = null;
+  if (est.fase === 'armar') { ecuacion(app); return; }
+  ui.rep = reproductor({
+    pasos: PASOS, accion: { texto: 'Reaccionar', icono: IC.play },
+    alCambiar: (e) => marcarEtapa(e.fin ? 3 : e.nuevo ? -1 : e.paso),
+  });
+  const dock = controlesPantalla(app, h('div', { class: 'ec-resumen', 'aria-label': 'Ecuación balanceada', html: resumen() }), ui.rep, capas(app));
+  dock.classList.add('una-fila');
+  app.refrescarBarra();
 }
 
 function ecuacion(app) {
@@ -245,28 +333,27 @@ function ecuacion(app) {
           h('button', { class: 'cb', 'aria-label': 'Subir coeficiente', onclick: () => cambiarCoef(app, lado, i, 1) }, '+'),
           val,
           h('button', { class: 'cb', 'aria-label': 'Bajar coeficiente', onclick: () => cambiarCoef(app, lado, i, -1) }, '−')),
-        h('span', { class: 'form', html: formulaHTML(e.formula) })));
+        h('span', { class: 'form', html: `${formulaHTML(e.formula)}<small class="est" title="${ESTADOS}">(${est.reac.estados[lado][i]})</small>` })));
     });
   });
   const ok = balanceada();
   fila.append(h('span', { class: 'estado-ec ' + (ok ? 'ok' : 'no') }, ok ? 'Balanceada' : 'Sin balancear'));
   const acc = h('div', { class: 'ec-acc' },
-    boton('Comprobar', () => reaccionar(app), 'primario', 'Revisa si la ecuación está balanceada y, si lo está, muestra la reacción'),
-    boton('Repetir', () => { if (!est.anim) { est.auto = null; construirReactantes(app); ecuacion(app); marcarEtapa(-1); if (ui.cuenta) ui.cuenta.innerHTML = ''; if (balanceada()) est.auto = 1.0; } }, '', 'Vuelve a mostrar la reacción con estos mismos coeficientes'),
-    boton('Solución', () => { if (est.anim) return; est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Mire cómo se reordenan los átomos.', 'info'); est.auto = 1.2; }, '', 'Muestra los coeficientes correctos'),
-    boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'));
+    boton('Ver la animación', () => irFase(app, 'ver'), 'primario', 'Si la ecuación está balanceada, muestra cómo se reordenan los átomos'),
+    boton('Solución', () => { est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Mire cómo se reordenan los átomos.', 'info'); est.auto = 1.2; }, '', 'Muestra los coeficientes correctos'),
+    boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'),
+    capas(app));
   cont.append(fila, acc);
   if (ui.ec && ui.ec.isConnected) ui.ec.replaceWith(cont); else app.barra.append(cont);
   ui.ec = cont;
   app.refrescarBarra();
 }
 function cambiarCoef(app, lado, i, d) {
-  if (est.anim) return;
   const v = est.coef[lado][i] + d;
   if (v < 1 || v > 9) return;
   est.coef[lado][i] = v;
-  if (est.hecho || lado === 'r') construirReactantes(app);
-  else { fantasmas(); rotular(); app.encuadrar(cajaTotal(), new THREE.Vector3(0, 0.12, 1), 0.85); }
+  est.hecho = false;
+  construirReactantes(app);
   ecuacion(app); pintarPanel(app);
   if (balanceada()) { aviso('¡Balanceada! Hay los mismos átomos de cada elemento a ambos lados: la reacción puede ocurrir.', 'ok', 3200); est.auto = 1.0; }
   else est.auto = null;
@@ -275,47 +362,52 @@ function cambiarCoef(app, lado, i, d) {
 function pintarPanel(app) {
   const a = conteo('r'), b = conteo('p');
   const els = [...new Set([...Object.keys(a), ...Object.keys(b)])];
-  const masaR = Object.entries(a).reduce((s, [el, n]) => s + EL[el].m * n, 0);
-  const masaP = Object.entries(b).reduce((s, [el, n]) => s + EL[el].m * n, 0);
+  const mR = masa(a), mP = masa(b);
   ui.tabla.innerHTML = `<table class="tablita"><thead><tr><th>Elemento</th><th>Reactantes</th><th>Productos</th><th></th></tr></thead><tbody>${els.map(s => `<tr class="${a[s] === b[s] ? 'ok' : 'no'}"><td>${EL[s].n} (${s})</td><td>${a[s] || 0}</td><td>${b[s] || 0}</td><td>${a[s] === b[s] ? '✓' : '✗'}</td></tr>`).join('')}</tbody></table>`;
-  ui.masa.innerHTML = `Masa de los reactantes: <b>${num(masaR, 2)} u</b> · masa de los productos: <b>${num(masaP, 2)} u</b>${Math.abs(masaR - masaP) < 0.01 ? ' · se conserva la masa (ley de Lavoisier)' : ''}`;
+  ui.masa.innerHTML = `Masa de los reactantes: <b>${num(mR, 2)} u</b> · masa de los productos: <b>${num(mP, 2)} u</b>${Math.abs(mR - mP) < 0.01 ? ' · se conserva la masa (ley de Lavoisier)' : ' · mientras no esté balanceada, la ecuación no respeta la conservación de la masa'}`;
 }
 
 function elegir(app, r) {
   est.reac = r;
   est.coef = { r: r.r.map(() => 1), p: r.p.map(() => 1) };
-  est.hecho = false; est.anim = null;
-  est.auto = null;
-  marcarEtapa(-1); if (ui.cuenta) ui.cuenta.innerHTML = '';
+  est.hecho = false; est.auto = null; est.fase = 'armar';
+  est.selector.poner('armar');
+  marcarEtapa(-1); ui.cuenta.innerHTML = '';
   ui.desc.innerHTML = `<b>${r.n}.</b> ${r.t}`;
-  construirReactantes(app); ecuacion(app); pintarPanel(app);
+  app.ficha.ocultar();
+  construirReactantes(app); pintarBarra(app); pintarPanel(app);
 }
 
 export const reacciones = {
   entrar(app) {
     mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: false, auto: false } });
-    est = { nombres: true };
+    est = { nombres: true, simbolos: true, verBalanza: true, fase: 'armar' };
+    est.bal = crearBalanza(app);
     ui.desc = h('p', { class: 'ptxt' });
     ui.tabla = h('div', { class: 'tabla-env' });
     ui.masa = h('p', { class: 'ptxt suave' });
     app.panel.append(
       ui.desc,
-      texto('Ajuste los <b>coeficientes</b> con + y − (abajo, en la ecuación). Cuando haya los mismos átomos de cada elemento a ambos lados, <b>la reacción ocurre sola</b>. “Comprobar” le dice qué falta.'),
-      seccion('Conteo de átomos', ui.tabla, ui.masa),
-      (ui.etapas = h('div', { class: 'etapas', 'aria-label': 'Etapas de la reacción' }, h('span', { class: 'etapa' }, '1 · Se rompen enlaces'), h('span', { class: 'etapa' }, '2 · Se reordenan'), h('span', { class: 'etapa' }, '3 · Enlaces nuevos'))),
-      seccion('Velocidad', segmentado([['0.4', 'Lenta'], ['1', 'Normal'], ['1.8', 'Rápida']], String(est.vel || 1), (v) => { est.vel = +v; })),
+      texto('<b>Primero arme la ecuación:</b> ajuste los coeficientes con + y − hasta que haya los mismos átomos de cada elemento a ambos lados. <b>Después mire la animación</b> y compare.'),
+      seccion('Conteo de átomos y masa', ui.tabla, ui.masa),
+      (ui.etapas = h('div', { class: 'etapas', 'aria-label': 'Etapas de la reacción' }, ...PASOS.map((p, i) => h('span', { class: 'etapa' }, `${i + 1} · ${p.t}`)))),
       (ui.cuenta = h('p', { class: 'ptxt' })),
-      seccion('Ver', interruptor('Nombres de las moléculas', true, (v) => { est.nombres = v; if (est.etq) est.etq.visible = v; }), interruptor('Símbolos', true, (v) => mundo.setVer('simbolos', v))),
+      texto(`<b>Estados:</b> ${ESTADOS}.`, 'suave'),
       texto('El <b>coeficiente</b> dice cuántas moléculas hay; el <b>subíndice</b>, cuántos átomos tiene cada una. Para balancear solo se cambian los coeficientes: si cambiara un subíndice, sería otra sustancia.', 'suave'),
     );
+    est.selector = segmentado([['armar', '1 · Armar la ecuación'], ['ver', '2 · Ver la animación']], 'armar', (v) => irFase(app, v), 'selector-grande');
+    est.selector.dataset.reserva = '';
+    app.centro.append(est.selector);
     app.interaccion.activar(mundo, { herramientas: ['girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
     elegir(app, REACCIONES[0]);
   },
-  salir(app) { if (est) { liberarGrupo(app, est.fant); liberarGrupo(app, est.etq); } if (mundo) { mundo.destruir(); mundo = null; } est = null; ui = {}; },
+  salir(app) { if (est) { liberarGrupo(app, est.fant); liberarGrupo(app, est.etq); liberarGrupo(app, est.bal.g); } if (mundo) { mundo.destruir(); mundo = null; } est = null; ui = {}; },
   actualizar(app, dt) {
     if (!mundo) return;
-    if (est.auto != null && !est.anim && !est.hecho) { est.auto -= dt; if (est.auto <= 0) reaccionar(app); }
-    actAnim(app, dt); mundo.actualizar(dt);
+    if (est.auto != null) { est.auto -= dt; if (est.auto <= 0) irFase(app, 'ver'); }
+    if (ui.rep) ponerInstante(app, ui.rep.actualizar(dt).t);
+    moverBalanza(dt);
+    mundo.actualizar(dt);
   },
   caja() { return mundo ? cajaTotal() : null; },
   estado() { return est; },

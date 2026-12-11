@@ -171,12 +171,21 @@ function fijarProgramas() {
 // mientras tanto se sigue viendo el último cuadro y el panel ya responde
 let dibujar = true, preparando = null;
 app.prepararDibujo = () => {
-  if (!renderer.compileAsync) return;
+  if (!renderer.compile || !renderer.properties) return;
   const yo = {};
   preparando = yo; dibujar = false;
   const fin = () => { if (preparando === yo) { preparando = null; dibujar = true; fijarProgramas(); } };
-  try { renderer.compileAsync(scene, camera).then(fin, fin); } catch (_) { fin(); }
   setTimeout(fin, 3000); // por si el navegador nunca avisa
+  // como compileAsync de three.js, pero sin caerse si una sección cambia un letrero (y libera su material)
+  // mientras todavía se está preparando
+  try {
+    const pendientes = renderer.compile(scene, camera);
+    const revisar = () => {
+      for (const m of pendientes) { const pr = renderer.properties.get(m).currentProgram; if (!pr || pr.isReady()) pendientes.delete(m); }
+      if (pendientes.size) setTimeout(revisar, 10); else fin();
+    };
+    setTimeout(revisar, 10);
+  } catch (_) { fin(); }
 };
 
 app.interaccion = new Interaccion(app);
@@ -542,6 +551,11 @@ app.areaLibre = () => {
   }
   const vc = caja($('vistaCtl'));
   if (vc) y0 = Math.max(y0, vc.bottom - A.top + 4);
+  // durante un desafío: el letrero de arriba y la lista de la derecha también ocupan espacio
+  const des = caja($('desafio'));
+  if (des) y0 = Math.max(y0, des.bottom - A.top + 4);
+  const dl = caja($('desLista'));
+  if (dl && dl.left - A.left > A.width * 0.5) x1 = Math.min(x1, dl.left - A.left - 8);
   for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
   // en el celular vertical, el título del panel (plegado) queda a lo ancho: tampoco se dibuja debajo de él
   if (izq && $('panel').classList.contains('plegado') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
@@ -561,6 +575,7 @@ app.encuadrarLibre = (cajaMundo, dir, margen = 1.06) => {
   app.irA(cajaMundo.getCenter(new THREE.Vector3()), THREE.MathUtils.clamp(d, 4, 100), app.libreCfg.dir);
 };
 
+const acostado = matchMedia('(max-height: 520px) and (orientation: landscape)');
 function ajustar() {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
@@ -574,9 +589,14 @@ function ajustar() {
   // con el panel derecho abierto, el centro de la vista se corre a la izquierda para que no tape lo que se muestra
   const pd = app.panelDer;
   // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
-  const der = pd && pd.isConnected && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo')) && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
+  const der = pd && pd.isConnected && !pd.hidden && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo')) && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
   let off = izq - der, offY = 0;
   if (app.libreCfg && !raiz.classList.contains('en-portada')) {
+    const a = app.areaLibre();
+    off = Math.round((a.x0 + a.x1) / 2 - w / 2);
+    offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
+  } else if (acostado.matches && !raiz.classList.contains('en-portada')) {
+    // celular acostado: las barras ocupan buena parte del alto, así que el dibujo se centra en lo que queda libre
     const a = app.areaLibre();
     off = Math.round((a.x0 + a.x1) / 2 - w / 2);
     offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
@@ -588,7 +608,11 @@ function ajustar() {
 app.ajustar = () => ajustar();
 new ResizeObserver(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); else ajustar(); }).observe(raiz);
 // la barra de abajo cambia de alto (preguntas, pestañas plegadas): la zona libre se recalcula
-new ResizeObserver(() => { if (app.libreCfg) ajustar(); }).observe(barra);
+new ResizeObserver(() => { if (app.libreCfg || acostado.matches) ajustar(); }).observe(barra);
+// vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
+app.reencuadrar = () => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); };
+// el letrero del desafío cambia de alto según su texto: los selectores de arriba se corren justo debajo
+new ResizeObserver(() => { raiz.style.setProperty('--des-alto', `${$('desafio').offsetHeight}px`); app.reencuadrar(); }).observe($('desafio'));
 ajustar();
 
 const reloj = new THREE.Clock();

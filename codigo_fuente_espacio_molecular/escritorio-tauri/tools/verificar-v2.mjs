@@ -84,7 +84,7 @@ const tam = async ([w, h]) => { await c.enviar('Emulation.setDeviceMetricsOverri
 
 // cajas de la interfaz que no se deben pisar entre sí
 const JS_SOLAPES = `(()=>{
-  const sel = '#panel, #vistaCtl, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .ins-q, #barra > *, .panel-der, #ficha, #hotbar, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
+  const sel = '#panel, #vistaCtl, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .ins-q, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
   const cajas = [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.offsetParent !== null && e.getBoundingClientRect().width > 0)
     .map(e => ({ n: (e.id || e.className || e.tagName).toString().split(' ')[0], r: e.getBoundingClientRect(), e }));
   const out = [];
@@ -100,7 +100,8 @@ const JS_SOLAPES = `(()=>{
 })()`;
 
 await tam(TAMANOS[0]);
-await c.enviar('Page.navigate', { url: pathToFileURL(SUELTO).href });
+// --url=http://127.0.0.1:8765/ prueba la web servida (ver servidor-local.mjs) en vez del archivo suelto
+await c.enviar('Page.navigate', { url: arg('url', '') || pathToFileURL(SUELTO).href });
 for (let i = 0; i < 150; i++) {
   await esperar(100);
   if (await c.eval(`!!window.__em3d && !document.getElementById('carga')`).catch(() => false)) break;

@@ -1,13 +1,13 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, notaEstado, destinoAvisos, panelDerecho } from '../ui.js';
+import { h, aviso, seccion, segmentado, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, notaEstado, destinoAvisos, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, IC } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
 import { Mundo, matFuerza } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { paletaElementos } from '../panel_lab.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
-import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, letrero, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, letrero, reenviarEscena, miniAtomos } from './comun.js';
 import { planCompuesto, ordenConstruccion } from '../compuestos.js';
 import { formacion } from './formacion.js';
 import { octeto } from './octeto.js';
@@ -39,15 +39,77 @@ function procesarCola(dt) {
     if (p.enVuelo) return;
     const r = mundo.enlazar(p.a, p.b, { guardar: false, colocar: p.colocar !== false });
     quitarCampos(p.a, p.b);
-    if (r.msg && p.avisar !== false) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
+    if (r.msg && p.avisar !== false && !silencio) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
     cola.shift();
     if (cola.length && cola[0].tipo !== 'esperar') cola.unshift({ tipo: 'esperar', dur: pausa });
   } else if (p.tipo === 'esperar') {
     if (p.t >= p.dur) cola.shift();
-  } else if (p.tipo === 'fn') { p.f(); cola.shift(); }
+  } else if (p.tipo === 'fn') { if (!(silencio && p.visual)) p.f(); cola.shift(); }
 }
 
+/* ---------- la animación de formación como “película” ----------
+   El reproductor pide un instante y la cola se avanza hasta él en pasos fijos de 1/60 s (siempre igual), así se puede
+   pausar, repetir, saltar de paso y cambiar la velocidad. Para retroceder se vuelve a armar desde el principio. */
+const H = 1 / 60;
+let silencio = false;
+function avanzarSim(dt) {
+  actVuelos(dt);
+  procesarCola(dt);
+  if (silencio && mundo) { mundo.actualizar(dt); campos.forEach(posCampo); }
+}
+function rearmar() {
+  const P = est.pel;
+  silencio = true; P.armar(); silencio = false;
+  P.simT = 0; P.roto = false;
+}
+// prepara la película de lo que arme `armar` (devuelve false si no hay nada que animar)
+function pelicula(armar) {
+  // ensayo en silencio para saber cuánto dura y cuándo empieza cada paso
+  silencio = true;
+  const ok = armar() !== false;
+  let t = 0, tAcercar = null, tEnlazar = null;
+  while (ok && (cola.length || vuelos.length) && t < 90) {
+    if (cola[0]) { if (tAcercar === null && cola[0].tipo === 'acercar') tAcercar = t; if (tEnlazar === null && cola[0].tipo === 'enlazar') tEnlazar = t; }
+    avanzarSim(H); t += H;
+  }
+  silencio = false;
+  est.rep.hidden = !ok;
+  if (!ok) { est.pel = null; return false; }
+  const d1 = Math.max(0.3, tAcercar ?? Math.min(0.8, tEnlazar ?? 0.8)), d2 = Math.max(0.3, (tEnlazar ?? d1 + 0.8) - d1);
+  est.pel = { armar, simT: 0 };
+  rearmar();
+  est.rep.configurar([{ t: 'Átomos separados', dur: d1 }, { t: 'Se acercan', dur: d2 }, { t: 'Quedan unidos', dur: Math.max(0.3, t - d1 - d2) }]);
+  vista(appRef, new THREE.Vector3(0, 0, 0), 13);
+  est.rep.reproducir();
+  return true;
+}
+function actPelicula(dt) {
+  const P = est.pel;
+  if (!P || !est.rep) return;
+  const e = est.rep.actualizar(dt);
+  if (P.roto) { if (!e.andando) return; rearmar(); }
+  if (e.t < P.simT - H) rearmar();
+  silencio = e.t - P.simT > 0.3; // salto de paso: se llega sin mostrar los mensajes intermedios
+  while (P.simT + H <= e.t + 1e-6) { avanzarSim(H); P.simT += H; }
+  silencio = false;
+  if (e.fin) for (let g = 0; g < 600 && (cola.length || vuelos.length); g++) avanzarSim(H);
+}
+function quitarPelicula() { est.pel = null; if (est.rep) { est.rep.pausar(); est.rep.hidden = true; } }
 
+// carrusel + reproductor + Capas en una sola fila
+const CAPAS_ENLACE = (extra = []) => [
+  { id: 'rotulos', t: 'Tipo de cada enlace', v: true, alCambiar: (v) => mundo.setVer('rotulos', v) },
+  { id: 'fuerza', t: 'Fuerza de atracción', v: true, alCambiar: (v) => mundo.setVer('fuerza', v) },
+  ...extra,
+];
+function filaEnlace(app, { items, valor, alElegir, etiqueta, vacio, capas }) {
+  const car = carrusel(app, { items, valor, alCambiar: alElegir, etiqueta, vacio, unidad: 'ejemplos' });
+  est.rep = reproductor({ accion: { texto: 'Animar' } });
+  const d = controlesPantalla(app, car, est.rep, menuCapas(app, capas));
+  d.classList.add('una-fila');
+  return car;
+}
+// miniatura de un ejemplo: una bolita por cada símbolo
 /* ---------- campo de atracción mientras dos átomos se acercan ---------- */
 let campos = [];
 function crearCampo(a, b) {
@@ -235,25 +297,32 @@ function lewisSVG() {
 }
 let lewis3D = false;
 function cajaLewis(app) {
-  const pd = panelDerecho(app, 'Estructura de Lewis');
+  const pd = panelDerecho(app, 'Estructura de Lewis', { clase: 'pd-lewis' });
+  pd.el.hidden = true; // aparece cuando haya algo dibujado
   lewis3D = false;
   const sw = interruptor('Transformar la molécula 3D en Lewis', false, (v) => { lewis3D = v; mundo.setRep(v ? 'lewis' : 'kit'); mundo.setVer('electrones', true); });
   pd.cuerpo.append(
-    h('div', { class: 'lewis lewis-grande', id: 'lewis' }, h('p', { class: 'suave' }, 'Se dibuja cuando termina la animación.')),
+    h('div', { class: 'lewis lewis-grande', id: 'lewis' }),
     h('p', { class: 'ptxt suave', html: 'Cada línea es un par de electrones compartido. <span style="color:#2B6FE0">●●</span> pares libres · <span style="color:#C98A00">●</span> electrones sin pareja · [ ] ion.' }),
     sw,
     h('p', { class: 'ptxt suave' }, 'Compare: la estructura de Lewis es un dibujo plano; la molécula 3D muestra cómo se ubican de verdad los átomos.'),
   );
   return null;
 }
-function verEnlaces() {
-  return [interruptor('Tipo de cada enlace', true, (v) => mundo.setVer('rotulos', v), 'Escribe junto a cada enlace si es covalente (polar o apolar) o iónico'),
-    interruptor('Fuerza de atracción', true, (v) => mundo.setVer('fuerza', v), 'Nube de electrones que mantiene unidos a los átomos')];
+function mostrarLewis(v) {
+  const pd = appRef && appRef.panelDer;
+  if (!pd || !pd.isConnected || pd.hidden === !v) return;
+  pd.hidden = !v;
+  appRef.ajustar();
 }
 function dibujarLewis() {
   const c = document.getElementById('lewis'); if (!c) return;
-  c.innerHTML = mar ? '<p class="ptxt">En el <b>enlace metálico</b> no se dibuja una estructura de Lewis: los electrones de valencia no quedan entre dos átomos, sino que se mueven libres por todo el metal.</p>' : lewisSVG();
+  // un metal o una red cristalina no tienen estructura de Lewis
+  const svg = mar || est.sinLewis ? '' : lewisSVG();
+  c.innerHTML = svg;
+  mostrarLewis(!!svg);
 }
+function limpiarLewis() { const c = document.getElementById('lewis'); if (c) c.innerHTML = ''; est.sinLewis = false; mostrarLewis(false); }
 
 function encuadrarMundo() {
   if (!appRef || !mundo || !mundo.atomos.length) return;
@@ -301,7 +370,7 @@ function predecir(a, b) {
 }
 function construirCompuesto(pr, centro = new THREE.Vector3()) {
   mundo.limpiar(); cola = []; pausa = 0.5; limpiarVuelos(); quitarCampos(); quitarMar();
-  const lw = document.getElementById('lewis'); if (lw) lw.innerHTML = '<p class="suave">Se dibuja cuando termina la animación.</p>';
+  limpiarLewis();
   const { cuenta, na, nb, A, B } = pr;
   if (!cuenta) return false;
   const ionico = pr.t.tipo === 'ionico';
@@ -312,7 +381,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
     const d = (mundo.radio(x) + mundo.radio(y)) * 1.25;
     const pasos = [{ tipo: 'esperar', dur: 0.8 }, { tipo: 'acercar', a: y, b: x, dist: d, dur: 1.6 }];
     for (let i = 0; i < pr.orden; i++) pasos.push({ tipo: 'enlazar', a: x, b: y });
-    pasos.push({ tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo });
+    pasos.push({ tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
     encolar(pasos);
     return true;
   }
@@ -329,7 +398,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
       pasos.push({ tipo: 'acercar', a: x, b: c, dist: (mundo.radio(x) + mundo.radio(c)) * 1.3, dur: 1.25 });
       for (let i = 0; i < (ionico ? valencia(lig) : orden); i++) pasos.push({ tipo: 'enlazar', a: c, b: x });
     });
-    pasos.push({ tipo: 'esperar', dur: 0.8 }, { tipo: 'fn', f: encuadrarMundo });
+    pasos.push({ tipo: 'esperar', dur: 0.8 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
     encolar(pasos);
     return true;
   }
@@ -350,7 +419,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
       resto.set(x[0], x[1] - 1);
     }
   });
-  pasos.push({ tipo: 'esperar', dur: 1.2 }, { tipo: 'fn', f: encuadrarMundo });
+  pasos.push({ tipo: 'esperar', dur: 1.2 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
   encolar(pasos);
   return true;
 }
@@ -359,7 +428,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
 // Arma en el espacio un compuesto planificado (de 3 o 4 elementos), átomo por átomo
 function construirPlan(plan) {
   mundo.limpiar(); cola = []; limpiarVuelos(); quitarCampos(); quitarMar();
-  const lw = document.getElementById('lewis'); if (lw) lw.innerHTML = '<p class="suave">Se dibuja cuando termina la animación.</p>';
+  limpiarLewis();
   pausa = plan.at.length > 8 ? 0.15 : 0.3;
   const n = plan.at.length;
   const A = plan.at.map((s, i) => {
@@ -372,7 +441,7 @@ function construirPlan(plan) {
     if (nuevoAtomo) pasos.push({ tipo: 'acercar', a: b, b: a, dist: (mundo.radio(a) + mundo.radio(b)) * 1.35, dur: n > 8 ? 0.45 : 0.8 });
     for (let k = 0; k < o; k++) pasos.push({ tipo: 'enlazar', a, b, colocar: nuevoAtomo && k === 0, avisar: false });
   });
-  pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) }, { tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo });
+  pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) }, { tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
   encolar(pasos);
 }
 // Cada ion metálico se ubica frente a los átomos que recibieron sus electrones, sin encimarse
@@ -410,17 +479,21 @@ function prediccion(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, electrones: true, polaridad: true, auto: true, rotulos: true, fuerza: true } });
   est = { lista: ['Na', 'Cl'] };
   const res = h('div', { class: 'psec' });
-  const elegidos = h('div', { class: 'chips' });
-  let paleta = null;
+  const elegidos = h('div', { class: 'chips', 'data-quedar': true });
+  let paleta = null, car = null;
+  const usar = (L) => { est.lista.splice(0, est.lista.length, ...L); paleta.poner(est.lista); dibujar(); };
+  const ejemploDe = (L) => EJ_VARIOS.find(([e]) => e.length === L.length && e.every(s => L.includes(s)));
   const dibujar = () => {
     const L = est.lista;
+    const ej = ejemploDe(L); car.poner(ej ? ej[1] : null);
     elegidos.innerHTML = '';
     L.forEach(s => elegidos.append(h('button', { class: 'chip sel', title: 'Quitar', onclick: () => { est.lista.splice(est.lista.indexOf(s), 1); paleta.poner(est.lista); dibujar(); } }, `${EL[s].n} ✕`)));
     res.innerHTML = '';
-    mundo.limpiar(); cola = []; quitarCampos(); quitarMar();
+    quitarPelicula(); limpiarLewis();
+    mundo.limpiar(); cola = []; limpiarVuelos(); quitarCampos(); quitarMar();
     if (L.length < 2) {
       res.append(h('p', { class: 'ptxt suave' }, L.length ? 'Elija al menos otro elemento.' : 'Elija de 2 a 4 elementos en la tabla.'));
-      L.forEach((s, i) => mundo.agregarAtomo(s, new THREE.Vector3(0, 0, 0)));
+      L.forEach((s) => mundo.agregarAtomo(s, new THREE.Vector3(0, 0, 0)));
       return;
     }
     if (L.length === 2) {
@@ -434,12 +507,11 @@ function prediccion(app) {
         h('p', { html: t.detalle }),
         h('dl', { class: 'fl', html: `<dt>${EL[a].n}</dt><dd>${EL[a].serie} · electronegatividad ${EL[a].en != null ? num(EL[a].en) : '—'}</dd><dt>${EL[b].n}</dt><dd>${EL[b].serie} · electronegatividad ${EL[b].en != null ? num(EL[b].en) : '—'}</dd>${t.d != null ? `<dt>Diferencia</dt><dd>${num(t.d)}</dd>` : ''}${f ? `<dt>Fórmula esperada</dt><dd>${formulaHTML(f)}${nom ? ' · ' + nom : ''}</dd>` : ''}` }),
         h('div', { html: barraDEN(t.d) }),
-        h('div', { html: t.tipo === 'metalico' ? `<p class="vida"><b>En la vida real:</b> ${a === b ? `${EL[a].n} metálico: brilla, conduce la electricidad y se puede doblar.` : ALEACIONES[[a, b].sort().join('|')] || 'Una aleación: metales mezclados y unidos por enlace metálico, como el acero o el bronce.'}</p>` : vidaHTML(f) })));
+        h('div', { html: t.tipo === 'metalico' ? `<p class="vida"><b>En la vida real:</b> ${a === b ? `${EL[a].n} metálico: brilla, conduce la electricidad y se puede doblar.` : ALEACIONES[[a, b].sort().join('|')] || 'Una aleación: metales mezclados y unidos por enlace metálico, como el acero o el bronce.'}</p><p class="ptxt suave">No se dibuja una estructura de Lewis: los electrones de valencia no quedan entre dos átomos, se mueven por todo el metal.</p>` : vidaHTML(f) })));
       if (t.tipo === 'metalico') { construirMetal(a, b); setTimeout(encuadrarMundo, 60); return; }
       if (pr.cuenta) {
-        const ok = construirCompuesto(pr);
-        if (!ok) res.append(h('p', { class: 'ptxt suave' }, 'Esta combinación forma una estructura más compleja que no se arma automáticamente.'));
-      } else { mundo.agregarAtomo(a, new THREE.Vector3(-2, 0, 0)); mundo.agregarAtomo(b, new THREE.Vector3(2, 0, 0)); }
+        if (!pelicula(() => construirCompuesto(pr))) res.append(h('p', { class: 'ptxt suave' }, 'Esta combinación forma una estructura más compleja que no se arma automáticamente.'));
+      } else { mundo.agregarAtomo(a, new THREE.Vector3(-2, 0, 0)); mundo.agregarAtomo(b, new THREE.Vector3(2, 0, 0)); vista(app, new THREE.Vector3(0, 0, 0), 12); }
       return;
     }
     // 3 o 4 elementos: tipo de enlace de cada par y el compuesto que se arma
@@ -450,6 +522,7 @@ function prediccion(app) {
     if (!plan.ok) {
       res.append(h('div', { class: 'resultado t-metalico' }, h('b', {}, 'No se arma un compuesto'), h('p', { html: plan.msg })));
       L.forEach((s, i) => mundo.agregarAtomo(s, new THREE.Vector3((i - (L.length - 1) / 2) * 3, 0, 0)));
+      vista(app, new THREE.Vector3(0, 0, 0), 14);
       return;
     }
     const nombre = plan.nombre || `Compuesto de ${L.map(s => EL[s].n.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' y $1')}`;
@@ -458,59 +531,52 @@ function prediccion(app) {
       h('p', { html: plan.explica }),
       h('p', { class: 'suave', html: plan.tipo === 'ionico' ? 'Tiene enlaces covalentes dentro del grupo de no metales y un enlace iónico con el metal. Cada enlace lleva su rótulo en la molécula.' : 'Todos sus enlaces son covalentes: los átomos comparten electrones. Cada enlace lleva su rótulo en la molécula.' }),
       h('div', { html: vidaHTML(plan.formula) })));
-    construirPlan(plan);
+    pelicula(() => construirPlan(plan));
   };
+  car = filaEnlace(app, {
+    items: EJ_VARIOS.map(([L, t]) => ({ id: t, t, sub: L.join(' · '), mini: miniAtomos(L) })), valor: 'NaCl', etiqueta: 'Ejemplos', vacio: 'Mi combinación',
+    alElegir: (t) => usar(EJ_VARIOS.find(([, n]) => n === t)[0]),
+    capas: CAPAS_ENLACE([{ id: 'polaridad', t: 'Polaridad (δ+ y δ−)', v: true, alCambiar: (v) => mundo.setVer('polaridad', v) }, { id: 'electrones', t: 'Electrones de valencia', v: true, alCambiar: (v) => mundo.setVer('electrones', v) }]),
+  });
   paleta = paletaElementos(() => dibujar(), { multi: true, lista: est.lista, max: 4 });
   app.panel.append(
     texto('Elija <b>de 2 a 4 elementos</b>. El tipo de enlace se predice por su ubicación en la tabla (metal o no metal) y por la diferencia de electronegatividad. Con 3 o 4 elementos se arma un compuesto que cumple la regla del octeto.'),
-    seccion('Elementos elegidos', elegidos, paleta, texto('Toque un elemento para agregarlo y tóquelo de nuevo para quitarlo.', 'suave')),
-    seccion('Ejemplos', h('div', { class: 'chips' }, ...EJ_VARIOS.map(([L, t]) => h('button', { class: 'chip', onclick: () => { est.lista.splice(0, est.lista.length, ...L); paleta.poner(est.lista); dibujar(); } }, t)))),
+    seccion('Elementos elegidos', elegidos, paleta, texto('Toque un elemento para agregarlo y tóquelo de nuevo para quitarlo. Abajo hay ejemplos listos.', 'suave')),
     res,
-    h('div', { class: 'acciones' }, boton('Repetir la animación', () => dibujar())),
-    seccion('Ver', ...verEnlaces()),
     texto('Los límites 0,4 y 1,7 son una guía escolar: hay excepciones, como el fluoruro de hidrógeno (HF), que es covalente polar aunque su diferencia supera 1,7.', 'suave'),
   );
   cajaLewis(app);
   dibujar();
-  vista(app, new THREE.Vector3(0, 0, 0), 14);
 }
 
 /* ---------- Covalente e iónico ---------- */
 const EJ_COV = [['H', 'H', 'H₂: enlace simple apolar'], ['Cl', 'Cl', 'Cl₂: enlace simple apolar'], ['O', 'O', 'O₂: enlace doble'], ['N', 'N', 'N₂: enlace triple'], ['H', 'Cl', 'HCl: enlace polar'], ['H', 'O', 'H₂O: dos enlaces polares'], ['H', 'N', 'NH₃: tres enlaces polares'], ['H', 'C', 'CH₄: cuatro enlaces']];
 const EJ_ION = [['Na', 'Cl', 'Cloruro de sodio'], ['K', 'Br', 'Bromuro de potasio'], ['Mg', 'O', 'Óxido de magnesio'], ['Ca', 'Cl', 'Cloruro de calcio'], ['Na', 'O', 'Óxido de sodio'], ['Al', 'O', 'Óxido de aluminio']];
 
-// Fila de chips donde el elegido queda marcado
-function chipsElegir(items, etiqueta, alElegir, inicial = 0) {
-  const cont = h('div', { class: 'chips' });
-  const bs = items.map((x, i) => h('button', { class: 'chip' + (i === inicial ? ' activo' : ''), onclick: () => { bs.forEach(b => b.classList.toggle('activo', b === bs[i])); alElegir(x, i); } }, etiqueta(x)));
-  cont.append(...bs);
-  return cont;
-}
-
 function covalente(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, electrones: true, polaridad: false, auto: true, rotulos: true, fuerza: true } });
+  est = {};
   const nota = h('div', { class: 'resultado' });
-  let actual = EJ_COV[5];
   const ir = (x) => {
-    actual = x;
     const [a, b, t] = x;
     const pr = predecir(a, b);
-    construirCompuesto(pr);
     const tp = tipoEnlace(a, b);
     const f = pr.cuenta ? formulaTexto(pr.cuenta) : '';
     nota.innerHTML = `<b>${formulaHTML(f)} · ${t.split(': ')[1]}</b><p>${a === b ? `Dos átomos iguales: comparten los electrones de forma pareja (apolar).` : `Diferencia de electronegatividad ${num(tp.d)}: ${tp.tipo === 'polar' ? `el ${EL[b === 'H' ? a : (EL[a].en > EL[b].en ? a : b)].n.toLowerCase()} atrae más los electrones compartidos (polar).` : 'se comparten casi de forma pareja (apolar).'}`} Cada línea entre átomos es un par de electrones compartido.</p>${vidaHTML(f)}`;
+    pelicula(() => construirCompuesto(pr));
   };
+  filaEnlace(app, {
+    items: EJ_COV.map((x, i) => ({ id: i, t: x[2].split(':')[0], sub: x[2].split(': ')[1], mini: miniAtomos([x[0], x[1]]) })), valor: 5, etiqueta: 'Ejemplos',
+    alElegir: (i) => ir(EJ_COV[i]),
+    capas: CAPAS_ENLACE([{ id: 'polaridad', t: 'Polaridad (δ+ y δ−)', v: false, alCambiar: (v) => mundo.setVer('polaridad', v) }, { id: 'electrones', t: 'Electrones de valencia', v: true, alCambiar: (v) => mundo.setVer('electrones', v) }]),
+  });
   app.panel.append(
-    texto('En el enlace covalente dos no metales <b>comparten</b> pares de electrones. Cada par compartido es un enlace: simple (1 par), doble (2) o triple (3). Elija un ejemplo y mire cómo se acercan los átomos.'),
-    seccion('Ejemplos', chipsElegir(EJ_COV, x => x[2].split(':')[0], ir, 5)),
+    texto('En el enlace covalente dos no metales <b>comparten</b> pares de electrones. Cada par compartido es un enlace: simple (1 par), doble (2) o triple (3). Elija un ejemplo abajo y mire cómo se acercan los átomos.'),
     nota,
-    h('div', { class: 'acciones' }, boton('Repetir la animación', () => ir(actual), 'primario')),
-    seccion('Ver', ...verEnlaces(), interruptor('Polaridad (δ+ y δ−)', false, (v) => mundo.setVer('polaridad', v)), interruptor('Electrones de valencia', true, (v) => mundo.setVer('electrones', v))),
     lista(['<b>Apolar</b>: átomos iguales o de electronegatividad parecida comparten los electrones de forma pareja.', '<b>Polar</b>: el átomo más electronegativo atrae más el par compartido y queda con carga parcial negativa (δ−).']),
   );
   cajaLewis(app);
-  ir(actual);
-  vista(app, new THREE.Vector3(0, 0, 0), 12);
+  ir(EJ_COV[5]);
 }
 
 function ionico(app) {
@@ -519,7 +585,9 @@ function ionico(app) {
   const nota = h('div', { class: 'resultado t-ionico' });
   const btnRed = boton('Ver su red cristalina', () => {
     const [c, a] = est.par;
-    mundo.limpiar(); cola = [];
+    if (est.rep) est.rep.pausar();
+    if (est.pel) est.pel.roto = true; // ▶ vuelve a armar la animación
+    mundo.limpiar(); cola = []; limpiarVuelos(); quitarCampos(); limpiarLewis(); est.sinLewis = true;
     const vc = valencia(c), va = valencia(a);
     if (vc === va) redIonica(mundo, new THREE.Vector3(), c, a, vc, 3);
     else { redIonica(mundo, new THREE.Vector3(), 'Na', 'Cl', 1, 3); aviso(`La red del ${est.par[2].toLowerCase()} tiene otra proporción de iones; como ejemplo se muestra la del cloruro de sodio.`, 'info'); }
@@ -529,26 +597,29 @@ function ionico(app) {
   });
   const ir = (x) => {
     est.par = x;
-    mundo.setRep(lewis3D ? 'lewis' : 'kit');
     const pr = predecir(x[0], x[1]);
-    construirCompuesto(pr);
     const f = formulaTexto(pr.cuenta);
     const vc = valencia(x[0]), va = valencia(x[1]);
     const nc = pr.cuenta[x[0]], na = pr.cuenta[x[1]];
     nota.innerHTML = `<b>${x[2]} (${formulaHTML(f)})</b><p>Cada ${EL[x[0]].n.toLowerCase()} cede ${vc} ${vc > 1 ? 'electrones' : 'electrón'} y queda como <b>${x[0]}${cargaTexto(vc)}</b>; cada ${EL[x[1]].n.toLowerCase()} recibe ${va} y queda como <b>${x[1]}${cargaTexto(-va)}</b>.</p><p>Cargas: ${nc} × (+${vc}) + ${na} × (−${va}) = 0, por eso la fórmula es ${formulaHTML(f)}.</p>${vidaHTML(f)}`;
+    pelicula(() => { mundo.setRep(lewis3D ? 'lewis' : 'kit'); return construirCompuesto(pr); });
   };
+  filaEnlace(app, {
+    items: EJ_ION.map((x, i) => ({ id: i, t: formulaVisible(x), sub: x[2], mini: miniAtomos([x[0], x[1]]) })), valor: 0, etiqueta: 'Ejemplos',
+    alElegir: (i) => ir(EJ_ION[i]),
+    capas: CAPAS_ENLACE(),
+  });
   app.panel.append(
     texto('En el enlace iónico un <b>metal cede</b> electrones a un <b>no metal</b>. Se forman iones de carga opuesta que se atraen. Observe cómo cambia el tamaño: el catión se achica y el anión crece.'),
-    seccion('Ejemplos', chipsElegir(EJ_ION, x => x[2], ir, 0)),
     nota,
-    h('div', { class: 'acciones' }, boton('Repetir la animación', () => ir(est.par), 'primario'), btnRed),
-    seccion('Ver', ...verEnlaces()),
+    h('div', { class: 'acciones', 'data-quedar': true }, btnRed),
     texto('Los compuestos iónicos forman cristales sólidos con puntos de fusión altos. Disueltos en agua o fundidos conducen la electricidad.', 'suave'),
   );
   cajaLewis(app);
   ir(EJ_ION[0]);
-  vista(app, new THREE.Vector3(0, 0, 0), 12);
 }
+// "NaCl", "CaCl₂"… a partir de las valencias
+function formulaVisible([c, a]) { const p = predecir(c, a); return String(formulaTexto(p.cuenta)).split('').map(x => subTxt(x)).join(''); }
 
 /* ---------- Metálico ---------- */
 const METALES = { Na: { tipo: 'bcc', e: 1, r: 1.0 }, Cu: { tipo: 'fcc', e: 1, r: 0.9 }, Al: { tipo: 'fcc', e: 3, r: 0.85 }, Fe: { tipo: 'bcc', e: 2, r: 0.9 } };
@@ -671,9 +742,14 @@ const RES_GOLPE = {
   grafito: ['Las capas se deslizaron', 'Entre capa y capa las fuerzas son débiles: se deslizan con facilidad. Por eso el grafito es blando y el lápiz deja marca.'],
   diamante: ['Resistió el golpe', 'Cada carbono está unido a otros 4 con enlaces covalentes fuertes en todas las direcciones: nada se desliza. Es el material natural más duro.'],
 };
+// botón principal: golpear; mientras corre se puede pausar y, al terminar, sirve para rearmar
+const MAZO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5-3 3-5-5z"/><path d="M12.5 9.5 4 18l2 2 8.5-8.5"/></svg>';
+const DUR_GOLPE = { diamante: 1.7, nacl: 3.4, cobre: 1.95, grafito: 1.95 };
 function golpearRed() {
-  if (est.golpeR || !mundo.atomos.length) return;
-  if (est.roto) { aviso('Primero presione “Rearmar el cristal”.', 'info'); return; }
+  if (!mundo.atomos.length) return;
+  if (est.golpeR) { est.golpeR.pausa = !est.golpeR.pausa; est.ui.golpe.estado(est.golpeR.pausa ? 'pausado' : 'corriendo'); return; }
+  if (est.roto) { est.ui.ir(est.red); return; }
+  est.ui.golpe.estado('corriendo');
   const maxY = Math.max(...mundo.atomos.map(a => a.p.y));
   const capa = mundo.atomos.filter(a => a.p.y > maxY - 0.45);
   const resto = mundo.atomos.filter(a => !capa.includes(a));
@@ -686,8 +762,9 @@ function golpearRed() {
   est.golpeR = { t: 0, capa, resto, base: new Map(mundo.atomos.map(a => [a, a.p.clone()])), desl, maxY, dir: new Map(capa.map(a => [a, new THREE.Vector3(rnd(-1, 1), 0.6 + Math.random(), rnd(-1, 1)).normalize()])) };
 }
 function actGolpeRed(dt) {
-  const G = est.golpeR; if (!G) return;
+  const G = est.golpeR; if (!G || G.pausa) return;
   G.t += dt;
+  est.ui.golpe.avance(G.t / DUR_GOLPE[est.red]);
   const M = est.mart, top = G.maxY + 1.2, alto = G.maxY + 7;
   M.visible = true;
   const mover = (a, v) => { a.p.copy(v); a.dom = null; };
@@ -718,6 +795,7 @@ function actGolpeRed(dt) {
   if (k >= 1) {
     M.visible = false;
     est.golpeR = null; est.roto = true;
+    est.ui.golpe.rotular('Rearmar', IC.reiniciar); est.ui.golpe.estado('hecho'); est.ui.golpe.avance(0);
     const [t, d] = RES_GOLPE[est.red];
     est.ui.res.innerHTML = `<b>${t}</b><p>${d}</p>`; est.ui.res.hidden = false;
   }
@@ -727,29 +805,37 @@ function redes(app) {
   app.controls.autoRotate = true; app.controls.autoRotateSpeed = 0.8;
   const nota = h('div', { class: 'resultado' });
   const res = h('div', { class: 'resultado t-ionico', hidden: true });
-  est.ui = { res };
-  const rep = segmentado([['kit', 'Esferas y varillas'], ['compacto', 'Compacto']], 'compacto', (v) => mundo.setRep(v));
+  const golpe = botonAccion({ icono: MAZO, texto: 'Golpear', alPresionar: golpearRed });
+  const capas = menuCapas(app, [
+    { id: 'compacto', t: 'Vista compacta', v: true, alCambiar: (v) => mundo.setRep(v ? 'compacto' : 'kit') },
+    { id: 'simbolos', t: 'Símbolos', v: false, alCambiar: (v) => mundo.setVer('simbolos', v) },
+    { id: 'girar', t: 'Girar sola', v: true, alCambiar: (v) => { app.controls.autoRotate = v; } },
+    { id: 'medir', t: 'Medir distancias (toque 2 partículas)', v: false, alCambiar: (v) => app.interaccion.poner(v ? 'medir' : 'girar') },
+  ]);
   const ir = (k) => {
     est.red = k; est.golpeR = null; est.roto = false; res.hidden = true;
     if (est.mart) est.mart.visible = false;
+    golpe.rotular('Golpear', MAZO); golpe.estado('listo'); golpe.avance(0);
     mundo.limpiar(); REDES[k].f(mundo);
-    rep.poner(mundo.rep || (k === 'diamante' || k === 'grafito' ? 'kit' : 'compacto'));
+    capas.poner('compacto', k === 'nacl' || k === 'cobre');
     nota.innerHTML = `<b>${REDES[k].n}</b><p>${REDES[k].t}</p><p class="suave">${mundo.atomos.length} partículas en este trozo de cristal.</p>`;
     app.encuadrar(mundo.caja(), null, 1.25);
   };
+  est.ui = { res, golpe, ir };
   app.interaccion.activar(mundo, { herramientas: ['girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
-  app.barra.append(app.interaccion.barraHerramientas());
+  const car = carrusel(app, {
+    items: Object.keys(REDES).map(k => ({ id: k, t: REDES[k].n, mini: miniAtomos(MINI_RED[k]) })), valor: 'nacl', etiqueta: 'Redes cristalinas', unidad: 'redes', alCambiar: ir,
+  });
+  controlesPantalla(app, car, golpe, capas).classList.add('una-fila');
   app.panel.append(
     texto('Muchos sólidos no están formados por moléculas sueltas, sino por <b>redes</b> de partículas que se repiten en las tres direcciones.'),
-    seccion('Redes', chipsElegir(Object.keys(REDES), k => REDES[k].n, ir, 0)),
     nota,
-    seccion('Experimento: golpear el cristal', texto('Golpee cada red y compare qué pasa: ¿se quiebra, se deforma o resiste?', 'suave'),
-      h('div', { class: 'acciones' }, boton('Golpear el cristal', golpearRed, 'primario'), boton('Rearmar el cristal', () => ir(est.red))), res),
-    seccion('Ver', rep, interruptor('Símbolos', false, (v) => mundo.setVer('simbolos', v)), interruptor('Girar sola', true, (v) => { app.controls.autoRotate = v; })),
-    texto('Use la herramienta Medir para comparar distancias entre partículas vecinas. Toque una partícula para ver su ficha.', 'suave'),
+    res,
+    texto('<b>Golpee</b> cada red y compare qué pasa: ¿se quiebra, se deforma o resiste? Toque una partícula para ver su ficha.', 'suave'),
   );
   ir('nacl');
 }
+const MINI_RED = { nacl: ['Na', 'Cl', 'Cl', 'Na'], diamante: ['C', 'C', 'C'], grafito: ['C', 'C'], cobre: ['Cu', 'Cu', 'Cu', 'Cu'] };
 
 /* ---------- control ---------- */
 function entrarSub(app, s) {
@@ -783,8 +869,12 @@ export const enlace = {
     limpiarVuelos(); quitarCampos(); quitarMar(); liberarGrupo(app, grupo); grupo = null; cola = []; est = {};
   },
   actualizar(app, dt, t) {
-    actVuelos(dt);
-    procesarCola(dt);
+    if (est.pel) actPelicula(dt);
+    else {
+      if (est.rep) est.rep.actualizar(dt);
+      actVuelos(dt);
+      procesarCola(dt);
+    }
     if (mundo) mundo.actualizar(dt);
     if (mundo) campos.forEach(posCampo);
     actMar(dt);
