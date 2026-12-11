@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { h, aviso, limpiarAvisos, hayDestino, notaEstado, destinoAvisos, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas } from './ui.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
+import { marcaAvance } from './portada_curriculo.js';
 import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
@@ -235,14 +236,6 @@ app.ponerPiso = (v) => {
 
 /* ---------- menú de modos ---------- */
 const menu = $('menu'), btnMenu = $('btnMenu');
-// avance de cada sección: • visitada · “2/4” en curso · ✓ completa
-function marcaAvance(k) {
-  const e = estadoProgreso(k);
-  if (e.completo) return h('span', { class: 'm-av ok', title: 'Completada', 'aria-label': ' (completada)' }, '✓');
-  if (e.total && e.hechos) return h('span', { class: 'm-av medio', title: `${e.hechos} de ${e.total} logros` }, `${e.hechos}/${e.total}`);
-  if (e.visto) return h('span', { class: 'm-av', title: 'Visitada', 'aria-label': ' (visitada)' }, '•');
-  return null;
-}
 function pintarAvance() {
   const el = $('modoAvance');
   const e = app.modoId && app.modoId !== 'inicio' ? estadoProgreso(claveProgreso(app.modoId, app.subId)) : null;
@@ -272,7 +265,8 @@ function construirMenu() {
     menu.append(sec);
   }
   menu.append(h('div', { class: 'mpie' },
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio'); } }, 'Pantalla de inicio'),
+    h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'tarjetas'); } }, 'Pantalla de inicio'),
+    h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'mapa'); } }, 'Mapa del currículum'),
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirAjustes(app); } }, 'Ajustes'),
   ), h('div', { class: 'mpie' },
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); $('guia').hidden = false; } }, 'Guía para el docente'),
@@ -579,7 +573,8 @@ function ajustar() {
   const izq = ((!plegado || raiz.classList.contains('en-portada')) && !raiz.classList.contains('presentar') && w > 1100) ? 182 : 0;
   // con el panel derecho abierto, el centro de la vista se corre a la izquierda para que no tape lo que se muestra
   const pd = app.panelDer;
-  const der = pd && pd.isConnected && !pd.classList.contains('plegado') && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
+  // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
+  const der = pd && pd.isConnected && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo')) && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
   let off = izq - der, offY = 0;
   if (app.libreCfg && !raiz.classList.contains('en-portada')) {
     const a = app.areaLibre();

@@ -5,6 +5,7 @@ import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interrupt
 import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, agregarElemento, agregarMoleculaEnVista, lugarLibre, mostrarAgregados } from '../panel_lab.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
+import { buscadorArmar, queConstrui } from '../lab_herramientas.js';
 import { vista } from './comun.js';
 import { EL, colorDe, radioCov } from '../quimica.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
@@ -72,7 +73,7 @@ function seccionArchivo(app, alSel) {
 
 let mundo = null;
 let guardado = null;
-let geoFlotante = null;
+let filaCentro = null;
 
 /* ---------- colocar con la barra rápida: vista previa bajo el cursor y clic para soltar ---------- */
 let appL = null, coloc = null, ultimo = null, ultimoEsp = null, alSelL = null;
@@ -243,8 +244,18 @@ export const libre = {
     const geoSw = interruptor('Geometría real', true, (v) => { mundo.setVer('auto', v); ponerGeoTxt(v); geoCaja.classList.toggle('apagada', !v); aviso(v ? 'Geometría real activada: cada molécula toma su forma (angular, trigonal, tetraédrica…).' : 'Geometría libre: los átomos ya no se reacomodan solos.', 'info'); }, 'Activa o desactiva el orden automático de los átomos');
     const geoCaja = h('div', { class: 'geo-flotante', role: 'group', 'aria-label': 'Geometría de las moléculas' }, geoSw, geoTxt);
     ponerGeoTxt(true);
-    app.raiz.append(geoCaja);
-    geoFlotante = geoCaja;
+    // arriba al centro: buscador que arma la molécula, "¿Qué construí?" y el interruptor de geometría
+    // (durante un desafío no se muestra el buscador: armaría la respuesta)
+    filaCentro = h('div', { class: 'fila-centro lab-fila', 'data-reserva': '' },
+      enDesafio ? null : buscadorArmar((x) => {
+        if (x.armar) { x.armar(); return; }
+        const nuevos = agregarMoleculaEnVista(app, mundo, x.k, alSel);
+        mostrarAgregados(app, mundo, mundo.atomos.length - nuevos.length); // ya con la ficha abierta: que no quede detrás
+        aviso(`Se armó ${x.n.toLowerCase()}.`, 'ok', 2400);
+      }, redes),
+      boton('¿Qué construí?', () => queConstrui(app, mundo), 'btn-centro', 'Nombre, fórmula y tipo de enlace de la pieza tocada'),
+      geoCaja);
+    app.centro.append(filaCentro);
     destinoAvisos(nota);
     poner('elementos');
     app.barra.append(app.interaccion.barraHerramientas());
@@ -259,7 +270,7 @@ export const libre = {
     window.removeEventListener('pointerdown', bajarL, true);
     window.removeEventListener('pointerup', soltarL, true);
     window.removeEventListener('keydown', teclaL, true);
-    if (geoFlotante) { geoFlotante.remove(); geoFlotante = null; }
+    if (filaCentro) { filaCentro.remove(); filaCentro = null; }
     if (enDesafio) guardadoDesafio = mundo.serializar(); // solo en memoria: no se guarda al cerrar
     else { autoguardar(); guardado = mundo.serializar(); }
     mundo.destruir();

@@ -9,6 +9,7 @@ import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js
 import { VERSION, botonesNovedad } from './novedad.js';
 import { NIVELES } from './letreros.js';
 import { borrarProgreso } from './progreso.js';
+import { armarCurriculo, barraAvance, chipsOA } from './portada_curriculo.js';
 
 // versión instalada: la pone tools/build.mjs al armar (la de tauri.conf.json); en Tauri, la del ejecutable
 export { VERSION };
@@ -260,22 +261,26 @@ export function construirPortada(app, MODOS, GRUPOS) {
   const tarjetas = MODOS.filter(m => m.grupo !== 'oculto' && m.id !== 'libre').map(m => {
     const g = GRUPOS.find(x => x.id === m.grupo);
     const tema = g ? (g.nombre.match(/^Tema \d/) || [g.id === 'exp' ? 'Experimentos' : 'Práctica'])[0] : '';
-    return h('button', { class: 'tarjeta', onclick: () => app.irModo(m.id) },
+    const el = h('button', { class: 'tarjeta', onclick: () => app.irModo(m.id) },
       h('span', { class: 'tj-ico', html: m.icono }),
-      h('span', { class: 'tj-txt' }, h('small', {}, tema), h('b', {}, m.nombre), h('span', {}, m.desc)));
+      h('span', { class: 'tj-txt' }, h('small', {}, tema, chipsOA(m.id)), h('b', {}, m.nombre), h('span', {}, m.desc), barraAvance(m)));
+    return { el, modo: m.id };
   });
-  p.append(
-    h('div', { class: 'pt-caja' },
+  const acciones = h('div', { class: 'pt-acc' },
+    h('button', { class: 'pt-lab', onclick: () => app.irModo('libre') },
+      h('b', {}, 'Laboratorio libre'), h('span', {}, 'Un espacio vacío para construir átomos y moléculas')),
+    defUlt ? h('button', { class: 'pt-cont', onclick: () => app.irModo(defUlt.id, ult.sub) },
+      h('small', {}, 'Continuar'), h('b', {}, subUlt ? `${defUlt.nombre} · ${subUlt.nombre}` : defUlt.nombre), h('span', {}, 'Enter')) : null);
+  const cont = h('div', { class: 'pt-tarjetas' }, ...tarjetas.map(t => t.el));
+  const caja = h('div', { class: 'pt-caja' });
+  const cur = armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, vista: app.subId, alEncajar: () => encajarPortada(app) });
+  p.append(caja);
+  caja.append(...[
       h('div', { class: 'pt-marca' },
         h('div', { class: 'pt-logo', html: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="emF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D85FF"/><stop offset="1" stop-color="#1443B0"/></linearGradient><radialGradient id="emO" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#FF9A8F"/><stop offset="0.5" stop-color="#E8402F"/><stop offset="1" stop-color="#A11A15"/></radialGradient><radialGradient id="emH" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EDF1F7"/><stop offset="1" stop-color="#AEB9CB"/></radialGradient></defs><rect x="6" y="6" width="244" height="244" rx="58" fill="url(#emF)"/><path d="M64 14h128a52 52 0 0 1 52 52v10C190 52 66 52 12 76V66a52 52 0 0 1 52-52z" fill="#FFFFFF" opacity="0.09"/><ellipse cx="128" cy="214" rx="84" ry="12" fill="#0B2C7A" opacity="0.35"/><g stroke="#DCE5F5" stroke-width="20" stroke-linecap="round"><line x1="128" y1="112" x2="58" y2="170"/><line x1="128" y1="112" x2="198" y2="170"/></g><circle cx="128" cy="108" r="54" fill="url(#emO)"/><circle cx="56" cy="172" r="33" fill="url(#emH)"/><circle cx="200" cy="172" r="33" fill="url(#emH)"/></svg>' }),
         h('div', {}, h('h1', {}, 'Espacio Molecular ', h('span', {}, '3D')), h('p', {}, 'Simulador de química · Ciencias Naturales 8.° básico'))),
       ayudaSinTarjeta(),
-      h('div', { class: 'pt-acc' },
-        h('button', { class: 'pt-lab', onclick: () => app.irModo('libre') },
-          h('b', {}, 'Laboratorio libre'), h('span', {}, 'Un espacio vacío para construir átomos y moléculas')),
-        defUlt ? h('button', { class: 'pt-cont', onclick: () => app.irModo(defUlt.id, ult.sub) },
-          h('small', {}, 'Continuar'), h('b', {}, subUlt ? `${defUlt.nombre} · ${subUlt.nombre}` : defUlt.nombre), h('span', {}, 'Enter')) : null),
-      h('div', { class: 'pt-tarjetas' }, ...tarjetas),
+      acciones, cur.barra, cur.res, cont, cur.mapa,
       h('div', { class: 'pt-pie' },
         boton('Guía para el docente', () => { document.getElementById('guia').hidden = false; }),
         boton('Cómo se usa', () => { document.getElementById('ayuda').hidden = false; }),
@@ -283,9 +288,8 @@ export function construirPortada(app, MODOS, GRUPOS) {
         botonInstalar('primario'),
         ...botonesNovedad(), // "Actualizar a vX.Y.Z": solo aquí y solo si hay una versión oficial más nueva
         interruptor('Al abrir, entrar directo al último modo', app.ajustes.directo, (v) => { app.ajustes.directo = v; guardarAjustes(app); }),
-        EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null)),
-    selectorTemas(app, true),
-  );
+        EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null)].filter(Boolean));
+  p.append(selectorTemas(app, true));
   const logo = h('img', { class: 'pt-inst', src: logoUOH, alt: "Universidad de O'Higgins", draggable: 'false' });
   logo.addEventListener('error', () => { logo.hidden = true; }); // si el archivo del logo no está, no se muestra nada
   // abajo a la derecha: derechos de autor y, a su lado, la versión instalada (la misma que dice Ajustes)
@@ -293,7 +297,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
     h('p', { class: 'pt-autor', title: 'Prohibida su reproducción, distribución o modificación sin autorización del autor.' }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'),
     h('span', { class: 'pt-version', title: `Espacio Molecular 3D, versión ${VERSION}` }, `v${VERSION}`)));
   p.dataset.continuar = defUlt ? JSON.stringify([defUlt.id, ult.sub]) : '';
-  encajarPortada(app);
+  cur.pintar();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => encajarPortada(app));
 }
 
@@ -313,12 +317,18 @@ export function encajarPortada(app) {
   const medir = (c, ancho) => { caja.style.width = ancho + 'px'; caja.style.setProperty('--cols', c); return caja.offsetHeight; };
   let mejor = null;
   caja.style.zoom = '1';
+  const enMapa = caja.classList.contains('en-mapa');
+  // al medir se cuentan todas las tarjetas: filtrar no cambia el tamaño de la pantalla
+  caja.classList.add('midiendo');
   if (angosto) {
     // celular: dos columnas que ocupan todo el ancho; se busca el tamaño más grande que cabe de alto
     for (let s = Math.min(1, base); s >= 0.5; s -= 0.04) {
       const ancho = Math.floor(aw / s);
       if (medir(2, ancho) * s <= ah || s < 0.54) { mejor = { c: 2, ancho, s }; break; }
     }
+  } else if (enMapa) {
+    const ancho = 960;
+    mejor = { c: 3, ancho, s: Math.min(base, aw / ancho, ah / medir(3, ancho)) * 0.985 };
   } else {
     // 5 columnas (dos filas completas) si cabe igual de grande; si no, 4 o 3
     for (const c of [5, 4, 3]) {
@@ -327,6 +337,7 @@ export function encajarPortada(app) {
       if (!mejor || s > mejor.s + 0.03) mejor = { c, ancho, s };
     }
   }
+  caja.classList.remove('midiendo');
   caja.style.width = mejor.ancho + 'px';
   caja.style.setProperty('--cols', mejor.c);
   caja.style.zoom = String(Math.max(0.4, Math.floor(mejor.s * 1000) / 1000));

@@ -24,7 +24,7 @@ function colorConc(c, out) {
 }
 
 export function escenaLitio(app, grupo) {
-  const st = { paso: 'salar', t: 0, mes: 0, play: false, mezcla: 0, mezclando: false, carga: 0.15, dir: 0 };
+  const st = { paso: 'salar', t: 0, mes: 0, play: false, mezcla: 0, mezclando: false, carga: 0.15, dir: 0, pausa: false, vel: 1 };
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
@@ -179,13 +179,24 @@ export function escenaLitio(app, grupo) {
   };
   // controles en pantalla
   const deslizador = h('input', { type: 'range', min: '0', max: String(MESES), step: '0.1', value: '0', 'aria-label': 'Mes', style: { width: '180px', accentColor: 'var(--vivo)' } });
-  deslizador.addEventListener('input', () => { st.mes = +deslizador.value; st.play = false; btnPlay.textContent = '▶ Avanzar'; });
+  deslizador.addEventListener('input', () => { st.mes = +deslizador.value; st.play = false; });
   const etDes = h('span', { class: 'dk-v' }, 'Mes 0');
-  const btnPlay = boton('▶ Avanzar', () => { if (st.mes >= MESES) st.mes = 0; st.play = !st.play; btnPlay.textContent = st.play ? '❚❚ Pausa' : '▶ Avanzar'; }, 'primario');
-  const ctrlSalar = h('span', { style: { display: 'contents' } }, btnPlay, deslizador, etDes);
-  const ctrlPlanta = h('span', { style: { display: 'contents' } }, boton('Mezclar', () => { if (!st.mezclando && st.mezcla === 0) { st.mezclando = true; } }, 'primario'), boton('Repetir', () => reiniciarPlanta()));
-  const ctrlBat = h('span', { style: { display: 'contents' } }, boton('⚡ Cargar', () => { st.dir = 1; }, 'primario'), boton('Usar el celular', () => { if (st.carga <= 0.01) aviso('La batería está descargada: cárguela primero.', 'info'); else st.dir = -1; }), boton('Detener', () => { st.dir = 0; }));
-  controlesPantalla(app, seg, sepDock(), ctrlSalar, ctrlPlanta, ctrlBat);
+  // reproducir / pausa y velocidad, para los tres pasos
+  const andando = () => (st.paso === 'salar' ? st.play : st.paso === 'planta' ? st.mezclando && !st.pausa : st.dir !== 0 && !st.pausa);
+  const btnPlay = boton('▶ Reproducir', () => {
+    if (st.paso === 'salar') { if (st.mes >= MESES) st.mes = 0; st.play = !st.play; }
+    else if (st.paso === 'planta') {
+      if (st.mezclando) st.pausa = !st.pausa;
+      else { if (st.mezcla > 0) reiniciarPlanta(); st.mezclando = true; st.pausa = false; }
+    } else if (st.dir) st.pausa = !st.pausa;
+    else { st.dir = st.carga < 0.99 ? 1 : -1; st.pausa = false; }
+  }, 'primario rp-lit', 'Reproducir o pausar');
+  const VELOCIDADES = [0.5, 1, 2];
+  const btnVel = boton('1×', () => { st.vel = VELOCIDADES[(VELOCIDADES.indexOf(st.vel) + 1) % 3]; btnVel.textContent = `${String(st.vel).replace('.', ',')}×`; }, 'rp-vel', 'Velocidad de la animación');
+  const ctrlSalar = h('span', { style: { display: 'contents' } }, deslizador, etDes);
+  const ctrlPlanta = h('span', { style: { display: 'contents' } }, boton('Mezclar', () => { st.pausa = false; if (!st.mezclando && st.mezcla === 0) st.mezclando = true; }), boton('Repetir', () => reiniciarPlanta()));
+  const ctrlBat = h('span', { style: { display: 'contents' } }, boton('⚡ Cargar', () => { st.dir = 1; st.pausa = false; }), boton('Usar el celular', () => { st.pausa = false; if (st.carga <= 0.01) aviso('La batería está descargada: cárguela primero.', 'info'); else st.dir = -1; }), boton('Detener', () => { st.dir = 0; }));
+  controlesPantalla(app, seg, sepDock(), btnPlay, btnVel, ctrlSalar, ctrlPlanta, ctrlBat);
 
   function ponerCuerpo() {
     cuerpo.innerHTML = '';
@@ -204,11 +215,11 @@ export function escenaLitio(app, grupo) {
       texto('El litio sirve porque es muy liviano y entrega fácilmente su único electrón de valencia.', 'suave'));
   }
   function reiniciarPlanta() {
-    st.mezcla = 0; st.mezclando = false; precip.scale.y = 0.001; saco.visible = false;
+    st.mezcla = 0; st.mezclando = false; st.pausa = false; precip.scale.y = 0.001; saco.visible = false;
     ionesP.forEach(p => { p.par = null; p.caido = false; p.tomado = false; const izq = p.s === 'Li' || p.s === 'Cl'; p.o.position.set(izq ? rnd(-2.5, -0.3) : rnd(0.3, 2.5), rnd(-1.5, 1.5), rnd(-1, 1)); p.o.visible = true; });
   }
   function poner(p) {
-    st.paso = p; seg.poner(p);
+    st.paso = p; st.pausa = false; st.play = false; seg.poner(p);
     gS.visible = p === 'salar'; gP.visible = p === 'planta'; gB.visible = p === 'bateria';
     ponerCuerpo();
     if (p === 'salar') vista(app, new THREE.Vector3(-0.6, 0.2, 0.5), 30, new THREE.Vector3(0, 0.75, 1));
@@ -220,10 +231,15 @@ export function escenaLitio(app, grupo) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
   let ultimaPantalla = -1;
   return {
-    actualizar(dt, t) {
+    actualizar(dtReal) {
+      const rotulo = andando() ? '❚❚ Pausa' : '▶ Reproducir';
+      if (btnPlay.textContent !== rotulo) btnPlay.textContent = rotulo;
+      // pausa congela la planta y la batería; la velocidad acelera o frena toda la animación
+      const dt = st.pausa ? 0 : dtReal * st.vel;
       st.t += dt;
+      const t = st.t;
       if (gS.visible) {
-        if (st.play) { st.mes = Math.min(MESES, st.mes + dt * 1.2); if (st.mes >= MESES) { st.play = false; btnPlay.textContent = '▶ Avanzar'; } const v = String(Math.round(st.mes * 10) / 10); if (deslizador.value !== v) deslizador.value = v; }
+        if (st.play) { st.mes = Math.min(MESES, st.mes + dt * 1.2); if (st.mes >= MESES) st.play = false; const v = String(Math.round(st.mes * 10) / 10); if (deslizador.value !== v) deslizador.value = v; }
         const m = st.mes, etapa = Math.min(5, Math.floor(m / 3)), f = Math.min(1, (m - etapa * 3) / 3);
         const txMes = `Mes ${Math.floor(m)}`; if (etDes.textContent !== txMes) etDes.textContent = txMes; // tocar la página solo cuando cambia
         cambiarTexto(etMes, m >= MESES ? 'Mes 18: salmuera lista' : `Mes ${Math.floor(m)}`, OPT);

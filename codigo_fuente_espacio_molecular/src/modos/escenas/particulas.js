@@ -108,7 +108,34 @@ export function escenaParticulas(app, grupo) {
       texto('Las descubrieron Thomson (electrón, 1897), Goldstein y Rutherford (protón, a partir de los rayos canales) y Chadwick (neutrón, 1932).', 'suave')),
   );
 
-  const dockMasa = [boton('−100', () => agregar(-100)), boton('−1', () => agregar(-1)), boton('+1', () => agregar(1)), boton('+100', () => agregar(100), 'primario'), boton('+1000', () => agregar(1000)), boton('Vaciar', () => { st.n = 0; actualizarE(); })];
+  // contador − / + : un toque suma 1 y, si se mantiene presionado, avanza cada vez más rápido
+  const paradas = [];
+  function sostener(b, d) {
+    let reloj = 0, desde = 0;
+    const parar = () => { clearTimeout(reloj); b.classList.remove('sostenido'); };
+    const repetir = () => {
+      const s = (performance.now() - desde) / 1000;
+      if (!agregar(d * (s < 1.4 ? 1 : s < 2.4 ? 5 : s < 3.4 ? 25 : 100), true)) return parar();
+      reloj = setTimeout(repetir, 80);
+    };
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      try { b.setPointerCapture(e.pointerId); } catch (_) {}
+      parar(); desde = performance.now(); b.classList.add('sostenido');
+      if (agregar(d)) reloj = setTimeout(repetir, 400);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(ev, parar);
+    b.addEventListener('click', (e) => { if (e.detail === 0) agregar(d); }); // teclado
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    paradas.push(parar);
+    return b;
+  }
+  const valorE = h('output', { class: 'sost-v', 'aria-live': 'off' }, '0 e⁻');
+  const contador = h('div', { class: 'sost', role: 'group', 'aria-label': 'Electrones en el plato' },
+    sostener(h('button', { class: 'cnt-b', 'aria-label': 'Quitar electrones', title: 'Mantenga presionado para quitar más rápido' }, '−'), -1),
+    valorE,
+    sostener(h('button', { class: 'cnt-b', 'aria-label': 'Agregar electrones', title: 'Mantenga presionado para sumar más rápido' }, '+'), 1));
+  const dockMasa = [contador, boton('Vaciar', () => { st.n = 0; actualizarE(); })];
   const btnPesa = boton('Cambiar por un neutrón', () => cambiarPesa());
   const dockTam = [boton('Acercarse al núcleo', () => vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1))), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
   const grupoMasa = h('span', { style: { display: 'contents' } }, ...dockMasa, sepDock(), btnPesa);
@@ -118,7 +145,7 @@ export function escenaParticulas(app, grupo) {
     cuerpo.innerHTML = '';
     grupoMasa.hidden = st.modo !== 'masa'; grupoTam.hidden = st.modo === 'masa';
     if (st.modo === 'masa') cuerpo.append(
-      texto('¿Cuántos electrones hay que poner para igualar la masa de un solo protón? Agregue o quite electrones con los botones de abajo.'),
+      texto('¿Cuántos electrones hay que poner para igualar la masa de un solo protón? Mantenga presionado <b>+</b> en el contador de abajo: cada vez suma más rápido y se detiene en el equilibrio.'),
       texto('Un protón tiene unas <b>1836 veces</b> la masa de un electrón; el neutrón, un poco más. Por eso casi toda la masa del átomo está en su núcleo.', 'suave'));
     else cuerpo.append(
       texto('Si el núcleo fuera una <b>bolita de 1 cm</b> en el centro de la cancha, sus electrones se moverían por un espacio del tamaño de un <b>estadio</b>.'),
@@ -126,13 +153,16 @@ export function escenaParticulas(app, grupo) {
   }
   const masaPesa = () => (st.pesada === 'p' ? M_P : M_N);
   const necesarios = () => Math.round(masaPesa() / M_E);
-  function agregar(k) {
+  // devuelve false cuando conviene dejar de repetir (tope o equilibrio)
+  function agregar(k, sostenido) {
     const antes = st.n, nec = necesarios();
     st.n = THREE.MathUtils.clamp(st.n + k, 0, MAXE);
-    if (st.n === antes) aviso(k > 0 ? 'La balanza no admite más electrones.' : 'No quedan electrones que quitar.', 'info');
+    if (sostenido && (antes - nec) * (st.n - nec) < 0) st.n = nec; // manteniendo presionado, no se pasa del equilibrio
+    if (st.n === antes) { aviso(k > 0 ? 'La balanza no admite más electrones.' : 'No quedan electrones que quitar.', 'info'); return false; }
     actualizarE();
-    if (st.n === nec) aviso(`¡Equilibrio! Hicieron falta ${nec} electrones para igualar la masa de un ${st.pesada === 'p' ? 'protón' : 'neutrón'}.`, 'ok', 5000);
-    else if ((antes - nec) * (st.n - nec) < 0) aviso(st.n > nec ? 'Ahora los electrones pesan más: la balanza se inclina hacia ellos.' : 'Ahora el protón pesa más.', 'info', 3000);
+    if (st.n === nec) { aviso(`¡Equilibrio! Hicieron falta ${nec} electrones para igualar la masa de un ${st.pesada === 'p' ? 'protón' : 'neutrón'}.`, 'ok', 5000); return false; }
+    if ((antes - nec) * (st.n - nec) < 0) aviso(st.n > nec ? 'Ahora los electrones pesan más: la balanza se inclina hacia ellos.' : 'Ahora el protón pesa más.', 'info', 3000);
+    return true;
   }
   function cambiarPesa() {
     st.pesada = st.pesada === 'p' ? 'n' : 'p';
@@ -143,6 +173,7 @@ export function escenaParticulas(app, grupo) {
   }
   function actualizarE() {
     instE.count = st.n;
+    valorE.textContent = `${st.n.toLocaleString('es-CL')} e⁻`;
     cambiarTexto(etqE, `${st.n.toLocaleString('es-CL')} ${st.n === 1 ? 'electrón' : 'electrones'}`, { ...OPT, color: '#1E5BC6' });
     cambiarTexto(masaP, `Masa: ${cientifica(masaPesa())}`, { ...OPT, color: st.pesada === 'p' ? '#C8323C' : '#3A4558' });
     cambiarTexto(masaE, `Masa: ${cientifica(st.n * M_E)}`, { ...OPT, color: '#1E5BC6' });
@@ -155,7 +186,7 @@ export function escenaParticulas(app, grupo) {
     st.modo = m; seg.poner(m);
     gB.visible = m === 'masa'; gE.visible = m === 'tamano';
     ponerCuerpo();
-    if (m === 'masa') vista(app, new THREE.Vector3(0, 1, 0), 17, new THREE.Vector3(0, 0.12, 1)); else vistaEstadio();
+    if (m === 'masa') vista(app, new THREE.Vector3(0, 0.45, 0), 17.5, new THREE.Vector3(0, 0.12, 1)); else vistaEstadio();
   }
 
   actualizarE(); poner('masa');
@@ -179,7 +210,7 @@ export function escenaParticulas(app, grupo) {
         elecE.forEach(e => { const u = e.userData; u.f += dt * 0.5; e.position.set(Math.cos(u.f) * u.r, 4 + Math.sin(u.f * 1.3 + u.inc) * 3, Math.sin(u.f) * u.r * 0.74); });
       }
     },
-    salir() { des.forEach(x => x.dispose()); instE.dispose(); publico.dispose(); },
+    salir() { paradas.forEach(f => f()); des.forEach(x => x.dispose()); instE.dispose(); publico.dispose(); },
     caja() { return new THREE.Box3().setFromObject(gB.visible ? gB : gE); },
   };
 }

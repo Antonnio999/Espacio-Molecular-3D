@@ -1,5 +1,5 @@
 // Verificación de la expansión v2.0 sobre el archivo suelto, SIN abrir ventanas (Edge sin pantalla):
-// recorre las 40 secciones, anota todo error de consola, revisa que los controles no se solapen y saca capturas.
+// recorre todas las secciones y la pantalla de inicio, anota todo error de consola, revisa que los controles no se solapen y saca capturas.
 //
 //   node tools/verificar-v2.mjs                  (antes: node ../tools/build.mjs)
 //   node tools/verificar-v2.mjs --salida=fase1-v2 --solo=modelos-cuatro --guion=cuatro
@@ -24,14 +24,15 @@ const PUERTO = 9336;
 const TAMANOS = arg('tamanos', '1366x768,1920x1080').split(',').map((t) => t.split('x').map(Number));
 
 const SECCIONES = [
+  'inicio-tarjetas', 'inicio-mapa',
   'libre', 'materia-estados', 'materia-mezclas',
   'entorno-universo', 'entorno-cuerpo', 'entorno-aire', 'entorno-corteza', 'entorno-chon', 'entorno-bio', 'entorno-litio',
-  'modelos-cuatro', 'modelos-democrito', 'modelos-dalton', 'modelos-thomson', 'modelos-rutherford', 'modelos-bohr', 'modelos-cuantico',
+  'modelos-cuatro', 'modelos-democrito', 'modelos-dalton', 'modelos-thomson', 'modelos-rutherford', 'modelos-bohr', 'modelos-cuantico', 'modelos-comparar',
   'atomo-armar', 'atomo-isotopos', 'atomo-particulas',
   'tabla-tabla3d', 'tabla-historia', 'tabla-propiedades',
   'enlace-formacion', 'enlace-octeto', 'enlace-prediccion', 'enlace-covalente', 'enlace-ionico', 'enlace-metalico', 'enlace-redes', 'enlace-propiedades',
   'fuerzas-geometria', 'fuerzas-polaridad', 'fuerzas-puentes', 'fuerzas-dipolo',
-  'experimentos-globo', 'experimentos-llama', 'experimentos-calor',
+  'experimentos-electrica', 'experimentos-globo', 'experimentos-llama', 'experimentos-calor',
   'reacciones', 'desafios',
 ];
 
@@ -65,7 +66,7 @@ async function paginaVacia() {
 }
 
 // si la prueba falla a medio camino, el navegador de prueba no queda abierto
-for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e) => { console.error(e); try { edge.kill(); } catch { /* nada */ } process.exit(3); });
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.once(ev, (e) => { console.error(e); terminar(3); });
 const errores = [];
 let donde = 'carga';
 const informe = [];
@@ -83,7 +84,7 @@ const tam = async ([w, h]) => { await c.enviar('Emulation.setDeviceMetricsOverri
 
 // cajas de la interfaz que no se deben pisar entre sí
 const JS_SOLAPES = `(()=>{
-  const sel = '#panel, #vistaCtl, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .ins-q, #barra > *, .panel-der, #ficha, #hotbar, .ficha-enlace, .geo-flotante';
+  const sel = '#panel, #vistaCtl, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .ins-q, #barra > *, .panel-der, #ficha, #hotbar, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
   const cajas = [...document.querySelectorAll(sel)].filter(e => !e.hidden && e.offsetParent !== null && e.getBoundingClientRect().width > 0)
     .map(e => ({ n: (e.id || e.className || e.tagName).toString().split(' ')[0], r: e.getBoundingClientRect(), e }));
   const out = [];

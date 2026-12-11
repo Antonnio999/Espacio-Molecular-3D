@@ -1,6 +1,6 @@
 // Tema 1 · Elementos químicos en el entorno
 import * as THREE from 'three';
-import { h, aviso, seccion, interruptor, num, formulaHTML } from '../ui.js';
+import { h, aviso, seccion, interruptor, num, formulaHTML, carrusel, controlesPantalla, sepDock, boton } from '../ui.js';
 import { EL, MOL, MOLECULAS, colorDe, radioCov } from '../quimica.js';
 import { GEO, matElemento, matColor, spriteTexto, ponerCilindro } from '../graficos.js';
 import { Mundo } from '../mundo.js';
@@ -8,7 +8,8 @@ import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
 import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, reenviarEscena } from './comun.js';
 import { escenaLitio } from './escenas/litio.js';
-let esc = null;
+import { tableroLugares } from './escenas/comparar_lugares.js';
+let esc = null, tablero = null;
 
 const DATOS = {
   universo: {
@@ -36,11 +37,50 @@ const DATOS = {
   },
 };
 
+// carrusel de 4 lugares: dibujo, nombre corto y qué se cuenta en cada uno
+const IC_LUGAR = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const LUGARES = [
+  { id: 'universo', t: 'Universo', sub: 'átomos', mini: IC_LUGAR('<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM5 16h.01"/>') },
+  { id: 'cuerpo', t: 'Cuerpo humano', sub: 'átomos', mini: IC_LUGAR('<circle cx="12" cy="5" r="2.5"/><path d="M5 10h14M12 8v7M12 15l-3 6M12 15l3 6"/>') },
+  { id: 'aire', t: 'Aire', sub: 'moléculas', mini: IC_LUGAR('<path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h8a2.5 2.5 0 1 1-2.5 2.5"/>') },
+  { id: 'corteza', t: 'Corteza terrestre', sub: 'masa', mini: IC_LUGAR('<path d="M2 20l7-12 4 6 3-4 6 10z"/>') },
+];
+
+function barraLugares(app, s) {
+  const comparar = boton('Comparar los 4', () => {
+    const abrir = !tablero;
+    if (tablero) { tablero.quitar(); tablero = null; }
+    if (abrir) tablero = tableroLugares(app, DATOS, LUGARES.map(l => [l.id, l.t]), (id) => { if (id === s) { tablero.quitar(); tablero = null; marcar(); } else app.irModo('entorno', id); });
+    marcar();
+  }, 'btn-comparar', 'Ver los cuatro lugares lado a lado');
+  const marcar = () => { comparar.setAttribute('aria-pressed', String(!!tablero)); grupo.visible = !tablero; app.ficha.ocultar(); };
+  comparar.setAttribute('aria-pressed', 'false');
+  controlesPantalla(app, carrusel(app, { items: LUGARES, valor: s, alCambiar: (id) => app.irModo('entorno', id), etiqueta: 'Lugar', unidad: 'lugares' }), sepDock(), comparar);
+}
+
+// enlaces que forma cada uno: se dibujan como "brazos" alrededor de la esfera grande
+const BRAZOS = {
+  C: [35, 145, 225, 315], N: [150, 30, 270], O: [218, 322], H: [270],
+};
+const ENLACES_TXT = { C: '4 enlaces', N: '3 enlaces', O: '2 enlaces', H: '1 enlace' };
+function brazos(s, pos) {
+  const centro = new THREE.Vector3(...pos);
+  BRAZOS[s].forEach((ang, i) => {
+    const a = ang * Math.PI / 180;
+    const dir = new THREE.Vector3(Math.cos(a), Math.sin(a), s === 'C' ? (i % 2 ? 0.35 : -0.35) : 0).normalize();
+    const fin = centro.clone().addScaledVector(dir, 2.05);
+    const palo = new THREE.Mesh(GEO.cil, matColor('#8C9BB8'));
+    ponerCilindro(palo, centro.clone().addScaledVector(dir, 1.05), fin, 0.13);
+    const punta = new THREE.Mesh(GEO.esfera, matColor('#C7CFDD')); punta.scale.setScalar(0.27); punta.position.copy(fin);
+    grupo.add(palo, punta);
+  });
+}
+
 const CHON = {
-  C: { pos: [-4.5, 1.6, 0], mol: 'co2', texto: 'Forma el esqueleto de las biomoléculas porque puede unirse a 4 átomos, incluso a otros carbonos, formando cadenas y anillos. En el ciclo del carbono, las plantas captan CO₂ en la fotosíntesis y los seres vivos lo devuelven al respirar.' },
-  H: { pos: [4.5, 1.6, 0], mol: 'h2o', texto: 'Está en el agua y en todas las biomoléculas, siempre formando 1 enlace. En el Sol, la fusión de hidrógeno libera la energía que llega a la Tierra y hace posible la fotosíntesis.' },
-  O: { pos: [-4.5, -3.2, 0], mol: 'o2', texto: 'Lo usamos en la respiración celular para obtener energía de la glucosa. Es el 21 % del aire y forma parte del agua. En el ciclo del oxígeno, la fotosíntesis lo libera y la respiración lo consume.' },
-  N: { pos: [4.5, -3.2, 0], mol: 'n2', texto: 'Es parte de las proteínas y del ADN. Aunque forma el 78 % del aire, las plantas no pueden usar el N₂ directamente: bacterias del suelo lo transforman en compuestos que sí pueden absorber (fijación del nitrógeno).' },
+  C: { pos: [-6.2, 1.8, 0], mol: 'co2', texto: 'Forma el esqueleto de las biomoléculas porque puede unirse a 4 átomos, incluso a otros carbonos, formando cadenas y anillos. En el ciclo del carbono, las plantas captan CO₂ en la fotosíntesis y los seres vivos lo devuelven al respirar.' },
+  H: { pos: [6.2, 1.8, 0], mol: 'h2o', texto: 'Está en el agua y en todas las biomoléculas, siempre formando 1 enlace. En el Sol, la fusión de hidrógeno libera la energía que llega a la Tierra y hace posible la fotosíntesis.' },
+  O: { pos: [-6.2, -3.4, 0], mol: 'o2', texto: 'Lo usamos en la respiración celular para obtener energía de la glucosa. Es el 21 % del aire y forma parte del agua. En el ciclo del oxígeno, la fotosíntesis lo libera y la respiración lo consume.' },
+  N: { pos: [6.2, -3.4, 0], mol: 'n2', texto: 'Es parte de las proteínas y del ADN. Aunque forma el 78 % del aire, las plantas no pueden usar el N₂ directamente: bacterias del suelo lo transforman en compuestos que sí pueden absorber (fijación del nitrógeno).' },
 };
 
 let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);
@@ -143,14 +183,15 @@ function chon(app) {
     const m = new THREE.Mesh(GEO.esfera, matElemento(s));
     m.scale.setScalar(1.15); m.position.set(...d.pos);
     m.userData.chon = s;
-    const et = spriteTexto(EL[s].n, 0.62, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 50, peso: 900, padding: 18 });
-    et.position.set(d.pos[0], d.pos[1] + 1.9, d.pos[2]);
+    const et = spriteTexto(`${EL[s].n} · ${ENLACES_TXT[s]}`, 0.62, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: colorDe(s), tam: 50, peso: 900, padding: 18 });
+    et.position.set(d.pos[0], d.pos[1] + 2.35, d.pos[2]);
+    brazos(s, d.pos);
     const sim = spriteTexto(s, 0.9, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.8)', tam: 80 });
     sim.position.set(d.pos[0], d.pos[1], d.pos[2] + 1.25);
     grupo.add(m, et, sim);
     grandes.push(m);
     const lado = d.pos[0] < 0 ? -1 : 1;
-    mundo.agregarMolecula(d.mol, new THREE.Vector3(d.pos[0] + lado * 3.2, d.pos[1], 0.5));
+    mundo.agregarMolecula(d.mol, new THREE.Vector3(d.pos[0] + lado * 5.2, d.pos[1], 0.5));
   }
   mundo.agregarMolecula('glucosa', new THREE.Vector3(0, -0.8, 0));
 }
@@ -184,12 +225,15 @@ function entrarSub(app, s) {
   app.scene.add(grupo);
   if (DATOS[s]) {
     const d = DATOS[s];
+    barraLugares(app, s);
     if (d.tipo === 'barras') { barras(app, d); app.encuadrar(new THREE.Box3().setFromObject(grupo), new THREE.Vector3(0.1, 0.25, 1), 0.95); }
     else { nube(app, d); vista(app, new THREE.Vector3(0, 0, 0), CAJA.x * 2.6 + 6, new THREE.Vector3(0.35, 0.3, 1)); }
     panel(app, d);
   } else if (s === 'chon') {
     chon(app);
-    app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'), texto('Al centro está la glucosa (C₆H₁₂O₆), que reúne tres de ellos.', 'suave'));
+    app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'),
+      seccion('Enlaces que forma cada uno', h('div', { class: 'enl-chon', html: Object.entries({ C: 4, N: 3, O: 2, H: 1 }).map(([k, n]) => `<span><i style="background:${colorDe(k)}"></i><b>${k}: ${n}</b></span>`).join('') })),
+      texto('Los “brazos” de cada esfera son los enlaces que puede formar. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'), texto('Al centro está la glucosa (C₆H₁₂O₆), que reúne tres de ellos.', 'suave'));
     app.encuadrar(new THREE.Box3().setFromObject(grupo).union(mundo.caja()), new THREE.Vector3(0, 0.1, 1), 0.95);
   } else if (s === 'litio') {
     esc = escenaLitio(app, grupo);
@@ -223,6 +267,7 @@ export const entorno = {
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); },
   salir(app) {
+    if (tablero) { tablero.quitar(); tablero = null; }
     if (esc) { esc.salir(); esc = null; }
     liberarGrupo(app, grupo); grupo = null; parts = [];
     if (mundo) { mundo.destruir(); mundo = null; }

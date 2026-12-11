@@ -77,6 +77,18 @@ export function capasElectrones(g, niveles, radio, { total = niveles.length, con
   return elec;
 }
 
+// Cuadro de comparación sobre la escena: llega hasta arriba de la barra de abajo
+export function pegarSobreBarra(app, el) {
+  const ajustar = () => {
+    const A = app.raiz.getBoundingClientRect(), b = app.barra.getBoundingClientRect();
+    el.style.bottom = b.height ? `${Math.max(8, A.bottom - b.top + 8)}px` : '12px';
+  };
+  const ro = new ResizeObserver(ajustar); ro.observe(app.barra); ro.observe(app.raiz);
+  app.raiz.append(el);
+  requestAnimationFrame(ajustar);
+  return { el, quitar() { ro.disconnect(); el.remove(); } };
+}
+
 // Pestañas inferiores para cambiar entre las partes de una sección (mismo estilo que la línea de tiempo)
 export function barraSubs(app, modoId, lista, actual) {
   const cont = h('div', { class: 'linea', role: 'tablist', 'aria-label': 'Partes de la sección' });

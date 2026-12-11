@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, seccion, interruptor, num, panelDerecho } from '../ui.js';
+import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, vista, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -103,28 +103,114 @@ function actualizarPanel(app) {
   const el = p ? porZ(p) : null;
   const q = p - e;
   const tipo = !p ? 'Sin protones no hay elemento.' : q === 0 ? 'Átomo neutro: igual número de protones y electrones.' : q > 0 ? `Catión (ion positivo): perdió ${q} ${q > 1 ? 'electrones' : 'electrón'}.` : `Anión (ion negativo): ganó ${-q} ${-q > 1 ? 'electrones' : 'electrón'}.`;
+  const corto = q === 0 ? 'Átomo neutro' : `${q > 0 ? 'Catión' : 'Anión'} ${q > 0 ? '+' : '−'}${Math.abs(q)}`;
   const comun = el ? Math.max(0, Math.round(el.m) - p) : 0;
-  ui.ident.innerHTML = `${notacion(p, n, e)}<div class="ident-t"><b>${el ? el.n : 'Ninguno'}</b><span>${tipo}</span>${el ? `<span>Número atómico Z = ${p} · número másico A = ${p + n}</span>${n !== comun ? `<span class="suave">El isótopo más abundante tiene ${comun} neutrones.</span>` : '<span class="suave">Es el isótopo más abundante.</span>'}` : ''}</div>`;
-  if (!e) { ui.conf.innerHTML = '<p class="ptxt suave">Agregue electrones para ver su configuración.</p>'; return; }
-  const conf = configuracion(e, e === p ? p : -1);
+  const conf = e ? configuracion(e, e === p ? p : -1) : null;
+  const niv = conf ? porNivel(conf) : [];
+  ui.ficha.innerHTML = `${notacion(p, n, e)}<div class="ident-t"><b>${el ? el.n : 'Ninguno'}</b><span>Z = ${p} · A = ${p + n} · ${corto}</span><span class="suave">${conf ? `Electrones por nivel: ${niv.join(', ')}` : 'Sin electrones'}</span></div>`;
+  const resumen = `<p class="ptxt">${tipo}</p>${!el ? '' : n !== comun ? `<p class="ptxt suave">El isótopo más abundante tiene ${comun} neutrones.</p>` : '<p class="ptxt suave">Es el isótopo más abundante.</p>'}`;
+  if (!conf) {
+    const falta = '<p class="ptxt suave">Agregue electrones para ver su configuración.</p>';
+    ui.ver.resumen.innerHTML = resumen + falta; ui.ver.moller.innerHTML = falta; ui.ver.cajas.innerHTML = falta;
+    return;
+  }
   const ue = ultimoElectron(conf);
-  const niv = porNivel(conf);
   const ve = el && e === p && (el.b === 's' || el.b === 'p') ? electronesValencia(el.s) : null;
-  ui.conf.innerHTML =
+  ui.ver.resumen.innerHTML = resumen +
     `<p class="config">${configTexto(conf)}</p><p class="config suave">${configAbreviada(conf)}</p>` +
     `<div class="leyenda">${niv.map((c, k) => `<div class="ley"><span class="punto" style="background:${COLOR_CAPA[k]}"></span>Capa ${k + 1}${k === niv.length - 1 && niv.length > 1 ? ' (de valencia)' : ''}<b>${c} e⁻</b></div>`).join('')}</div>` +
-    `<dl class="fl"><dt>Electrones por nivel</dt><dd>${niv.join(', ')}</dd>` +
+    '<dl class="fl">' +
     (ve != null ? `<dt>Electrones de valencia</dt><dd>${ve} (nivel ${niv.length})</dd>` : '') +
     (el && e === p ? `<dt>Período · grupo</dt><dd>${el.p} · ${el.g ?? '—'}</dd>` : '') +
-    (ue ? `<dt>Último electrón</dt><dd>n = ${ue.n}, l = ${ue.l}, m = ${ue.m}, s = ${ue.s}</dd>` : '') + '</dl>' +
-    `<div class="moller-cont">${moller(conf)}</div>` + cajas(conf);
+    (ue ? `<dt>Último electrón</dt><dd>n = ${ue.n}, l = ${ue.l}, m = ${ue.m}, s = ${ue.s}</dd>` : '') + '</dl>';
+  ui.ver.moller.innerHTML = `<div class="moller-cont">${moller(conf)}</div><p class="ptxt suave">Los electrones se ubican según el diagrama de Möller, siguiendo las flechas: primero los subniveles de menor energía.</p>`;
+  ui.ver.cajas.innerHTML = cajas(conf) + '<p class="ptxt suave">En cada orbital caben 2 electrones con espín opuesto, y dentro de un subnivel primero se ubica uno por orbital (regla de Hund).</p>';
+}
+
+// panel derecho: elegir elemento en la cabecera, ficha compacta siempre a la vista y detalle por pestañas
+const PESTANAS = [['resumen', 'Resumen'], ['moller', 'Möller'], ['cajas', 'Cajas']];
+function panelAtomo(app) {
+  quitarPanelDer(app);
+  const sel = h('select', { class: 'sel pd-sel', 'aria-label': 'Ir a un elemento', onchange: (ev) => { if (ev.target.value) ir(app, +ev.target.value); } },
+    h('option', { value: '' }, 'Ir a un elemento…'),
+    ...Array.from({ length: 36 }, (_, i) => h('option', { value: i + 1 }, `${i + 1} · ${porZ(i + 1).n}`)));
+  const plg = h('button', { class: 'pd-plegar', 'aria-label': 'Mostrar u ocultar el detalle', html: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>' });
+  ui.sel = sel;
+  ui.ficha = h('div', { class: 'pda-ficha' });
+  ui.ver = {};
+  PESTANAS.forEach(([id]) => { ui.ver[id] = h('div', { class: 'pda-ver', id: `pda-${id}`, role: 'tabpanel' }); });
+  let actual = 'resumen', abierto = false;
+  const tabs = PESTANAS.map(([id, t]) => h('button', { class: 'segb', role: 'tab', 'aria-controls': `pda-${id}`, onclick: () => { if (abierto && actual === id) poner(false); else { actual = id; poner(true); } } }, t));
+  const el = h('aside', { class: 'panel-der pd-atomo', 'aria-label': 'Ficha del átomo' },
+    h('div', { class: 'pd-cab' }, sel, plg), ui.ficha,
+    h('div', { class: 'seg pda-pest', role: 'tablist' }, ...tabs),
+    h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)));
+  function poner(v) {
+    abierto = v;
+    el.classList.toggle('plegado', !v);
+    plg.setAttribute('aria-expanded', String(v));
+    PESTANAS.forEach(([id], i) => { tabs[i].setAttribute('aria-selected', String(v && id === actual)); tabs[i].setAttribute('aria-pressed', String(v && id === actual)); ui.ver[id].hidden = id !== actual; });
+    if (app.ajustar) app.ajustar();
+  }
+  plg.addEventListener('click', () => poner(!abierto));
+  app.raiz.append(el); app.panelDer = el;
+  poner(false);
+}
+
+// bandejas: la partícula se arrastra hasta el átomo (o se toca para agregarla)
+const PARTICULAS = [['p', 'Protones', 'protón', '#E5484D'], ['n', 'Neutrones', 'neutrón', '#9AA3B2'], ['e', 'Electrones', 'electrón', '#2B6FE0']];
+let soltarFantasma = null;
+function bandejas(app) {
+  return PARTICULAS.map(([k, nombre, uno, color]) => {
+    const val = h('b', { class: 'cnt-v' }, '0');
+    ui['n' + k] = val;
+    const pila = h('button', { class: 'bd-pila', 'aria-label': `Agregar un ${uno}: tóquelo o arrástrelo hasta el átomo`, title: `Arrastre un ${uno} hasta el átomo` },
+      ...[0, 1, 2].map(() => h('i', { style: { background: color } })));
+    arrastrable(app, pila, k, uno, color);
+    return h('div', { class: `bandeja bd-${k}` }, pila,
+      h('div', { class: 'bd-cuenta' }, h('span', { class: 'cnt-n' }, nombre),
+        h('div', { class: 'contador' },
+          h('button', { class: 'cnt-b', 'aria-label': `Quitar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, -1) }, '−'), val,
+          h('button', { class: 'cnt-b', 'aria-label': `Agregar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, 1) }, '+'))));
+  });
+}
+function arrastrable(app, pila, k, uno, color) {
+  let inicio = null, fantasma = null;
+  const quitar = () => { if (fantasma) fantasma.remove(); fantasma = null; inicio = null; soltarFantasma = null; };
+  pila.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    quitar();
+    inicio = { x: e.clientX, y: e.clientY };
+    soltarFantasma = quitar;
+    try { pila.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  pila.addEventListener('pointermove', (e) => {
+    if (!inicio) return;
+    if (!fantasma) {
+      if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 6) return;
+      fantasma = h('div', { class: 'fantasma-p', 'aria-hidden': 'true' }, h('i', { style: { background: color } }), h('span', {}, `Suelte el ${uno} en el átomo`));
+      app.raiz.append(fantasma);
+    }
+    fantasma.style.left = `${e.clientX}px`; fantasma.style.top = `${e.clientY}px`;
+    fantasma.classList.toggle('encima', document.elementFromPoint(e.clientX, e.clientY) === app.renderer.domElement);
+  });
+  pila.addEventListener('pointerup', (e) => {
+    if (!inicio) return;
+    const arrastrado = !!fantasma;
+    quitar();
+    if (!arrastrado || document.elementFromPoint(e.clientX, e.clientY) === app.renderer.domElement) cambiar(app, k, 1);
+  });
+  pila.addEventListener('pointercancel', quitar);
+  pila.addEventListener('click', (e) => { if (e.detail === 0) cambiar(app, k, 1); }); // teclado
 }
 
 function cambiar(app, k, d) {
   const v = est[k] + d;
-  if (v < 0 || v > MAX[k]) return;
+  if (v < 0) return;
+  if (v > MAX[k]) { aviso(`Aquí se puede llegar hasta ${MAX[k]} ${k === 'p' ? 'protones' : k === 'n' ? 'neutrones' : 'electrones'}.`, 'info'); return; }
   if (k === 'p' && v === 0) { aviso('Un átomo necesita al menos un protón.', 'alerta'); return; }
   est[k] = v;
+  if (ui.sel) ui.sel.value = '';
   const antes = est.radio;
   construir3D(app);
   actualizarPanel(app);
@@ -147,30 +233,16 @@ export const atomo = {
     barraSubs(app, 'atomo', PARTES, ESCENAS[sub] ? sub : 'armar');
     if (ESCENAS[sub]) { esc = ESCENAS[sub](app, grupo); return; }
     est = { p: 6, n: 6, e: 6, g: null };
-    const fila = (k, nombre, color) => {
-      const val = h('b', { class: 'cnt-v' }, '0');
-      ui['n' + k] = val;
-      return h('div', { class: 'contador' }, h('span', { class: 'punto', style: { background: color } }), h('span', { class: 'cnt-n' }, nombre),
-        h('button', { class: 'cnt-b', 'aria-label': `Quitar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, -1) }, '−'), val,
-        h('button', { class: 'cnt-b', 'aria-label': `Agregar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, 1) }, '+'));
-    };
-    ui.ident = h('div', { class: 'ident' });
-    ui.conf = h('div');
-    const sel = h('select', { class: 'sel', onchange: (ev) => ir(app, +ev.target.value) },
-      h('option', { value: '' }, 'Ir a un elemento…'),
-      ...Array.from({ length: 36 }, (_, i) => h('option', { value: i + 1 }, `${i + 1} · ${porZ(i + 1).n}`)));
     app.panel.append(
       texto('Agregue o quite partículas y mire cómo cambia el átomo. Los <b>protones</b> definen qué elemento es; los <b>neutrones</b>, el isótopo; y los <b>electrones</b>, si es un átomo neutro o un ion.'),
-      h('div', { 'data-dock': '' }, fila('p', 'Protones', '#E5484D'), fila('n', 'Neutrones', '#9AA3B2'), fila('e', 'Electrones', '#2B6FE0'), sel),
-      seccion('Qué elemento es', ui.ident),
+      texto('Arrastre una partícula desde su bandeja hasta el átomo, o use los botones − y +.', 'suave'),
     );
-    // la configuración electrónica es extensa: va en su propio panel a la derecha, que se puede plegar
-    const pd = panelDerecho(app, 'Configuración electrónica');
-    pd.cuerpo.append(ui.conf, texto('Los electrones se ubican según el diagrama de Möller (siguiendo las flechas). En cada orbital caben 2 electrones con espín opuesto, y dentro de un subnivel primero se ubica uno por orbital (regla de Hund).', 'suave'));
+    controlesPantalla(app, ...bandejas(app));
+    panelAtomo(app);
     construir3D(app); actualizarPanel(app);
     vista(app, new THREE.Vector3(0, 0.5, 0), est.radio * 3.2 + 5, new THREE.Vector3(0, 0.15, 1));
   },
-  salir(app) { if (esc) { esc.salir(); esc = null; } liberarGrupo(app, grupo); grupo = null; est = null; ui = {}; },
+  salir(app) { if (soltarFantasma) soltarFantasma(); if (esc) { esc.salir(); esc = null; } liberarGrupo(app, grupo); grupo = null; est = null; ui = {}; },
   actualizar(app, dt, t) {
     if (esc) { esc.actualizar(dt, t); return; }
     if (!est) return;

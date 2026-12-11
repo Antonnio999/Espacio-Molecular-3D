@@ -139,6 +139,7 @@ export function zonaLibre(app) {
   }
   const arriba = caja(document.getElementById('vistaCtl'));
   if (arriba) y0 = Math.max(y0, arriba.bottom);
+  for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom); }
   for (const el of [...app.barra.children, document.getElementById('hotbar')]) {
     const r = caja(el); if (r && r.top > L.top + L.height * 0.5) y1 = Math.min(y1, r.top);
   }

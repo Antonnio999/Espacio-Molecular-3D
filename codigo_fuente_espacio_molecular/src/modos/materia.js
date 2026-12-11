@@ -1,7 +1,9 @@
 // Tema 1 · ¿Qué es la materia? Estados de la materia y sustancias puras y mezclas
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { h, aviso, seccion, boton, num, notaEstado, destinoAvisos } from '../ui.js';
+import { h, aviso, seccion, boton, num, notaEstado, destinoAvisos, segmentado, controlesPantalla, sepDock } from '../ui.js';
+import { uDe, muestraEn, graficoCurva, VEL_U } from './escenas/calentamiento.js';
+import { crearClasificador } from './escenas/clasificador.js';
 import { GEO, matElemento, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { radioCov } from '../quimica.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero } from './comun.js';
@@ -78,20 +80,24 @@ function estados(app) {
     g.userData.q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler((i % 2) * Math.PI, (i % 4) * Math.PI / 2, 0));
     micro.add(g); est.parts.push(g);
   }
+  // puesto de cada molécula de abajo hacia arriba: abajo queda lo sólido, arriba lo gaseoso
+  est.orden = new Array(N);
+  sitios.map((s, i) => i).sort((a, b) => sitios[a].y - sitios[b].y || a - b).forEach((i, k) => { est.orden[i] = k; });
   est.term = etq('25 °C', 0.78);
   est.term.position.set(0, CAJA.y + 2.3, 0);
   grupo.add(est.term);
   const valor = h('b', { class: 'temp-v' }, '25 °C');
   const nombre = h('b', { class: 'estado-n' }, '');
   const desc = h('p', { class: 'ptxt' });
-  const rango = h('input', { type: 'range', id: 'temp', min: '-40', max: '140', step: '1', value: '25', class: 'rango', 'aria-label': 'Temperatura en grados Celsius' });
+  const meta = h('b', { class: 'tb-meta' }, '25 °C');
+  const rango = h('input', { type: 'range', id: 'temp', min: '-40', max: '140', step: '1', value: '25', class: 'rango', 'aria-label': 'Llevar el agua a esta temperatura, en grados Celsius' });
   rango.addEventListener('input', () => ponerT(+rango.value));
-  est.ui = { valor, nombre, desc, rango, nota: notaEstado() };
+  const curva = graficoCurva();
+  est.ui = { valor, nombre, desc, rango, meta, curva, nota: notaEstado() };
   destinoAvisos(est.ui.nota);
   app.panel.append(
-    texto('Toda la materia está formada por partículas que se mueven. A la izquierda está el agua como la vemos; a la derecha, lo que pasa adentro: 48 de sus moléculas. La temperatura indica qué tan rápido se mueven.'),
-    seccion('Temperatura', h('div', { class: 'temp' }, valor, rango, h('div', { class: 'temp-esc' }, h('span', {}, '−40 °C'), h('span', {}, '0 °C'), h('span', {}, '100 °C'), h('span', {}, '140 °C'))),
-      h('div', { class: 'acciones' }, boton('Hielo (−20 °C)', () => ponerT(-20)), boton('Agua (25 °C)', () => ponerT(25)), boton('Vapor (120 °C)', () => ponerT(120)))),
+    texto('A la izquierda, el agua como la vemos; a la derecha, 48 de sus moléculas.'),
+    seccion('Curva de calentamiento (en vivo)', h('div', { class: 'cv-t' }, h('span', {}, 'Temperatura del agua'), valor), curva.el),
     seccion('Estado', h('div', { class: 'estado-caja' }, nombre, desc), est.ui.nota),
     lista(['<b>Fusión</b> (0 °C): de sólido a líquido. Al revés es <b>solidificación</b>.', '<b>Vaporización</b> (100 °C al nivel del mar): de líquido a gas. Al revés es <b>condensación</b>.', 'En todos los estados las moléculas siguen siendo H₂O: el cambio de estado es un <b>cambio físico</b>.']),
     seccion('Para observar', lista([
@@ -101,8 +107,12 @@ function estados(app) {
       'El cambio no es instantáneo: el hielo necesita tiempo (y calor) para derretirse, y el agua para evaporarse.',
     ])),
   );
-  ponerT(25, true);
+  controlesPantalla(app, h('label', { class: 'term-barra', for: 'temp' }, h('span', {}, 'Llevar a ', meta), rango), sepDock(),
+    boton('Hielo (−20 °C)', () => ponerT(-20)), boton('Agua (25 °C)', () => ponerT(25)), boton('Vapor (120 °C)', () => ponerT(120)));
+  est.u = uDe(25); est.sentido = 0;
   est.macro.fr = { h: 0, l: 1, v: 0 };
+  ponerT(25);
+  actMacro(0);
   for (let i = 0; i < 180; i++) actEstados(1 / 60); // empieza ya asentado
   vista(app, new THREE.Vector3(0, 0.2, 0), 27, new THREE.Vector3(0.18, 0.24, 1));
 }
@@ -182,13 +192,19 @@ function crearMacro() {
 const _m4 = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q0 = new THREE.Quaternion();
 function actMacro(dt) {
   const M = est.macro; if (!M) return;
-  const T = est.T, fr = M.fr;
+  const fr = M.fr;
   M.t += dt;
-  // los cambios de estado toman tiempo: el hielo se derrite de a poco y el agua se evapora de a poco
-  const pasar = (de, a, vel) => { const q = Math.min(fr[de], vel * dt); fr[de] -= q; fr[a] += q; };
-  if (T < 0) { pasar('v', 'l', 0.45); pasar('l', 'h', 0.3); }
-  else if (T < 100) { pasar('h', 'l', 0.28); pasar('v', 'l', 0.35); }
-  else { pasar('h', 'l', 0.45); pasar('l', 'v', 0.2); }
+  // los cambios de estado toman tiempo: la muestra recorre la curva de calentamiento de a poco
+  const meta = uDe(est.meta);
+  const falta = meta - est.u;
+  const sentido = Math.abs(falta) < 1e-3 ? 0 : Math.sign(falta);
+  est.u += sentido * Math.min(Math.abs(falta), VEL_U * dt);
+  const m = muestraEn(est.u);
+  const T = est.T = m.T;
+  fr.h = m.h; fr.l = m.l; fr.v = m.v;
+  avisarTramo(m.tramo, sentido);
+  est.sentido = sentido;
+  est.ui.curva.poner(est.u, sentido);
   const piso = -CAJA.y + 0.07;
   const nivel = fr.l * HL;
   M.agua.visible = M.sup.visible = fr.l > 0.012;
@@ -216,7 +232,8 @@ function actMacro(dt) {
     c.rotation.z = flota ? Math.sin(t * 0.9 + c.userData.fase) * 0.05 : 0;
   });
   // burbujas
-  const tasa = fr.l > 0.05 ? (T >= 100 ? 55 : T > 86 ? (T - 86) * 3 : T > 60 ? 0.8 : 0) : 0;
+  const hierve = T >= 100 && sentido > 0;
+  const tasa = fr.l > 0.05 ? (hierve ? 55 : T > 86 && T < 100 ? (T - 86) * 3 : T > 60 && T < 100 ? 0.8 : 0) : 0;
   M.acum += tasa * dt;
   while (M.acum >= 1) { M.acum -= 1; if (M.bb.length < 80) M.bb.push({ x: rnd(-M.W / 2 + 0.4, M.W / 2 - 0.4), y: piso + 0.12, z: rnd(-M.P / 2 + 0.4, M.P / 2 - 0.4), r: rnd(0.05, T >= 100 ? 0.17 : 0.09), v: rnd(1.4, 2.8), f: rnd(0, 6) }); }
   M.bb = M.bb.filter(q => { q.y += q.v * dt; q.r = Math.min(0.26, q.r + dt * 0.03); return q.y < piso + nivel - q.r * 0.5 && fr.l > 0.012; });
@@ -240,10 +257,10 @@ function actMacro(dt) {
       n.material.opacity = fr.v * 0.38;
     }
   });
-  // la caja de moléculas muestra el estado que predomina en el recipiente, y el letrero dice si está cambiando
-  est.estadoMicro = fr.h >= 0.5 ? 'solido' : fr.v >= 0.5 ? 'gas' : 'liquido';
-  const fase = T < 0 && fr.h < 0.995 ? 'Congelándose…' : T >= 0 && T < 100 && fr.h > 0.005 ? 'Derritiéndose…' : T >= 100 && fr.l + fr.h > 0.005 ? 'Hirviendo…' : T < 100 && fr.v > 0.005 ? 'Condensándose…' : null;
-  if (fase !== M.fase) { M.fase = fase; ponerLetreroT(); }
+  // el letrero dice el estado y si está cambiando
+  const fase = m.tramo === 'fusion' && sentido ? (sentido > 0 ? 'Derritiéndose…' : 'Congelándose…') : m.tramo === 'ebullicion' && sentido ? (sentido > 0 ? 'Hirviendo…' : 'Condensándose…') : null;
+  M.fase = fase;
+  ponerEstado();
   // termómetro
   const hT = Math.max(0.05, yT(est.T) + CAJA.y);
   M.col.scale.y = hT; M.col.position.y = -CAJA.y + hT / 2;
@@ -254,38 +271,56 @@ const ESTADOS = {
   liquido: ['Líquido (agua)', 'Las moléculas siguen juntas, pero se deslizan unas sobre otras. El líquido toma la forma del recipiente y mantiene su volumen.'],
   gas: ['Gas (vapor de agua)', 'Las moléculas están muy separadas y se mueven rápido en todas direcciones. El gas ocupa todo el recipiente.'],
 };
-function ponerT(T, inicial) {
-  est.T = T;
-  const e = T < 0 ? 'solido' : T < 100 ? 'liquido' : 'gas';
-  if (est.estado && e !== est.estado && !inicial) {
-    const cambio = { 'solido>liquido': 'Fusión: el hielo se derrite.', 'liquido>solido': 'Solidificación: el agua se congela.', 'liquido>gas': 'Vaporización: el agua hierve y pasa a vapor.', 'gas>liquido': 'Condensación: el vapor vuelve a ser líquido.', 'solido>gas': 'Sublimación rápida: de sólido a gas.', 'gas>solido': 'Sublimación inversa: de gas a sólido.' }[`${est.estado}>${e}`];
-    if (cambio) aviso(cambio, 'ok', 3200);
-  }
-  est.estado = e;
-  const t = T < 0 ? `−${-T} °C` : `${T} °C`;
-  est.ui.valor.textContent = t; est.ui.rango.value = String(T);
-  est.ui.nombre.textContent = ESTADOS[e][0]; est.ui.desc.textContent = ESTADOS[e][1];
-  ponerLetreroT();
+// el termómetro deslizable dice hasta dónde calentar o enfriar; la temperatura del agua cambia de a poco
+function ponerT(T) {
+  est.meta = T;
+  est.ui.rango.value = String(T);
+  est.ui.meta.textContent = grados(T);
 }
-function ponerLetreroT() {
-  const T = est.T, t = T < 0 ? `−${-T} °C` : `${T} °C`;
-  const f = est.macro && est.macro.fase;
-  cambiarTexto(est.term, `${t} · ${f || ESTADOS[est.estado][0]}`, OPT_ETQ);
+const grados = (T) => (T < 0 ? `−${-T} °C` : `${T} °C`);
+const COEXISTEN = {
+  fusion: ['Sólido y líquido a la vez', 'En la meseta de fusión conviven moléculas ordenadas (hielo) y moléculas que ya se deslizan (agua). Mientras quede hielo, la temperatura no sube.'],
+  ebullicion: ['Líquido y gas a la vez', 'En la meseta de ebullición conviven moléculas juntas (agua) y moléculas libres (vapor). Mientras quede líquido, la temperatura no sube.'],
+};
+function ponerEstado() {
+  const M = est.macro, m = muestraEn(est.u), t = Math.round(m.T);
+  const mezcla = (m.tramo === 'fusion' && m.h > 0.01 && m.l > 0.01) || (m.tramo === 'ebullicion' && m.l > 0.01 && m.v > 0.01);
+  const e = m.h >= 0.5 ? 'solido' : m.v >= 0.5 ? 'gas' : 'liquido';
+  const [nombre, desc] = mezcla ? COEXISTEN[m.tramo] : ESTADOS[e];
+  const txt = `${grados(t)} · ${M.fase || nombre}`;
+  if (txt + nombre === est.letrero) return;
+  est.letrero = txt + nombre; est.estado = e;
+  est.ui.valor.textContent = grados(t);
+  est.ui.nombre.textContent = nombre; est.ui.desc.textContent = desc;
+  cambiarTexto(est.term, txt, OPT_ETQ);
+}
+const CAMBIOS = {
+  'fusion1': 'Fusión: el hielo se derrite. La temperatura se queda en 0 °C hasta que no quede hielo.',
+  'fusion-1': 'Solidificación: el agua se congela.',
+  'ebullicion1': 'Vaporización: el agua hierve y pasa a vapor. La temperatura se queda en 100 °C.',
+  'ebullicion-1': 'Condensación: el vapor vuelve a ser líquido.',
+};
+function avisarTramo(tramo, sentido) {
+  const k = sentido ? tramo + sentido : null;
+  if (k && CAMBIOS[k] && k !== est.avisado) { est.avisado = k; aviso(CAMBIOS[k], 'ok', 3200); }
 }
 const _f = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 function actEstados(dt) {
-  const P = est.parts, T = est.T, e = est.estadoMicro || est.estado;
+  const P = est.parts, T = est.T, M = est.macro;
+  // cada molécula está en un estado, según cuánto de la muestra es hielo, agua o vapor
+  const nH = Math.round(M.fr.h * P.length), nV = Math.round(M.fr.v * P.length);
+  const faseDe = (i) => (est.orden[i] < nH ? 'solido' : est.orden[i] >= P.length - nV ? 'gas' : 'liquido');
   const ag = Math.max(0.05, (T + 60) / 200);
   const fr = (k) => Math.pow(k, dt * 60);
   for (const p of P) p.userData.f = (p.userData.f || new THREE.Vector3()).set(0, 0, 0);
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     _f.subVectors(P[j].position, P[i].position);
     const d = _f.length();
-    const dmin = e === 'gas' ? 1.1 : 1.35;
+    const dmin = faseDe(i) === 'gas' && faseDe(j) === 'gas' ? 1.1 : 1.35;
     if (d < dmin && d > 1e-4) { _f.multiplyScalar((dmin - d) * 160 / d); P[i].userData.f.sub(_f); P[j].userData.f.add(_f); }
   }
-  for (const p of P) {
-    const u = p.userData;
+  P.forEach((p, i) => {
+    const u = p.userData, e = faseDe(i);
     if (e === 'solido') {
       _f.subVectors(u.sitio, p.position).multiplyScalar(14);
       u.f.add(_f);
@@ -312,7 +347,7 @@ function actEstados(dt) {
       if (p.position[k] > lim) { p.position[k] = lim; u.v[k] = -Math.abs(u.v[k]) * (e === 'gas' ? 1 : 0.3); }
       if (p.position[k] < -lim) { p.position[k] = -lim; u.v[k] = Math.abs(u.v[k]) * (e === 'gas' ? 1 : 0.3); }
     }
-  }
+  });
 }
 
 /* ---------- Sustancias puras y mezclas ---------- */
@@ -356,6 +391,12 @@ function mezclas(app) {
     const s = spriteTexto(t, 0.5, { color: col, tam: 50, peso: 900, contorno: '#FFFFFF' });
     s.position.set(0, y, 0); grupo.add(s);
   });
+  controlesPantalla(app, segmentado([['cajas', 'Ver las cajas'], ['clasificar', 'Clasificar (arrastrar)']], 'cajas', (v) => {
+    app.ficha.ocultar();
+    if (est.clas) { est.clas.quitar(); est.clas = null; }
+    if (v === 'clasificar') est.clas = crearClasificador(app);
+    grupo.visible = !est.clas;
+  }));
   vista(app, new THREE.Vector3(0, -0.4, 0), 24, new THREE.Vector3(0, 0.12, 1));
 }
 function actMezclas(dt) {
@@ -384,7 +425,7 @@ function entrarSub(app, s) {
 export const materia = {
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
-  salir(app) { if (est.macro) est.macro.des.forEach(x => x.dispose()); liberarGrupo(app, grupo); grupo = null; est = {}; },
+  salir(app) { if (est.macro) est.macro.des.forEach(x => x.dispose()); if (est.clas) est.clas.quitar(); liberarGrupo(app, grupo); grupo = null; est = {}; },
   actualizar(app, dt) {
     if (!grupo) return;
     if (sub !== 'estados') { actMezclas(dt); return; }
@@ -395,7 +436,7 @@ export const materia = {
   },
   caja() { return grupo ? new THREE.Box3().setFromObject(grupo) : null; },
   alTocar(app, ray) {
-    if (sub !== 'mezclas') return;
+    if (sub !== 'mezclas' || est.clas) return;
     const hit = ray.intersectObjects(est.cajas.map(c => c.vid), false)[0];
     if (!hit) { app.ficha.ocultar(); return; }
     const c = hit.object.userData.caja;

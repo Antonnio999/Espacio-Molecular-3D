@@ -657,7 +657,7 @@ export function escenaCuatro(app, grupo) {
     if (st.comparar) textos.poner({ html: `<b>Antes:</b> ${S.antigua.pasos[e.paso]}<br><b>Hoy:</b> ${S.actual.pasos[e.paso]}`, detalle: `<p><b>Antes.</b> ${S.antigua.detalle}</p><p><b>Hoy.</b> ${S.actual.detalle}</p>` });
     else textos.poner({ html: n + S[st.vista].pasos[e.paso] + (e.nuevo ? ` Apriete <b>${S.verbo}</b>.` : ''), detalle: S[st.vista].detalle });
   }
-  let preguntaPuesta = '';
+  let preguntaPuesta = '', par = null;
   function preguntar() {
     const id = st.sit, S = SIT[id], r = st.resp[id];
     const clave = `${id}|${r || ''}`;
@@ -680,6 +680,7 @@ export function escenaCuatro(app, grupo) {
 
   function elegir(id, andar) {
     st.sit = id;
+    if (par) par.poner('experimento');
     preguntaPuesta = '';
     car.poner(id);
     rep.configurar(SIT[id].pasos.map(t => ({ t, dur: 3.6 })), { texto: SIT[id].verbo, icono: SIT[id].icono });
@@ -690,6 +691,7 @@ export function escenaCuatro(app, grupo) {
   }
   function volver() {
     st.sit = null; st.comparar = false; comparar.poner(false);
+    if (par) par.poner('modelo');
     car.poner(null);
     rep.configurar(SIT.agua.pasos.map(t => ({ t, dur: 3.6 })), { texto: 'Calentar', icono: ICONO_LLAMA });
     selector.poner(st.vista);
@@ -725,7 +727,10 @@ export function escenaCuatro(app, grupo) {
     ])),
     boton('Volver a los cuatro elementos', volver),
   );
-  const fila = h('div', { class: 'fila-centro', 'data-reserva': true }, selector);
+  // el mismo par que en los demás modelos: el modelo de los antiguos o las experiencias para ponerlo a prueba
+  par = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], 'modelo', (v) => { if (v === 'modelo') volver(); else if (!st.sit) elegir('agua', false); }, 'par-vista');
+  par.setAttribute('aria-label', 'Experimento o modelo');
+  const fila = h('div', { class: 'fila-centro', 'data-reserva': true }, par, selector);
   app.centro.append(fila);
   const ins = instruccion(app, 'Toque la <b>gota</b> o el <b>leño</b>, o elija abajo una situación.');
   fila.append(ins.boton);

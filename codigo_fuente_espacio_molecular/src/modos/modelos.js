@@ -5,6 +5,7 @@ import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
 import { escenaCuatro } from './escenas/cuatro.js';
+import { tableroModelos } from './escenas/comparar_modelos.js';
 
 // escenas nuevas que se manejan solas (actualizar, salir)
 const ESCENAS = { cuatro: escenaCuatro };
@@ -12,9 +13,11 @@ const ESCENAS = { cuatro: escenaCuatro };
 const LINEA = [
   ['cuatro', 'Los cuatro elementos', 'Empédocles · Aristóteles'], ['democrito', 'Demócrito y Leucipo', 's. V a. C.'], ['dalton', 'Dalton', '1808'], ['thomson', 'Thomson', '1897'],
   ['rutherford', 'Rutherford', '1911'], ['bohr', 'Bohr', '1913'], ['cuantico', 'Mecanocuántico', '1926'],
+  ['comparar', 'Comparar modelos', 'Resumen'],
 ];
 
-let grupo = null, sub = null, est = {};
+let grupo = null, sub = null, est = {}, tablero = null;
+let dibBohr = null; // vuelve a pintar el panel de Bohr cuando se elige un nivel en 3D
 const col = { proton: '#E5484D', neutron: '#9AA3B2', electron: '#2B6FE0', oro: '#E0B23A' };
 const etq = (t, alto = 0.5, extra = {}) => spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, ...extra });
 
@@ -44,23 +47,92 @@ function electron(r = 0.14) {
   return m;
 }
 
+/* ---------- par Experimento | Modelo, igual en todos los modelos ---------- */
+// dibujar(app, v) arma la escena en est.g · extra(caja, v) pone lo propio de esa vista en el panel
+function conPar(app, { dibujar, extra, antes = [], despues = [] }) {
+  const caja = h('div', { class: 'par-extra' });
+  const poner = (v) => { liberarGrupo(app, est.g); app.ficha.ocultar(); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
+  const seg = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], 'experimento', poner, 'par-vista');
+  seg.setAttribute('aria-label', 'Experimento o modelo');
+  app.panel.append(...antes, seccion('Vista', seg), caja, ...despues);
+  poner('experimento');
+}
+function lienzo(datos) {
+  est = datos;
+  const g = new THREE.Group(); grupo.add(g); est.g = g;
+  return g;
+}
+
 /* ---------- Demócrito ---------- */
-function democrito(app) {
+function dividir(app) {
+  const g = lienzo({ nivel: 0, t: 1, ini: [], fin: [] });
   const max = 512;
   const cubos = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#C9A27A', roughness: 0.7 }), max);
   const esferas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshStandardMaterial({ color: '#8C7A64', roughness: 0.45 }), max);
   cubos.userData.propio = esferas.userData.propio = true;
-  grupo.add(cubos, esferas);
-  est = { nivel: 0, t: 1, cubos, esferas, ini: [], fin: [] };
+  g.add(cubos, esferas);
+  est.cubos = cubos; est.esferas = esferas;
   const titulo = etq('¿Se puede dividir la materia para siempre?', 0.6);
-  titulo.position.set(0, 4.8, 0); grupo.add(titulo);
+  titulo.position.set(0, 4.8, 0); g.add(titulo);
   ponerNivel(0, true);
-  app.panel.append(
-    texto('En el siglo V a. C., los filósofos griegos <b>Leucipo</b> y su discípulo <b>Demócrito</b> se preguntaron qué pasaría si se divide un trozo de materia una y otra vez.'),
-    texto('Pensaron que se llegaría a partículas que ya no se pueden dividir. Las llamaron <b>átomos</b>, que en griego significa “sin división”.'),
-    seccion('Pruébelo', h('div', { class: 'acciones' }, boton('Dividir', () => ponerNivel(Math.min(4, est.nivel + 1))), boton('Volver a empezar', () => ponerNivel(0)))),
-    texto('Era una idea filosófica, sin experimentos. Aristóteles la rechazó y defendió que todo estaba hecho de cuatro elementos (tierra, agua, aire y fuego). Su opinión se impuso durante casi 2000 años.', 'suave'),
-  );
+  vista(app, new THREE.Vector3(0, 0.6, 0), 17);
+}
+// los átomos como los imaginaban: distintas formas moviéndose en el vacío
+const FORMAS = [
+  { x: -6.5, color: '#4A90E2', n: 'Lisos y redondos', d: 'Resbalan unos sobre otros: por eso el agua fluye.', arma: () => new THREE.Mesh(GEO.esfera, matColor('#4A90E2')) },
+  { x: 0, color: '#7C8798', n: 'Con ganchos', d: 'Se enganchan entre sí: sólidos duros, como el hierro.', arma: () => {
+    const a = new THREE.Group(); a.add(new THREE.Mesh(GEO.esfera, matColor('#7C8798')));
+    for (let i = 0; i < 5; i++) {
+      const gancho = propia(new THREE.TorusGeometry(0.42, 0.11, 8, 24, Math.PI * 1.35), matColor('#5B667A'));
+      const brazo = new THREE.Group(); gancho.position.x = 1.25; brazo.add(gancho);
+      brazo.rotation.set(0, i * 1.26, (i - 2) * 0.55); a.add(brazo);
+    }
+    return a;
+  } },
+  { x: 6.5, color: '#E8822E', n: 'Con puntas', d: 'Pinchan la lengua: así explicaban el sabor ácido.', arma: () => {
+    const a = new THREE.Group(); a.add(new THREE.Mesh(GEO.esfera, matColor('#E8822E')));
+    const v = new THREE.IcosahedronGeometry(1, 0), pos = v.getAttribute('position'), hechos = [];
+    for (let i = 0; i < pos.count; i++) {
+      const d = new THREE.Vector3().fromBufferAttribute(pos, i).normalize();
+      if (hechos.some(o => o.distanceTo(d) < 0.2)) continue;
+      hechos.push(d);
+      const pua = propia(new THREE.ConeGeometry(0.28, 0.85, 12), matColor('#C0601A'));
+      pua.position.copy(d).multiplyScalar(1.25); pua.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); a.add(pua);
+    }
+    v.dispose();
+    return a;
+  } },
+];
+function formas(app) {
+  const g = lienzo({ atomos: [] });
+  FORMAS.forEach(f => {
+    for (let i = 0; i < 5; i++) {
+      const a = f.arma();
+      const base = new THREE.Vector3(f.x + [-1.5, 1.4, -0.2, -1.3, 1.5][i], [1.9, 1.5, 0, -1.6, -1.8][i], [0.3, -0.8, 0.8, -0.4, 0.2][i]);
+      a.scale.setScalar(0.55); a.position.copy(base);
+      g.add(a); est.atomos.push({ a, base, f: i * 1.7 + f.x, forma: f });
+    }
+    const t = etq(f.n, 0.55, { borde: f.color }); t.position.set(f.x, -3.4, 0); g.add(t);
+  });
+  const titulo = etq('Entre los átomos solo hay vacío', 0.6); titulo.position.set(0, 3.9, 0); g.add(titulo);
+  vista(app, new THREE.Vector3(0, 0.3, 0), 23, new THREE.Vector3(0.05, 0.12, 1));
+}
+function democrito(app) {
+  conPar(app, {
+    antes: [
+      texto('En el siglo V a. C., los filósofos griegos <b>Leucipo</b> y su discípulo <b>Demócrito</b> se preguntaron qué pasaría si se divide un trozo de materia una y otra vez.'),
+      texto('Pensaron que se llegaría a partículas que ya no se pueden dividir. Las llamaron <b>átomos</b>, que en griego significa “sin división”.'),
+    ],
+    dibujar: (a, v) => (v === 'experimento' ? dividir(a) : formas(a)),
+    extra: (caja, v) => {
+      if (v === 'experimento') caja.append(
+        seccion('Experimento mental', h('div', { class: 'acciones' }, boton('Dividir', () => ponerNivel(Math.min(4, est.nivel + 1))), boton('Volver a empezar', () => ponerNivel(0)))),
+        texto('No lo hicieron en un laboratorio: lo razonaron. Aristóteles rechazó la idea y defendió los cuatro elementos; su opinión se impuso durante casi 2000 años.', 'suave'));
+      else caja.append(
+        texto('Para los atomistas había átomos de muchas <b>formas y tamaños</b>, siempre en movimiento por el vacío. La forma explicaba cómo es cada cosa. Toque un átomo.'),
+        texto('Estas ideas se conocen por lo que escribieron autores posteriores, como Aristóteles y Teofrasto.', 'suave'));
+    },
+  });
 }
 function ponerNivel(n, inmediato) {
   const { cubos, esferas } = est;
@@ -93,17 +165,30 @@ function actDemocrito(dt) {
     malla.setMatrixAt(i, _m4);
   });
   malla.instanceMatrix.needsUpdate = true;
-  grupo.rotation.y += dt * 0.12;
+  est.g.rotation.y += dt * 0.12;
+}
+function actFormas(dt, t) {
+  est.atomos.forEach(o => {
+    o.a.position.set(o.base.x + Math.sin(t * 0.7 + o.f) * 0.45, o.base.y + Math.cos(t * 0.55 + o.f * 2) * 0.4, o.base.z);
+    o.a.rotation.x += dt * 0.4; o.a.rotation.y += dt * 0.3;
+  });
 }
 
 /* ---------- Dalton ---------- */
-function dalton(app) {
+// bolitas de una molécula, en fila
+function modeloFila(atomos) {
+  const g = new THREE.Group();
+  atomos.forEach(([s, r, x]) => { const e = new THREE.Mesh(GEO.esfera, matElemento(s)); e.scale.setScalar(r); e.position.x = x; g.add(e); });
+  return g;
+}
+function daltonModelo(app) {
+  const g = lienzo({});
   const els = [['H', 1, 0.55], ['C', 12, 0.85], ['N', 14, 0.9], ['O', 16, 0.95]];
   els.forEach(([s, m, r], i) => {
     const x = (i - 1.5) * 3;
     const e = new THREE.Mesh(GEO.esfera, matElemento(s)); e.scale.setScalar(r); e.position.set(x, 2.8, 0);
     const t = etq(`${EL[s].n} · masa ${m}`, 0.42); t.position.set(x, 2.8 + r + 0.6, 0);
-    grupo.add(e, t);
+    g.add(e, t);
   });
   const comp = [
     ['Monóxido de carbono (1 C : 1 O)', [['C', 0.85, -0.8], ['O', 0.95, 0.85]], -6],
@@ -111,29 +196,88 @@ function dalton(app) {
     ['Agua según Dalton: HO', [['H', 0.55, -0.7], ['O', 0.95, 0.75]], 6],
   ];
   comp.forEach(([n, at, x0]) => {
-    const g = new THREE.Group();
-    at.forEach(([s, r, x]) => { const e = new THREE.Mesh(GEO.esfera, matElemento(s)); e.scale.setScalar(r); e.position.x = x; g.add(e); });
-    g.position.set(x0, -1.6, 0); grupo.add(g);
-    g.userData.gira = true;
-    const t = etq(n, 0.4); t.position.set(x0, -3.2, 0); grupo.add(t);
+    const m = modeloFila(at); m.position.set(x0, -1.6, 0); m.userData.gira = true;
+    const t = etq(n, 0.4); t.position.set(x0, -3.2, 0); g.add(m, t);
   });
-  app.panel.append(
-    texto('En 1808 el químico inglés <b>John Dalton</b> propuso la primera teoría atómica basada en experimentos con gases y en las masas de las sustancias que reaccionan.'),
-    seccion('Sus postulados', lista([
-      'La materia está formada por átomos indivisibles, como esferas macizas.',
-      'Los átomos de un mismo elemento son iguales entre sí en masa y propiedades.',
-      'Los átomos de elementos distintos tienen masas distintas.',
-      'Los compuestos se forman al unirse átomos en proporciones de números enteros sencillos (1:1, 1:2…).',
-      'En una reacción química los átomos no se crean ni se destruyen: solo se reordenan.',
-    ])),
-    texto('Dalton creía que el agua era HO. Hoy sabemos que es H₂O, y que el átomo sí se puede dividir en partículas más pequeñas.', 'suave'),
-  );
+  app.encuadrar(new THREE.Box3().setFromObject(g), new THREE.Vector3(0, 0.15, 1), 1.0);
+}
+// balanza de platillos: el mismo carbono en cada lado y el oxígeno que se le une
+function balanza(app) {
+  const g = lienzo({ extra: 0, ang: -0.16 });
+  const pieza = (color, x, y, ancho, alto, fondo) => { const m = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, fondo), matColor(color)); m.userData.soloGeo = true; m.position.set(x, y, 0); return m; };
+  g.add(pieza('#5B667A', 0, -1.2, 0.5, 5.4, 0.5), pieza('#3A3F4A', 0, -4, 4.2, 0.35, 2));
+  est.brazo = pieza('#8C9BB8', 0, 1.5, 11.6, 0.3, 0.4); g.add(est.brazo);
+  const bloque = (color, rotulo) => {
+    const b = new THREE.Group();
+    b.add(pieza(color, 0, 0, 1.55, 1.05, 1.2));
+    const t = spriteTexto(rotulo, 0.46, { color: '#FFFFFF', tam: 60, peso: 900, contorno: 'rgba(10,15,30,0.75)', depthTest: false, orden: 10 }); t.position.z = 0.75; b.add(t);
+    return b;
+  };
+  est.platos = [-1, 1].map(lado => {
+    const p = new THREE.Group(); g.add(p);
+    p.add(pieza('#B8C2D6', 0, -2.4, 4.4, 0.2, 2));
+    for (const x of [-2.1, 2.1]) { const hilo = new THREE.Mesh(GEO.cil, matColor('#8C9BB8')); ponerCilindro(hilo, new THREE.Vector3(x, -2.4, 0), new THREE.Vector3(0, 0, 0), 0.04); p.add(hilo); }
+    const c = bloque('#3C4048', '12 g C'); c.position.set(-0.95, -1.75, 0); p.add(c);
+    const oxigenos = [0, 1, 2].map(i => { const o = bloque('#D9362B', '16 g O'); o.position.set(0.85, -1.75 + i * 1.12, 0); p.add(o); return o; });
+    const mol = modeloFila(lado < 0 ? [['C', 0.42, -0.42], ['O', 0.47, 0.42]] : [['O', 0.47, -0.85], ['C', 0.42, 0], ['O', 0.47, 0.85]]);
+    mol.position.set(lado * 5.6, 3.1, 0); mol.userData.gira = true; g.add(mol);
+    const t = etq(lado < 0 ? 'Monóxido de carbono (CO)' : 'Dióxido de carbono (CO₂)', 0.5); t.position.set(lado * 5.6, 4.25, 0); g.add(t);
+    return { p, lado, oxigenos };
+  });
+  est.lectura = etq('Plato del CO: 28 g · Plato del CO₂: 44 g', 0.55); est.lectura.position.set(0, -4.9, 0); g.add(est.lectura);
+  pesar(true);
+  actBalanza(0);
+  vista(app, new THREE.Vector3(0, -0.2, 0), 25, new THREE.Vector3(0, 0.1, 1));
+}
+function pesar(inicio) {
+  const k = est.extra;
+  est.platos[0].oxigenos.forEach((o, i) => { o.visible = i <= k; });
+  est.platos[1].oxigenos.forEach((o, i) => { o.visible = i <= 1; });
+  cambiarTexto(est.lectura, `Plato del CO: ${28 + 16 * k} g · Plato del CO₂: 44 g`);
+  if (est.filaCO) est.filaCO.textContent = `${16 * (k + 1)} g`;
+  if (inicio) return;
+  if (k === 1) aviso('Equilibrio: con la misma masa de carbono, el CO₂ lleva el doble de oxígeno que el CO. Razón 1 : 2.', 'ok', 4600);
+  else if (k === 2) aviso('Ahora pesa más el lado del CO: con una sola porción de más, justo se equilibraba.', 'info');
+}
+function actBalanza(dt) {
+  const objetivo = (1 - est.extra) * 0.16; // positivo: baja el plato del CO₂
+  est.ang += (objetivo - est.ang) * Math.min(1, dt * 4);
+  est.brazo.rotation.z = -est.ang;
+  est.platos.forEach(({ p, lado }) => p.position.set(lado * 5.6 * Math.cos(est.ang), 1.5 - lado * 5.6 * Math.sin(est.ang), 0));
+}
+function dalton(app) {
+  conPar(app, {
+    antes: [texto('En 1808 el químico inglés <b>John Dalton</b> propuso la primera teoría atómica basada en experimentos con gases y en las masas de las sustancias que reaccionan.')],
+    dibujar: (a, v) => (v === 'experimento' ? balanza(a) : daltonModelo(a)),
+    extra: (caja, v) => {
+      if (v === 'experimento') {
+        est.filaCO = h('b', {}, '16 g');
+        caja.append(
+          seccion('Balanza', h('div', { class: 'acciones' },
+            boton('+ 16 g de O al CO', () => { if (est.extra < 2) { est.extra++; pesar(); } }),
+            boton('Quitar', () => { if (est.extra > 0) { est.extra--; pesar(); } }))),
+          h('div', { class: 'leyenda' },
+            h('div', { class: 'ley' }, 'Carbono en cada plato', h('b', {}, '12 g')),
+            h('div', { class: 'ley' }, 'Oxígeno en el plato del CO', est.filaCO),
+            h('div', { class: 'ley' }, 'Oxígeno en el plato del CO₂', h('b', {}, '32 g'))),
+          texto('El mismo carbono puede unirse a 16 g o a 32 g de oxígeno. La razón 1 : 2 se entiende si la materia viene en <b>átomos enteros</b>: uno o dos de oxígeno, nunca uno y medio. Es la ley de las proporciones múltiples.'),
+          texto('Se usan masas actuales para que los números sean exactos.', 'suave'));
+      } else caja.append(
+        seccion('Sus postulados', lista([
+          'La materia está formada por átomos indivisibles, como esferas macizas.',
+          'Los átomos de un mismo elemento son iguales entre sí en masa y propiedades.',
+          'Los átomos de elementos distintos tienen masas distintas.',
+          'Los compuestos se forman al unirse átomos en proporciones de números enteros sencillos (1:1, 1:2…).',
+          'En una reacción química los átomos no se crean ni se destruyen: solo se reordenan.',
+        ])),
+        texto('Dalton creía que el agua era HO. Hoy sabemos que es H₂O, y que el átomo sí se puede dividir en partículas más pequeñas.', 'suave'));
+    },
+  });
 }
 
 /* ---------- Thomson ---------- */
-function thomson(app, vistaT = 'experimento') {
-  est = { vista: vistaT, placas: false, haz: [] };
-  const g = new THREE.Group(); grupo.add(g); est.g = g;
+function thomsonEscena(app, vistaT) {
+  const g = lienzo({ vista: vistaT, placas: false, haz: [] });
   if (vistaT === 'experimento') {
     const tubo = propia(new THREE.CylinderGeometry(1.7, 1.7, 15, 48, 1, true), new THREE.MeshStandardMaterial({ color: '#BFD7EA', transparent: true, opacity: 0.16, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
     tubo.rotation.z = Math.PI / 2; g.add(tubo);
@@ -179,23 +323,19 @@ function thomson(app, vistaT = 'experimento') {
     vista(app, new THREE.Vector3(0, 0, 0), 15);
   }
 }
-function panelThomson(app) {
-  const seg = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], est.vista, (v) => { liberarGrupo(app, est.g); thomson(app, v); panelThomsonExtra(); });
-  const extra = h('div');
-  const panelThomsonExtra = () => {
-    extra.innerHTML = '';
-    if (est.vista === 'experimento') extra.append(seccion('Tubo de rayos catódicos', interruptor('Encender placas con carga', est.placas, (v) => { est.placas = v; aviso(v ? 'El haz se curva hacia la placa positiva: sus partículas tienen carga negativa.' : 'Sin placas cargadas, el haz va derecho.', v ? 'ok' : 'info'); }),
-      interruptor('Rayos canales de Goldstein', !!est.goldstein, (v) => { est.goldstein = v; est.instC.visible = v; est.brilloC.visible = v; est.etC.visible = v; aviso(v ? 'Partículas positivas viajan en sentido contrario y atraviesan el cátodo perforado.' : 'Rayos canales ocultos.', v ? 'ok' : 'info'); })),
-      texto('Al aplicar un voltaje, del cátodo sale un haz que hace brillar la pantalla. Entre placas cargadas el haz se desvía hacia la placa <b>positiva</b>.'),
-      texto('En 1886 <b>Eugen Goldstein</b> usó un cátodo con perforaciones y vio otros rayos que viajaban en sentido contrario: los <b>rayos canales</b> o anódicos, con carga <b>positiva</b>. La partícula positiva más liviana, la del hidrógeno, se llamó después <b>protón</b>.', 'suave'));
-    else extra.append(texto('Thomson imaginó el átomo como una esfera de carga positiva con los electrones incrustados, como las pasas en un queque (por eso se le llama “modelo del budín de pasas”). En total, el átomo es neutro.'));
-  };
-  app.panel.append(
-    texto('En 1897 <b>J. J. Thomson</b> estudió los rayos catódicos y demostró que están formados por partículas con carga negativa, mucho más livianas que un átomo: los <b>electrones</b>.'),
-    seccion('Vista', seg), extra,
-    texto('Fue la primera evidencia de que el átomo sí se puede dividir: tiene partes más pequeñas.', 'suave'),
-  );
-  panelThomsonExtra();
+function thomson(app) {
+  conPar(app, {
+    antes: [texto('En 1897 <b>J. J. Thomson</b> estudió los rayos catódicos y demostró que están formados por partículas con carga negativa, mucho más livianas que un átomo: los <b>electrones</b>.')],
+    despues: [texto('Fue la primera evidencia de que el átomo sí se puede dividir: tiene partes más pequeñas.', 'suave')],
+    dibujar: thomsonEscena,
+    extra: (caja) => {
+      if (est.vista === 'experimento') caja.append(seccion('Tubo de rayos catódicos', interruptor('Encender placas con carga', est.placas, (v) => { est.placas = v; aviso(v ? 'El haz se curva hacia la placa positiva: sus partículas tienen carga negativa.' : 'Sin placas cargadas, el haz va derecho.', v ? 'ok' : 'info'); }),
+        interruptor('Rayos canales de Goldstein', !!est.goldstein, (v) => { est.goldstein = v; est.instC.visible = v; est.brilloC.visible = v; est.etC.visible = v; aviso(v ? 'Partículas positivas viajan en sentido contrario y atraviesan el cátodo perforado.' : 'Rayos canales ocultos.', v ? 'ok' : 'info'); })),
+        texto('Al aplicar un voltaje, del cátodo sale un haz que hace brillar la pantalla. Entre placas cargadas el haz se desvía hacia la placa <b>positiva</b>.'),
+        texto('En 1886 <b>Eugen Goldstein</b> usó un cátodo con perforaciones y vio otros rayos que viajaban en sentido contrario: los <b>rayos canales</b> o anódicos, con carga <b>positiva</b>. La partícula positiva más liviana, la del hidrógeno, se llamó después <b>protón</b>.', 'suave'));
+      else caja.append(texto('Thomson imaginó el átomo como una esfera de carga positiva con los electrones incrustados, como las pasas en un queque (por eso se le llama “modelo del budín de pasas”). En total, el átomo es neutro.'));
+    },
+  });
 }
 function actThomson(dt, t) {
   if (est.vista === 'experimento' && est.inst) {
@@ -231,9 +371,8 @@ function actThomson(dt, t) {
 }
 
 /* ---------- Rutherford ---------- */
-function rutherford(app, vistaR = 'experimento') {
-  est = { vista: vistaR, thomson: false, part: [], destellos: [], cuenta: { recto: 0, desv: 0, rebote: 0 }, acum: 0 };
-  const g = new THREE.Group(); grupo.add(g); est.g = g;
+function rutherfordEscena(app, vistaR) {
+  const g = lienzo({ vista: vistaR, thomson: false, part: [], destellos: [], cuenta: { recto: 0, desv: 0, rebote: 0 }, acum: 0 });
   if (vistaR === 'experimento') {
     const fuente = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), matColor('#6B7280')); fuente.position.x = -11; fuente.userData.propio = true; g.add(fuente);
     const lam = propia(new THREE.BoxGeometry(0.06, 5, 5), new THREE.MeshStandardMaterial({ color: col.oro, metalness: 0.5, roughness: 0.35, transparent: true, opacity: 0.55 }));
@@ -263,29 +402,26 @@ function nuevaAlfa(x) {
   const r = Math.sqrt(Math.random()) * 1.2, a = rnd(0, Math.PI * 2);
   return { p: new THREE.Vector3(x, r * Math.cos(a), r * Math.sin(a)), v: new THREE.Vector3(10, 0, 0), cruzo: x > 0 };
 }
-function panelRutherford(app) {
-  const seg = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], est.vista, (v) => { liberarGrupo(app, est.g); rutherford(app, v); extraR(); });
-  const extra = h('div');
+function rutherford(app) {
   const cont = h('div', { class: 'contadores' });
-  est.contEl = cont;
-  const extraR = () => {
-    est.contEl = cont;
-    extra.innerHTML = '';
-    if (est.vista === 'experimento') {
-      extra.append(
-        seccion('Resultados', cont),
-        interruptor('Predicción con el modelo de Thomson', est.thomson, (v) => { est.thomson = v; est.cuenta = { recto: 0, desv: 0, rebote: 0 }; aviso(v ? 'Si la carga positiva estuviera repartida, ninguna partícula alfa debería desviarse mucho.' : 'Resultado real: casi todas pasan, algunas se desvían y unas pocas rebotan.', 'info', 4200); }),
-        texto('En el experimento real solo 1 de cada 8000 partículas rebotaba. Aquí se exagera la cantidad para que se alcance a ver.', 'suave'),
-      );
-    } else extra.append(texto('Si el núcleo fuera una bolita de 1 cm en el centro de un estadio, los electrones estarían en las graderías más lejanas. Casi todo el átomo es espacio vacío.'));
-  };
-  app.panel.append(
-    texto('En 1911 <b>Ernest Rutherford</b> y su equipo lanzaron partículas alfa (con carga positiva) contra una lámina de oro muy delgada.'),
-    seccion('Vista', seg), extra,
-    texto('Conclusión: el átomo tiene un <b>núcleo</b> muy pequeño, con casi toda la masa y la carga positiva. Los electrones se mueven alrededor, en un espacio casi vacío.'),
-    texto('Faltaba una pieza: en 1932 <b>James Chadwick</b> descubrió que el núcleo también tiene partículas sin carga, los <b>neutrones</b>, con una masa parecida a la del protón.', 'suave'),
-  );
-  extraR();
+  conPar(app, {
+    antes: [texto('En 1911 <b>Ernest Rutherford</b> y su equipo lanzaron partículas alfa (con carga positiva) contra una lámina de oro muy delgada.')],
+    despues: [
+      texto('Conclusión: el átomo tiene un <b>núcleo</b> muy pequeño, con casi toda la masa y la carga positiva. Los electrones se mueven alrededor, en un espacio casi vacío.'),
+      texto('Faltaba una pieza: en 1932 <b>James Chadwick</b> descubrió que el núcleo también tiene partículas sin carga, los <b>neutrones</b>, con una masa parecida a la del protón.', 'suave'),
+    ],
+    dibujar: rutherfordEscena,
+    extra: (caja) => {
+      est.contEl = cont; cont.innerHTML = '';
+      if (est.vista === 'experimento') {
+        caja.append(
+          seccion('Resultados', cont),
+          interruptor('Predicción con el modelo de Thomson', est.thomson, (v) => { est.thomson = v; est.cuenta = { recto: 0, desv: 0, rebote: 0 }; aviso(v ? 'Si la carga positiva estuviera repartida, ninguna partícula alfa debería desviarse mucho.' : 'Resultado real: casi todas pasan, algunas se desvían y unas pocas rebotan.', 'info', 4200); }),
+          texto('En el experimento real solo 1 de cada 8000 partículas rebotaba. Aquí se exagera la cantidad para que se alcance a ver.', 'suave'),
+        );
+      } else caja.append(texto('Si el núcleo fuera una bolita de 1 cm en el centro de un estadio, los electrones estarían en las graderías más lejanas. Casi todo el átomo es espacio vacío.'));
+    },
+  });
 }
 function actRutherford(dt, t) {
   if (est.vista === 'experimento' && est.inst) {
@@ -355,9 +491,8 @@ function colorOnda(nm) {
 function regionOnda(nm) { return nm < 380 ? 'ultravioleta (invisible)' : nm > 780 ? 'infrarrojo (invisible)' : 'luz visible'; }
 function radioOrbita(n) { return 1.3 + n * 1.25; }
 
-function bohr(app, z = 1) {
-  est = { z, nivel: 1, fotones: [], salto: null };
-  const g = new THREE.Group(); grupo.add(g); est.g = g;
+function bohrEscena(app, z = 1) {
+  const g = lienzo({ vista: 'modelo', z, nivel: 1, fotones: [], salto: null, aros: {} });
   const e = porZ(z);
   const N = Math.max(0, Math.round(e.m) - z);
   const nuc = nucleo(z, N, 0.2); g.add(nuc); est.nuc = nuc;
@@ -367,46 +502,128 @@ function bohr(app, z = 1) {
   const dist = radioOrbita(maxN) * 3.1 + 5;
   est.elec = capasElectrones(g, niveles, radioOrbita, { total: maxN, rElectron: z === 1 ? 0.2 : 0.16, altoEtq: 0.021 * dist });
   if (z === 1) { est.elec[0].f = 0; est.elec[0].m.material = matColor(col.electron, { emissive: new THREE.Color('#1A3FA0'), emissiveIntensity: 0.3 }); }
+  // aro ancho que marca el nivel elegido y el que está bajo el mouse
+  for (const [k, op] of [['elegido', 0.34], ['sobre', 0.18]]) {
+    est.aros[k] = Array.from({ length: maxN }, (_, i) => {
+      const a = propia(new THREE.TorusGeometry(radioOrbita(i + 1), 0.17, 8, 160), new THREE.MeshBasicMaterial({ color: '#1E6BFF', transparent: true, opacity: op, depthWrite: false }));
+      a.visible = false; g.add(a); return a;
+    });
+  }
+  marcarNivel();
   const t = letrero(`${e.n} (${e.s}) · Z = ${z} · electrones por capa: ${niveles.join(', ')}`, 0.026 * dist);
   t.position.set(0, radioOrbita(maxN) + 0.9 + 0.03 * dist, 0); g.add(t); est.titulo = t;
   vista(app, new THREE.Vector3(0, 0.7, 0), dist, new THREE.Vector3(0, 0.1, 1));
 }
-function panelBohr(app) {
-  const irZ = (z) => { z = Math.min(20, Math.max(1, z)); liberarGrupo(app, est.g); bohr(app, z); sel.value = String(z); dib(); };
+// las 4 líneas visibles del hidrógeno (serie de Balmer)
+const LINEAS_H = [[3, 656], [4, 486], [5, 434], [6, 410]];
+function espectro(app) {
+  const g = lienzo({ vista: 'experimento', encendido: true, lineas: [] });
+  const tubo = propia(new THREE.CylinderGeometry(0.5, 0.5, 4.6, 24), new THREE.MeshStandardMaterial({ color: '#F48FB8', emissive: '#E0488C', emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }));
+  tubo.position.x = -9; g.add(tubo); est.tubo = tubo;
+  for (const y of [2.55, -2.55]) { const tapa = new THREE.Mesh(GEO.cil, matColor('#3A3F4A')); tapa.scale.set(0.62, 0.5, 0.62); tapa.position.set(-9, y, 0); g.add(tapa); }
+  for (const y of [1.75, -1.75]) { const r = propia(new THREE.BoxGeometry(0.25, 3.1, 1.6), matColor('#3A3F4A')); r.position.set(-5.6, y, 0); g.add(r); }
+  const prisma = propia(new THREE.CylinderGeometry(1.7, 1.7, 1.6, 3), new THREE.MeshStandardMaterial({ color: '#8FB8E0', transparent: true, opacity: 0.5, roughness: 0.1, metalness: 0.1, depthWrite: false }));
+  prisma.rotation.x = -Math.PI / 2; prisma.position.x = -1.6; g.add(prisma);
+  const luz = new THREE.Group(); g.add(luz); est.luz = luz;
+  const rayo = (a, b, color, grosor) => { const m = new THREE.Mesh(GEO.cil, new THREE.MeshBasicMaterial({ color })); ponerCilindro(m, a, b, grosor); luz.add(m); };
+  rayo(new THREE.Vector3(-8.5, 0, 0), new THREE.Vector3(-1.9, 0, 0), '#F7A8C8', 0.09);
+  const placa = propia(new THREE.BoxGeometry(2.8, 7.6, 0.2), matColor('#1B2233')); placa.position.set(5.6, -0.4, -0.15); g.add(placa);
+  const alturas = [1.9, -0.2, -1.55, -2.9];
+  LINEAS_H.forEach(([n, nm], i) => {
+    const c = colorOnda(nm), y = alturas[i];
+    rayo(new THREE.Vector3(-1.2, 0, 0), new THREE.Vector3(4.2, y, 0), c, 0.05);
+    const linea = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.1), new THREE.MeshBasicMaterial({ color: c }));
+    linea.userData.propio = true; linea.position.set(5.6, y, 0.05); luz.add(linea);
+    const t = etq(`${nm} nm`, 0.55, { borde: c }); t.position.set(8.6, y, 0); luz.add(t);
+    est.lineas.push({ n, nm, y });
+  });
+  [['Tubo con hidrógeno', -9, 3.5], ['Rendija', -5.6, -3.9], ['Prisma', -1.6, -2.6], ['Pantalla', 5.6, 4]].forEach(([t, x, y]) => { const e = etq(t, 0.55); e.position.set(x, y, 0); g.add(e); });
+  vista(app, new THREE.Vector3(0, 0, 0), 25, new THREE.Vector3(0.05, 0.1, 1));
+}
+function actEspectro(t) {
+  est.tubo.material.emissiveIntensity = est.encendido ? 0.85 + Math.sin(t * 9) * 0.1 : 0;
+}
+function verLinea(l) {
+  aviso(`Línea de ${l.nm} nm: la emite el electrón del hidrógeno al bajar del nivel ${l.n} al nivel 2.`, 'ok', 4200);
+}
+function elegirNivel(n) {
+  if (est.z !== 1) {
+    const k = est.niveles[n - 1] || 0;
+    aviso(`Nivel ${n}: ${k} ${k === 1 ? 'electrón' : 'electrones'}. Para ver saltos con luz, elija el hidrógeno (Z = 1).`, 'info', 3600);
+    return;
+  }
+  saltar(n, () => { marcarNivel(); if (dibBohr) dibBohr(); });
+}
+function marcarNivel(sobre = 0) {
+  if (!est.aros || !est.aros.elegido) return;
+  est.aros.elegido.forEach((a, i) => { a.visible = est.z === 1 && i + 1 === est.nivel; });
+  est.aros.sobre.forEach((a, i) => { a.visible = i + 1 === sobre; });
+}
+// nivel cuya órbita está bajo el puntero (0 = ninguno)
+const planoFrontal = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), enPlano = new THREE.Vector3();
+function nivelEn(ray) {
+  if (!est.aros || !est.aros.elegido || !ray.ray.intersectPlane(planoFrontal, enPlano)) return 0;
+  const r = Math.hypot(enPlano.x, enPlano.y);
+  for (let n = 1; n <= est.aros.elegido.length; n++) if (Math.abs(r - radioOrbita(n)) < 0.6) return n;
+  return 0;
+}
+function lineaEn(ray) {
+  if (!est.lineas || !est.encendido || !ray.ray.intersectPlane(planoFrontal, enPlano) || enPlano.x < 4 || enPlano.x > 9.8) return null;
+  return est.lineas.find(o => Math.abs(enPlano.y - o.y) < 0.55) || null;
+}
+function bohr(app) {
+  let z = 1;
+  const irZ = (nuevo) => { z = Math.min(20, Math.max(1, nuevo)); app.ficha.ocultar(); liberarGrupo(app, est.g); bohrEscena(app, z); sel.value = String(z); dib(); };
   const sel = h('select', { class: 'sel', id: 'bohrZ', onchange: (ev) => irZ(+ev.target.value) },
-    ...Array.from({ length: 20 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === est.z ? true : null }, `${i + 1} · ${porZ(i + 1).n}`)));
-  const pasos = h('div', { class: 'acciones' }, boton('◀ Anterior', () => irZ(est.z - 1)), boton('Siguiente ▶', () => irZ(est.z + 1)));
+    ...Array.from({ length: 20 }, (_, i) => h('option', { value: i + 1, selected: i === 0 ? true : null }, `${i + 1} · ${porZ(i + 1).n}`)));
+  const pasos = h('div', { class: 'acciones' }, boton('◀ Anterior', () => irZ(z - 1), '', 'Elemento anterior'), boton('Siguiente ▶', () => irZ(z + 1), '', 'Elemento siguiente'));
   const capasInfo = h('div', { class: 'leyenda' });
   const energias = h('div', { class: 'niveles' });
   const info = h('div', { class: 'nota' });
-  const botones = h('div', { class: 'acciones' });
   const dib = () => {
-    botones.innerHTML = ''; energias.innerHTML = ''; info.innerHTML = '';
+    if (!est.niveles) return;
+    energias.innerHTML = ''; info.innerHTML = '';
     capasInfo.innerHTML = est.niveles.map((c, k) => `<div class="ley"><span class="punto" style="background:${COLOR_CAPA[k]}"></span>Capa ${k + 1}${k === est.niveles.length - 1 && est.niveles.length > 1 ? ' (de valencia)' : ''}<b>${c} ${c > 1 ? 'electrones' : 'electrón'}</b></div>`).join('');
     if (est.z !== 1) {
       info.innerHTML = 'Elija el hidrógeno (Z = 1) para ver cómo el electrón absorbe y emite energía al cambiar de nivel.';
       return;
     }
-    for (let n = 1; n <= 5; n++) botones.append(boton(`Nivel ${n}`, () => saltar(n, dib), est.nivel === n ? 'activo' : ''));
-    const svg = ['<svg viewBox="0 0 260 190" class="diag">'];
+    const svg = ['<svg viewBox="0 0 260 190" class="diag diag-niveles">'];
     for (let n = 1; n <= 5; n++) {
       const E = -13.6 / (n * n);
       const yy = [0, 176, 104, 66, 42, 20][n]; // separación no proporcional para que se lean las etiquetas
-      svg.push(`<line x1="40" x2="200" y1="${yy}" y2="${yy}" stroke="${n === est.nivel ? '#1E6BFF' : '#9AA3B2'}" stroke-width="${n === est.nivel ? 3 : 1.5}"/><text x="4" y="${yy + 4}" font-size="11" fill="#586378">n=${n}</text><text x="206" y="${yy + 4}" font-size="10" fill="#586378">${num(E, 2)} eV</text>`);
-      if (n === est.nivel) svg.push(`<circle cx="120" cy="${yy}" r="6" fill="#2B6FE0"/>`);
+      const aqui = n === est.nivel;
+      svg.push(`<g class="niv" data-n="${n}" role="button" tabindex="0" aria-label="Nivel ${n}" aria-pressed="${aqui}"><rect x="0" y="${yy - 11}" width="260" height="22" rx="6"/><line x1="40" x2="200" y1="${yy}" y2="${yy}" stroke="${aqui ? '#1E6BFF' : '#9AA3B2'}" stroke-width="${aqui ? 3 : 1.5}"/><text x="4" y="${yy + 4}" font-size="11" fill="#586378">n=${n}</text><text x="206" y="${yy + 4}" font-size="10" fill="#586378">${num(E, 2)} eV</text>${aqui ? `<circle cx="120" cy="${yy}" r="6" fill="#2B6FE0"/>` : ''}</g>`);
     }
     svg.push('</svg>');
     energias.innerHTML = svg.join('');
     if (est.ultimo) info.innerHTML = est.ultimo;
   };
-  app.panel.append(
-    texto('En 1913 <b>Niels Bohr</b> propuso que los electrones giran en órbitas fijas, llamadas <b>niveles de energía</b>. Mientras está en un nivel, el electrón no gana ni pierde energía.'),
-    seccion('Elemento', sel, pasos, capasInfo),
-    seccion('Energía del electrón', texto('Para subir de nivel el electrón <b>absorbe</b> un fotón; al bajar, <b>emite</b> uno. El color de la luz depende del salto.', 'suave'), botones, energias, info),
-    texto('Las órbitas no están a escala: en el átomo real, cada nivel está mucho más lejos que el anterior. En el diagrama de energía, los niveles altos se dibujan más separados de lo real para poder leerlos.', 'suave'),
-  );
-  dib();
+  const tocarNivel = (ev) => { const n = ev.target.closest('[data-n]'); if (n) { ev.preventDefault(); elegirNivel(+n.dataset.n); } };
+  energias.addEventListener('click', tocarNivel);
+  energias.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tocarNivel(ev); });
+  dibBohr = dib;
+  conPar(app, {
+    antes: [texto('En 1913 <b>Niels Bohr</b> propuso que los electrones giran en órbitas fijas, llamadas <b>niveles de energía</b>. Mientras está en un nivel, el electrón no gana ni pierde energía.')],
+    dibujar: (a, v) => (v === 'experimento' ? espectro(a) : bohrEscena(a, z)),
+    extra: (caja, v) => {
+      if (v === 'experimento') {
+        caja.append(
+          interruptor('Tubo encendido', true, (on) => { est.encendido = on; est.luz.visible = on; }),
+          texto('El gas hidrógeno brilla al recibir electricidad. Un prisma separa esa luz y no aparece un arcoíris completo: solo <b>cuatro líneas</b> de colores exactos. Toque una línea.'),
+          texto('Bohr explicó cada línea como un salto del electrón entre dos niveles. Pase a <b>Modelo</b> para provocar los saltos.', 'suave'));
+        return;
+      }
+      sel.value = String(z);
+      caja.append(
+        seccion('Elemento', sel, pasos, capasInfo),
+        seccion('Energía del electrón', texto('Toque una <b>órbita</b> en 3D o un <b>nivel</b> del diagrama. Para subir, el electrón <b>absorbe</b> un fotón; al bajar, <b>emite</b> uno.', 'suave'), energias, info),
+        texto('Las órbitas no están a escala: en el átomo real, cada nivel está mucho más lejos que el anterior. En el diagrama de energía, los niveles altos se dibujan más separados de lo real para poder leerlos.', 'suave'));
+      dib();
+    },
+  });
 }
+
 function saltar(n, redibujar) {
   if (est.z !== 1 || est.salto) return;
   const ni = est.nivel;
@@ -432,7 +649,7 @@ function saltar(n, redibujar) {
   }
   est.nivel = n;
   aviso(est.ultimo, 'info', 4200);
-  redibujar && setTimeout(redibujar, 50);
+  if (redibujar) redibujar();
 }
 function fotonMalla(c) {
   const pts = [];
@@ -524,13 +741,10 @@ function muestrear(n, l, m, N = 7000) {
   }
   return { pos: pos.subarray(0, k * 3), col: colr.subarray(0, k * 3), r95 };
 }
-function cuantico(app) {
-  est = { n: 2, l: 1, m: 0, nube: null };
-  dibujarOrbital(app);
-}
+const QN = { n: 2, l: 1, m: 0 }; // números cuánticos elegidos
 function dibujarOrbital(app) {
   if (est.g) liberarGrupo(app, est.g);
-  const g = new THREE.Group(); grupo.add(g); est.g = g;
+  const g = lienzo({ vista: 'modelo', ...QN });
   const { pos, col: cc, r95 } = muestrear(est.n, est.l, est.m);
   const esc = 5 / r95;
   const geo = new THREE.BufferGeometry();
@@ -553,27 +767,103 @@ function dibujarOrbital(app) {
   const t = letrero(`Orbital ${nombreOrbital(est.n, est.l, est.m)} · n = ${est.n}, l = ${est.l}, m = ${est.m}`, 0.5);
   t.position.set(0, 6.2, 0); g.add(t); est.titulo = t;
 }
-function panelCuantico(app) {
+// doble rendija: los electrones llegan de a uno y entre todos dibujan franjas
+const MAXI = 2600;
+function rendija(app) {
+  const g = lienzo({ vista: 'experimento', mirar: false, n: 0, acum: 0, vuelo: [], marca: null });
+  const canon = propia(new THREE.BoxGeometry(2.2, 1.2, 1.2), matColor('#6B7280')); canon.position.x = -9; g.add(canon);
+  for (const [y, alto] of [[2.5, 2.4], [0, 1.4], [-2.5, 2.4]]) { const m = propia(new THREE.BoxGeometry(0.35, alto, 2), matColor('#3A3F4A')); m.position.set(-3, y, 0); g.add(m); }
+  const placa = propia(new THREE.BoxGeometry(6.4, 7.4, 0.2), matColor('#1B2233')); placa.position.set(5.2, 0, -0.15); g.add(placa);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXI * 3), 3));
+  geo.setDrawRange(0, 0);
+  const puntos = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#7CF2A0', size: 0.11 }));
+  puntos.userData.propio = true; puntos.frustumCulled = false; g.add(puntos); est.puntos = puntos;
+  for (let i = 0; i < 12; i++) { const e = electron(0.12); e.visible = false; g.add(e); est.vuelo.push({ e, t: i / 12, y: i % 2 ? 0.95 : -0.95 }); }
+  [['Cañón de electrones', -9, 1.5], ['Dos rendijas', -3, 4.4], ['Pantalla (vista de frente)', 5.2, 4.4]].forEach(([t, x, y]) => { const s = etq(t, 0.55); s.position.set(x, y, 0); g.add(s); });
+  vista(app, new THREE.Vector3(-0.6, 0.3, 0), 24, new THREE.Vector3(0.02, 0.08, 1));
+}
+function caidaY() {
+  if (est.mirar) { // sabiendo por dónde pasó: dos bandas, como harían unas bolitas
+    const u = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.PI * 2 * Math.random());
+    return (Math.random() < 0.5 ? 0.95 : -0.95) + u * 0.42;
+  }
+  for (;;) { const y = rnd(-3.4, 3.4); if (Math.random() < Math.pow(Math.cos(Math.PI * y / 1.3), 2) * Math.exp(-(y * y) / 4.4)) return y; }
+}
+function actRendija(dt) {
+  est.vuelo.forEach(v => {
+    v.t += dt * 1.1;
+    if (v.t >= 1) { v.t -= 1; v.y = Math.random() < 0.5 ? 0.95 : -0.95; }
+    const k = v.t / 0.6;
+    v.e.visible = v.t < 0.95;
+    if (k < 1) v.e.position.set(-7.9 + k * 4.9, v.y * k, 0.2);
+    else v.e.position.set(-3 + (v.t - 0.6) / 0.4 * 5, v.y * (1 + (v.t - 0.6)), 0.2);
+  });
+  est.acum += dt * 90;
+  const pos = est.puntos.geometry.getAttribute('position');
+  let nuevo = false;
+  while (est.acum >= 1 && est.n < MAXI) {
+    est.acum -= 1;
+    pos.setXYZ(est.n++, rnd(2.3, 8.1), Math.max(-3.6, Math.min(3.6, caidaY())), 0.02);
+    nuevo = true;
+  }
+  if (est.n >= MAXI) est.acum = 0;
+  if (nuevo) { pos.needsUpdate = true; est.puntos.geometry.setDrawRange(0, est.n); }
+  if (est.marca) est.marca.textContent = String(est.n);
+}
+function limpiarPantalla() { est.n = 0; est.acum = 0; est.puntos.geometry.setDrawRange(0, 0); }
+function cuantico(app) {
   const zona = h('div');
   const ficha = h('div', { class: 'nota' });
   const dib = () => {
     zona.innerHTML = '';
-    const segN = segmentado([1, 2, 3, 4].map(v => [v, String(v)]), est.n, (v) => { est.n = +v; if (est.l > est.n - 1) est.l = est.n - 1; if (Math.abs(est.m) > est.l) est.m = 0; dibujarOrbital(app); dib(); });
-    const segL = segmentado(Array.from({ length: est.n }, (_, i) => [i, `${i} (${'spdf'[i]})`]), est.l, (v) => { est.l = +v; if (Math.abs(est.m) > est.l) est.m = 0; dibujarOrbital(app); dib(); });
-    const segM = segmentado(Array.from({ length: 2 * est.l + 1 }, (_, i) => [i - est.l, String(i - est.l)]), est.m, (v) => { est.m = +v; dibujarOrbital(app); dib(); });
+    const segN = segmentado([1, 2, 3, 4].map(v => [v, String(v)]), QN.n, (v) => { QN.n = +v; if (QN.l > QN.n - 1) QN.l = QN.n - 1; if (Math.abs(QN.m) > QN.l) QN.m = 0; dibujarOrbital(app); dib(); });
+    const segL = segmentado(Array.from({ length: QN.n }, (_, i) => [i, `${i} (${'spdf'[i]})`]), QN.l, (v) => { QN.l = +v; if (Math.abs(QN.m) > QN.l) QN.m = 0; dibujarOrbital(app); dib(); });
+    const segM = segmentado(Array.from({ length: 2 * QN.l + 1 }, (_, i) => [i - QN.l, String(i - QN.l)]), QN.m, (v) => { QN.m = +v; dibujarOrbital(app); dib(); });
     zona.append(
       h('div', { class: 'qn' }, h('b', {}, 'n · nivel de energía'), segN),
       h('div', { class: 'qn' }, h('b', {}, 'l · tipo de orbital (forma)'), segL),
       h('div', { class: 'qn' }, h('b', {}, 'm · orientación'), segM),
     );
-    ficha.innerHTML = `<b>Orbital ${nombreOrbital(est.n, est.l, est.m)}</b>. El nivel ${est.n} tiene ${est.n * est.n} orbitales y caben hasta ${2 * est.n * est.n} electrones. Cada orbital acepta 2 electrones con espín opuesto (s = +½ y s = −½).`;
+    ficha.innerHTML = `<b>Orbital ${nombreOrbital(QN.n, QN.l, QN.m)}</b>. El nivel ${QN.n} tiene ${QN.n * QN.n} orbitales y caben hasta ${2 * QN.n * QN.n} electrones. Cada orbital acepta 2 electrones con espín opuesto (s = +½ y s = −½).`;
   };
+  conPar(app, {
+    antes: [texto('Desde 1926, con los aportes de <b>Schrödinger</b>, <b>Heisenberg</b> y <b>De Broglie</b>, el electrón ya no se describe en una órbita. Se habla de <b>orbitales</b>: zonas donde es más probable encontrarlo.')],
+    dibujar: (a, v) => {
+      if (v === 'experimento') rendija(a);
+      else { dibujarOrbital(a); vista(a, new THREE.Vector3(0, 0.9, 0), 22, new THREE.Vector3(0.6, 0.35, 1)); }
+    },
+    extra: (caja, v) => {
+      if (v === 'experimento') {
+        est.marca = h('b', {}, '0');
+        caja.append(
+          seccion('Doble rendija',
+            interruptor('Mirar por cuál rendija pasa', false, (on) => { est.mirar = on; limpiarPantalla(); aviso(on ? 'Al averiguar por dónde pasa cada electrón, las franjas desaparecen: quedan solo dos bandas.' : 'Sin mirar, vuelven las franjas: cada electrón se comporta como una onda.', on ? 'info' : 'ok', 4600); }),
+            h('div', { class: 'acciones' }, boton('Limpiar pantalla', limpiarPantalla))),
+          h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Electrones en la pantalla', est.marca)),
+          texto('Cada electrón deja un solo punto, pero entre miles forman <b>franjas</b>, como lo harían dos ondas. Por eso no se puede decir por dónde va: solo dónde es probable hallarlo.'),
+          texto('Esquema: los electrones y las rendijas no están a escala.', 'suave'));
+        return;
+      }
+      caja.append(
+        seccion('Números cuánticos', zona, ficha),
+        texto('Cada punto es un lugar donde podría encontrarse el electrón. Donde hay más puntos, es más probable hallarlo. Los colores azul y naranjo indican las dos fases del orbital.', 'suave'));
+      dib();
+    },
+  });
+}
+
+/* ---------- Comparar modelos ---------- */
+function comparar(app) {
   app.panel.append(
-    texto('Desde 1926, con los aportes de <b>Schrödinger</b>, <b>Heisenberg</b> y <b>De Broglie</b>, el electrón ya no se describe en una órbita. Se habla de <b>orbitales</b>: zonas donde es más probable encontrarlo.'),
-    seccion('Números cuánticos', zona, ficha),
-    texto('Cada punto es un lugar donde podría encontrarse el electrón. Donde hay más puntos, es más probable hallarlo. Los colores azul y naranjo indican las dos fases del orbital.', 'suave'),
+    texto('Un <b>modelo</b> es una representación que explica lo que se observa. Cuando aparece evidencia que no calza, el modelo se corrige o se reemplaza.'),
+    seccion('Para conversar', lista([
+      '¿Qué experimento obligó a poner un núcleo en el átomo?',
+      '¿Qué idea de Dalton sigue sirviendo hoy para balancear ecuaciones?',
+      '¿Por qué decimos que ningún modelo es una “foto” del átomo?',
+    ])),
   );
-  dib();
+  tablero = tableroModelos(app);
 }
 
 /* ---------- control del modo ---------- */
@@ -588,32 +878,50 @@ function linea(app) {
 function entrarSub(app, s) {
   sub = s;
   grupo = new THREE.Group(); app.scene.add(grupo);
-  est = {};
-  if (s === 'democrito') { democrito(app); vista(app, new THREE.Vector3(0, 0.6, 0), 17); }
-  else if (s === 'dalton') { dalton(app); app.encuadrar(new THREE.Box3().setFromObject(grupo), new THREE.Vector3(0, 0.15, 1), 1.0); }
-  else if (s === 'thomson') { thomson(app); panelThomson(app); }
-  else if (s === 'rutherford') { rutherford(app); panelRutherford(app); }
-  else if (s === 'bohr') { bohr(app, 1); panelBohr(app); }
-  else if (s === 'cuantico') { cuantico(app); panelCuantico(app); vista(app, new THREE.Vector3(0, 0.9, 0), 22, new THREE.Vector3(0.6, 0.35, 1)); }
-  else if (ESCENAS[s]) est.esc = ESCENAS[s](app, grupo);
+  est = {}; dibBohr = null;
+  const PARTES = { democrito, dalton, thomson, rutherford, bohr, cuantico, comparar };
+  if (ESCENAS[s]) est.esc = ESCENAS[s](app, grupo);
+  else if (PARTES[s]) PARTES[s](app);
   linea(app);
 }
 
 export const modelos = {
   ...reenviarEscena(() => est.esc),
-  alTocar(app, ray, e) { if (est.esc && est.esc.alTocar) est.esc.alTocar(ray, e); },
+  alPasar(app, ray) {
+    if (est.esc) return (est.esc.alPasar && est.esc.alPasar(ray)) || false;
+    if (sub === 'bohr' && est.aros) { const n = nivelEn(ray); marcarNivel(n); return n ? 'pointer' : false; }
+    return sub === 'bohr' && lineaEn(ray) ? 'pointer' : false;
+  },
+  alTocar(app, ray, e) {
+    if (est.esc) { if (est.esc.alTocar) est.esc.alTocar(ray, e); return; }
+    if (sub === 'bohr') {
+      if (est.aros) { const n = nivelEn(ray); if (n) elegirNivel(n); }
+      else { const l = lineaEn(ray); if (l) verLinea(l); }
+    } else if (sub === 'democrito' && est.atomos) {
+      const t = ray.intersectObjects(est.atomos.map(o => o.a), true)[0];
+      if (!t) return;
+      const o = est.atomos.find(x => { let n = t.object; while (n && n !== x.a) n = n.parent; return !!n; });
+      if (o) aviso(`${o.forma.n}. ${o.forma.d}`, 'info', 3600);
+    }
+  },
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
-  salir(app) { if (est.esc && est.esc.salir) est.esc.salir(); liberarGrupo(app, grupo); grupo = null; est = {}; },
+  salir(app) {
+    if (tablero) { tablero.quitar(); tablero = null; }
+    if (est.esc && est.esc.salir) est.esc.salir();
+    liberarGrupo(app, grupo); grupo = null; est = {}; dibBohr = null;
+  },
   actualizar(app, dt, t) {
     if (!grupo) return;
-    if (sub === 'democrito') actDemocrito(dt);
-    else if (sub === 'dalton') grupo.children.forEach(c => { if (c.userData.gira) c.rotation.y += dt * 0.5; });
+    if (est.esc) { est.esc.actualizar(dt, t); return; }
+    if (!est.g) return;
+    const exp = est.vista === 'experimento';
+    if (sub === 'democrito') { if (est.cubos) actDemocrito(dt); else actFormas(dt, t); }
+    else if (sub === 'dalton') { if (est.platos) actBalanza(dt); est.g.children.forEach(c => { if (c.userData.gira) c.rotation.y += dt * 0.5; }); }
     else if (sub === 'thomson') actThomson(dt, t);
     else if (sub === 'rutherford') actRutherford(dt, t);
-    else if (sub === 'bohr') actBohr(dt, t);
-    else if (sub === 'cuantico' && est.g) est.g.rotation.y += dt * 0.08;
-    else if (est.esc) est.esc.actualizar(dt, t);
+    else if (sub === 'bohr') { if (exp) actEspectro(t); else actBohr(dt, t); }
+    else if (sub === 'cuantico') { if (exp) actRendija(dt); else est.g.rotation.y += dt * 0.08; }
   },
   caja() { return est.esc && est.esc.caja ? est.esc.caja() : grupo ? new THREE.Box3().setFromObject(grupo) : null; },
 };
