@@ -15,6 +15,8 @@ import { leer, escribir } from './almacen.js';
 import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
 import { iniciarComoApp } from './comoapp.js';
 import { buscarNovedades } from './novedad.js';
+import { prepararLotes } from './lotes.js';
+import { crearReposo } from './reposo.js';
 
 const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
@@ -110,6 +112,8 @@ const app = {
 app.ajustes = cargarAjustes();
 app.gpu = NOMBRE_GPU;
 app.sinTarjeta = SIN_TARJETA;
+app.reposo = crearReposo(app);
+app.despertar = (ms) => app.reposo.despertar(ms);
 
 // Calidad automática: si el equipo no alcanza unos 45 cuadros por segundo, la imagen se dibuja con menos
 // píxeles (un poco menos nítida, pero fluida); cuando sobra rendimiento, vuelve a la nitidez completa.
@@ -126,6 +130,8 @@ app.calidad = {
     this.reiniciar();
   },
   fijar(v) { v = Math.round(v * 100) / 100; if (v !== this.actual) { this.actual = v; renderer.setPixelRatio(v); } },
+  // en reposo no se dibuja: esos cuadros no sirven para saber qué tan rápido es el equipo
+  pausa() { this.ints = []; this.acum = 0; this.prev = null; },
   // al cambiar de sección cambia lo que hay que dibujar: se vuelve a medir desde cero
   reiniciar() { this.ints = []; this.acum = 0; this.buenos = 0; this.prev = null; this.techo = this.max; this.espera = performance.now() + 2000; },
   medir(crudo) {
@@ -174,11 +180,12 @@ app.prepararDibujo = () => {
   if (!renderer.compile || !renderer.properties) return;
   const yo = {};
   preparando = yo; dibujar = false;
-  const fin = () => { if (preparando === yo) { preparando = null; dibujar = true; fijarProgramas(); } };
+  const fin = () => { if (preparando === yo) { preparando = null; dibujar = true; fijarProgramas(); app.despertar(); } };
   setTimeout(fin, 3000); // por si el navegador nunca avisa
   // como compileAsync de three.js, pero sin caerse si una sección cambia un letrero (y libera su material)
   // mientras todavía se está preparando
   try {
+    prepararLotes(app);
     const pendientes = renderer.compile(scene, camera);
     const revisar = () => {
       for (const m of pendientes) { const pr = renderer.properties.get(m).currentProgram; if (!pr || pr.isReady()) pendientes.delete(m); }
@@ -333,6 +340,7 @@ function irModo(id, sub) {
   $('modoTitulo').textContent = subNom || def.nombre;
   $('modoSub').textContent = subNom ? def.nombre : grupoNom.replace(/^Tema (\d) · .*/, 'Tema $1');
   pintarAvance();
+  app.despertar();
   try { history.replaceState(null, '', '#' + def.id + (sub ? '-' + sub : '')); } catch (_) {}
   if (piso.visible) setTimeout(app.ajustarPiso, 50);
 }
@@ -580,6 +588,7 @@ function ajustar() {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
   renderer.setSize(w, hh, false);
+  app.despertar(0); // cambiar el tamaño borra la imagen: hay que volver a dibujarla
   camera.aspect = w / hh;
   // en pantallas angostas (celular vertical) se abre el ángulo de visión para que a lo ancho se vea lo mismo que en un computador
   const asp = w / hh, tanH = Math.tan(THREE.MathUtils.degToRad(21)) * 1.25;
@@ -633,7 +642,6 @@ function cuadro() {
   app.calidad.objetivo = refresco / div;
   if (div > 1 && (++tick % div) !== 0) return;
   const crudo = reloj.getDelta();
-  app.calidad.medir(crudo);
   const dt = Math.min(crudo, 0.05);
   app.t += dt;
   if (anim) {
@@ -645,14 +653,18 @@ function cuadro() {
   }
   if (!anim) moverCamara(dt);
   controls.update();
-  polvo.rotation.y += dt * 0.004;
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
   sol.position.copy(controls.target).add(new THREE.Vector3(8, 14, 10));
   sol.target.position.copy(controls.target);
-  if (dibujar) { renderer.render(scene, camera); fijarProgramas(); }
-  else return;
+  if (!dibujar) return;
+  // si nada cambió, no se vuelve a dibujar (la pantalla conserva la imagen anterior)
+  if (!app.reposo.hayCambios()) { app.calidad.pausa(); return; }
+  app.calidad.medir(crudo);
+  polvo.rotation.y += dt * 0.004;
+  renderer.render(scene, camera); fijarProgramas();
+  app.reposo.dibujado();
   if (primero) { primero = false; $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 600); }
 }
 

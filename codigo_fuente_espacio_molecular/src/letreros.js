@@ -1,12 +1,18 @@
 // Letreros 3D en tres niveles (Todos / Al pasar / Ninguno), con anticolisión en 2D:
 // si dos letreros se pisan en la pantalla, el de menor prioridad se corre un poco hacia arriba o abajo
 // (sin mover su lugar en el espacio) y, si no hay dónde, se atenúa.
+// Además, los que quedan muy lejos del punto que se está mirando se van apagando.
 import * as THREE from 'three';
 import { leer, escribir } from './almacen.js';
 
 export const NIVELES = [['todos', 'Todos'], ['pasar', 'Al pasar'], ['ninguno', 'Ninguno']];
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3();
 const OPCIONES = [0, 1.08, -1.08]; // cuántas “alturas” se puede correr un letrero
+// “lejos” se mide contra la distancia al punto que mira la cámara: hasta 1,45 veces se ve entero, desde 2,1 no se ve
+const CERCA = 1.45, LEJOS = 2.1;
+// y si en la pantalla mide menos de 6 píxeles de alto, ya no se puede leer
+const ALTO_MIN = 4, ALTO_ENTERO = 6;
+const suave = THREE.MathUtils.smoothstep;
 
 export function crearLetreros(app) {
   let nivel = leer('letreros', 'todos');
@@ -49,24 +55,32 @@ export function crearLetreros(app) {
   function calcular() {
     const W = lienzo.clientWidth, H = lienzo.clientHeight;
     app.camera.updateMatrixWorld();
+    const foco = Math.max(1, app.camera.position.distanceTo(app.controls.target));
     const datos = [];
     for (const s of lista) {
       const r = rect(s, W, H);
-      if (r) datos.push({ s, r, prio: s.userData.prio || 0 });
+      if (!r) continue;
+      const prio = s.userData.prio || 0;
+      // los principales (prio) nunca se apagan por distancia
+      const lejos = prio > 0 ? 1 : (1 - suave(r.prof / foco, CERCA, LEJOS)) * suave(r.h, ALTO_MIN, ALTO_ENTERO);
+      s.userData.lt.lejos = lejos;
+      datos.push({ s, r, prio, lejos });
     }
     if (nivel === 'todos') {
-      datos.sort((a, b) => b.prio - a.prio || b.s.renderOrder - a.s.renderOrder || a.r.prof - b.r.prof || a.s.id - b.s.id);
+      // los lejanos van al final: así nunca desplazan a los que están en foco
+      datos.sort((a, b) => b.prio - a.prio || (b.lejos === 1) - (a.lejos === 1) || b.s.renderOrder - a.s.renderOrder || a.r.prof - b.r.prof || a.s.id - b.s.id);
       const puestos = [];
-      for (const { s, r } of datos) {
+      for (const { s, r, lejos } of datos) {
         const lt = s.userData.lt;
+        if (lejos < 0.05) { lt.dMeta = 0; lt.fMeta = 0; continue; } // apagado: no ocupa lugar
         const orden = lt.dMeta ? [lt.dMeta, ...OPCIONES.filter(o => o !== lt.dMeta)] : OPCIONES;
         let elegido = null;
         for (const n of orden) {
           const c = { x0: r.x0, y0: r.y0 - n * r.h, w: r.w, h: r.h };
           if (!puestos.some(p => pisa(c, p))) { elegido = { n, c }; break; }
         }
-        if (elegido) { lt.dMeta = elegido.n; lt.fMeta = 1; puestos.push(elegido.c); }
-        else { lt.dMeta = 0; lt.fMeta = 0.22; }
+        if (elegido) { lt.dMeta = elegido.n; lt.fMeta = lejos; puestos.push(elegido.c); }
+        else { lt.dMeta = 0; lt.fMeta = 0.22 * lejos; }
       }
     } else {
       for (const { s, r } of datos) {
@@ -99,6 +113,8 @@ export function crearLetreros(app) {
         s.center.y = lt.centro.y - lt.d;
       }
     },
+    // para las pruebas: cuántos letreros están apagados (del todo o en parte) por estar lejos
+    get lejanos() { return lista.filter(s => s.userData.lt.lejos < 0.99).length; },
     // al entrar a otra sección los letreros nuevos se ven de inmediato como corresponde
     reiniciar() { lista = []; tBuscar = 0; tCalcular = 0; },
   };

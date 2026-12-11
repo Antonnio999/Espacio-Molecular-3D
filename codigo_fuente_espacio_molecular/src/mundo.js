@@ -9,6 +9,7 @@ import {
   lineaPuntos, ponerLineaPuntos,
 } from './graficos.js';
 import { cargaTexto, formulaHTML, num, sub } from './ui.js';
+import { crearLotes, molde } from './lotes.js';
 
 export const LIMITE = 45;
 const FACT_ORDEN = [1, 0.89, 0.8];
@@ -66,6 +67,8 @@ export class Mundo {
     this.sucio = true;
     this.efectos = [];
     this.alCambiar = null;
+    // redes grandes: átomos, enlaces y electrones se dibujan instanciados (ver lotes.js)
+    this.lotes = opt.lotes ? crearLotes(app, this.grupo) : null;
     this.halo = new THREE.Mesh(GEO.esfera, MAT.halo);
     this.halo.visible = false; this.halo.renderOrder = 2;
     this.grupo.add(this.halo);
@@ -80,6 +83,7 @@ export class Mundo {
     a.mesh = new THREE.Mesh(GEO.esfera, matElemento(s));
     a.mesh.castShadow = true;
     a.mesh.userData.atomo = a;
+    if (this.lotes) molde(a.mesh);
     a.lab = spriteTexto(s, 0.4, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10 });
     a.lab.userData.texto = s;
     a.dlt = spriteTexto('δ+', 0.34, { color: '#1E5AA8', tam: 64, peso: 900, contorno: '#FFFFFF' });
@@ -137,6 +141,7 @@ export class Mundo {
   }
   destruir() {
     this.limpiar();
+    if (this.lotes) this.lotes.quitar();
     this.app.scene.remove(this.grupo);
   }
 
@@ -564,7 +569,7 @@ export class Mundo {
     }
     if (e.t === 'ion') {
       const lp = lineaPuntos(7, '#8E97A8', 0.05);
-      lp.children.forEach(m => { m.userData.enlace = e; });
+      lp.children.forEach(m => { m.userData.enlace = e; if (this.lotes) molde(m); });
       e.g.add(lp);
       return;
     }
@@ -574,11 +579,12 @@ export class Mundo {
         const mat = this.rep === 'lewis' ? MAT.ionico : (x.s === 'H' ? MAT.enlaceH : matElemento(x.s));
         const m = new THREE.Mesh(GEO.cil, mat);
         m.userData.enlace = e; m.userData.palito = true;
+        if (this.lotes) molde(m);
         e.g.add(m);
       }
     }
     if (this.rep === 'lewis') {
-      for (let k = 0; k < 2 * n; k++) { const d = new THREE.Mesh(GEO.esferaB, MAT.electron); d.scale.setScalar(0.07); d.userData.punto = true; e.g.add(d); }
+      for (let k = 0; k < 2 * n; k++) { const d = new THREE.Mesh(GEO.esferaB, MAT.electron); d.scale.setScalar(0.07); d.userData.punto = true; if (this.lotes) molde(d); e.g.add(d); }
     }
   }
 
@@ -678,8 +684,8 @@ export class Mundo {
       while (a.dots.children.length) a.dots.remove(a.dots.children[0]);
       if (!(this.ver.electrones || this.rep === 'lewis')) continue;
       const { lp, libres } = this.electrones(a);
-      for (let i = 0; i < lp * 2; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.par); m.scale.setScalar(0.07); a.dots.add(m); }
-      for (let i = 0; i < libres; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.libre); m.scale.setScalar(0.085); a.dots.add(m); }
+      for (let i = 0; i < lp * 2; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.par); m.scale.setScalar(0.07); if (this.lotes) molde(m); a.dots.add(m); }
+      for (let i = 0; i < libres; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.libre); m.scale.setScalar(0.085); if (this.lotes) molde(m); a.dots.add(m); }
     }
   }
   _posElectrones(a, r, cam) {

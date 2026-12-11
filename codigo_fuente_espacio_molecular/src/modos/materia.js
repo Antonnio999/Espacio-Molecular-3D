@@ -6,9 +6,10 @@ import { uDe, muestraEn, graficoCurva, VEL_U } from './escenas/calentamiento.js'
 import { crearClasificador } from './escenas/clasificador.js';
 import { GEO, matElemento, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { radioCov } from '../quimica.js';
+import { crearLotes, molde } from '../lotes.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero } from './comun.js';
 
-let grupo = null, sub = null, est = {};
+let grupo = null, sub = null, est = {}, lotes = null;
 const rk = (s) => 0.16 + 0.42 * radioCov(s);
 const OPT_ETQ = { color: '#17202E', fondo: 'rgba(255,255,255,0.95)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 };
 const etq = (t, alto = 0.5) => spriteTexto(t, alto, OPT_ETQ);
@@ -19,9 +20,9 @@ function palito(g, a, b, s1, s2) {
   const m1 = new THREE.Mesh(GEO.cil, s1 === 'H' ? matColor('#D6D9DF') : matElemento(s1));
   const m2 = new THREE.Mesh(GEO.cil, s2 === 'H' ? matColor('#D6D9DF') : matElemento(s2));
   ponerCilindro(m1, a, mid, 0.07); ponerCilindro(m2, mid, b, 0.07);
-  g.add(m1, m2);
+  g.add(molde(m1), molde(m2));
 }
-function esfera(g, s, p, k = 1) { const m = new THREE.Mesh(GEO.esfera, matElemento(s)); m.scale.setScalar(rk(s) * k); m.position.copy(p); g.add(m); return m; }
+function esfera(g, s, p, k = 1) { const m = new THREE.Mesh(GEO.esfera, matElemento(s)); m.scale.setScalar(rk(s) * k); m.position.copy(p); g.add(molde(m)); return m; }
 function particula(tipo) {
   const g = new THREE.Group();
   if (tipo === 'He' || tipo === 'Ar') esfera(g, tipo, new THREE.Vector3(), 1.3);
@@ -256,6 +257,7 @@ function actMacro(dt) {
       n.position.set(u.x, u.y, u.z); n.scale.setScalar(2.6);
       n.material.opacity = fr.v * 0.38;
     }
+    n.visible = n.material.opacity > 0.005;
   });
   // el letrero dice el estado y si está cambiando
   const fase = m.tramo === 'fusion' && sentido ? (sentido > 0 ? 'Derritiéndose…' : 'Congelándose…') : m.tramo === 'ebullicion' && sentido ? (sentido > 0 ? 'Hirviendo…' : 'Condensándose…') : null;
@@ -419,13 +421,14 @@ function actMezclas(dt) {
 function entrarSub(app, s) {
   sub = s; est = {};
   grupo = new THREE.Group(); app.scene.add(grupo);
+  lotes = crearLotes(app, grupo); // las moléculas de las cajas
   if (s === 'estados') estados(app); else mezclas(app);
 }
 
 export const materia = {
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
-  salir(app) { if (est.macro) est.macro.des.forEach(x => x.dispose()); if (est.clas) est.clas.quitar(); liberarGrupo(app, grupo); grupo = null; est = {}; },
+  salir(app) { if (est.macro) est.macro.des.forEach(x => x.dispose()); if (est.clas) est.clas.quitar(); if (lotes) { lotes.quitar(); lotes = null; } liberarGrupo(app, grupo); grupo = null; est = {}; },
   actualizar(app, dt) {
     if (!grupo) return;
     if (sub !== 'estados') { actMezclas(dt); return; }

@@ -201,6 +201,21 @@ with open('src/data/moleculas.js', 'w', encoding='utf-8') as f:
     f.write('export const MOLECULAS = ' + json.dumps(moleculas, ensure_ascii=False, separators=(',', ':')) + ';\n')
     f.write('export const CATEGORIAS_MOL = ' + json.dumps(categorias, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
+# agua y amoníaco con el ángulo medido que dice la sección Geometría (RDKit entrega 103,9° y 105,9°)
+def fijar_angulo(m, grados):
+    at = m['at']
+    c = np.array(at[0][1:4], float)
+    v = [np.array(a[1:4], float) - c for a in at[1:]]
+    eje = sum(x / np.linalg.norm(x) for x in v); eje /= np.linalg.norm(eje)
+    mitad = math.radians(grados / 2)
+    beta = mitad if len(v) == 2 else math.asin(math.sin(mitad) / (math.sqrt(3) / 2))
+    for i, x in enumerate(v):
+        p = x - eje * np.dot(x, eje); p /= np.linalg.norm(p)
+        q = c + np.linalg.norm(x) * (math.cos(beta) * eje + math.sin(beta) * p)
+        at[i + 1][1:4] = [round(float(n), 4) for n in q]
+for m in moleculas:
+    if m['k'] in ('h2o', 'nh3'): fijar_angulo(m, 104.5 if m['k'] == 'h2o' else 107.0)
+
 # control rápido: ángulos y conteo de electrones con las mismas reglas que usa el simulador (mundo.js)
 def ang(at, i, j, k):
     a, b, c = (np.array(at[x][1:4]) for x in (i, j, k))

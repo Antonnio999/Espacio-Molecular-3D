@@ -132,9 +132,10 @@ const JS_LAB = `(async()=>{
   await new Promise(z=>setTimeout(z,3000)); return m.atomos.length;})()`;
 const JS_CUADROS = (seg) => `(async()=>{
   const a=__em3d, r=a.renderer, f=r.render, t=[], lt=[]; let po=null;
+  if(a.reposo) a.reposo.activo=false; // se miden cuadros seguidos, también en las escenas quietas
   r.render=function(s,c){t.push(performance.now()); return f.call(this,s,c);};
   try{po=new PerformanceObserver(l=>l.getEntries().forEach(e=>lt.push(e.duration))); po.observe({type:'longtask'});}catch(_){}
-  await new Promise(z=>setTimeout(z,${seg}*1000)); r.render=f; if(po) po.disconnect();
+  await new Promise(z=>setTimeout(z,${seg}*1000)); r.render=f; if(po) po.disconnect(); if(a.reposo) a.reposo.activo=true;
   const d=t.slice(1).map((x,i)=>x-t[i]).sort((x,y)=>x-y), q=p=>d.length?+d[Math.min(d.length-1,Math.floor(p*(d.length-1)))].toFixed(2):null;
   return {cuadros:d.length, medianaMs:q(.5), p95Ms:q(.95), p99Ms:q(.99), maxMs:d.length?+d[d.length-1].toFixed(1):null,
     tareasLargas:lt.length, fpsApp:Math.round(a.calidad.fps), nitidez:a.calidad.actual, visible:document.visibilityState};})()`;

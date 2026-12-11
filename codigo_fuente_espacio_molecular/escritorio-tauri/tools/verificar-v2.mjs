@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Cdp, esperar } from './cdp.mjs';
+import { leerPng } from './png.mjs';
 
 const AQUI = path.resolve(import.meta.dirname, '..');            // escritorio-tauri
 const FUENTE = path.resolve(AQUI, '..');                         // codigo_fuente_espacio_molecular
@@ -17,6 +18,8 @@ const arg = (n, d) => { const a = process.argv.find(x => x.startsWith(`--${n}=`)
 const SALIDA = path.join(AQUI, 'verificacion', arg('salida', 'fase1-v2'));
 const SOLO = arg('solo', '');
 const GUION = arg('guion', '');
+// --reposo=si: en cada sección que quede quieta, comprueba que la imagen congelada sea igual a una recién dibujada
+const REPOSO = arg('reposo', '');
 const PERFIL = path.join(AQUI, 'verificacion', `.perfil-v2-${process.pid}`);
 const SUELTO = path.resolve(FUENTE, arg('archivo', 'dist/Espacio_Molecular_3D.html'));
 const PUERTO = 9336;
@@ -115,6 +118,31 @@ const ir = async (seccion) => {
 };
 const captura = async (nombre) => { await c.captura(path.join(SALIDA, `${nombre}.png`)); };
 
+// píxeles distintos entre dos capturas
+const distintos = (a, b) => { let n = 0; for (let i = 0; i < a.rgba.length; i += 4) if (Math.max(Math.abs(a.rgba[i] - b.rgba[i]), Math.abs(a.rgba[i + 1] - b.rgba[i + 1]), Math.abs(a.rgba[i + 2] - b.rgba[i + 2])) > 12) n++; return n; };
+let quietas = [], malas = 0;
+async function revisarReposo(s) {
+  // sin el polvo del fondo (solo avanza cuando se dibuja) y sin la interfaz, que tiene sus propias transiciones
+  await c.eval(`(()=>{const e=document.createElement('style'); e.id='solo3d'; e.textContent='#app > *:not(#lienzo){visibility:hidden !important}'; document.head.append(e); __em3d.polvo.visible=false; __em3d.despertar(100);})()`);
+  await esperar(2500);
+  const cuadro = () => c.eval('__em3d.renderer.info.render.frame');
+  const f0 = await cuadro(); await esperar(1000);
+  if (await cuadro() === f0) {
+    const A = path.join(PERFIL, 'quieta.png'), B = path.join(PERFIL, 'redibujada.png');
+    await c.captura(A);
+    await c.eval('__em3d.despertar(200)'); await esperar(700);
+    await c.captura(B);
+    const n = distintos(leerPng(A), leerPng(B));
+    quietas.push(s);
+    if (n > 200) {
+      // se guardan las dos para poder ver qué cambió
+      malas++; fs.copyFileSync(A, path.join(SALIDA, `reposo-${s}-congelada.png`)); fs.copyFileSync(B, path.join(SALIDA, `reposo-${s}-redibujada.png`));
+      log(`REPOSO ${s}: la imagen congelada difiere en ${n} píxeles de una recién dibujada`);
+    }
+  }
+  await c.eval(`(()=>{document.getElementById('solo3d').remove(); __em3d.polvo.visible=__em3d.ajustes.polvo; __em3d.despertar(100);})()`);
+}
+
 const lista = SOLO ? SOLO.split(',') : SECCIONES;
 let conSolapes = 0;
 for (const t of TAMANOS) {
@@ -125,6 +153,10 @@ for (const t of TAMANOS) {
     await captura(`${s}_${t[0]}x${t[1]}`);
     const solapes = await c.eval(JS_SOLAPES);
     if (solapes.length) { conSolapes++; log(`SOLAPE ${s}: ${solapes.join(' · ')}`); }
+    // en la vista con que se entra a cada sección no debería haber letreros apagados por lejanos: se anota si los hay
+    const lejanos = await c.eval('__em3d.letreros.lejanos || 0');
+    if (lejanos) log(`letreros lejanos ${s}: ${lejanos}`);
+    if (REPOSO) await revisarReposo(s);
   }
   if (GUION) {
     const guion = await import(`./guion-${GUION}.mjs`);
@@ -133,8 +165,9 @@ for (const t of TAMANOS) {
   }
 }
 
+if (REPOSO) log(`\nQuedan en reposo (${quietas.length}): ${[...new Set(quietas)].join(', ')} · imágenes congeladas que no coinciden: ${malas}`);
 log(`\nSecciones recorridas: ${lista.length} en ${TAMANOS.length} tamaños · pantallas con solapes: ${conSolapes} · errores de consola: ${errores.length}`);
 errores.slice(0, 40).forEach(log);
 fs.writeFileSync(path.join(SALIDA, 'informe.txt'), informe.join('\n') + '\n');
 // terminar() necesita la conexión abierta para pedirle al navegador que se cierre: no cerrarla antes
-terminar(errores.length ? 1 : 0);
+terminar(errores.length || malas ? 1 : 0);

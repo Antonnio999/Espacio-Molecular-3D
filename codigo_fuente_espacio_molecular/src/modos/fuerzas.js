@@ -4,6 +4,7 @@ import { h, aviso, seccion, segmentado, interruptor, boton, num, carrusel, menuC
 import { EL, MOL } from '../quimica.js';
 import { GEO, MAT, spriteTexto, cambiarTexto, arco, lineaPuntos, ponerLineaPuntos } from '../graficos.js';
 import { Mundo } from '../mundo.js';
+import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
 import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, miniAtomos } from './comun.js';
@@ -182,8 +183,8 @@ function racimoAgua() {
 }
 
 function puentes(app) {
-  mundo = new Mundo(app, { editable: false, ver: { simbolos: false, auto: false } });
-  est = { lineas: [], agitar: false, base: new Map(), modo: 'puentes' };
+  mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, auto: false } });
+  est = { lineas: [], agitar: false, base: new Map(), modo: 'puentes', lotes: crearLotes(app, grupo) }; // lotes: las líneas punteadas
   racimoAgua().forEach(({ o, h: hh }) => {
     const O = mundo.agregarAtomo('O', o, { fijo: true });
     hh.forEach(d => { const H = mundo.agregarAtomo('H', o.clone().addScaledVector(d, 0.96), { fijo: true }); mundo.crearEnlace(O, H, 1, 'cov'); });
@@ -262,7 +263,7 @@ function actInteracciones(app, dt) {
       if (ang >= angMin) pares.push([hh, o]);
     }
   }
-  while (est.lineas.length < pares.length) { const l = lineaPuntos(6, est.modo === 'puentes' ? '#1E6BFF' : '#E0571F', 0.05); grupo.add(l); est.lineas.push(l); }
+  while (est.lineas.length < pares.length) { const l = lineaPuntos(6, est.modo === 'puentes' ? '#1E6BFF' : '#E0571F', 0.05); if (est.lotes) l.children.forEach(molde); grupo.add(l); est.lineas.push(l); }
   est.lineas.forEach((l, i) => {
     l.visible = i < pares.length;
     if (l.visible) ponerLineaPuntos(l, pares[i][0].p, pares[i][1].p, mundo.radio(pares[i][0]) + 0.05, mundo.radio(pares[i][1]) + 0.05);
@@ -287,6 +288,7 @@ export const fuerzas = {
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
   salir(app) {
     est.quitarOyentes?.();
+    est.lotes?.quitar();
     if (mundo) { mundo.destruir(); mundo = null; }
     liberarGrupo(app, grupo); grupo = null; est = {};
   },

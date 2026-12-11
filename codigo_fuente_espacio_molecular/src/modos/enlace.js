@@ -801,7 +801,7 @@ function actGolpeRed(dt) {
   }
 }
 function redes(app) {
-  mundo = new Mundo(app, { editable: false, ver: { simbolos: false, auto: false } });
+  mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, auto: false } });
   app.controls.autoRotate = true; app.controls.autoRotateSpeed = 0.8;
   const nota = h('div', { class: 'resultado' });
   const res = h('div', { class: 'resultado t-ionico', hidden: true });

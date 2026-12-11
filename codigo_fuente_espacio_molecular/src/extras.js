@@ -140,9 +140,10 @@ function medidorRendimiento(app) {
     if (!p.isConnected) return;
     const c = app.calidad;
     const fps = Math.round(c.fps || 0);
-    p.innerHTML = `Ahora: <b>${fps || '…'} cuadros por segundo</b> · nitidez ${Math.round(c.actual * 100)} %${app.gpu ? ` · tarjeta de video: ${app.gpu.replace(/[<>&]/g, '')}` : ''}`
+    const quieto = app.reposo.quieto; // nada se mueve: no se redibuja, y un número de cuadros solo confundiría
+    p.innerHTML = `Ahora: <b>${quieto ? 'en reposo (nada se mueve, se ahorra batería)' : `${fps || '…'} cuadros por segundo`}</b> · nitidez ${Math.round(c.actual * 100)} %${app.gpu ? ` · tarjeta de video: ${app.gpu.replace(/[<>&]/g, '')}` : ''}`
       
-      + (fps && fps <= 32 && c.sinMejora ? '<br>El navegador limita la app a unos 30 cuadros por segundo: revise que el “ahorro de energía” del navegador o de Windows esté apagado y que el computador esté enchufado.' : '');
+      + (!quieto && fps && fps <= 32 && c.sinMejora ? '<br>El navegador limita la app a unos 30 cuadros por segundo: revise que el “ahorro de energía” del navegador o de Windows esté apagado y que el computador esté enchufado.' : '');
     setTimeout(pintar, 1000);
   };
   setTimeout(pintar, 50);
@@ -168,6 +169,7 @@ export async function capturar(app, nombre) {
   const cx = lienzo.getContext('2d');
   cx.drawImage(r.domElement, 0, 0);
   r.setClearColor(0x000000, 0);
+  app.despertar(); // la captura dejó el fondo pintado en la pantalla
   const t = Math.max(11, Math.round(lienzo.height * 0.014));
   cx.font = `700 ${t}px Nunito, sans-serif`; cx.textAlign = 'right'; cx.textBaseline = 'bottom';
   cx.fillStyle = 'rgba(23, 32, 46, 0.45)';

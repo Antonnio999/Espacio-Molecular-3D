@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { aviso, h } from './ui.js';
 import { lineaPuntos, ponerLineaPuntos, spriteTexto, cambiarTexto, MAT } from './graficos.js';
 import { EL } from './quimica.js';
+import { CAPA_MOLDE } from './lotes.js';
 
 const ICONOS = {
   mover: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
@@ -29,6 +30,7 @@ export class Interaccion {
     this.herrs = [];
     this.estado = null;
     this.ray = new THREE.Raycaster();
+    this.ray.layers.enable(CAPA_MOLDE); // las piezas instanciadas se tocan por su molde
     this.ptr = new THREE.Vector2();
     this.medidos = [];
     this.medGrupo = new THREE.Group();

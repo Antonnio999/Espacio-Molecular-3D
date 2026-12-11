@@ -1,0 +1,151 @@
+// Rendimiento WebGL de las secciones con muchas piezas repetidas, SIN abrir ventanas (Edge sin pantalla, con la tarjeta
+// de video del PC). Por cada sección anota llamadas de dibujo, triángulos, milisegundos por cuadro y cuántos cuadros se
+// dibujan en reposo, y saca una captura repetible (azar con semilla y reloj simulado) para comparar antes y después.
+//
+//   node tools/medir-webgl.mjs --salida=fase3-v2/antes        (antes: node ../tools/build.mjs)
+//   node tools/medir-webgl.mjs --salida=fase3-v2/despues
+//
+// Capturas, medidas.json e informe.txt en verificacion\<salida>\ (fuera de git).
+import { spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { Cdp, esperar } from './cdp.mjs';
+import { leerPng } from './png.mjs';
+
+const AQUI = path.resolve(import.meta.dirname, '..');
+const FUENTE = path.resolve(AQUI, '..');
+const arg = (n, d) => { const a = process.argv.find(x => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
+const SALIDA = path.join(AQUI, 'verificacion', arg('salida', 'fase3-v2/antes'));
+const PERFIL = path.join(AQUI, 'verificacion', `.perfil-medir-${process.pid}`);
+const SUELTO = path.resolve(FUENTE, arg('archivo', 'dist/Espacio_Molecular_3D.html'));
+const PUERTO = 9337;
+const TAMANOS = arg('tamanos', '1366x768,1920x1080').split(',').map((t) => t.split('x').map(Number));
+const CUADROS = Number(arg('cuadros', '240'));
+// [nombre, modo, parte, pasos de más en el carrusel]
+const ESCENAS = [
+  ['redes-nacl', 'enlace', 'redes', 0], ['redes-diamante', 'enlace', 'redes', 1], ['redes-grafito', 'enlace', 'redes', 2], ['redes-cobre', 'enlace', 'redes', 3],
+  ['estados', 'materia', 'estados', 0], ['mezclas', 'materia', 'mezclas', 0], ['aire', 'entorno', 'aire', 0],
+  ['puentes', 'fuerzas', 'puentes', 0], ['biomoleculas', 'entorno', 'bio', 0],
+];
+
+// Los números solo sirven con el PC libre: si otro programa usa la tarjeta de video, no se mide (--forzar para saltarlo).
+function gpuDeOtros() {
+  const ps = `$s=(Get-Counter '\\GPU Engine(*engtype_3D)\\Utilization Percentage' -SampleInterval 1 -MaxSamples 3 -ErrorAction SilentlyContinue).CounterSamples;
+  $t=@{}; foreach($x in $s){ if($x.InstanceName -match 'pid_(\\d+)_'){ $t[$matches[1]]+=$x.CookedValue/3 } };
+  $t.GetEnumerator() | Where-Object { $_.Value -gt 2 } | ForEach-Object { $n=(Get-Process -Id $_.Key -ErrorAction SilentlyContinue).ProcessName; if($n -ne 'dwm'){ "$n=$([math]::Round($_.Value))" } }`;
+  try { return execFileSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(/\r?\n/).filter(Boolean); } catch { return []; }
+}
+
+// azar con semilla y reloj propio: los cuadros avanzan solo cuando la prueba lo pide
+const PREPARAR = `(()=>{
+  let s = 1;
+  Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  window.__semilla = (n) => { s = n | 0; };
+  const real = performance.now.bind(performance);
+  let reloj = 1000, cola = [];
+  window.requestAnimationFrame = (f) => cola.push(f);
+  performance.now = () => reloj;
+  window.__real = real;
+  window.__paso = (n = 1) => { for (let i = 0; i < n; i++) { reloj += 1000 / 60; const q = cola; cola = []; for (const f of q) f(reloj); } };
+  try { localStorage.clear(); } catch (_) {}
+})()`;
+
+const otros = gpuDeOtros();
+if (otros.some((x) => Number(x.split('=').pop()) > 10) && !process.argv.includes('--forzar')) {
+  console.error(`Otro programa está usando la tarjeta de video (${otros.join(', ')}): los números no servirían. Se mide con el PC libre.`);
+  process.exit(3);
+}
+if (!fs.existsSync(SUELTO)) { console.error('Falta', SUELTO, '→ correr antes: node tools/build.mjs'); process.exit(2); }
+fs.mkdirSync(SALIDA, { recursive: true });
+fs.rmSync(PERFIL, { recursive: true, force: true });
+const nav = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((r) => fs.existsSync(r));
+if (!nav) { console.error('No se encontró Microsoft Edge'); process.exit(2); }
+const edge = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${PERFIL}`, '--window-size=1920,1080',
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+let c = null;
+const terminar = async (codigo) => {
+  try { await Promise.race([c.enviar('Browser.close'), esperar(3000)]); } catch { /* nada */ }
+  try { edge.kill(); } catch { /* nada */ }
+  await esperar(600);
+  try { fs.rmSync(PERFIL, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* quedó en uso */ }
+  process.exit(codigo);
+};
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.once(ev, (e) => { console.error(e); terminar(3); });
+
+async function paginaVacia() {
+  for (let i = 0; i < 200; i++) {
+    try { const p = (await (await fetch(`http://127.0.0.1:${PUERTO}/json/list`)).json()).find((t) => t.type === 'page'); if (p) return p; } catch { /* todavía no */ }
+    await esperar(100);
+  }
+  throw new Error('Edge no abrió el puerto de pruebas');
+}
+
+const informe = [];
+const log = (s) => { console.log(s); informe.push(s); };
+const errores = [];
+c = await Cdp.conectar((await paginaVacia()).webSocketDebuggerUrl);
+await c.enviar('Runtime.enable'); await c.enviar('Log.enable'); await c.enviar('Page.enable');
+c.on('Runtime.exceptionThrown', (p) => errores.push(`excepción: ${p.exceptionDetails.exception?.description || p.exceptionDetails.text}`));
+c.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'warning' || p.type === 'assert') errores.push(`console.${p.type}: ${p.args.map(a => a.value ?? a.description).join(' ')}`); });
+c.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') errores.push(p.entry.text); });
+await c.enviar('Page.addScriptToEvaluateOnNewDocument', { source: PREPARAR });
+
+// La prueba más estricta de que se ve igual: la misma escena, en el mismo instante, dibujada con las piezas sueltas
+// (sin instanciar) y con las InstancedMesh. Devuelve el porcentaje de píxeles que cambian (null si no hay instanciado).
+async function equivalencia(nombre) {
+  const dibujar = (suelto) => c.eval(`(()=>{const a=__em3d; const lotes=a.scene.children.filter(o=>o.userData.derivado&&o.children.length); if(!lotes.length) return false;
+    lotes.forEach(o=>o.visible=!${suelto}); if(${suelto}) a.camera.layers.enable(1); else a.camera.layers.disable(1); a.renderer.render(a.scene,a.camera); return true;})()`);
+  if (!(await dibujar(false))) return null;
+  const A = path.join(SALIDA, `.inst-${nombre}.png`), B = path.join(SALIDA, `.suelto-${nombre}.png`);
+  await c.captura(A);
+  await dibujar(true);
+  await c.captura(B);
+  await dibujar(false);
+  const a = leerPng(A), b = leerPng(B);
+  let n = 0;
+  for (let i = 0; i < a.rgba.length; i += 4) if (Math.max(Math.abs(a.rgba[i] - b.rgba[i]), Math.abs(a.rgba[i + 1] - b.rgba[i + 1]), Math.abs(a.rgba[i + 2] - b.rgba[i + 2])) > 12) n++;
+  fs.rmSync(A); fs.rmSync(B);
+  return +(100 * n / (a.ancho * a.alto)).toFixed(3);
+}
+
+const res = { fecha: new Date().toISOString(), cuadros: CUADROS, gpuDeOtros: otros, tamanos: {} };
+for (const [w, h] of TAMANOS) {
+  await c.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  await c.enviar('Page.navigate', { url: 'about:blank' });
+  await esperar(300);
+  await c.enviar('Page.navigate', { url: pathToFileURL(SUELTO).href });
+  for (let i = 0; i < 200; i++) {
+    await esperar(100);
+    if (await c.eval(`(()=>{ if(!window.__em3d) return false; window.__paso(1); const e=document.getElementById('carga'); return !e||e.classList.contains('fuera'); })()`).catch(() => false)) break;
+  }
+  res.gpu = await c.eval(`__em3d.gpu + (__em3d.sinTarjeta ? ' (SIN tarjeta de video)' : '')`);
+  log(`— ${w}×${h} · ${res.gpu}`);
+  const filas = res.tamanos[`${w}x${h}`] = {};
+  for (const [nombre, modo, parte, pasos] of ESCENAS) {
+    await c.eval(`(()=>{const a=__em3d; a.irModo('inicio','tarjetas'); __paso(5); window.__semilla(20261210); a.t=0; a.polvo.rotation.y=0; a.irModo(${JSON.stringify(modo)}, ${JSON.stringify(parte)}); a.calidad.poner('alta'); a.ajustar();})()`);
+    await esperar(500); // los programas de dibujo se preparan en segundo plano
+    if (pasos) { await c.eval(`(()=>{__paso(3); for(let i=0;i<${pasos};i++) __em3d.carrusel.paso(1);})()`); await esperar(300); }
+    await c.eval('__paso(360)');
+    await esperar(400);
+    await c.eval('__paso(2)');
+    const info = await c.eval(`(()=>{const a=__em3d; if(a.despertar) a.despertar(); __paso(1); const r=a.renderer.info.render; return {llamadas:r.calls, triangulos:r.triangles};})()`);
+    await c.captura(path.join(SALIDA, `${nombre}_${w}x${h}.png`));
+    const distinto = await equivalencia(`${nombre}_${w}x${h}`);
+    // costo de un cuadro completo (cálculos + dibujo + espera a la tarjeta de video), con la pausa de reposo apagada
+    const t = await c.eval(`(()=>{const a=__em3d, gl=a.renderer.getContext(), px=new Uint8Array(4), ms=[]; if(a.reposo) a.reposo.activo=false;
+      for(let i=0;i<${CUADROS};i++){const t0=__real(); __paso(1); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); ms.push(__real()-t0);}
+      if(a.reposo) a.reposo.activo=true; ms.sort((x,y)=>x-y); const q=(p)=>+ms[Math.floor(p*(ms.length-1))].toFixed(2);
+      return {mediana:q(.5), p95:q(.95), media:+(ms.reduce((s,x)=>s+x,0)/ms.length).toFixed(2)};})()`);
+    // reposo: sin tocar nada, ¿cuántos de 180 cuadros (3 s) se dibujan?
+    const reposo = await c.eval(`(()=>{const a=__em3d; __paso(240); const r=a.renderer.info.render, f0=r.frame; __paso(180); return a.renderer.info.render.frame-f0;})()`);
+    filas[nombre] = { ...info, distintoSinInstanciar: distinto, ms: t.mediana, msMedia: t.media, msP95: t.p95, dibujadosEnReposo: reposo };
+    log(`${nombre.padEnd(15)} llamadas ${String(info.llamadas).padStart(4)} · triángulos ${String(info.triangulos).padStart(7)} · ${t.mediana.toFixed(2)} ms (p95 ${t.p95.toFixed(2)}) · en reposo dibuja ${reposo}/180${distinto === null ? '' : ` · distinto de sin instanciar: ${distinto} % de píxeles`}`);
+  }
+}
+log(`errores de consola: ${errores.length}`);
+errores.slice(0, 20).forEach(log);
+res.errores = errores;
+fs.writeFileSync(path.join(SALIDA, 'medidas.json'), JSON.stringify(res, null, 1));
+fs.writeFileSync(path.join(SALIDA, 'informe.txt'), informe.join('\n') + '\n');
+terminar(errores.length ? 1 : 0);

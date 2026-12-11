@@ -4,12 +4,13 @@ import { h, aviso, seccion, interruptor, num, formulaHTML, carrusel, controlesPa
 import { EL, MOL, MOLECULAS, colorDe, radioCov } from '../quimica.js';
 import { GEO, matElemento, matColor, spriteTexto, ponerCilindro } from '../graficos.js';
 import { Mundo } from '../mundo.js';
+import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
 import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, reenviarEscena } from './comun.js';
 import { escenaLitio } from './escenas/litio.js';
 import { tableroLugares } from './escenas/comparar_lugares.js';
-let esc = null, tablero = null;
+let esc = null, tablero = null, lotes = null;
 
 const DATOS = {
   universo: {
@@ -97,12 +98,12 @@ function particula(clave) {
     a.scale.setScalar(r); b.scale.setScalar(r); a.position.x = -d / 2; b.position.x = d / 2;
     const c = new THREE.Mesh(GEO.cil, matElemento(s));
     ponerCilindro(c, a.position, b.position, 0.08);
-    g.add(a, b, c);
+    g.add(molde(a), molde(b), molde(c));
     g.userData.s = s; g.userData.r = d / 2 + r;
   } else {
     const m = new THREE.Mesh(GEO.esfera, matElemento(clave));
     m.scale.setScalar(radioVis(clave));
-    g.add(m);
+    g.add(molde(m));
     g.userData.s = clave; g.userData.r = radioVis(clave);
   }
   g.userData.v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(0.6, 1.4));
@@ -115,6 +116,7 @@ function particula(clave) {
 function nube(app, d) {
   // un recipiente transparente: en un gas las moléculas están muy separadas y se mueven al azar
   const gas = d.tipo === 'moleculas';
+  lotes = crearLotes(app, grupo); // las 100 partículas
   CAJA = gas ? new THREE.Vector3(12, 8.5, 7) : new THREE.Vector3(9, 7.5, 5.5);
   PX = gas ? 2.2 : 1.55; PY = gas ? 1.45 : 1.55;
   const geo = new THREE.BoxGeometry(CAJA.x * 2, CAJA.y * 2, CAJA.z * 2);
@@ -238,7 +240,7 @@ function entrarSub(app, s) {
   } else if (s === 'litio') {
     esc = escenaLitio(app, grupo);
   } else if (s === 'bio') {
-    mundo = new Mundo(app, { editable: false, ver: { simbolos: false, nombres: true } });
+    mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, nombres: true } });
     const bio = MOLECULAS.filter(m => m.cat === 'bio');
     bio.forEach((m, i) => {
       const a = (i / bio.length) * Math.PI * 2;
@@ -269,6 +271,7 @@ export const entorno = {
   salir(app) {
     if (tablero) { tablero.quitar(); tablero = null; }
     if (esc) { esc.salir(); esc = null; }
+    if (lotes) { lotes.quitar(); lotes = null; }
     liberarGrupo(app, grupo); grupo = null; parts = [];
     if (mundo) { mundo.destruir(); mundo = null; }
   },
