@@ -9,9 +9,11 @@ import { htmlElemento, filas } from '../fichas.js';
 import { reiniciarUI, liberarGrupo, texto, vista, barraSubs, reenviarEscena } from './comun.js';
 import { escenaHistoria } from './escenas/historia.js';
 import { escenaMetales } from './escenas/metales.js';
+import { escenaAlcalinos } from './escenas/alcalinos.js';
+import { escenaArmar } from './escenas/armar_tabla.js';
 
-const ESCENAS = { historia: escenaHistoria, propiedades: escenaMetales };
-const PARTES = [['tabla3d', 'Tabla periódica 3D', 'Familias y tendencias'], ['historia', 'Historia de la tabla', 'De Döbereiner a Moseley'], ['propiedades', 'Metales y no metales', 'Laboratorio de pruebas']];
+const ESCENAS = { historia: escenaHistoria, propiedades: escenaMetales, alcalinos: escenaAlcalinos, armar: escenaArmar };
+const PARTES = [['tabla3d', 'Tabla periódica 3D', 'Familias y tendencias'], ['historia', 'Historia de la tabla', 'De Döbereiner a Moseley'], ['propiedades', 'Metales y no metales', 'Laboratorio de pruebas'], ['alcalinos', 'Alcalinos en agua', 'Li, Na y K'], ['armar', 'Arma la tabla', 'Configuración y Mendeléiev']];
 let esc = null;
 
 const PASO = 1.06;
