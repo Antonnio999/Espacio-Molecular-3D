@@ -298,8 +298,8 @@ function construirMenu() {
         h('button', { class: 'mbtn', onclick: () => { irModo(m.id, m.subs ? m.subs[0].id : null); cerrarMenu(); } },
           h('span', { class: 'mico', html: m.icono }),
           h('span', { class: 'mtxt' }, h('b', {}, m.nombre, m.subs ? null : marcaAvance(claveProgreso(m.id))), h('small', {}, m.desc))),
-        m.subs ? h('div', { class: 'msubs' }, ...m.subs.map(s => h('button', {
-          class: 'msub' + (app.modoId === m.id && app.subId === s.id ? ' activo' : ''),
+        m.subs ? h('div', { class: 'msubs' }, ...m.subs.filter(s => !s.en).map(s => h('button', {
+          class: 'msub' + (app.modoId === m.id && (m.subs.find(x => x.id === app.subId)?.en || app.subId) === s.id ? ' activo' : ''),
           onclick: () => { irModo(m.id, s.id); cerrarMenu(); },
         }, s.nombre, marcaAvance(claveProgreso(m.id, s.id))))) : null);
       sec.append(item);
@@ -355,7 +355,9 @@ function irModo(id, sub) {
   $('portada').hidden = !enPortada;
   ajustar();
   cerrarMenu();
-  const subNom = def.subs ? def.subs.find(s => s.id === sub)?.nombre : null;
+  let parte = def.subs ? def.subs.find(s => s.id === sub) : null;
+  if (parte && parte.en) parte = def.subs.find(s => s.id === parte.en); // el título es el de la pestaña que la contiene
+  const subNom = parte ? parte.nombre : null;
   const grupoNom = GRUPOS.find(g => g.id === def.grupo)?.nombre || '';
   $('modoTitulo').textContent = subNom || def.nombre;
   $('modoSub').textContent = subNom ? def.nombre : grupoNom.replace(/^Tema (\d) · .*/, 'Tema $1');
@@ -596,7 +598,8 @@ app.areaLibre = () => {
   // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
   const pd = app.panelDer;
   const tapa = pd && pd.isConnected && !pd.classList.contains('oculto') && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo'));
-  for (const el of [fichaEl, tapa ? pd : null]) {
+  const gv = $('graficoVivo'); // el gráfico en vivo también va a la derecha
+  for (const el of [fichaEl, tapa ? pd : null, gv && !gv.classList.contains('plegado') ? gv : null]) {
     const r = caja(el); if (r && r.left - A.left > A.width * 0.5) x1 = Math.min(x1, r.left - A.left - 8);
   }
   const vc = caja($('vistaCtl'));

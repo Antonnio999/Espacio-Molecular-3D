@@ -50,7 +50,7 @@ export const MODOS = [
     subs: [{ id: 'geometria', nombre: 'Geometría molecular' }, { id: 'polaridad', nombre: 'Polaridad' }, { id: 'puentes', nombre: 'Puentes de hidrógeno' }, { id: 'dipolo', nombre: 'Fuerzas dipolo-dipolo' }] },
   { id: 'experimentos', grupo: 'exp', nombre: 'Experimentos', desc: 'Fuerzas eléctricas (OA 8), color de las llamas y calor, para explorar con el mouse', mod: experimentos,
     icono: I('<path d="M9 3h6M10 3v5.5L5.2 17.4A2.4 2.4 0 0 0 7.3 21h9.4a2.4 2.4 0 0 0 2.1-3.6L14 8.5V3"/><path d="M7.5 14.5h9"/>'),
-    subs: [{ id: 'electrica', nombre: 'Fuerzas eléctricas (OA 8 Física)' }, { id: 'globo', nombre: 'Electricidad estática' }, { id: 'llama', nombre: 'Luz y color: ensayo a la llama' }, { id: 'calor', nombre: 'Transferencia de calor' }, { id: 'conveccion', nombre: 'Convección y radiación' }, { id: 'temperatura', nombre: 'Temperatura y equilibrio' }] },
+    subs: [{ id: 'electrica', nombre: 'Fuerzas eléctricas (OA 8 Física)' }, { id: 'globo', nombre: 'Electricidad estática' }, { id: 'llama', nombre: 'Luz y color: ensayo a la llama' }, { id: 'calor', nombre: 'Transferencia de calor' }, { id: 'conveccion', nombre: 'Convección y radiación', en: 'calor' }, { id: 'temperatura', nombre: 'Temperatura y equilibrio' }] },
   { id: 'circuitos', grupo: 'exp', nombre: 'Circuitos y casa', desc: 'Serie y paralelo, multímetro, tablero de la casa y boleta de la luz (OA 10 Física)', mod: circuitos,
     icono: I('<path d="M4 7h5M15 7h5v10H4V7M4 12H4"/><circle cx="12" cy="7" r="3"/><path d="M8 17v3M16 17v3"/>'),
     subs: [{ id: 'circuito', nombre: 'Circuitos en serie y paralelo' }, { id: 'casa', nombre: 'La electricidad de la casa' }] },

@@ -1,9 +1,9 @@
 // Transferencia de calor (conducción) con objetos de la vida diaria: cucharas, reglas, un clip y un alambre de cobre.
 // Se arrastran a una taza con agua caliente; el calor sube por el objeto y derrite una gotita de mantequilla con una lenteja.
 import * as THREE from 'three';
-import { h, seccion, boton, interruptor, aviso, controlesPantalla, sepDock } from '../../ui.js';
+import { h, seccion, boton, interruptor, aviso } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
+import { texto, lista, letrero, rnd } from '../comun.js';
 import { suave, texturaSuave } from './util.js';
 
 const MESA = -3;
@@ -30,7 +30,7 @@ function colorTermico(T, out) {
   return out.set(PALETA[i]).lerp(new THREE.Color(PALETA[Math.min(i + 1, PALETA.length - 1)]), f);
 }
 
-export function escenaCalor(app, grupo) {
+export function escenaCalor(app, grupo, zona = app.panel) {
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
@@ -135,43 +135,64 @@ export function escenaCalor(app, grupo) {
   const etLupa = letrero('Partículas del objeto', 0.42); etLupa.position.set(-8.3, 7.15, 0); raiz.add(etLupa);
   const etLupa2 = letrero('← más caliente      más frío →', 0.32, { color: '#5B667A' }); etLupa2.position.set(-8.3, 1.75, 0.2); raiz.add(etLupa2);
 
-  /* panel y controles */
+  // anillo que marca el objeto que se está mirando con la lupa
+  const marca = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 40), mat({ color: '#1E6BFF', emissive: new THREE.Color('#1E6BFF'), emissiveIntensity: 0.5 }));
+  des.push(marca.geometry); marca.rotation.x = Math.PI / 2; marca.visible = false; raiz.add(marca);
+
+  /* panel y controles (los botones pasan solos a la barra de abajo) */
   const tbody = h('tbody');
-  app.panel.append(
+  zona.append(
     texto('El calor pasa de un cuerpo caliente a uno frío. En un sólido viaja por <b>conducción</b>: las partículas que reciben energía vibran más y empujan a sus vecinas.'),
     seccion('Pruebe con el mouse', lista([
-      'Arrastre un objeto a la taza con agua caliente.',
-      '¿En cuál se derrite primero la mantequilla y se cae la lenteja?',
+      'Arrastre un objeto a la taza con agua caliente, o meta todos.',
+      'Prediga: ¿en cuál se derrite primero la mantequilla y se cae la lenteja?',
       'Use la cámara térmica para ver cómo sube el calor.',
     ])),
+    h('div', { class: 'acciones' }, boton('Meter todos a la taza', () => { OBJETOS.forEach(o => { if (!o.enTaza) meter(o); }); st.ultimo = OBJETOS[0]; }, 'primario')),
+    interruptor('Cámara térmica', false, (v) => { st.termica = v; }),
+    interruptor('Lupa de partículas', true, (v) => { st.particulas = v; lupa.visible = v; etLupa.visible = v; etLupa2.visible = v; }),
+    h('div', { class: 'acciones' }, boton('Reiniciar', () => reiniciar())),
     seccion('Tiempos', h('div', { class: 'tabla-env' }, h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Objeto'), h('th', {}, 'Material'), h('th', {}, 'Se cayó'))), tbody))),
     texto('Los metales son <b>buenos conductores</b> del calor; la madera y el plástico son <b>aislantes</b>. Por eso las ollas son de metal y sus mangos, de madera o plástico.', 'suave'),
   );
+  const ESPERA = 30; // segundos sin derretirse para darlo por aislante
+  const clase = (o) => (o.tipo === 'metal' ? 'conductor' : 'aislante');
+  const segundos = (t) => `${t.toFixed(1).replace('.', ',')} s`;
+  // terminó la carrera: todo lo que está en la taza ya cayó o lleva mucho rato sin caer
+  const terminado = () => {
+    const dentro = OBJETOS.filter(o => o.enTaza);
+    return dentro.length > 0 && dentro.every(o => o.cayo != null || st.t - o.tEntrada > ESPERA);
+  };
+  // primero los que cayeron (del más rápido al más lento) y después el resto
+  const porTiempo = () => [...OBJETOS].sort((a, b) => (a.cayo ?? 1e9) - (b.cayo ?? 1e9) || (b.enTaza ? 1 : 0) - (a.enTaza ? 1 : 0));
   function pintarTabla() {
     tbody.innerHTML = '';
-    OBJETOS.forEach(o => tbody.append(h('tr', { class: o.cayo != null ? 'ok' : '' }, h('td', {}, o.nombre), h('td', {}, o.tipo), h('td', {}, o.cayo != null ? `${o.cayo.toFixed(1).replace('.', ',')} s` : o.enTaza ? (st.t - o.tEntrada > 40 ? 'no se derrite' : 'esperando…') : '·'))));
+    const fin_ = terminado();
+    (fin_ ? porTiempo() : OBJETOS).forEach(o => {
+      const juzgado = fin_ && (o.cayo != null || o.enTaza);
+      tbody.append(h('tr', { class: o.cayo != null ? 'ok' : '' }, h('td', {}, o.nombre),
+        h('td', {}, juzgado ? h('span', { class: `conduce ${clase(o)}` }, clase(o)) : o.tipo),
+        h('td', {}, o.cayo != null ? segundos(o.cayo) : o.enTaza ? (st.t - o.tEntrada > ESPERA ? 'no se derrite' : 'esperando…') : '·')));
+    });
   }
-  controlesPantalla(app,
-    boton('Meter todos a la taza', () => { OBJETOS.forEach(o => { if (!o.enTaza) meter(o); }); st.ultimo = OBJETOS[0]; }, 'primario'),
-    sepDock(),
-    interruptor('Cámara térmica', false, (v) => { st.termica = v; }),
-    interruptor('Lupa de partículas', true, (v) => { st.particulas = v; lupa.visible = v; etLupa.visible = v; etLupa2.visible = v; }),
-    sepDock(),
-    boton('Reiniciar', () => reiniciar()));
 
   // pizarra con el orden en que se cayeron las lentejas
   const podio = [];
-  const etPodio = letrero('Orden de llegada del calor', 0.44); etPodio.position.set(TX - 0.2, 6.0, 0); etPodio.visible = false; raiz.add(etPodio);
+  const PX = -2.4;
+  const etPodio = letrero('Orden de llegada del calor', 0.44); etPodio.position.set(PX, 6.75, 0); etPodio.visible = false; raiz.add(etPodio);
   function ponerPodio() {
     podio.splice(0).forEach(s => { raiz.remove(s); s.material.dispose(); });
-    const lista_ = OBJETOS.filter(o => o.cayo != null).sort((a, b) => a.cayo - b.cayo);
-    etPodio.visible = lista_.length > 0;
-    lista_.forEach((o, i) => {
-      const s = letrero(`${i + 1}.º ${o.nombre}: ${o.cayo.toFixed(1).replace('.', ',')} s`, 0.4, { color: '#B4411A', borde: '#F1C7B4' });
-      s.position.set(TX - 0.2, 5.4 - i * 0.55, 0); raiz.add(s); podio.push(s);
+    const fin_ = terminado();
+    const filas = porTiempo().filter(o => o.cayo != null || (fin_ && o.enTaza));
+    etPodio.visible = filas.length > 0;
+    filas.forEach((o, i) => {
+      const txt = (o.cayo != null ? `${i + 1}.º ${o.nombre}: ${segundos(o.cayo)}` : `${o.nombre}: no se derritió`) + (fin_ ? ` · ${clase(o)}` : '');
+      const color = fin_ && clase(o) === 'aislante' ? { color: '#1D4ED8', borde: '#BFD3F9' } : { color: '#B4411A', borde: '#F1C7B4' };
+      const s = letrero(txt, 0.4, color);
+      s.position.set(PX, 6.15 - i * 0.48, 0); raiz.add(s); podio.push(s);
     });
   }
-  let ultimaRev = 0;
+  let ultimaRev = 0, yaTermino = false;
 
   /* lógica */
   function libreEnTaza() {
@@ -199,7 +220,6 @@ export function escenaCalor(app, grupo) {
   const sInm = (o) => (o.enTaza && o.g.position.distanceTo(o.meta.p) < 0.3 ? THREE.MathUtils.clamp((AGUA_Y - o.g.position.y) / LEN, 0, 1) : 0);
 
   reiniciar();
-  encuadrar(app, [-11, -4, -3], [10, 7.4, 3], [0, 0.2, 1]);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const _p = new THREE.Vector3(), _w = new THREE.Vector3();
   const tocar = (ray) => { const hit = ray.intersectObjects(OBJETOS.map(o => o.hit), false)[0]; return hit ? hit.object.userData.obj : null; };
@@ -302,7 +322,8 @@ export function escenaCalor(app, grupo) {
         }
       });
       puntos.count = nPuntos; puntos.instanceMatrix.needsUpdate = true;
-      if (st.t - ultimaRev > 2) { ultimaRev = st.t; if (OBJETOS.some(o => o.enTaza && o.cayo == null)) pintarTabla(); }
+      if (terminado() !== yaTermino) { yaTermino = !yaTermino; pintarTabla(); ponerPodio(); }
+      else if (st.t - ultimaRev > 2) { ultimaRev = st.t; if (OBJETOS.some(o => o.enTaza && o.cayo == null)) pintarTabla(); }
       // agua en la cámara térmica
       matAgua.color.set(st.termica ? '#E0301E' : '#7FB6E6');
       // lupa: partículas del último objeto puesto en la taza
@@ -315,8 +336,12 @@ export function escenaCalor(app, grupo) {
         colorTermico(T, p.m.material.color);
       });
       if (o && st.particulas) cambiarTexto(etLupa, `Partículas: ${o.nombre.toLowerCase()}`, OPT);
+      else if (!o) cambiarTexto(etLupa, 'Partículas del objeto', OPT);
+      marca.visible = !!o && st.particulas;
+      if (marca.visible) marca.position.set(0, LEN * 0.55, 0).applyMatrix4(o.g.matrixWorld);
     },
     salir() { des.forEach(x => x.dispose()); puntos.dispose(); },
-    caja() { return new THREE.Box3().setFromObject(raiz); },
+    caja: () => new THREE.Box3(new THREE.Vector3(-11, -4, -3), new THREE.Vector3(10, 7.4, 3)),
+    dir: new THREE.Vector3(0, 0.2, 1),
   };
 }

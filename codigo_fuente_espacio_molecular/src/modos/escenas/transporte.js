@@ -1,9 +1,12 @@
-// Cómo viaja el calor además de la conducción: convección (en un líquido) y radiación (a través del vacío)
+// Transferencia de calor, en una sola pestaña de cuatro partes: conducción (calor.js), convección (en un líquido),
+// radiación (a través del vacío) y comparar las tres (calor_comparar.js)
 import * as THREE from 'three';
 import { h, seccion, boton, interruptor, segmentado } from '../../ui.js';
 import { texto } from '../comun.js';
 import { texturaSuave, vidrio, agua } from './util.js';
-import { grafico } from './grafico.js';
+import { graficoVivo } from './grafico_vivo.js';
+import { escenaCalor } from './calor.js';
+import { compararCalor } from './calor_comparar.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 
 const ANCHO = 9, ALTO = 5, BASE = -2; // la olla
@@ -31,8 +34,17 @@ function conveccion(app, fin) {
     });
     const toque = tl.caja(2, 2.2, 1.5, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, mechero);
     tl.cartel('Arrastre el mechero', 0.36, 0, -1.25, 0.8, {}, mechero);
-    // flechas que muestran la corriente
-    const rot = tl.cartel(' ', 0.46, 0, BASE + ALTO + 0.95, 0);
+    // flechas grandes de la corriente: roja la que sube sobre el mechero, azules las que bajan junto a las paredes
+    const flechaDe = (color, baja) => {
+      const g = new THREE.Group(); tl.raiz.add(g);
+      const m = tl.basico({ color, transparent: true, opacity: 0.85, depthTest: false });
+      const palo = tl.caja(0.3, 2.6, 0.08, m, 0, 0, 0, g), cab = tl.cil(baja ? 0.55 : 0, 0.8, m, 0, baja ? -1.7 : 1.7, 0, g, { rb: baja ? 0 : 0.55 });
+      palo.renderOrder = cab.renderOrder = 8; cab.scale.z = 0.15;
+      return { g, m };
+    };
+    const sube = flechaDe('#E5484D', false), bajan = [flechaDe('#2B6FE0', true), flechaDe('#2B6FE0', true)];
+    const rotSube = tl.cartel('caliente: menos densa, sube', 0.46, 0, BASE + ALTO + 0.95, 0.2, { color: '#B4232A', borde: '#F1C0C0' });
+    const rotBaja = tl.cartel('fría: más densa, baja', 0.46, 0, BASE - 0.6, 1.2, { color: '#1D4ED8', borde: '#BFD3F9' });
     // colorante
     const tinta = tl.bola(0.28, tl.mat({ color: '#8E24AA', emissive: '#5A1670', emissiveIntensity: 0.4 }), 0, 0, 1.05);
     tinta.visible = false;
@@ -93,7 +105,19 @@ function conveccion(app, fin) {
           tr += dt;
           if (tr > 0.22) { tr = 0; const b = rastro[nr++ % rastro.length]; b.visible = true; b.position.copy(tinta.position); }
         }
-        tl.escribir(rot, st.llama ? 'Sube lo caliente, baja lo frío' : 'Sin llama, la corriente se va apagando');
+        const fuerza = st.fuerza, mx = mechero.position.x;
+        sube.g.position.set(mx, BASE + ALTO / 2, 1.15);
+        bajan.forEach((f, i) => {
+          const x = (i ? 1 : -1) * (ANCHO / 2 - 0.55);
+          f.g.position.set(x, BASE + ALTO / 2, 1.15);
+          f.g.visible = fuerza > 0.05 && Math.abs(x - mx) > 1.4; // con el mechero pegado a una pared, esa flecha estorbaría
+          f.m.opacity = 0.85 * fuerza;
+        });
+        sube.g.visible = fuerza > 0.05; sube.m.opacity = 0.85 * fuerza;
+        rotSube.position.x = Math.max(-2.6, Math.min(2.6, mx));
+        rotBaja.position.x = mx > 0 ? -3.3 : 3.3; // del lado contrario al mechero
+        rotSube.visible = rotBaja.visible = fuerza > 0.25;
+        tl.escribir(rotSube, st.llama ? 'caliente: menos densa, sube' : 'sin llama, la corriente se apaga');
         if (st.llama) st.calentando += dt;
         if (st.calentando > 6) { st.calentando = -1e9; fin.preguntar('sube'); }
       },
@@ -103,21 +127,27 @@ function conveccion(app, fin) {
 
 function radiacion(app, fin) {
   return (tl, zona) => {
-    const st = { luz: false, x: -5, T: [20, 20], t: 0, seg: 0, muestra: 0, arrastra: false, listo: false };
-    const PX = 1.6;
+    const st = { luz: false, x: -5, T: [20, 20], t: 0, seg: 0, muestra: 0, arrastra: false, listo: false, ver: null };
+    const PX = 1.6, PLX = 1.1, GIRO = -35 * Math.PI / 180; // placas giradas 35° hacia la lámpara
     // campana de vacío alrededor de las placas
     const vid = tl.guardar(vidrio());
-    tl.cil(2.6, 4.4, vid, PX, 0.2, 0, undefined, { abierto: true }).renderOrder = 4;
-    const cupula = tl.bola(2.6, vid, PX, 2.4, 0); cupula.scale.set(2.6, 1, 2.6); cupula.renderOrder = 4;
-    tl.cil(3, 0.3, tl.mat({ color: '#5E6775', metalness: 0.6, roughness: 0.4 }), PX, -2.2, 0);
-    tl.cartel('Sin aire (vacío)', 0.44, PX, 3.9, 0);
+    tl.cil(2.8, 5.1, vid, PX + 0.3, 0.55, 0, undefined, { abierto: true }).renderOrder = 4;
+    const cupula = tl.bola(2.8, vid, PX + 0.3, 3.1, 0); cupula.scale.set(2.8, 0.7, 2.8); cupula.renderOrder = 4;
+    tl.cil(3.2, 0.3, tl.mat({ color: '#5E6775', metalness: 0.6, roughness: 0.4 }), PX + 0.3, -2.2, 0);
+    tl.cartel('Sin aire (vacío)', 0.44, PX + 0.3, 4.15, 0);
+    // una sobre la otra: así las dos están a la misma distancia de la lámpara y la comparación es justa
+    const rojo = tl.mat({ color: '#E5484D', roughness: 0.3 });
     const placas = [
-      { n: 'Placa negra', y: 1.15, color: '#1C2230', absorbe: 0.9, rug: 0.9, met: 0 },
+      { n: 'Placa negra', y: 1.2, color: '#1C2230', absorbe: 0.9, rug: 0.9, met: 0 },
       { n: 'Placa plateada', y: -0.95, color: '#E8ECF2', absorbe: 0.25, rug: 0.15, met: 0.9 },
     ].map(p => {
-      tl.caja(0.25, 1.5, 1.5, tl.mat({ color: p.color, roughness: p.rug, metalness: p.met }), PX - 0.4, p.y, 0);
-      tl.cartel(p.n, 0.34, PX + 1.1, p.y + 0.45, 0.6);
-      return { ...p, rot: tl.cartel('20,0 °C', 0.5, PX + 1.1, p.y - 0.2, 0.6) };
+      tl.caja(2, 2, 0.14, tl.mat({ color: p.color, roughness: p.rug, metalness: p.met }), PLX, p.y, 0).rotation.y = GIRO;
+      // su termómetro: tubo, bulbo y columna que sube
+      tl.cil(0.12, 1.6, vid, 2.6, p.y + 0.1, 0.6).renderOrder = 4;
+      tl.bola(0.2, rojo, 2.6, p.y - 0.75, 0.6);
+      const columna = tl.cil(0.07, 1, rojo, 2.6, p.y - 0.6, 0.6);
+      tl.cartel(p.n, 0.34, 3.85, p.y + 0.3, 0.6);
+      return { ...p, columna, rot: tl.cartel('20,0 °C', 0.5, 3.85, p.y - 0.3, 0.6) };
     });
     // lámpara que se arrastra
     const lampara = new THREE.Group(); lampara.position.set(st.x, 0.1, 0); tl.raiz.add(lampara);
@@ -129,20 +159,27 @@ function radiacion(app, fin) {
     const toque = tl.caja(2.2, 2.2, 1.6, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, lampara);
     tl.cartel('Arrastre la lámpara', 0.34, 0, -1.35, 0.6, {}, lampara);
     const onda = tl.basico({ color: '#FFB020' });
-    const puntos = Array.from({ length: 60 }, () => tl.bola(0.07, onda, 0, 0, 0.3));
-    const g = grafico(tl, { ancho: 7.4, x: [0, 60], y: [15, 95], ejeX: 'segundos', ejeY: '°C', series: [{ nombre: 'Negra', color: '#1C2230' }, { nombre: 'Plateada', color: '#8C9BB8' }] });
-    g.malla.position.set(8.6, 0.6, 0);
+    const puntos = Array.from({ length: 60 }, () => tl.bola(0.07, onda, 0, 0, 0.6));
+
+    const g = graficoVivo(app, {
+      titulo: 'Temperatura de cada placa', ejeX: 'segundos', x: [0, 60], y: [15, 95],
+      series: [{ nombre: 'Negra', color: '#1C2230' }, { nombre: 'Plateada', color: '#64748B' }],
+      puedeExplorar: () => !st.luz || st.seg >= 60,
+      alExplorar: (_t, v) => { st.ver = v; }, alSalir: () => { st.ver = null; },
+    });
+    function enfriar() { st.T = [20, 20]; st.seg = 0; st.muestra = 0; st.listo = false; st.ver = null; g.limpiar(); g.poner(0, st.T); }
+    enfriar();
 
     const sw = interruptor('Lámpara', false, (v) => { st.luz = v; });
     zona.append(
       texto('El Sol nos calienta a través del espacio vacío: la energía viaja como <b>radiación</b>, sin necesidad de materia.'),
-      seccion('Montaje', sw, h('div', { class: 'acciones' }, boton('Enfriar y borrar el gráfico', () => { st.T = [20, 20]; st.seg = 0; st.listo = false; g.limpiar(); }))),
+      seccion('Montaje', sw, h('div', { class: 'acciones' }, boton('Enfriar y borrar el gráfico', enfriar))),
       texto('Encienda la lámpara y compare las dos placas. Acérquela o aléjela.', 'suave'));
     fin.decir('Dentro de la campana no hay aire. Encienda la <b>lámpara</b> y mire los dos termómetros.');
 
     const P = new THREE.Plane(v3(0, 0, 1), 0), p = v3();
     return {
-      caja: () => cajaDe(-7.6, -3, 12.6, 4.5, 1.2),
+      caja: () => cajaDe(-7.6, -3, 5, 4.5, 1.2),
       alPasar: (ray) => ray.intersectObject(toque, false).length > 0,
       alPresionar(ray) { if (!ray.intersectObject(toque, false).length) return false; st.arrastra = true; return true; },
       alArrastrar(ray) { if (st.arrastra && ray.ray.intersectPlane(P, p)) st.x = Math.max(-6.5, Math.min(-3, p.x)); },
@@ -157,31 +194,58 @@ function radiacion(app, fin) {
         const d = PX - st.x, flujo = st.luz ? 150 / (d * d) : 0; // decae con el cuadrado de la distancia
         placas.forEach((pl, i) => {
           st.T[i] += (flujo * pl.absorbe - 0.09 * (st.T[i] - 20)) * dt;
-          tl.escribir(pl.rot, `${dec(st.T[i])} °C`);
+          const T = st.ver ? st.ver[i] : st.T[i]; // al mirar el gráfico, el termómetro muestra ese instante
+          tl.escribir(pl.rot, `${dec(T)} °C`);
+          const alto = 0.08 + 1.3 * Math.max(0, Math.min(1, (T - 15) / 80));
+          pl.columna.scale.y = alto; pl.columna.position.y = pl.y - 0.68 + alto / 2;
         });
         puntos.forEach((b, i) => {
           b.visible = st.luz;
-          const f = (st.t * 0.55 + (i % 20) / 20) % 1, fila = Math.floor(i / 20) - 1;
-          const x0 = st.x + 0.9, x = x0 + f * (PX - 0.55 - x0);
-          b.position.set(x, 0.1 + fila * (0.15 + f * 1.05) + Math.sin(f * 30 - st.t * 6) * 0.14, 0.35);
+          const pl = placas[i % 2], fila = (Math.floor(i / 2) % 3) - 1, f = (st.t * 0.55 + Math.floor(i / 6) / 10) % 1;
+          const x0 = st.x + 0.9, x = x0 + f * (PLX - 0.5 - x0);
+          b.position.set(x, 0.1 + f * (pl.y + fila * 0.6 - 0.1) + Math.sin(f * 30 - st.t * 6) * 0.12, 0.6);
         });
-        if (st.luz && st.seg < 60) {
-          st.seg += dt * 2; st.muestra += dt;
-          if (st.muestra > 0.2) { st.muestra = 0; g.punto(0, st.seg, st.T[0]); g.punto(1, st.seg, st.T[1]); g.pintar(); }
-          if (!st.listo && st.seg > 16) { st.listo = true; fin.preguntar('vacio'); }
+        if ((st.luz || st.seg > 0) && st.seg < 60) { // el gráfico también muestra cómo se enfrían al apagar
+          st.seg = Math.min(60, st.seg + dt * 2); st.muestra += dt;
+          if (st.muestra > 0.1 || st.seg >= 60) { st.muestra = 0; g.poner(st.seg, st.T); }
+          if (!st.listo && st.luz && st.seg > 16) { st.listo = true; fin.preguntar('vacio'); }
         }
+        g.frase(st.seg >= 60 ? 'El gráfico llegó a 60 s. “Enfriar y borrar” parte de nuevo.'
+          : st.luz ? 'La placa negra absorbe más: su temperatura sube más rápido.'
+            : st.seg > 0 ? 'Sin lámpara, las dos se enfrían: también emiten radiación.' : 'Las dos placas están a la misma distancia de la lámpara.');
       },
+      salir() { g.quitar(); },
     };
   };
 }
 
-export function escenaTransporte(app, grupo) {
+const FORMAS = ['Conducción', 'Convección', 'Radiación'];
+
+export function escenaTransferencia(app, grupo, inicial = 'conduccion') {
+  let espera = 0;
+  const caso = (id, n, q, ok, si, no) => ({
+    id, q: `${n} de 4 · ${q}`, op: FORMAS, ok, si, no,
+    alAcertar: n < 4 ? () => { clearTimeout(espera); espera = setTimeout(() => fin.preguntar(`c${n + 1}`), 3500); } : null,
+  });
+  // los logros siguen bajo “experimentos/conveccion”, donde ya estaban guardados
   const fin = cierre(app, 'experimentos/conveccion', [
     { id: 'sube', q: '¿Por qué sube el agua que está sobre el mechero?', op: ['Al calentarse se expande, queda menos densa y flota', 'La llama la empuja', 'Al calentarse pesa más'], ok: 0,
       si: 'La fría, más densa, baja a ocupar su lugar: se forma una corriente de convección.', no: 'Piense en qué flota: ¿algo más denso o menos denso?' },
     { id: 'vacio', q: 'No hay aire en la campana. ¿Cómo llegó el calor a las placas?', op: ['Por radiación', 'Por conducción', 'Por convección'], ok: 0,
       si: 'La conducción y la convección necesitan materia; la radiación no. Y la placa negra absorbe más.', no: '¿Cuál de las tres puede viajar sin materia?' },
+    caso('c1', 1, 'El mango de metal de la olla se calienta.', 0, 'Conducción: la energía pasa de partícula en partícula por el metal.', '¿Se mueve el metal de un lado a otro?'),
+    caso('c2', 2, 'El aire que calienta la estufa sube, circula y entibia toda la pieza.', 1, 'Convección: el aire caliente se mueve y lleva la energía.', 'Fíjese en que el aire mismo se desplaza.'),
+    caso('c3', 3, 'El calor del Sol llega a la Tierra a través del espacio.', 2, 'Radiación: viaja como ondas y no necesita materia.', 'Entre el Sol y la Tierra casi no hay materia.'),
+    caso('c4', 4, 'El agua que hierve se mueve desde el fondo hacia arriba.', 1, 'Convección: la de abajo se calienta, queda menos densa y sube.', 'El agua se mueve y lleva la energía consigo.'),
   ]);
-  const esc = conPartes(app, grupo, [['conveccion', 'Convección', conveccion(app, fin)], ['radiacion', 'Radiación', radiacion(app, fin)]], { titulo: 'Cómo viaja el calor' });
-  return { ...esc, salir() { esc.salir(); fin.quitar(); } };
+  const esc = conPartes(app, grupo, [
+    ['conduccion', 'Conducción', (tl, zona) => {
+      fin.decir('Meta todos los objetos en el agua caliente y <b>prediga</b> cuál suelta primero la lenteja.');
+      return escenaCalor(app, tl.raiz, zona);
+    }],
+    ['conveccion', 'Convección', conveccion(app, fin)],
+    ['radiacion', 'Radiación', radiacion(app, fin)],
+    ['comparar', 'Comparar', compararCalor(app, fin)],
+  ], { titulo: 'Transferencia de calor', inicial });
+  return { ...esc, salir() { clearTimeout(espera); esc.salir(); fin.quitar(); } };
 }

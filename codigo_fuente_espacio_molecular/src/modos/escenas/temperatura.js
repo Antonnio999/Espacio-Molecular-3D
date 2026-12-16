@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { h, seccion, boton, segmentado, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto } from '../comun.js';
 import { vidrio, agua } from './util.js';
-import { grafico } from './grafico.js';
+import { graficoVivo } from './grafico_vivo.js';
+import { estado, tau, duracion, calorTotal } from './calor_calc.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 
 const FRIO = new THREE.Color('#2B6FE0'), CALIENTE = new THREE.Color('#E5484D');
@@ -28,21 +29,57 @@ function enjambre(tl, n, x, y, ancho, alto) {
   };
 }
 
+// el reproductor, la lectura con el mouse en pausa y el gráfico comparten el mismo reloj: `x` es el eje del gráfico
+function relojGrafico(rep, largo) {
+  let antes = null; // instante que había antes de mirar el gráfico
+  return {
+    explorar(x) {
+      const e = rep.estado();
+      if (e.andando) return;
+      if (antes === null) antes = e.t;
+      rep.fijar(Math.max(0.001, x / largo() * e.total)); // 0 sería “sin empezar” y borraría las curvas
+    },
+    salir() { if (antes === null) return; rep.fijar(antes); antes = null; },
+    puede: () => !rep.estado().andando,
+    olvidar() { antes = null; },
+  };
+}
+
+const DURA = 14; // segundos que dura el equilibrio a ×1, con cualquier masa y temperatura
+
 function equilibrio(app, fin) {
   return (tl, zona) => {
-    const C = 4.18 * 100 / 1000; // kJ por °C de cada 100 g de agua
-    const st = { m: [1, 1], T0: [80, 20], T: [80, 20], juntos: false, seg: 0, muestra: 0 };
+    const st = { m: [1, 1], T0: [80, 20], T: [80, 20], listo: false, fase: 0, previo: null };
+    const masas = () => [st.m[0] * 100, st.m[1] * 100];
+    const largo = () => duracion(...masas()); // minutos del esquema que cubre la animación
     const vid = tl.guardar(vidrio());
     const vasos = [0, 1].map(i => {
       const g = new THREE.Group(); tl.raiz.add(g);
       const caja = tl.caja(1, 3.2, 1.6, vid, 0, 0, 0, g); caja.renderOrder = 4;
       const liq = tl.guardar(agua('#4C9BE0', 0.25));
       const cont = tl.caja(1, 2.9, 1.5, liq, 0, -0.1, 0, g); cont.renderOrder = 3;
-      return { g, caja, cont, liq, mover: null, rot: tl.cartel(' ', 0.52, 0, 2.3, 0), masa: tl.cartel(' ', 0.36, 0, -2.2, 0.6) };
+      return { g, caja, cont, liq, mover: null, rot: tl.cartel(' ', 0.52, 0, 2.15, 0), masa: tl.cartel(' ', 0.36, 0, -2.2, 0.6) };
     });
-    const flechaQ = tl.cartel('calor →', 0.46, 0, 3.3, 0.4, { color: '#9A3412', fondo: '#FFEDE0', borde: '#F5B08A' });
-    const g = grafico(tl, { ancho: 8.6, x: [0, 30], y: [0, 100], ejeX: 'segundos', ejeY: '°C', series: [{ nombre: 'A', color: '#E5484D' }, { nombre: 'B', color: '#2B6FE0' }] });
-    g.malla.position.set(10.4, 0.3, 0);
+    // la flecha del calor: más gruesa mientras mayor es la diferencia de temperatura
+    const flecha = new THREE.Group(); flecha.position.set(0, 3.2, 0.4); tl.raiz.add(flecha);
+    const naranjo = tl.mat({ color: '#F08A24', emissive: '#B4411A', emissiveIntensity: 0.35, roughness: 0.4 });
+    const palo = tl.cil(1, 2, naranjo, -0.3, 0, 0, flecha); palo.rotation.z = Math.PI / 2;
+    const cabeza = tl.cil(0, 0.7, naranjo, 1.05, 0, 0, flecha, { rb: 1 }); cabeza.rotation.z = -Math.PI / 2;
+    const flechaQ = tl.cartel('calor →', 0.46, 0, 3.95, 0.4, { color: '#9A3412', fondo: '#FFEDE0', borde: '#F5B08A' });
+    // energía que cruza la pared común: una partícula golpea a la del otro lado
+    const chispa = tl.basico({ color: '#FF8A1F' });
+    const chispas = Array.from({ length: 12 }, (_, i) => ({ b: tl.bola(0.11, chispa, 0, 0, 0.95), y: -1.3 + (i % 6) * 0.46 + (i > 5 ? 0.23 : 0), f: i / 12 }));
+
+    const rep = reproductor({ pasos: [{ t: 'Juntar los vasos', dur: DURA }], accion: { texto: 'Juntar', icono: IC.play } });
+    const reloj = relojGrafico(rep, largo);
+    const g = graficoVivo(app, {
+      titulo: 'Temperatura de cada vaso', ejeX: 'minutos (tiempo acelerado)', x: [0, largo()], y: [0, 100], diferencia: true,
+      series: [{ nombre: 'A', color: '#D63A40' }, { nombre: 'B', color: '#2563D9' }],
+      prediccion: { texto: '¿A qué temperatura cree que terminan?' },
+      alExplorar: reloj.explorar, alSalir: reloj.salir, puedeExplorar: reloj.puede,
+    });
+    const calor = h('b', {}, '0,0 kJ');
+    const total = h('b', {}, '—');
 
     function armar() {
       const ancho = st.m.map(m => (m > 1 ? 4.4 : 2.4));
@@ -58,44 +95,77 @@ function equilibrio(app, fin) {
         tl.escribir(v.masa, `${i ? 'B' : 'A'}: ${st.m[i] * 100} g de agua`);
       });
     }
-    function reiniciar() { st.T = [...st.T0]; st.seg = 0; st.juntos = false; g.limpiar(); fin.decir('Elija las temperaturas y las masas, y apriete <b>Juntar</b>.'); }
-    const sel = (opciones, valor, alCambiar) => segmentado(opciones, valor, (v) => { alCambiar(+v); armar(); reiniciar(); });
-    const calor = h('b', {}, '0,0 kJ');
+    function limpiar() {
+      st.T = [...st.T0]; st.listo = false; reloj.olvidar();
+      g.limpiar(); g.fijarRango([0, largo()]); g.predecir(true);
+      fin.decir('Elija masas y temperaturas, <b>prediga</b> en el gráfico y apriete <b>Juntar</b>.');
+    }
+    const sel = (opciones, valor, alCambiar) => segmentado(opciones, valor, (v) => { alCambiar(+v); armar(); rep.reiniciar(); limpiar(); });
     zona.append(
       texto('La <b>temperatura</b> mide qué tan agitadas están las partículas. El <b>calor</b> es la energía que pasa del cuerpo más caliente al más frío.'),
       seccion('Vaso A', sel([['100', '100 g'], ['300', '300 g']], '100', (v) => { st.m[0] = v / 100; }), sel([['80', '80 °C'], ['60', '60 °C']], '80', (v) => { st.T0[0] = v; })),
       seccion('Vaso B', sel([['100', '100 g'], ['300', '300 g']], '100', (v) => { st.m[1] = v / 100; }), sel([['20', '20 °C'], ['5', '5 °C']], '20', (v) => { st.T0[1] = v; })),
-      h('div', { class: 'acciones' }, boton('Juntar', () => { st.juntos = true; fin.decir('Los vasos se tocan: mire las dos curvas.'); }, 'primario'), boton('Volver a empezar', () => reiniciar())),
-      h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Calor que pasó de A a B', calor)),
-      texto('Se supone que nada de calor se va al aire.', 'suave'));
+      h('div', { 'data-dock': '' }, rep),
+      h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Calor que pasó de A a B', calor), h('div', { class: 'ley' }, 'Calor total al equilibrarse', total)),
+      texto('Se supone que nada de calor se va al aire. El tiempo va acelerado.', 'suave'));
     zona.querySelectorAll('.psec').forEach(s => { s.dataset.rotulo = ''; }); // “Vaso A” y “Vaso B” también en la barra de abajo
-    armar(); reiniciar();
-    let listo = false;
+    armar(); limpiar();
     const c = new THREE.Color();
+
+    function contar(e, s, junto) {
+      const dif = s.A - s.B, dif0 = st.T0[0] - st.T0[1];
+      if (!junto) return 'Antes de juntar: arrastre la línea y prediga a qué temperatura terminan.';
+      if (e.fin) {
+        const p = g.prediccion();
+        if (p === null) return 'Equilibrio: prácticamente la misma temperatura. Ya no pasa calor neto.';
+        const error = Math.abs(p - s.Tf);
+        return `Equilibrio en ${dec(s.Tf)} °C. Usted predijo ${Math.round(p)} °C: ${error <= 3 ? '¡muy cerca!' : `quedó a ${dec(error)} °C.`}`;
+      }
+      return dif < dif0 * 0.35 ? 'Cada vez más lento: queda poca diferencia.' : 'A pierde calor y B lo gana.';
+    }
+
     return {
-      caja: () => cajaDe(-6, -3, 14.8, 4, 1),
+      caja: () => cajaDe(-4.9, -2.7, 4.9, 4.35, 1), // lo justo para dos vasos de 300 g: así se ven grandes
       actualizar(dt) {
         dt = Math.min(dt, 1 / 20);
-        const Ca = st.m[0] * C, Cb = st.m[1] * C;
-        if (st.juntos && st.seg < 30) {
-          const Q = 0.13 * (st.T[0] - st.T[1]) * dt; // kJ
-          st.T[0] -= Q / Ca; st.T[1] += Q / Cb;
-          st.seg += dt * 2; st.muestra += dt;
-          if (st.muestra > 0.15) { st.muestra = 0; g.punto(0, st.seg, st.T[0]); g.punto(1, st.seg, st.T[1]); g.pintar(); }
-          if (Math.abs(st.T[0] - st.T[1]) < 0.6 && !listo) { listo = true; fin.preguntar(st.m[0] === st.m[1] ? 'pasa' : 'masa'); }
-        }
-        if (!st.juntos) listo = false;
+        const e = rep.actualizar(dt);
+        const [mA, mB] = masas(), junto = !e.nuevo;
+        const t = largo() * e.t / e.total;
+        const s = estado(t, mA, st.T0[0], mB, st.T0[1]);
+        st.T = [s.A, s.B];
+        // al volver al principio (↺) o repetir desde el final, las curvas parten de nuevo
+        if (st.previo && ((e.nuevo && !st.previo.nuevo) || (e.andando && st.previo.fin))) limpiar();
+        st.previo = e;
+        g.predecir(!junto);
+        g.poner(junto ? t : 0, st.T);
+        g.marcaFinal(e.fin ? s.Tf : null);
+        g.frase(contar(e, s, junto));
+        const dif = s.A - s.B, parte = dif / (st.T0[0] - st.T0[1]); // 1 al partir, casi 0 al final
         vasos.forEach((v, i) => {
-          const meta = v.x + (st.juntos ? 0 : (i ? 0.9 : -0.9));
+          const meta = v.x + (junto ? 0 : (i ? 0.9 : -0.9));
           v.g.position.x += (meta - v.g.position.x) * Math.min(1, dt * 6);
           v.mover(dt, st.T[i]);
           v.liq.color.copy(tono(c, st.T[i]));
           tl.escribir(v.rot, `${dec(st.T[i])} °C`);
           v.rot.position.x = v.masa.position.x = v.g.position.x;
         });
-        flechaQ.visible = st.juntos && st.T[0] - st.T[1] > 0.6;
-        ponerTexto(calor, `${dec(Ca * (st.T0[0] - st.T[0]))} kJ`);
+        const pasa = junto && !e.fin && dif > 0.6;
+        flecha.visible = flechaQ.visible = pasa;
+        const grosor = 0.05 + 0.24 * parte;
+        palo.scale.x = palo.scale.z = grosor; cabeza.scale.x = cabeza.scale.z = 0.16 + 0.34 * parte;
+        if (e.andando) st.fase += dt;
+        const cuantas = Math.ceil(chispas.length * parte);
+        chispas.forEach((q, i) => {
+          const k = (st.fase * 0.9 + q.f) % 1;
+          q.b.visible = pasa && i < cuantas;
+          q.b.position.set(-0.55 + 1.1 * k, q.y, 0.95);
+          q.b.scale.setScalar(0.11 * Math.sin(Math.PI * k) + 0.02);
+        });
+        ponerTexto(calor, `${dec(s.Q)} kJ`);
+        ponerTexto(total, e.fin ? `${dec(calorTotal(mA, st.T0[0], mB, st.T0[1]))} kJ` : '—');
+        if (e.fin && !st.listo) { st.listo = true; fin.preguntar(st.m[0] === st.m[1] ? 'pasa' : 'masa'); }
       },
+      salir() { g.quitar(); },
     };
   };
 }
@@ -167,7 +237,7 @@ const VASOS = [
 
 function aislantes(app, fin) {
   return (tl, zona) => {
-    const st = { T: [80, 80, 80], tapa: false, muestra: 0, listo: false };
+    const st = { T: [80, 80, 80], tapa: false, listo: false };
     const vid = tl.guardar(vidrio());
     const vasos = VASOS.map((v, i) => {
       const x = -6.6 + i * 3.6;
@@ -182,37 +252,39 @@ function aislantes(app, fin) {
       return { ...v, x, liq, tapa, rot: tl.cartel('80,0 °C', 0.48, x, 1.05, 0.4) };
     });
     vid.side = THREE.DoubleSide;
-    const g = grafico(tl, { ancho: 8.6, x: [0, 30], y: [20, 80], ejeX: 'minutos', ejeY: '°C', series: [{ nombre: 'Metal', color: '#8C9BB8' }, { nombre: 'Loza', color: '#C9873F' }, { nombre: 'Plumavit', color: '#1E6BFF' }] });
-    g.malla.position.set(8.4, -0.5, 0);
-
     const rep = reproductor({ pasos: [{ t: 'Dejar enfriar 30 minutos', dur: 9 }], accion: { texto: 'Dejar enfriar', icono: IC.play } });
+    const reloj = relojGrafico(rep, () => 30);
+    const g = graficoVivo(app, {
+      titulo: 'Temperatura del agua', ejeX: 'minutos (tiempo acelerado)', x: [0, 30], y: [20, 80],
+      series: [{ nombre: 'Metal', color: '#64748B' }, { nombre: 'Loza', color: '#A8651F' }, { nombre: 'Plumavit', color: '#1D5FD6' }],
+      alExplorar: reloj.explorar, alSalir: reloj.salir, puedeExplorar: reloj.puede,
+    });
+    const limpiar = () => { st.listo = false; reloj.olvidar(); g.limpiar(); };
     zona.append(
       texto('Un <b>aislante térmico</b> dificulta el paso del calor. Los tres vasos parten con agua a 80 °C en una sala a 20 °C.'),
       h('div', { 'data-dock': '' }, rep),
-      seccion('Tapas', segmentado([['no', 'Sin tapa'], ['si', 'Con tapa']], 'no', (v) => { st.tapa = v === 'si'; vasos.forEach(q => { q.tapa.visible = st.tapa; }); rep.reiniciar(); })),
+      seccion('Tapas', segmentado([['no', 'Sin tapa'], ['si', 'Con tapa']], 'no', (v) => { st.tapa = v === 'si'; vasos.forEach(q => { q.tapa.visible = st.tapa; }); rep.reiniciar(); limpiar(); })),
       texto('Antes de partir, prediga cuál mantendrá mejor el calor. El tiempo va acelerado.', 'suave'));
     fin.decir('Prediga: ¿qué vaso mantendrá el agua más caliente? Luego apriete <b>Dejar enfriar</b>.');
-    let previo = -1;
+    let previo = null;
     const c = new THREE.Color();
     return {
-      caja: () => cajaDe(-8.2, -3.4, 13, 2.8, 1.2),
+      caja: () => cajaDe(-8.2, -3.1, 2.2, 1.6, 1.2),
       actualizar(dt) {
         const e = rep.actualizar(dt);
         const min = 30 * e.t / e.total;
-        if (e.t < previo || (e.nuevo && previo > 0)) { g.limpiar(); st.listo = false; st.muestra = 0; }
+        if (previo && ((e.nuevo && !previo.nuevo) || (e.andando && previo.fin))) limpiar();
+        previo = e;
         vasos.forEach((v, i) => {
           st.T[i] = 20 + 60 * Math.exp(-v.k * (st.tapa ? 0.6 : 1) * min);
           v.liq.color.copy(tono(c, st.T[i]));
           tl.escribir(v.rot, `${dec(st.T[i])} °C`);
         });
-        if (min - st.muestra >= 0.5 || (e.fin && st.muestra < 30) || (min > 0 && previo <= 0)) {
-          st.muestra = min;
-          st.T.forEach((T, i) => g.punto(i, min, T));
-          g.pintar();
-        }
-        previo = e.t;
+        g.poner(e.nuevo ? 0 : min, st.T);
+        g.frase(e.nuevo ? 'La curva que baja más lento es la del vaso que mejor aísla.' : e.fin ? 'El plumavit es el que dejó salir menos calor.' : 'Mientras más baja la curva, más calor se ha escapado.');
         if (e.fin && !st.listo) { st.listo = true; fin.preguntar('aisla'); }
       },
+      salir() { g.quitar(); },
     };
   };
 }

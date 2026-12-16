@@ -143,13 +143,14 @@ export function reenviarEscena(obtener) {
 }
 
 // Sección armada solo con escenas (cada parte es una escena con actualizar, salir y caja)
-export function seccionDeEscenas(modoId, ESCENAS, PARTES) {
+// “en”: rutas que no tienen pestaña propia y se abren dentro de otra (se marca esa)
+export function seccionDeEscenas(modoId, ESCENAS, PARTES, en = {}) {
   let esc = null, grupo = null;
   return {
     entrar(app, sub) {
       const id = ESCENAS[sub] ? sub : PARTES[0][0];
       grupo = new THREE.Group(); app.scene.add(grupo);
-      barraSubs(app, modoId, PARTES, id);
+      barraSubs(app, modoId, PARTES, en[id] || id);
       esc = ESCENAS[id](app, grupo);
     },
     salir(app) { if (esc) { esc.salir(); esc = null; } liberarGrupo(app, grupo); grupo = null; },

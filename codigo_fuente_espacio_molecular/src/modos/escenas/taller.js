@@ -63,7 +63,7 @@ export function cierre(app, clave, preguntas) {
 
 /* ---------- escena con varias partes: un selector abajo y cada parte arma su propio montaje ----------
    partes: [[id, nombre, armar(taller, caja) → { actualizar, caja, dir, salir, alTocar… }]] */
-export function conPartes(app, grupo, partes, { titulo = 'Experimento', antes = [], despues = [] } = {}) {
+export function conPartes(app, grupo, partes, { titulo = 'Experimento', antes = [], despues = [], inicial = partes[0][0] } = {}) {
   const zona = h('div', { class: 'par-extra' });
   let act = null, sub = null, tl = null;
   function quitar() {
@@ -79,9 +79,9 @@ export function conPartes(app, grupo, partes, { titulo = 'Experimento', antes = 
     act = partes.find(p => p[0] === id)[2](tl, zona);
     requestAnimationFrame(encuadrar);
   }
-  const selector = partes.length > 1 ? seccion(titulo, segmentado(partes.map(p => [p[0], p[1]]), partes[0][0], poner)) : null;
+  const selector = partes.length > 1 ? seccion(titulo, segmentado(partes.map(p => [p[0], p[1]]), inicial, poner)) : null;
   app.panel.append(...antes, ...(selector ? [selector] : []), zona, ...despues);
-  poner(partes[0][0]);
+  poner(inicial);
   const reenviar = (n) => (...a) => (act && act[n] ? act[n](...a) : false);
   return {
     actualizar(dt, t) { if (act && act.actualizar) act.actualizar(dt, t); },

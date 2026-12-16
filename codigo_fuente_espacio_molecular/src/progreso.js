@@ -8,7 +8,9 @@ const guardar = () => escribir('progreso', cargar());
 const oyentes = new Set();
 const avisar = (k) => oyentes.forEach(f => f(k));
 
-export const claveProgreso = (id, sub) => (sub ? `${id}/${sub}` : id);
+// “Transferencia de calor” junta en una pestaña lo que antes eran dos: sus logros siguen guardados donde ya estaban
+const MISMA = { 'experimentos/calor': 'experimentos/conveccion' };
+export const claveProgreso = (id, sub) => { const k = sub ? `${id}/${sub}` : id; return MISMA[k] || k; };
 function de(k) { const d = cargar(); return d[k] || (d[k] = { v: 0, h: {}, n: 0 }); }
 
 export function visitar(k) { const x = de(k); if (!x.v) { x.v = 1; guardar(); avisar(k); } }

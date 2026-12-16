@@ -230,12 +230,12 @@ export async function correr({ c, esperar, captura, log }) {
     log('— Temperatura y equilibrio');
     await ir('experimentos', 'temperatura');
     await captura('oa11-equilibrio-inicio');
-    await clic('.btn', 'Juntar', 15000);
+    await clic('.baccion', 'Juntar', 15000);
     log(`  masas iguales → ${await pregunta()}`);
     await responder('del caliente al frío');
     await captura('oa11-equilibrio');
     await clic('.segb', '300 g', 400);
-    await clic('.btn', 'Juntar', 16500);
+    await clic('.baccion', 'Juntar', 16500);
     log(`  A con 300 g → ${await pregunta()} · ${await texto('#panelCuerpo .leyenda')}`);
     await responder('más agua');
     await captura('oa11-equilibrio-masas');

@@ -21,7 +21,7 @@ export function avanceModo(m) {
     try { const d = JSON.parse(localStorage.getItem('em3d-desafios') || '{}'); n = DESAFIOS.filter(x => d[x.id]).length; } catch (_) {}
     return { hechas: n, total: DESAFIOS.length, completo: n >= DESAFIOS.length, texto: n ? `${n} de ${DESAFIOS.length} retos` : 'Sin empezar' };
   }
-  const claves = m.subs ? m.subs.map(s => claveProgreso(m.id, s.id)) : [claveProgreso(m.id)];
+  const claves = m.subs ? [...new Set(m.subs.map(s => claveProgreso(m.id, s.id)))] : [claveProgreso(m.id)];
   const e = claves.map(estadoProgreso);
   const vistas = e.filter(x => x.visto).length, total = claves.length;
   const completo = vistas === total && e.every(x => !x.total || x.completo);
