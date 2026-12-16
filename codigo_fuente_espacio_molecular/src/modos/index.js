@@ -10,6 +10,7 @@ import { desafios } from './desafios.js';
 import { inicio } from './inicio.js';
 import { materia } from './materia.js';
 import { experimentos } from './experimentos.js';
+import { circuitos } from './circuitos.js';
 
 const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 
@@ -34,13 +35,13 @@ export const MODOS = [
     subs: [{ id: 'universo', nombre: 'Universo' }, { id: 'cuerpo', nombre: 'Cuerpo humano' }, { id: 'aire', nombre: 'Aire' }, { id: 'corteza', nombre: 'Corteza terrestre' }, { id: 'chon', nombre: 'C, H, O y N en la naturaleza' }, { id: 'bio', nombre: 'Biomoléculas' }, { id: 'litio', nombre: 'Litio: del salar a la batería' }] },
   { id: 'modelos', grupo: 't2', nombre: 'Modelos atómicos', desc: 'De Demócrito al modelo mecanocuántico, con sus experimentos', mod: modelos,
     icono: I('<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>'),
-    subs: [{ id: 'cuatro', nombre: 'Los cuatro elementos' }, { id: 'democrito', nombre: 'Demócrito y Leucipo' }, { id: 'dalton', nombre: 'Dalton' }, { id: 'thomson', nombre: 'Thomson' }, { id: 'rutherford', nombre: 'Rutherford' }, { id: 'bohr', nombre: 'Bohr' }, { id: 'cuantico', nombre: 'Mecanocuántico' }, { id: 'comparar', nombre: 'Comparar modelos' }] },
+    subs: [{ id: 'cuatro', nombre: 'Los cuatro elementos' }, { id: 'democrito', nombre: 'Demócrito y Leucipo' }, { id: 'leyes', nombre: 'Lavoisier y Proust' }, { id: 'dalton', nombre: 'Dalton' }, { id: 'thomson', nombre: 'Thomson' }, { id: 'millikan', nombre: 'Millikan' }, { id: 'rutherford', nombre: 'Rutherford' }, { id: 'bohr', nombre: 'Bohr' }, { id: 'cuantico', nombre: 'Mecanocuántico' }, { id: 'chadwick', nombre: 'Chadwick' }, { id: 'comparar', nombre: 'Comparar modelos' }] },
   { id: 'atomo', grupo: 't2', nombre: 'Arma un átomo', desc: 'Partículas subatómicas, isótopos y configuración electrónica', mod: atomo,
     icono: I('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/><circle cx="20" cy="12" r="1.4"/>'),
     subs: [{ id: 'armar', nombre: 'Arma un átomo' }, { id: 'isotopos', nombre: 'Isótopos y masa atómica' }, { id: 'particulas', nombre: 'Partículas: masa y tamaño' }] },
   { id: 'tabla', grupo: 't3', nombre: 'Tabla periódica', desc: 'Su historia, propiedades periódicas y metales vs. no metales', mod: tabla,
     icono: I('<rect x="3" y="5" width="4" height="4"/><rect x="17" y="5" width="4" height="4"/><rect x="3" y="10" width="4" height="4"/><rect x="8" y="10" width="4" height="4"/><rect x="12.5" y="10" width="4" height="4"/><rect x="17" y="10" width="4" height="4"/><rect x="3" y="15" width="18" height="4"/>'),
-    subs: [{ id: 'tabla3d', nombre: 'Tabla periódica 3D' }, { id: 'historia', nombre: 'Historia de la tabla periódica' }, { id: 'propiedades', nombre: 'Metales, no metales y metaloides' }] },
+    subs: [{ id: 'tabla3d', nombre: 'Tabla periódica 3D' }, { id: 'historia', nombre: 'Historia de la tabla periódica' }, { id: 'propiedades', nombre: 'Metales, no metales y metaloides' }, { id: 'alcalinos', nombre: 'Alcalinos en agua' }, { id: 'armar', nombre: 'Arma la tabla' }] },
   { id: 'enlace', grupo: 't4', nombre: 'Enlace químico', desc: 'Octeto, tipos de enlace, iones, metales y redes', mod: enlace,
     icono: I('<circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="12" r="3.5"/><path d="M9.5 10.8h5M9.5 13.2h5"/>'),
     subs: [{ id: 'formacion', nombre: 'Formación de enlaces (arrastrar átomos)' }, { id: 'octeto', nombre: 'Estabilidad: octeto y dueto' }, { id: 'prediccion', nombre: '¿Qué enlace se forma?' }, { id: 'covalente', nombre: 'Enlace covalente' }, { id: 'ionico', nombre: 'Enlace iónico' }, { id: 'metalico', nombre: 'Enlace metálico' }, { id: 'redes', nombre: 'Redes cristalinas' }, { id: 'propiedades', nombre: 'Iónicos y covalentes en la práctica' }] },
@@ -49,7 +50,10 @@ export const MODOS = [
     subs: [{ id: 'geometria', nombre: 'Geometría molecular' }, { id: 'polaridad', nombre: 'Polaridad' }, { id: 'puentes', nombre: 'Puentes de hidrógeno' }, { id: 'dipolo', nombre: 'Fuerzas dipolo-dipolo' }] },
   { id: 'experimentos', grupo: 'exp', nombre: 'Experimentos', desc: 'Fuerzas eléctricas (OA 8), color de las llamas y calor, para explorar con el mouse', mod: experimentos,
     icono: I('<path d="M9 3h6M10 3v5.5L5.2 17.4A2.4 2.4 0 0 0 7.3 21h9.4a2.4 2.4 0 0 0 2.1-3.6L14 8.5V3"/><path d="M7.5 14.5h9"/>'),
-    subs: [{ id: 'electrica', nombre: 'Fuerzas eléctricas (OA 8 Física)' }, { id: 'globo', nombre: 'Electricidad estática' }, { id: 'llama', nombre: 'Luz y color: ensayo a la llama' }, { id: 'calor', nombre: 'Transferencia de calor' }] },
+    subs: [{ id: 'electrica', nombre: 'Fuerzas eléctricas (OA 8 Física)' }, { id: 'globo', nombre: 'Electricidad estática' }, { id: 'llama', nombre: 'Luz y color: ensayo a la llama' }, { id: 'calor', nombre: 'Transferencia de calor' }, { id: 'conveccion', nombre: 'Convección y radiación' }, { id: 'temperatura', nombre: 'Temperatura y equilibrio' }] },
+  { id: 'circuitos', grupo: 'exp', nombre: 'Circuitos y casa', desc: 'Serie y paralelo, multímetro, tablero de la casa y boleta de la luz (OA 10 Física)', mod: circuitos,
+    icono: I('<path d="M4 7h5M15 7h5v10H4V7M4 12H4"/><circle cx="12" cy="7" r="3"/><path d="M8 17v3M16 17v3"/>'),
+    subs: [{ id: 'circuito', nombre: 'Circuitos en serie y paralelo' }, { id: 'casa', nombre: 'La electricidad de la casa' }] },
   { id: 'reacciones', grupo: 'mas', nombre: 'Reacciones y ecuaciones', desc: 'Balancear y ver cómo se reordenan los átomos', mod: reacciones,
     icono: I('<path d="M3 12h14M13 8l4 4-4 4"/><circle cx="20" cy="12" r="1.5"/>') },
   { id: 'desafios', grupo: 'mas', nombre: 'Desafíos', desc: 'Retos para practicar con el simulador', mod: desafios,

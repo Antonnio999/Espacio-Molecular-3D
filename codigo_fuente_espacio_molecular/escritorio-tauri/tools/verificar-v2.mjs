@@ -30,12 +30,12 @@ const SECCIONES = [
   'inicio-tarjetas', 'inicio-mapa',
   'libre', 'materia-estados', 'materia-mezclas',
   'entorno-universo', 'entorno-cuerpo', 'entorno-aire', 'entorno-corteza', 'entorno-chon', 'entorno-bio', 'entorno-litio',
-  'modelos-cuatro', 'modelos-democrito', 'modelos-dalton', 'modelos-thomson', 'modelos-rutherford', 'modelos-bohr', 'modelos-cuantico', 'modelos-comparar',
+  'modelos-cuatro', 'modelos-democrito', 'modelos-leyes', 'modelos-dalton', 'modelos-thomson', 'modelos-millikan', 'modelos-rutherford', 'modelos-bohr', 'modelos-cuantico', 'modelos-chadwick', 'modelos-comparar',
   'atomo-armar', 'atomo-isotopos', 'atomo-particulas',
-  'tabla-tabla3d', 'tabla-historia', 'tabla-propiedades',
+  'tabla-tabla3d', 'tabla-historia', 'tabla-propiedades', 'tabla-alcalinos', 'tabla-armar',
   'enlace-formacion', 'enlace-octeto', 'enlace-prediccion', 'enlace-covalente', 'enlace-ionico', 'enlace-metalico', 'enlace-redes', 'enlace-propiedades',
   'fuerzas-geometria', 'fuerzas-polaridad', 'fuerzas-puentes', 'fuerzas-dipolo',
-  'experimentos-electrica', 'experimentos-globo', 'experimentos-llama', 'experimentos-calor',
+  'experimentos-electrica', 'experimentos-globo', 'experimentos-llama', 'experimentos-calor', 'experimentos-conveccion', 'experimentos-temperatura', 'circuitos-circuito', 'circuitos-casa',
   'reacciones', 'desafios',
 ];
 
