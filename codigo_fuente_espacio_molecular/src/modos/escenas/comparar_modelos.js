@@ -1,6 +1,7 @@
 // Vista final de Modelos atómicos: los seis modelos lado a lado
 import { h } from '../../ui.js';
 import { pegarSobreBarra } from '../comun.js';
+import { definirHitos, hito } from '../../progreso.js';
 
 const dib = (c) => `<svg viewBox="0 0 80 80" aria-hidden="true">${c}</svg>`;
 const pto = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
@@ -28,6 +29,58 @@ const PREGUNTAS = [
   ['¿Niveles de energía?', ['bohr', 'cuantico']],
   ['¿Nació de experimentos?', ['dalton', 'thomson', 'rutherford', 'bohr', 'cuantico']],
 ];
+
+/* ---------- juego: poner cada tarjeta (idea, evidencia o lo que le faltaba) en su modelo ---------- */
+const TIPOS = [['idea', 'Idea'], ['prueba', 'Evidencia'], ['falto', 'Le faltaba']];
+const EN_JUEGO = MODELOS.slice(1); // Demócrito no tuvo experimentos
+const revolver = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const nombre = (m) => m.n.replace('\u00ad', '');
+
+export function juegoModelos(app) {
+  const CLAVE = 'modelos/comparar';
+  definirHitos(CLAVE, EN_JUEGO.length);
+  let mano = [], elegida = null, puestas = 0;
+  const nota = h('p', { class: 'cp-nota', 'aria-live': 'polite' });
+  const zonaMano = h('div', { class: 'jg-mano' });
+  const cols = h('div', { class: 'cp-cols jg-cols' });
+  const el = h('section', { class: 'tablero cp cm jg', 'aria-label': 'Ordenar las tarjetas de los modelos atómicos' },
+    h('div', { class: 'tb-cab' }, h('div', {}, h('h3', {}, 'Ordene las tarjetas'), h('p', {}, 'Toque una tarjeta y después el modelo al que corresponde.')),
+      h('button', { class: 'btn mini', onclick: () => empezar() }, 'Empezar de nuevo')),
+    zonaMano, nota, cols);
+  const celdas = {};
+  function empezar() {
+    mano = revolver(EN_JUEGO.flatMap(m => TIPOS.map(([k, t]) => ({ m, k, t, txt: m[k] }))));
+    elegida = null; puestas = 0;
+    cols.innerHTML = '';
+    EN_JUEGO.forEach(m => {
+      const col = h('button', { class: 'cp-col cm-col jg-col', onclick: () => poner(m) },
+        h('div', { class: 'cm-dib', html: m.svg }), h('h4', {}, m.n), h('small', {}, m.a),
+        ...TIPOS.map(([k, t]) => { const c = h('span', { class: 'jg-celda' }, h('b', {}, t)); celdas[m.id + k] = c; return c; }));
+      cols.append(col);
+    });
+    nota.textContent = `${mano.length} tarjetas por ordenar.`;
+    pintarMano();
+  }
+  function pintarMano() {
+    zonaMano.innerHTML = '';
+    mano.slice(0, 4).forEach(c => zonaMano.append(h('button', { class: 'jg-carta', 'aria-pressed': String(c === elegida), 'data-m': c.m.id, onclick: () => { elegida = c; pintarMano(); } },
+      h('b', {}, c.t), h('span', {}, c.txt))));
+    if (!mano.length) zonaMano.append(h('p', { class: 'jg-fin' }, '✓ Las 15 tarjetas están en su lugar. Cada modelo nació de una evidencia y dejó algo sin explicar.'));
+  }
+  function poner(m) {
+    if (!elegida) { nota.textContent = 'Primero toque una tarjeta de arriba.'; return; }
+    const c = elegida;
+    if (c.m !== m) { nota.textContent = `Esa tarjeta no es de ${nombre(m)}. Piense qué se sabía en ${m.a}.`; return; }
+    celdas[m.id + c.k].append(h('span', {}, c.txt));
+    celdas[m.id + c.k].classList.add('ok');
+    mano = mano.filter(x => x !== c); elegida = null; puestas++;
+    if (!mano.some(x => x.m === m)) { hito(CLAVE, m.id); nota.textContent = `✓ Completó ${nombre(m)}.`; }
+    else nota.textContent = `✓ Bien. Quedan ${mano.length} tarjetas.`;
+    pintarMano();
+  }
+  empezar();
+  return pegarSobreBarra(app, el);
+}
 
 export function tableroModelos(app) {
   let pregunta = null;

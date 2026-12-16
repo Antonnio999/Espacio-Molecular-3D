@@ -5,14 +5,17 @@ import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
 import { escenaCuatro } from './escenas/cuatro.js';
-import { tableroModelos } from './escenas/comparar_modelos.js';
+import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
+import { escenaLeyes } from './escenas/leyes.js';
+import { escenaMillikan, escenaChadwick } from './escenas/carga_neutron.js';
 
 // escenas nuevas que se manejan solas (actualizar, salir)
-const ESCENAS = { cuatro: escenaCuatro };
+const ESCENAS = { cuatro: escenaCuatro, leyes: escenaLeyes, millikan: escenaMillikan, chadwick: escenaChadwick };
 
 const LINEA = [
-  ['cuatro', 'Los cuatro elementos', 'Empédocles · Aristóteles'], ['democrito', 'Demócrito y Leucipo', 's. V a. C.'], ['dalton', 'Dalton', '1808'], ['thomson', 'Thomson', '1897'],
-  ['rutherford', 'Rutherford', '1911'], ['bohr', 'Bohr', '1913'], ['cuantico', 'Mecanocuántico', '1926'],
+  ['cuatro', 'Los cuatro elementos', 'Empédocles · Aristóteles'], ['democrito', 'Demócrito y Leucipo', 's. V a. C.'], ['leyes', 'Lavoisier y Proust', '1789 · 1799'], ['dalton', 'Dalton', '1808'], ['thomson', 'Thomson', '1897'],
+  ['millikan', 'Millikan', '1909'],
+  ['rutherford', 'Rutherford', '1911'], ['bohr', 'Bohr', '1913'], ['cuantico', 'Mecanocuántico', '1926'], ['chadwick', 'Chadwick', '1932'],
   ['comparar', 'Comparar modelos', 'Resumen'],
 ];
 
@@ -863,7 +866,9 @@ function comparar(app) {
       '¿Por qué decimos que ningún modelo es una “foto” del átomo?',
     ])),
   );
-  tablero = tableroModelos(app);
+  const poner = (v) => { if (tablero) tablero.quitar(); tablero = v === 'juego' ? juegoModelos(app) : tableroModelos(app); };
+  app.panel.append(seccion('Vista', segmentado([['cuadro', 'Cuadro'], ['juego', 'Ordenar tarjetas']], 'cuadro', poner)));
+  poner('cuadro');
 }
 
 /* ---------- control del modo ---------- */
