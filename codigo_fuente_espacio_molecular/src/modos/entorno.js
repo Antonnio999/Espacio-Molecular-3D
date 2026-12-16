@@ -64,8 +64,9 @@ const BRAZOS = {
   C: [35, 145, 225, 315], N: [150, 30, 270], O: [218, 322], H: [270],
 };
 const ENLACES_TXT = { C: '4 enlaces', N: '3 enlaces', O: '2 enlaces', H: '1 enlace' };
-function brazos(s, pos) {
-  const centro = new THREE.Vector3(...pos);
+// los brazos se dibujan alrededor del centro de su grupo (así flotan junto con la esfera)
+function brazos(s, padre) {
+  const centro = new THREE.Vector3();
   BRAZOS[s].forEach((ang, i) => {
     const a = ang * Math.PI / 180;
     const dir = new THREE.Vector3(Math.cos(a), Math.sin(a), s === 'C' ? (i % 2 ? 0.35 : -0.35) : 0).normalize();
@@ -73,15 +74,15 @@ function brazos(s, pos) {
     const palo = new THREE.Mesh(GEO.cil, matColor('#8C9BB8'));
     ponerCilindro(palo, centro.clone().addScaledVector(dir, 1.05), fin, 0.13);
     const punta = new THREE.Mesh(GEO.esfera, matColor('#C7CFDD')); punta.scale.setScalar(0.27); punta.position.copy(fin);
-    grupo.add(palo, punta);
+    padre.add(palo, punta);
   });
 }
 
 const CHON = {
-  C: { pos: [-6.2, 1.8, 0], mol: 'co2', texto: 'Forma el esqueleto de las biomoléculas porque puede unirse a 4 átomos, incluso a otros carbonos, formando cadenas y anillos. En el ciclo del carbono, las plantas captan CO₂ en la fotosíntesis y los seres vivos lo devuelven al respirar.' },
-  H: { pos: [6.2, 1.8, 0], mol: 'h2o', texto: 'Está en el agua y en todas las biomoléculas, siempre formando 1 enlace. En el Sol, la fusión de hidrógeno libera la energía que llega a la Tierra y hace posible la fotosíntesis.' },
-  O: { pos: [-6.2, -3.4, 0], mol: 'o2', texto: 'Lo usamos en la respiración celular para obtener energía de la glucosa. Es el 21 % del aire y forma parte del agua. En el ciclo del oxígeno, la fotosíntesis lo libera y la respiración lo consume.' },
-  N: { pos: [6.2, -3.4, 0], mol: 'n2', texto: 'Es parte de las proteínas y del ADN. Aunque forma el 78 % del aire, las plantas no pueden usar el N₂ directamente: bacterias del suelo lo transforman en compuestos que sí pueden absorber (fijación del nitrógeno).' },
+  C: { pos: [-6.2, 1.2, 0], mol: 'co2', texto: 'Forma el esqueleto de las biomoléculas porque puede unirse a 4 átomos, incluso a otros carbonos, formando cadenas y anillos. En el ciclo del carbono, las plantas captan CO₂ en la fotosíntesis y los seres vivos lo devuelven al respirar.' },
+  H: { pos: [6.2, 1.2, 0], mol: 'h2o', texto: 'Está en el agua y en todas las biomoléculas, siempre formando 1 enlace. En el Sol, la fusión de hidrógeno libera la energía que llega a la Tierra y hace posible la fotosíntesis.' },
+  O: { pos: [-6.2, -4, 0], mol: 'o2', texto: 'Lo usamos en la respiración celular para obtener energía de la glucosa. Es el 21 % del aire y forma parte del agua. En el ciclo del oxígeno, la fotosíntesis lo libera y la respiración lo consume.' },
+  N: { pos: [6.2, -4, 0], mol: 'n2', texto: 'Es parte de las proteínas y del ADN. Aunque forma el 78 % del aire, las plantas no pueden usar el N₂ directamente: bacterias del suelo lo transforman en compuestos que sí pueden absorber (fijación del nitrógeno).' },
 };
 
 let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);
@@ -182,16 +183,19 @@ function chon(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true } });
   grandes = [];
   for (const [s, d] of Object.entries(CHON)) {
+    // esfera, símbolo, letrero y brazos van en un solo grupo: flotan juntos
+    const g = new THREE.Group(); g.position.set(...d.pos);
     const m = new THREE.Mesh(GEO.esfera, matElemento(s));
-    m.scale.setScalar(1.15); m.position.set(...d.pos);
+    m.scale.setScalar(1.15);
     m.userData.chon = s;
     const et = spriteTexto(`${EL[s].n} · ${ENLACES_TXT[s]}`, 0.62, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: colorDe(s), tam: 50, peso: 900, padding: 18 });
-    et.position.set(d.pos[0], d.pos[1] + 2.35, d.pos[2]);
-    brazos(s, d.pos);
+    et.position.set(0, 2.35, 0);
+    brazos(s, g);
     // el símbolo va en la cara de la esfera que mira a la cámara
     const sim = spriteSimbolo(s, 0.9, colorDe(s));
     sim.scale.multiplyScalar(1 / 1.15); m.add(alFrente(sim));
-    grupo.add(m, et);
+    g.add(m, et);
+    grupo.add(g);
     grandes.push(m);
     const lado = d.pos[0] < 0 ? -1 : 1;
     mundo.agregarMolecula(d.mol, new THREE.Vector3(d.pos[0] + lado * 5.2, d.pos[1], 0.5));
@@ -239,16 +243,13 @@ function entrarSub(app, s) {
     app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'),
       seccion('Enlaces que forma cada uno', h('div', { class: 'enl-chon', html: Object.entries({ C: 4, N: 3, O: 2, H: 1 }).map(([k, n]) => `<span><i style="background:${colorDe(k)}"></i><b>${k}: ${n}</b></span>`).join('') })),
       texto('Los “brazos” de cada esfera son los enlaces que puede formar. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'), texto('Al centro está la glucosa (C₆H₁₂O₆), que reúne tres de ellos.', 'suave'));
-    encuadrar(app, [-13.6, -5.7, -2.3], [13, 4.5, 2.2], [0, 0.1, 1]);
+    encuadrar(app, [-13.6, -6.3, -2.3], [13, 4.2, 2.2], [0, 0.1, 1]);
   } else if (s === 'litio') {
     esc = escenaLitio(app, grupo);
   } else if (s === 'bio') {
-    mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, nombres: true } });
+    mundo = new Mundo(app, { editable: false, lotes: true, nombresAbajo: true, ver: { simbolos: false, nombres: true } });
     const bio = MOLECULAS.filter(m => m.cat === 'bio');
-    bio.forEach((m, i) => {
-      const a = (i / bio.length) * Math.PI * 2;
-      mundo.agregarMolecula(m.k, new THREE.Vector3(Math.cos(a) * 7.5, Math.sin(a) * 4.5, 0));
-    });
+    const caja = ordenarBio(bio);
     const alSel = (a) => {
       if (!a) { app.ficha.ocultar(); return; }
       const c = mundo.compDe(a);
@@ -263,9 +264,33 @@ function entrarSub(app, s) {
         ...bio.map(m => h('li', { html: `<b>${m.n}</b>: ${m.d}` })))),
       seccion('Ver', interruptor('Símbolos de los átomos', false, (v) => mundo.setVer('simbolos', v)), interruptor('Nombres', true, (v) => mundo.setVer('nombres', v))),
     );
-    encuadrar(app, [-10.3, -7.5, -2.3], [11.5, 6.4, 2.2], [0, 0.1, 1]);
+    app.encuadrarLibre(caja, new THREE.Vector3(0, 0.1, 1), 1.04);
   }
 }
+// Biomoléculas en 3 columnas: entre una y otra quedan al menos HUECO unidades y el nombre va debajo, centrado.
+// Devuelve la caja que las envuelve, con el sitio de los nombres.
+const HUECO = 5, COLUMNAS = 3;
+function ordenarBio(bio) {
+  const piezas = bio.map((m) => {
+    const atomos = mundo.agregarMolecula(m.k, new THREE.Vector3());
+    const caja = new THREE.Box3();
+    atomos.forEach((a) => caja.expandByPoint(a.p.clone().addScalar(mundo.radio(a))).expandByPoint(a.p.clone().addScalar(-mundo.radio(a))));
+    return { atomos, caja, c: caja.getCenter(new THREE.Vector3()), t: caja.getSize(new THREE.Vector3()) };
+  });
+  const filas = Math.ceil(piezas.length / COLUMNAS);
+  const ancho = Array.from({ length: COLUMNAS }, (_, i) => Math.max(0, ...piezas.filter((_, k) => k % COLUMNAS === i).map(p => p.t.x)));
+  const alto = Array.from({ length: filas }, (_, f) => Math.max(...piezas.slice(f * COLUMNAS, (f + 1) * COLUMNAS).map(p => p.t.y)));
+  const total = ancho.reduce((s, a) => s + a, 0) + HUECO * (COLUMNAS - 1), altoTotal = alto.reduce((s, a) => s + a, 0) + HUECO * (filas - 1);
+  piezas.forEach((p, i) => {
+    const col = i % COLUMNAS, fila = Math.floor(i / COLUMNAS);
+    const x = -total / 2 + ancho.slice(0, col).reduce((s, a) => s + a, 0) + HUECO * col + ancho[col] / 2;
+    const y = altoTotal / 2 - alto.slice(0, fila).reduce((s, a) => s + a, 0) - HUECO * fila - alto[fila] / 2;
+    const d = new THREE.Vector3(x, y, 0).sub(p.c);
+    p.atomos.forEach(a => a.p.add(d));
+  });
+  return new THREE.Box3(new THREE.Vector3(-total / 2 - 1, -altoTotal / 2 - 2, -2.2), new THREE.Vector3(total / 2 + 1, altoTotal / 2 + 0.5, 2.2));
+}
+
 // el recipiente entero con su letrero (el del aire es más grande)
 function verRecipiente(app, d) {
   if (d.tipo === 'moleculas') encuadrar(app, [-12, -8.5, -7], [12, 9.6, 7], [0.35, 0.3, 1]);
@@ -304,7 +329,7 @@ export const entorno = {
         if (u.escGas && Math.abs(p.scale.x - u.escGas) > 1e-3) p.scale.setScalar(THREE.MathUtils.lerp(p.scale.x, u.escGas, 1 - Math.exp(-dt * 4)));
       }
     }
-    if (sub === 'chon') grandes.forEach((m, i) => { m.position.y = CHON[m.userData.chon].pos[1] + Math.sin(t * 0.8 + i) * 0.12; });
+    if (sub === 'chon') grandes.forEach((m, i) => { m.parent.position.y = CHON[m.userData.chon].pos[1] + Math.sin(t * 0.8 + i) * 0.12; });
   },
   caja() {
     if (mundo && mundo.atomos.length) return mundo.caja().union(grupo ? new THREE.Box3().setFromObject(grupo) : new THREE.Box3());

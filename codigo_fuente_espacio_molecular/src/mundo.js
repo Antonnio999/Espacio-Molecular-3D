@@ -64,6 +64,7 @@ export class Mundo {
     this.ver = { simbolos: true, nombres: false, polaridad: false, electrones: false, auto: true, rotulos: false, fuerza: false, ...(opt.ver || {}) };
     this.t = 0;
     this.editable = opt.editable !== false;
+    this.nombresAbajo = !!opt.nombresAbajo; // el nombre de cada molécula va debajo y centrado, siempre a la vista
     this.historial = [];
     this.sel = null;
     this.sucio = true;
@@ -741,6 +742,7 @@ export class Mundo {
         if (this.ver.polaridad && c.atomos.length > 1) t += c.ionica ? ' · iónico' : (this.dipolo(c).length() > 0.12 ? ' · polar' : ' · apolar');
         c.eti = spriteTexto(t, 0.026, { color: '#17202E', fondo: 'rgba(255,255,255,0.92)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
         c.eti.material.sizeAttenuation = false;
+        if (this.nombresAbajo) { c.eti.center.set(0.5, 1); c.eti.material.depthTest = false; c.eti.renderOrder = 20; }
         this.grupo.add(c.eti);
       }
       if (this.ver.polaridad && !c.ionica && c.atomos.length > 1) {
@@ -801,7 +803,11 @@ export class Mundo {
     }
     for (const e of this.enlaces) this._posEnlace(e, cam);
     for (const c of this.comps) {
-      if (c.eti) {
+      if (c.eti && this.nombresAbajo) {
+        let x0 = Infinity, x1 = -Infinity, y0 = Infinity; const cen = this.centroComp(c);
+        c.atomos.forEach(a => { const r = this.radio(a); x0 = Math.min(x0, a.p.x - r); x1 = Math.max(x1, a.p.x + r); y0 = Math.min(y0, a.p.y - r); });
+        c.eti.position.set((x0 + x1) / 2, y0 - 0.25, cen.z);
+      } else if (c.eti) {
         let ymax = -Infinity; const cen = this.centroComp(c);
         c.atomos.forEach(a => { ymax = Math.max(ymax, a.p.y + this.radio(a)); });
         c.eti.position.set(cen.x, ymax + 0.55, cen.z);

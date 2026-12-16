@@ -614,6 +614,8 @@ app.areaLibre = () => {
   if (izq && $('panel').classList.contains('plegado') && !$('panel').classList.contains('oculto') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
   const bc = caja(barra);
   if (bc && bc.height > 0) y1 = Math.min(y1, bc.top - A.top - 4);
+  // lo que va fijo justo sobre la barra (la ecuación de una reacción)
+  for (const el of raiz.querySelectorAll('[data-reserva-abajo] > *')) { const r = caja(el); if (r) y1 = Math.min(y1, r.top - A.top - 4); }
   if (x1 - x0 < A.width * 0.3) { x0 = 0; x1 = A.width; }
   if (y1 - y0 < A.height * 0.3) { y0 = 0; y1 = A.height; }
   return { x0, x1, y0, y1, W: A.width, H: A.height };

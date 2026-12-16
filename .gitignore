@@ -14,3 +14,7 @@ codigo_fuente_espacio_molecular/tools/pruebas/relajar-wasm/target/
 
 # Instaladores, binarios e historial consolidados en esta carpeta: solo locales, no se suben
 archivo_proyecto/
+
+# Copias para probar en la raíz (la raíz es la web publicada): solo locales
+/Espacio Molecular 3D versión *.html
+/Espacio Molecular 3D versión *.exe

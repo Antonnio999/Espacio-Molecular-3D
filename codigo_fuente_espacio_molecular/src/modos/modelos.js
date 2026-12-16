@@ -22,7 +22,9 @@ const LINEA = [
 let grupo = null, sub = null, est = {}, tablero = null;
 let dibBohr = null; // vuelve a pintar el panel de Bohr cuando se elige un nivel en 3D
 const col = { proton: '#E5484D', neutron: '#9AA3B2', electron: '#2B6FE0', oro: '#E0B23A' };
-const etq = (t, alto = 0.5, extra = {}) => spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, ...extra });
+const OPT_ETQ = { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 };
+const etq = (t, alto = 0.5, extra = {}) => spriteTexto(t, alto, { ...OPT_ETQ, ...extra });
+const suave = (k) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
 
 // Núcleo como racimo de esferas
 function nucleo(Z, N, r = 0.22) {
@@ -54,7 +56,7 @@ function electron(r = 0.14) {
 // dibujar(app, v) arma la escena en est.g · extra(caja, v) pone lo propio de esa vista en el panel
 function conPar(app, { dibujar, extra, antes = [], despues = [] }) {
   const caja = h('div', { class: 'par-extra' });
-  const poner = (v) => { liberarGrupo(app, est.g); app.ficha.ocultar(); app.limitarGiro(null); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
+  const poner = (v) => { liberarGrupo(app, est.g); app.ficha.ocultar(); app.limitarGiro(null); app.soltarEncuadre(); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
   const seg = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], 'experimento', poner, 'par-vista');
   seg.setAttribute('aria-label', 'Experimento o modelo');
   app.panel.append(...antes, seccion('Vista', seg), caja, ...despues);
@@ -67,18 +69,33 @@ function lienzo(datos) {
 }
 
 /* ---------- Demócrito ---------- */
+// cada corte dura 2,5 s: aparece la línea roja por donde se corta, el trozo se parte y los pedazos se separan
+const CORTES = 4, T_CORTE = 2.5, T_LINEA = 0.8, T_PARTIR = 1.5;
 function dividir(app) {
-  const g = lienzo({ nivel: 0, t: 1, ini: [], fin: [] });
+  const g = lienzo({ app, nivel: 0, t: T_CORTE, ini: [], abre: [], fin: [], antes: null, lado: 4 });
   const max = 512;
   const cubos = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#C9A27A', roughness: 0.7 }), max);
   const esferas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshStandardMaterial({ color: '#8C7A64', roughness: 0.45 }), max);
-  cubos.userData.propio = esferas.userData.propio = true;
-  g.add(cubos, esferas);
-  est.cubos = cubos; est.esferas = esferas;
+  const lineas = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#C8102E', transparent: true, depthWrite: false, toneMapped: false }), max * 3);
+  for (const m of [cubos, esferas, lineas]) { m.userData.propio = true; m.frustumCulled = false; }
+  lineas.userData.corte = true; lineas.count = 0;
+  g.add(cubos, esferas, lineas);
+  est.cubos = cubos; est.esferas = esferas; est.lineas = lineas;
   const titulo = etq('¿Se puede dividir la materia para siempre?', 0.6);
-  titulo.position.set(0, 4.8, 0); g.add(titulo);
-  ponerNivel(0, true);
-  vista(app, new THREE.Vector3(0, 0.6, 0), 17);
+  titulo.position.set(0, 5.6, 0); g.add(titulo);
+  est.contador = etq('Todavía sin dividir', 0.6, { color: '#7A1020', borde: '#F2C1C4' });
+  est.contador.position.set(0, -7.2, 0); g.add(est.contador);
+  ponerNivel(0);
+  encuadrar(app, [-4.6, -7.8, -2], [4.6, 6.2, 2], [0.1, 0.25, 1]);
+}
+// lugar de cada trozo después de n cortes (el cuarto ya no achica: deja ver los átomos separados)
+function rejilla(n) {
+  const div = Math.min(n, 3), k = 2 ** div, lado = 4 / k, sep = n >= CORTES ? 2.2 : 1 + 0.35 * div;
+  const pos = [];
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) for (let l = 0; l < k; l++) {
+    pos.push(new THREE.Vector3((i - (k - 1) / 2) * lado * sep, (j - (k - 1) / 2) * lado * sep, (l - (k - 1) / 2) * lado * sep));
+  }
+  return { pos, lado, k };
 }
 // los átomos como los imaginaban: distintas formas moviéndose en el vacío
 const FORMAS = [
@@ -129,7 +146,7 @@ function democrito(app) {
     dibujar: (a, v) => (v === 'experimento' ? dividir(a) : formas(a)),
     extra: (caja, v) => {
       if (v === 'experimento') caja.append(
-        seccion('Experimento mental', h('div', { class: 'acciones' }, boton('Dividir', () => ponerNivel(Math.min(4, est.nivel + 1))), boton('Volver a empezar', () => ponerNivel(0)))),
+        seccion('Experimento mental', h('div', { class: 'acciones' }, boton('Dividir', cortarOtraVez), boton('Volver a empezar', () => ponerNivel(0)))),
         texto('No lo hicieron en un laboratorio: lo razonaron. Aristóteles rechazó la idea y defendió los cuatro elementos; su opinión se impuso durante casi 2000 años.', 'suave'));
       else caja.append(
         texto('Para los atomistas había átomos de muchas <b>formas y tamaños</b>, siempre en movimiento por el vacío. La forma explicaba cómo es cada cosa. Toque un átomo.'),
@@ -137,38 +154,76 @@ function democrito(app) {
     },
   });
 }
-function ponerNivel(n, inmediato) {
-  const { cubos, esferas } = est;
-  const div = Math.min(n, 3);
-  const k = 2 ** div, lado = 4 / k, sep = 1 + 0.35 * div;
-  const pos = [];
-  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) for (let l = 0; l < k; l++) {
-    pos.push(new THREE.Vector3((i - (k - 1) / 2) * lado * sep, (j - (k - 1) / 2) * lado * sep, (l - (k - 1) / 2) * lado * sep));
+function ponerNivel(n) {
+  const fin = rejilla(n);
+  est.nivel = n; est.fin = fin.pos; est.lado = fin.lado; est.antes = n ? rejilla(n - 1) : null;
+  if (!n) { est.ini = fin.pos; est.abre = fin.pos; est.t = T_CORTE; est.lineas.count = 0; }
+  else {
+    est.t = 0;
+    est.app.anuncio.quitarAviso(); // el recuento anterior ya no vale
+    if (n < CORTES) {
+      // cada trozo nuevo parte dentro del trozo del que sale y primero se abre una rendija
+      const m = fin.k / 2;
+      est.ini = []; est.abre = [];
+      for (let i = 0; i < fin.k; i++) for (let j = 0; j < fin.k; j++) for (let l = 0; l < fin.k; l++) {
+        const p = est.antes.pos[((i >> 1) * m + (j >> 1)) * m + (l >> 1)];
+        const d = new THREE.Vector3((i & 1) - 0.5, (j & 1) - 0.5, (l & 1) - 0.5).multiplyScalar(fin.lado);
+        est.ini.push(p.clone().add(d)); est.abre.push(p.clone().addScaledVector(d, 1.3));
+      }
+    } else { est.ini = est.antes.pos; est.abre = est.antes.pos; }
+    // la línea de corte: tres láminas rojas por el medio de cada trozo (en la cara se ven como líneas)
+    const L = est.antes.lado * 0.975, gr = Math.max(0.045, est.antes.lado * 0.025);
+    let c = 0;
+    est.antes.pos.forEach((p) => {
+      for (let eje = 0; eje < 3; eje++) {
+        _s.set(L, L, L).setComponent(eje, gr);
+        est.lineas.setMatrixAt(c++, _m4.compose(p, _q, _s));
+      }
+    });
+    est.lineas.count = c; est.lineas.instanceMatrix.needsUpdate = true;
   }
-  est.ini = est.fin.length ? est.fin.map(p => p.clone()) : pos.map(() => new THREE.Vector3());
-  while (est.ini.length < pos.length) est.ini.push(est.ini[Math.floor(est.ini.length / 8)] ? est.ini[Math.floor(est.ini.length / 8)].clone() : new THREE.Vector3());
-  est.fin = pos; est.lado = lado; est.nivel = n; est.t = inmediato ? 1 : 0;
-  est.esAtomo = n >= 4;
-  cubos.count = est.esAtomo ? 0 : pos.length;
-  esferas.count = est.esAtomo ? pos.length : 0;
-  if (n === 4) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito.', 'ok');
-  else if (n > 0) aviso(`Ahora hay ${pos.length} trozos. Cada uno sigue siendo la misma materia.`, 'info', 2400);
+  cambiarTexto(est.contador, n ? `División ${n} de ${CORTES}` : 'Todavía sin dividir', { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
+  pintarTrozos();
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
-function actDemocrito(dt) {
-  if (!est.fin) return;
-  est.t = Math.min(1, est.t + dt * 1.6);
-  const s = est.t * est.t * (3 - 2 * est.t);
-  const malla = est.esAtomo ? est.esferas : est.cubos;
-  const tam = est.esAtomo ? est.lado * 0.95 : est.lado * 0.96;
-  est.fin.forEach((p, i) => {
-    _p.copy(est.ini[i] || p).lerp(p, s);
-    _s.setScalar(tam);
-    _m4.compose(_p, _q, _s);
-    malla.setMatrixAt(i, _m4);
+function pintarTrozos() {
+  const t = est.t, entero = est.antes && t < T_LINEA;
+  const esAtomo = !entero && est.nivel >= CORTES;
+  const lista = entero ? est.antes.pos : est.fin;
+  const tam = entero ? est.antes.lado * 0.96 : est.lado * (esAtomo ? 0.95 : 0.96);
+  const malla = esAtomo ? est.esferas : est.cubos;
+  est.cubos.count = esAtomo ? 0 : lista.length;
+  est.esferas.count = esAtomo ? lista.length : 0;
+  _s.setScalar(tam);
+  lista.forEach((p, i) => {
+    if (entero) _p.copy(p);
+    else if (t < T_PARTIR) _p.copy(est.ini[i]).lerp(est.abre[i], suave((t - T_LINEA) / (T_PARTIR - T_LINEA)));
+    else _p.copy(est.abre[i]).lerp(p, suave((t - T_PARTIR) / (T_CORTE - T_PARTIR)));
+    malla.setMatrixAt(i, _m4.compose(_p, _q, _s));
   });
   malla.instanceMatrix.needsUpdate = true;
+  // la línea aparece, se queda un momento y se borra cuando el trozo ya se abrió
+  const op = !est.antes ? 0 : t < T_LINEA ? Math.min(1, t / 0.35) : Math.max(0, 1 - (t - T_LINEA) / 0.35);
+  est.lineas.material.opacity = op; est.lineas.visible = op > 0;
+}
+function actDemocrito(dt) {
+  if (!est.fin) return;
+  if (est.t < T_CORTE) {
+    est.t = Math.min(T_CORTE, est.t + dt);
+    pintarTrozos();
+    if (est.t >= T_CORTE) terminarCorte();
+  }
   est.g.rotation.y += dt * 0.12;
+}
+function terminarCorte() {
+  const n = est.nivel, total = est.fin.length;
+  cambiarTexto(est.contador, `División ${n} de ${CORTES} · ${n >= CORTES ? 'átomos' : `${total} trozos`}`, { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
+  if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito.', 'ok');
+  else aviso(`Ahora hay ${total} trozos. Cada uno sigue siendo la misma materia.`, 'info', 2400);
+}
+function cortarOtraVez() {
+  if (est.nivel >= CORTES) { aviso('Ya son átomos: según Demócrito, no se pueden dividir más.', 'info'); return; }
+  ponerNivel(est.nivel + 1);
 }
 function actFormas(dt, t) {
   est.atomos.forEach(o => {
@@ -322,7 +377,7 @@ function thomsonEscena(app, vistaT) {
       g.add(e); est.elec.push(e);
     }
     const t1 = etq('Esfera con carga positiva', 0.45); t1.position.set(0, 4.1, 0);
-    const t2 = etq('Electrones (−) incrustados', 0.45); t2.position.set(0, -4.1, 0);
+    const t2 = etq('Electrones (−) incrustados', 0.45); t2.position.set(0, -3.8, 0);
     g.add(t1, t2);
     encuadrarVisible(app, g, [0.1, 0.25, 1]);
   }
@@ -376,7 +431,7 @@ function actThomson(dt, t) {
 
 /* ---------- Rutherford ---------- */
 function rutherfordEscena(app, vistaR) {
-  const g = lienzo({ vista: vistaR, thomson: false, part: [], destellos: [], cuenta: { recto: 0, desv: 0, rebote: 0 }, acum: 0 });
+  const g = lienzo({ vista: vistaR, thomson: false, part: [], destellos: [], resaltes: [], cuenta: { recto: 0, desv: 0, rebote: 0 }, acum: 0 });
   if (vistaR === 'experimento') {
     const fuente = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), matColor('#6B7280')); fuente.position.x = -11; fuente.userData.propio = true; g.add(fuente);
     const lam = propia(new THREE.BoxGeometry(0.06, 5, 5), new THREE.MeshStandardMaterial({ color: col.oro, metalness: 0.5, roughness: 0.35, transparent: true, opacity: 0.55 }));
@@ -446,6 +501,7 @@ function actRutherford(dt, t) {
         const az = rnd(0, Math.PI * 2);
         a.v.set(Math.cos(th), Math.sin(th) * Math.cos(az), Math.sin(th) * Math.sin(az)).multiplyScalar(10);
         a.th = th;
+        if (th >= Math.PI / 2) resaltar(a.p); // rebota: se ve 1 s en color fuerte
       }
       const rr = Math.hypot(a.p.x, a.p.z);
       if ((a.cruzo && rr > 7.9) || Math.abs(a.p.y) > 3.5 || a.p.x < -12 || a.p.x > 12) {
@@ -466,6 +522,11 @@ function actRutherford(dt, t) {
       d.m.material.opacity = Math.max(0, 1 - d.t / 2.5);
       if (d.t > 2.5) { est.g.remove(d.m); d.m.material.dispose(); est.destellos.splice(i, 1); }
     }
+    for (let i = est.resaltes.length - 1; i >= 0; i--) {
+      const r = est.resaltes[i]; r.t += dt;
+      r.g.position.copy(r.p); // sigue a la partícula (y se queda donde ella salió)
+      if (r.t >= T_REBOTE) { est.g.remove(r.g); est.resaltes.splice(i, 1); }
+    }
     est.acum += dt;
     if (est.acum > 0.4 && est.contEl) {
       est.acum = 0;
@@ -478,6 +539,17 @@ function actRutherford(dt, t) {
       e.position.set(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0).applyEuler(orb.rotation);
     });
   }
+}
+const T_REBOTE = 1;
+const MAT_REBOTE = new THREE.MeshBasicMaterial({ color: '#D6006E', toneMapped: false });
+const MAT_REBOTE_HALO = new THREE.MeshBasicMaterial({ color: '#FF2D95', transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });
+function resaltar(p) {
+  const g = new THREE.Group(); g.userData.rebote = true;
+  const bola = new THREE.Mesh(GEO.esferaB, MAT_REBOTE); bola.scale.setScalar(0.22);
+  const halo = new THREE.Mesh(GEO.esferaB, MAT_REBOTE_HALO); halo.scale.setScalar(0.5);
+  g.add(bola, halo); g.position.copy(p);
+  est.g.add(g);
+  est.resaltes.push({ g, p, t: 0 });
 }
 function destello(p) {
   const m = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: '#5BE06A', transparent: true, opacity: 1 }));
@@ -499,7 +571,7 @@ function regionOnda(nm) { return nm < 380 ? 'ultravioleta (invisible)' : nm > 78
 function radioOrbita(n) { return 1.3 + n * 1.25; }
 
 function bohrEscena(app, z = 1) {
-  const g = lienzo({ vista: 'modelo', z, nivel: 1, fotones: [], salto: null, aros: {} });
+  const g = lienzo({ vista: 'modelo', z, nivel: 1, seq: null, aros: {} });
   const e = porZ(z);
   const N = Math.max(0, Math.round(e.m) - z);
   const nuc = nucleo(z, N, 0.2); g.add(nuc); est.nuc = nuc;
@@ -508,7 +580,8 @@ function bohrEscena(app, z = 1) {
   const maxN = z === 1 ? 5 : niveles.length;
   const dist = radioOrbita(maxN) * 3.1 + 5;
   est.elec = capasElectrones(g, niveles, radioOrbita, { total: maxN, rElectron: z === 1 ? 0.2 : 0.16, altoEtq: 0.021 * dist });
-  if (z === 1) { est.elec[0].f = 0; est.elec[0].m.material = matColor(col.electron, { emissive: new THREE.Color('#1A3FA0'), emissiveIntensity: 0.3 }); }
+  if (z === 1) { est.elec[0].f = 0; est.elec[0].m.material = matColor(col.electron, { emissive: new THREE.Color('#1A3FA0'), emissiveIntensity: 0.3 }); est.elec[0].m.userData.saltarin = true; }
+  est.altoRotulo = 0.026 * dist;
   // aro ancho que marca el nivel elegido y el que está bajo el mouse
   for (const [k, op] of [['elegido', 0.34], ['sobre', 0.18]]) {
     est.aros[k] = Array.from({ length: maxN }, (_, i) => {
@@ -625,39 +698,64 @@ function bohr(app) {
       sel.value = String(z);
       caja.append(
         seccion('Elemento', sel, pasos, capasInfo),
-        seccion('Energía del electrón', texto('Toque una <b>órbita</b> en 3D o un <b>nivel</b> del diagrama. Para subir, el electrón <b>absorbe</b> un fotón; al bajar, <b>emite</b> uno.', 'suave'), energias, info),
+        seccion('Energía del electrón', texto('Toque una <b>órbita</b> en 3D o un <b>nivel</b> del diagrama. Para subir, el electrón <b>absorbe</b> un fotón; al bajar, <b>emite</b> uno.', 'suave'),
+          segmentado([['1', 'Salto ×1'], ['0.5', 'Salto ×0,5']], String(velBohr), (v) => { velBohr = +v; }), energias, info),
         texto('Las órbitas no están a escala: en el átomo real, cada nivel está mucho más lejos que el anterior. En el diagrama de energía, los niveles altos se dibujan más separados de lo real para poder leerlos.', 'suave'));
       dib();
     },
   });
 }
 
+// un salto completo: al subir llega el fotón (1,8 s), pausa (0,8 s) y el electrón salta (1,5 s);
+// al bajar, salta, hay pausa y sale el fotón
+const T_FOTON = 1.8, T_PAUSA = 0.8, T_SALTO = 1.5, R_ELECTRON = 0.2;
+let velBohr = 1;
 function saltar(n, redibujar) {
-  if (est.z !== 1 || est.salto) return;
+  if (est.z !== 1) return;
+  if (est.seq) { aviso('Espere a que termine este salto.', 'info', 2000); return; }
   const ni = est.nivel;
   if (n === ni) return;
-  const e = est.elec[0];
   const nm = longitudOnda(ni, n);
   const c = colorOnda(nm);
   const sube = n > ni;
   const dE = Math.abs(13.6 / (ni * ni) - 13.6 / (n * n));
   est.ultimo = `${sube ? 'Absorbe' : 'Emite'} un fotón de <b>${Math.round(nm)} nm</b> (${regionOnda(nm)}), con ${num(dE, 2)} eV de energía.`;
-  const foton = fotonMalla(c);
-  est.g.add(foton);
-  const dirFuera = e.m.position.clone().normalize();
-  if (sube) {
-    const desde = e.m.position.clone().addScaledVector(dirFuera, 9);
-    est.fotones.push({ m: foton, desde, hasta: e.m.position.clone(), t: 0, dur: 0.9, fin: () => { est.salto = { n, t: 0 }; } });
-  } else {
-    est.salto = { n, t: 0, alTerminar: () => {
-      const p = est.elec[0].m.position.clone();
-      est.fotones.push({ m: foton, desde: p, hasta: p.clone().addScaledVector(p.clone().normalize(), 10), t: 0, dur: 1.1 });
-    } };
-    foton.visible = false;
-  }
-  est.nivel = n;
-  aviso(est.ultimo, 'info', 4200);
+  const foton = fotonMalla(c); foton.visible = false; foton.userData.foton = true;
+  const rotulo = letrero(sube ? 'Absorbe un fotón' : 'Emite un fotón', est.altoRotulo, { color: '#1E5BC6' });
+  rotulo.userData.prio = 1; rotulo.visible = false;
+  est.g.add(foton, rotulo);
+  est.seq = { de: ni, a: n, sube, t: 0, foton, rotulo, alLlegar: redibujar };
+  aviso(est.ultimo, 'info', 5000);
   if (redibujar) redibujar();
+}
+const _fuera = new THREE.Vector3(), _lejos = new THREE.Vector3();
+function actSalto(dt) {
+  const q = est.seq, e = est.elec[0];
+  q.t += dt * velBohr;
+  const iniPausa = q.sube ? T_FOTON : T_SALTO, iniSalto = q.sube ? T_FOTON + T_PAUSA : 0, iniFoton = q.sube ? 0 : T_SALTO + T_PAUSA;
+  e.r = radioOrbita(q.de) + (radioOrbita(q.a) - radioOrbita(q.de)) * suave((q.t - iniSalto) / T_SALTO);
+  e.m.position.set(Math.cos(e.f) * e.r, Math.sin(e.f) * e.r, 0); // mientras dura, no sigue girando
+  // en la pausa el electrón late, para que se note que algo le pasó
+  const enPausa = q.t >= iniPausa && q.t < iniPausa + T_PAUSA;
+  e.m.scale.setScalar(R_ELECTRON * (enPausa ? 1.25 + 0.35 * Math.sin((q.t - iniPausa) * 16) : 1));
+  q.rotulo.visible = q.t >= iniPausa;
+  q.rotulo.position.set(e.m.position.x, e.m.position.y + 0.9, 0);
+  const k = (q.t - iniFoton) / T_FOTON;
+  q.foton.visible = k >= 0 && k < 1;
+  if (q.foton.visible) {
+    _lejos.copy(e.m.position).addScaledVector(_fuera.copy(e.m.position).normalize(), 9);
+    const desde = q.sube ? _lejos : e.m.position, hasta = q.sube ? e.m.position : _lejos;
+    q.foton.position.copy(desde).lerp(hasta, k);
+    q.foton.lookAt(hasta); q.foton.rotateY(Math.PI / 2);
+  }
+  if (q.t >= T_FOTON + T_PAUSA + T_SALTO) {
+    e.n = q.a; e.r = radioOrbita(q.a); e.m.scale.setScalar(R_ELECTRON);
+    q.rotulo.material.dispose();
+    est.g.remove(q.foton, q.rotulo);
+    est.seq = null;
+    est.nivel = q.a; // recién ahora se marca el nivel nuevo (aro y diagrama)
+    if (q.alLlegar) q.alLlegar();
+  }
 }
 function fotonMalla(c) {
   const pts = [];
@@ -671,27 +769,13 @@ function fotonMalla(c) {
   g.add(l, brillo);
   return g;
 }
-function actBohr(dt, t) {
+function actBohr(dt) {
   for (const e of est.elec || []) {
+    if (est.seq && e === est.elec[0]) continue; // lo mueve el salto
     e.f += (e.w || 1.4 / Math.pow(e.n, 1.1)) * dt;
-    if (est.salto && est.z === 1) {
-      est.salto.t += dt;
-      const k = Math.min(1, est.salto.t / 0.5);
-      const r0 = e.r, r1 = radioOrbita(est.salto.n);
-      const rr = r0 + (r1 - r0) * (k * k * (3 - 2 * k));
-      e.m.position.set(Math.cos(e.f) * rr, Math.sin(e.f) * rr, 0);
-      if (k >= 1) { e.r = r1; e.n = est.salto.n; const cb = est.salto.alTerminar; est.salto = null; cb && cb(); }
-    } else e.m.position.set(Math.cos(e.f) * e.r, Math.sin(e.f) * e.r, 0);
+    e.m.position.set(Math.cos(e.f) * e.r, Math.sin(e.f) * e.r, 0);
   }
-  for (let i = est.fotones.length - 1; i >= 0; i--) {
-    const f = est.fotones[i];
-    f.t += dt;
-    const k = Math.min(1, f.t / f.dur);
-    f.m.visible = true;
-    f.m.position.copy(f.desde).lerp(f.hasta, k);
-    f.m.lookAt(f.hasta); f.m.rotateY(Math.PI / 2);
-    if (k >= 1) { est.g.remove(f.m); est.fotones.splice(i, 1); f.fin && f.fin(); }
-  }
+  if (est.seq) actSalto(dt);
   if (est.nuc) est.nuc.rotation.y += dt * 0.3;
 }
 

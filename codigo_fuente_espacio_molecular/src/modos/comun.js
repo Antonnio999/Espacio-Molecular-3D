@@ -122,6 +122,32 @@ export function pegarSobreBarra(app, el) {
   return { el, quitar() { ro.disconnect(); el.remove(); } };
 }
 
+// Ecuación escrita en la pantalla, fija sobre la barra de abajo: no gira con la escena ni se lee al revés.
+// partes: trozos en HTML · marcar(índices, nota) resalta los que corresponden al paso actual.
+export function ecuacionFija(app, partes, etiqueta) {
+  const trozos = partes.map((t) => h('span', { class: 'ecf-p', html: t }));
+  const nota = h('div', { class: 'ecf-nota', 'aria-live': 'polite' });
+  const caja = h('div', { class: 'ecf', role: 'group', 'aria-label': etiqueta }, h('div', { class: 'ecf-fila' }, ...trozos), nota);
+  const el = h('div', { class: 'ecuacion-fija', 'data-reserva-abajo': '' }, caja);
+  let antes = '';
+  const ajustar = () => {
+    const A = app.raiz.getBoundingClientRect(), b = app.barra.getBoundingClientRect(), a = app.areaLibre();
+    el.style.left = `${a.x0}px`; el.style.width = `${a.x1 - a.x0}px`;
+    el.style.bottom = b.height ? `${Math.max(8, A.bottom - b.top + 8)}px` : '12px';
+    const ahora = `${a.x0}|${a.x1}|${el.style.bottom}|${caja.offsetHeight}`;
+    if (ahora !== antes) { antes = ahora; app.reencuadrar(); } // la escena se corre para no quedar debajo
+  };
+  const ro = new ResizeObserver(ajustar);
+  app.raiz.append(el);
+  for (const o of [app.barra, app.raiz, app.panel, caja]) ro.observe(o);
+  requestAnimationFrame(ajustar);
+  return {
+    el,
+    marcar(indices, t = '') { trozos.forEach((s, i) => s.classList.toggle('on', indices.includes(i))); nota.textContent = t; },
+    quitar() { ro.disconnect(); el.remove(); },
+  };
+}
+
 // Pestañas inferiores para cambiar entre las partes de una sección (mismo estilo que la línea de tiempo)
 export function barraSubs(app, modoId, lista, actual) {
   const cont = h('div', { class: 'linea', role: 'tablist', 'aria-label': 'Partes de la sección' });

@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { h, seccion, boton, interruptor, reproductor, aviso, IC } from '../../ui.js';
 import { flecha, ponerFlecha } from '../../graficos.js';
-import { texto } from '../comun.js';
-import { spriteNotacion, texturaSuave } from './util.js';
+import { texto, ecuacionFija } from '../comun.js';
+import { texturaSuave } from './util.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 
 /* ---------- Millikan ---------- */
@@ -114,6 +114,15 @@ const X = { fuente: -6.6, berilio: -3.2, parafina: 2.8, detector: 6.4 };
 const CADA = 0.55, V1 = 4.2, V2 = 3.2, V3 = 4; // una partícula alfa cada tanto y su rapidez en cada tramo
 const REPISA = v3(2.8, -3.1, 0);
 
+// la reacción, escrita en la pantalla: se resalta lo que está pasando en cada paso del reproductor
+const nuclido = (A, Z, S) => `<span class="nuc"><span><b>${A}</b><b>${Z}</b></span>${S}</span>`;
+const REACCION = [nuclido(9, 4, 'Be'), '+', nuclido(4, 2, 'He'), '→', nuclido(12, 6, 'C'), '+', nuclido(1, 0, 'n')];
+const PASOS_EC = [
+  { marcas: [2], nota: 'Sale una partícula alfa (⁴He) hacia el berilio' },
+  { marcas: [0, 2, 4, 6], nota: 'El berilio la absorbe: queda carbono y sale un neutrón' },
+  { marcas: [6], nota: 'El neutrón sigue su camino hasta el detector' },
+];
+
 function chadwick(app, fin) {
   return (tl, zona) => {
     const st = { dentro: true, placas: false, arrastra: false, meta: v3(X.parafina, 0, 0), conteo: -1, cerrado: false, preguntoNeutro: false };
@@ -143,10 +152,7 @@ function chadwick(app, fin) {
     const puntos = [];
     for (let i = 0; i <= 12; i++) puntos.push(tl.bola(0.05, proton, ...curva.getPoint(i / 12).toArray(), placas));
     tl.cartel('Una carga + se desviaría así', 0.34, -0.4, -1.75, 0, {}, placas);
-    // ecuación de la reacción
-    const partes = [[4, 2, 'He', -3.6], [9, 4, 'Be', -1.5], [12, 6, 'C', 1.5], [1, 0, 'n', 3.6]];
-    partes.forEach(([A, Z, S, x]) => { const s = spriteNotacion(A, Z, S, 0.95); s.position.set(x, 3.3, 0); tl.raiz.add(s); tl.guardar(s.userData.tex); });
-    tl.cartel('+', 0.55, -2.55, 3.3, 0); tl.cartel('→', 0.55, 0, 3.3, 0); tl.cartel('+', 0.55, 2.55, 3.3, 0);
+    const ecuacion = ecuacionFija(app, REACCION, 'Reacción nuclear del experimento');
 
     const N = 14;
     const hacer = (m, r) => Array.from({ length: N }, () => tl.bola(r, m, 0, 0, 0));
@@ -172,7 +178,7 @@ function chadwick(app, fin) {
     const P = new THREE.Plane(v3(0, 0, 1), 0), p = v3();
     const tocar = (ray) => ray.intersectObject(bloque, false).length > 0;
     return {
-      caja: () => cajaDe(-7.6, -4.9, 8, 4),
+      caja: () => cajaDe(-7.6, -4.9, 8, 2.5),
       alPasar: tocar,
       alPresionar(ray) { if (!tocar(ray) || !ray.ray.intersectPlane(P, p)) return false; st.arrastra = true; rep.reiniciar(); return true; },
       alArrastrar(ray) { if (st.arrastra && ray.ray.intersectPlane(P, p)) st.meta.set(p.x, p.y, 0); },
@@ -181,8 +187,11 @@ function chadwick(app, fin) {
         st.arrastra = false;
         mover(Math.abs(st.meta.y) < 1.3 && Math.abs(st.meta.x - X.parafina) < 1.8);
       },
+      salir() { ecuacion.quitar(); },
       actualizar(dt) {
         const e = rep.actualizar(dt);
+        const paso = e.nuevo ? -1 : e.fin ? 2 : e.paso;
+        if (paso !== st.paso) { st.paso = paso; const p = PASOS_EC[paso]; ecuacion.marcar(p ? p.marcas : [], p ? p.nota : 'La reacción que descubre el neutrón'); }
         bloque.position.lerp(st.meta, Math.min(1, dt * 12));
         rotBloque.position.set(bloque.position.x, bloque.position.y + 1.65, 0);
         placas.visible = st.placas;
