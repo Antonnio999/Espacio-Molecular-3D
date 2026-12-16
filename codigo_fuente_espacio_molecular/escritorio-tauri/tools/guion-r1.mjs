@@ -167,10 +167,11 @@ export async function correr(h) {
   await captura('5-reacciones');
   await ir('circuitos-casa', 2500);
   await panel('oculto');
-  await clic('#barra button', 'Simular una fuga', { pausa: 900 });
-  await clic('#barra button', 'Simular una fuga', { pausa: 900 });
+  // desde R4 la fuga es una situación guiada: con el recuadro oculto, el corte igual se anuncia
+  await clic('#barra .segb', 'Fuga a tierra', { pausa: 900 });
+  await clic('#barra .baccion', 'Ver la fuga', { pausa: 8500 });
   a = await cartel();
-  comprobar(a.visible && /luz está cortada/.test(a.texto), `La casa con la luz cortada lo dice: “${(a.texto || '').slice(0, 60)}”`);
+  comprobar(a.visible && /diferencial cortó/.test(a.texto), `La casa avisa el corte: “${(a.texto || '').slice(0, 60)}”`);
   comprobar(!(await solapes()).length, `La casa: ${(await solapes()).join(' | ') || '0 solapes'}`);
   await captura('5-casa');
   await panel('abierto');

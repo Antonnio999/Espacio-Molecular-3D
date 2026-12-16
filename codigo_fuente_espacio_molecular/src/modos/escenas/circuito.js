@@ -30,22 +30,31 @@ export function escenaCircuito(app, grupo) {
   tl.cil(0.76, 0.8, tl.mat({ color: '#E0B23A', roughness: 0.4 }), 0, 0.5, 0, pila);
   tl.cil(0.25, 0.3, metal, 0, 1.25, 0, pila);
   tl.cartel('+', 0.5, -1.15, 1.1, 0, { color: '#C8323C' }, pila); tl.cartel('−', 0.5, -1.15, -1.1, 0, { color: '#2B5FC8' }, pila);
-  const rotPila = tl.cartel('Pila de 6 V', 0.44, 0, -1.95, 0.4, {}, pila);
+  const rotPila = tl.cartel('Pila de 6 V', 0.62, 0, -1.95, 0.4, {}, pila);
+  rotPila.userData.prio = 1;
   // interruptor, en el cable de abajo
   const sw = new THREE.Group(); sw.position.set(-4.6, -Y, 0); tl.raiz.add(sw);
   tl.bola(0.17, metal, -0.6, 0, 0, sw); tl.bola(0.17, metal, 0.6, 0, 0, sw);
   const hoja = new THREE.Group(); hoja.position.set(-0.6, 0, 0); sw.add(hoja);
   tl.caja(1.25, 0.14, 0.28, tl.mat({ color: '#E5484D', roughness: 0.4 }), 0.62, 0, 0, hoja);
   const toqueSw = tl.caja(1.8, 1.4, 1, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), 0, 0.2, 0, sw);
-  const rotSw = tl.cartel('Cerrado', 0.34, -4.6, -Y - 0.65, 0);
+  const rotSw = tl.cartel('Cerrado', 0.62, -4.6, -Y - 0.72, 0);
+  rotSw.userData.prio = 1;
   // caja de repuestos: desde aquí se arrastra una ampolleta nueva
   const caja = new THREE.Group(); caja.position.set(6.9, -2.9, 0.4); tl.raiz.add(caja);
   tl.caja(1.6, 0.7, 1.2, tl.mat({ color: '#C9A27A', roughness: 0.8 }), 0, -0.4, 0, caja);
   const repuesto = tl.bola(0.45, vid, 0, 0.35, 0, caja);
   tl.cil(0.2, 0.3, metal, 0, -0.1, 0, caja);
-  tl.cartel('Repuesto', 0.36, 0, -1.15, 0.7, {}, caja);
+  tl.cartel('Repuesto', 0.62, 0, -1.2, 0.7, {}, caja).userData.prio = 1;
   // multímetro
-  const medidor = tl.cartel('Multímetro: —', 0.5, 0, 4.25, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
+  const medidor = tl.cartel('Multímetro: —', 0.62, 0, 5.55, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
+  medidor.userData.prio = 1;
+  // la frase del brillo y el aviso en el lugar donde se corta el camino
+  const rotBrillo = tl.cartel('—', 0.62, 0.6, -4.25, 0.4, { color: '#6B4A00', fondo: '#FFF5D6', borde: '#F2D58A' });
+  rotBrillo.userData.prio = 1;
+  const rotCorte = tl.cartel('Aquí se corta el camino', 0.55, 0, 0, 0.6, { color: '#A4262E', fondo: '#FDECEC', borde: '#E5989B' });
+  rotCorte.userData.prio = 2;
+  const cruz = tl.cartel('✕', 0.62, 0, 0, 0.7, { color: '#C8323C', fondo: null, borde: null, contorno: '#FFFFFF' });
 
   // ampolletas (se crean las 4 y se muestran las que haga falta)
   const amps = Array.from({ length: MAX }, (_, i) => {
@@ -67,6 +76,7 @@ export function escenaCircuito(app, grupo) {
   // cables y electrones: se rehacen al cambiar el montaje
   const cables = new THREE.Group(); tl.raiz.add(cables);
   const matElec = tl.basico({ color: '#2B6FE0' });
+  const matQuieto = tl.basico({ color: '#8FA8CF', transparent: true, opacity: 0.4, depthWrite: false }); // sin corriente
   let tramos = [], puntos = [];
   const posX = () => {
     const n = st.puestas.length;
@@ -106,13 +116,30 @@ export function escenaCircuito(app, grupo) {
       tr.total = tr.largos.reduce((a, b) => a + b, 0);
       tr.fase = 0;
       const n = Math.max(1, Math.round(tr.total / 0.75));
-      for (let i = 0; i < n; i++) puntos.push({ tr, k: i / n, m: tl.bola(0.1, matElec, 0, 0, 0.14) });
+      for (let i = 0; i < n; i++) puntos.push({ tr, k: i / n, m: tl.bola(0.1, tr.I > 0 ? matElec : matQuieto, 0, 0, 0.14) });
     });
     amps.forEach((a, i) => {
       a.g.visible = i < st.puestas.length;
       if (!a.g.visible) return;
       a.g.position.set(xs[i], st.tipo === 'serie' ? Y : -0.7, 0.15);
     });
+    marcarCorte(xs, I.I);
+  }
+  // dónde está cortado el camino: en el interruptor abierto o en el portalámparas vacío
+  function marcarCorte(xs, I) {
+    const suelta = st.puestas.indexOf(false);
+    let p = null;
+    if (!st.cerrado) p = { x: -4.6, y: -Y, rx: -1.5, ry: -1.6 };
+    else if (I <= 0 && suelta >= 0) p = st.tipo === 'serie' ? { x: xs[suelta], y: Y, rx: xs[suelta], ry: 1.3 } : { x: xs[suelta], y: -0.7, rx: xs[suelta], ry: -1.75 };
+    rotCorte.visible = cruz.visible = !!p;
+    if (!p) return;
+    rotCorte.position.set(p.rx, p.ry, 0.6);
+    cruz.position.set(p.x, p.y + (st.cerrado ? 0.3 : 0), 0.7);
+  }
+  function fraseBrillo(r) {
+    if (r.I <= 0) return 'Sin corriente: las ampolletas no reciben voltaje';
+    if (st.tipo === 'paralelo') return `Cada ampolleta recibe los ${st.V} V`;
+    return `Cada ampolleta recibe ${dec(st.V / st.puestas.length, st.V % st.puestas.length ? 1 : 0)} V de ${st.V} V`;
   }
   function enTramo(tr, d, out) {
     let i = 0;
@@ -136,8 +163,10 @@ export function escenaCircuito(app, grupo) {
   function pintar() {
     const r = resolver(st);
     resumen.innerHTML = '';
+    tl.escribir(rotBrillo, fraseBrillo(r));
     [['Resistencia total', `${num(r.Req, 1)} Ω`], ['Corriente total', `${num(r.I)} A`], ['Potencia total', `${num(r.P)} W`], ['Energía en 1 hora', `${num(r.P)} Wh`]]
       .forEach(([a, b]) => resumen.append(h('div', { class: 'ley' }, a, h('b', {}, b))));
+    resumen.append(h('p', { class: 'ptxt' }, fraseBrillo(r)));
     const m = st.medido;
     let t = 'Multímetro: —';
     if (m !== null && st.medir !== 'quitar') {
@@ -171,7 +200,7 @@ export function escenaCircuito(app, grupo) {
     st.puestas.pop(); if (st.medido !== 'pila' && st.medido >= st.puestas.length) st.medido = null; cambio();
   }
   cambio();
-  const todo = () => cajaDe(-8, -4.8, 8.2, 4.9, 1.2);
+  const todo = () => cajaDe(-8, -4.8, 8.2, 6.15, 1.2);
   requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.12, 1)); });
 
   const P = new THREE.Plane(v3(0, 0, 1), -0.4), p = v3();

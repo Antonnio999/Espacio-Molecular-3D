@@ -183,31 +183,7 @@ export async function correr({ c, esperar, captura, log }) {
     log(`  abrir el interruptor → ${await resumen()}`);
     log(`  avance: ${await avance('circuitos/circuito')}`);
 
-    log('— La casa');
-    await ir('circuitos', 'casa');
-    await captura('oa10-casa-inicio');
-    await clic3d(-2.6, 2.4, 0, 300); await clic3d(1, 2.4, 0, 500);
-    log(`  dos ampolletas → ${await texto('#panelCuerpo .leyenda')}`);
-    log(`  pregunta → ${await pregunta()}`);
-    await responder('La LED');
-    await clic3d(0.3, -1.2, 0, 300); await clic3d(4.2, -2.5, 0, 300);
-    await captura('oa10-casa-encendidos');
-    await clic3d(2.3, -1.15, 0, 700);
-    log(`  hervidor + estufa + lavadora → ${await texto('#panelCuerpo .leyenda')}`);
-    await responder('demasiada corriente');
-    await captura('oa10-casa-automatico');
-    await clic('.btn', 'Apagar todo', 300);
-    await clic3d(-6.85, -0.4, -0.75, 500);
-    await clic('.btn', 'Simular una fuga', 600);
-    await responder('fuga');
-    await captura('oa10-casa-diferencial');
-    await clic3d(-5.75, -0.4, -0.75, 500);
-    log(`  avance: ${await avance('circuitos/casa')}`);
-    await js(`(()=>{const e=document.querySelector('input[type=number]'); e.value=300; e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
-    await clic('button[aria-label="Más horas: Televisor"]', '', 300);
-    log(`  boleta a $300 → ${await texto('#panelCuerpo tr[data-id="tv"]')} · ${await js(`[...document.querySelectorAll('#panelCuerpo .leyenda')].pop().innerText.replace(/\\s+/g,' ')`)}`);
-    await js(`document.querySelector('#panelCuerpo tr[data-id="tv"]').scrollIntoView({block:'center'})`);
-    await captura('oa10-casa-boleta');
+    // “La casa” se rehízo en la reparación R4: se prueba con clics reales en guion-r4.mjs
   }
 
   if (toca('oa11')) {

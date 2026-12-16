@@ -901,6 +901,43 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 .gv-dif { margin: 6px 0 0; font-size: 0.86rem; font-weight: 900; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .gv-frase { margin: 3px 0 0; font-size: 0.84rem; font-weight: 700; color: var(--suave); line-height: 1.3; }
 #app.en-portada #graficoVivo { display: none; }
+
+/* La casa: recuadro “Tablero” (una barra por circuito y la tarjeta de lo que pasó) */
+.panel-der.pd-casa { width: min(300px, calc(100vw - 24px)); }
+#app:has(> .panel-der.pd-casa:not(.plegado):not([hidden])) #barra { right: calc(324px + env(safe-area-inset-right, 0px)); }
+#app:has(> .panel-der.pd-casa.oculto) #barra { right: calc(42px + env(safe-area-inset-right, 0px)); }
+.pd-casa .pd-cuerpo { gap: 7px; }
+.tb-pot { font-size: 0.92rem; }
+.tb-fila { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; font-size: 0.82rem; font-weight: 800; }
+.tb-n { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tb-n::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+.tb-n em { font-style: normal; font-size: 0.68rem; font-weight: 900; text-transform: uppercase; color: var(--alerta); background: var(--alerta-suave); border-radius: 6px; padding: 0 5px; }
+.tb-n em[hidden] { display: none; }
+.tb-fila b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-barra { grid-column: 1 / -1; height: 7px; border-radius: 4px; background: var(--gris); overflow: hidden; }
+.tb-barra i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 4px; }
+.tb-fila.mal b { color: var(--alerta); }
+.tb-fila.mal .tb-barra i { background: var(--alerta); }
+.tb-tarjeta { border: 1px solid var(--linea); border-left: 4px solid var(--vivo); border-radius: 12px; padding: 7px 10px 8px; }
+.tb-tarjeta.mal { border-left-color: var(--alerta); }
+.tb-tarjeta h3 { margin: 0 0 3px; font-size: 0.9rem; font-weight: 900; }
+.tb-tarjeta dl { margin: 0; font-size: 0.82rem; line-height: 1.35; }
+.tb-tarjeta dt { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; color: var(--suave); margin-top: 4px; }
+.tb-tarjeta dd { margin: 0; font-weight: 700; }
+.tb-idea { margin: 0; font-size: 0.82rem; line-height: 1.4; text-align: center; background: var(--vivo-suave); border-radius: 10px; padding: 6px 8px; }
+.tb-c { display: inline-block; font-weight: 800; border-bottom: 4px solid var(--c); margin-right: 4px; line-height: 1.2; }
+/* la boleta del mes */
+.bo > summary { margin: 2px 0; }
+.bo[open] { display: flex; flex-direction: column; gap: 7px; }
+.bo-lista { display: flex; flex-direction: column; gap: 6px; }
+.bo-fila { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; border-radius: 10px; padding: 3px 6px; font-size: 0.82rem; font-weight: 800; }
+.bo-fila.sel { background: var(--vivo-suave); }
+.bo-nom { border: 0; background: none; text-align: left; font-weight: 800; font-size: 0.84rem; color: var(--tinta); padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.bo-barra { height: 8px; border-radius: 4px; background: var(--gris); overflow: hidden; }
+.bo-barra i { display: block; height: 100%; background: var(--vivo); border-radius: 4px; }
+.bo-kwh { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bo-formula { margin: 0; font-size: 0.84rem; font-weight: 900; background: var(--gris); border-radius: 10px; padding: 7px 9px; font-variant-numeric: tabular-nums; }
+.bo-frase { font-weight: 800; }
 #app:has(#ficha:not([hidden])) #graficoVivo { visibility: hidden; }
 #app.grande #graficoVivo { zoom: 1.18; }
 @media (max-width: 760px), (max-height: 520px) {

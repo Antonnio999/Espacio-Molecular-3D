@@ -1,208 +1,651 @@
-// El circuito de la casa: tablero, automático, diferencial, consumo en kWh y boleta (Física OA 10)
+// La casa en corte: cinco zonas con sus cables, el tablero con cinco palancas, tres situaciones guiadas
+// (sobrecarga, cortocircuito y fuga a tierra) y la boleta del mes (Física OA 10)
 import * as THREE from 'three';
-import { h, seccion, boton, aviso } from '../../ui.js';
+import { h, seccion, boton, segmentado, interruptor, reproductor, panelDerecho, quitarPanelDer, ponerTexto, aviso, IC } from '../../ui.js';
 import { texto } from '../comun.js';
 import { texturaSuave, vidrio } from './util.js';
 import { taller, cierre, cajaDe, v3, dec } from './taller.js';
-import { corriente, kwhMes, costo, LIMITE_AUTOMATICO, VOLTAJE_CASA } from './circuito_calc.js';
+import {
+  CIRCUITOS_CASA, GENERAL, FUGA_MAX, APARATOS, VOLTAJE_CASA, porCircuito, fuga, cortocircuito, saltan, gastoDelMes, fraseBoleta, costo,
+} from './circuito_calc.js';
 
 const pesos = (x) => `$${Math.round(x).toLocaleString('es-CL')}`;
-const APARATOS = [
-  { id: 'led', n: 'Ampolleta LED', c: 'LED', w: 9, horas: 5 }, { id: 'inc', n: 'Incandescente', w: 60, horas: 5 },
-  { id: 'tv', n: 'Televisor', w: 100, horas: 4 }, { id: 'refri', n: 'Refrigerador', w: 150, horas: 10 },
-  { id: 'hervidor', n: 'Hervidor', w: 2000, horas: 0.5 }, { id: 'estufa', n: 'Estufa eléctrica', c: 'Estufa', w: 1500, horas: 3 },
-  { id: 'lavadora', n: 'Lavadora', w: 500, horas: 1 },
+const amp = (x, d = 1) => `${dec(x, d)} A`;
+const T_SALTA = 3.6; // segundos que aguanta el cable caliente (va acelerado: en la realidad puede tardar minutos)
+const ACELERADO = 'En la realidad una sobrecarga puede tardar minutos; aquí va acelerado.';
+const Z = -0.9; // profundidad de los cables, pegados a la pared del fondo
+
+// color de cada cable y de cada circuito
+const COLOR = { luz: '#E2AC00', enchufes: '#2F6BE0', cocina: '#EE7D1B', tierra: '#2E9E4B', neutro: '#5AAFDD' };
+
+/* ---------- recorridos de los cables: desde el tablero hasta cada aparato, siempre en ángulo recto ---------- */
+const SALE_LUZ = [[-4.4, -0.3], [-4.22, -0.3]], SALE_ENCH = [[-4.4, -1.2], [-4.04, -1.2]], SALE_COC = [[-4.4, -2.1], [-3.86, -2.1], [-3.86, 0.82]];
+const COCINA = [...SALE_COC, [1.9, 0.82], [1.9, -0.02], [2.7, -0.02]];
+const RUTAS = {
+  inc: { circ: 'luz', p: [...SALE_LUZ, [-4.22, 3.55], [-1.4, 3.55], [-1.4, 3.05]] },
+  led: { circ: 'luz', p: [...SALE_LUZ, [-4.22, 0.36], [0.2, 0.36], [0.2, 0.28]] },
+  tv: { circ: 'enchufes', p: [...SALE_ENCH, [-4.04, -3.14], [-2.9, -3.14], [-2.9, -2.75]] },
+  estufa: { circ: 'enchufes', p: [...SALE_ENCH, [-4.04, -3.14], [-2.9, -3.14], [0.2, -3.14], [0.2, -2.9]] },
+  hervidor: { circ: 'cocina', p: [...COCINA, [2.7, -1.5]] },
+  micro: { circ: 'cocina', p: [...COCINA, [5, -0.02], [5, -1.3]] },
+  refri: { circ: 'cocina', p: [...COCINA, [5, -0.02], [7.45, -0.02], [7.45, -0.5]] },
+  lavadora: { circ: 'cocina', p: [...SALE_COC, [1.9, 0.82], [5, 0.82], [5, 1.2]] },
+};
+const TIERRA = [
+  [[-6.6, -2.95], [-3.68, -2.95], [-3.68, 0.98], [2.04, 0.98], [2.04, 0.12], [2.84, 0.12], [2.84, -1.4]],
+  [[2.84, 0.12], [5.14, 0.12], [5.14, -1.3]], [[5.14, 0.12], [7.59, 0.12], [7.59, -0.5]],
+  [[2.04, 0.98], [5.14, 0.98], [5.14, 1.2]], [[-3.68, -2.95], [-3.68, -3.3], [0.34, -3.3], [0.34, -2.9]],
 ];
+// el cable de vuelta se dibuja al lado del de ida, solo cuando la situación lo necesita
+const corrido = (pts) => pts.map(([x, y]) => [x + 0.14, y + 0.14]);
+const PERSONA_RUTA = [[2.95, -1.55], [3.75, -1.55], [3.9, -1.9], [3.9, -3.35]];
+
+/* ---------- las tres situaciones guiadas ---------- */
+const SITUACIONES = {
+  sobrecarga: {
+    boton: 'Ver la sobrecarga', prende: ['refri'],
+    pasos: [{ t: 'Tres aparatos en la cocina', dur: 4 }, { t: 'Se enciende la lavadora', dur: T_SALTA }, { t: 'Salta el automático', dur: 4 }],
+  },
+  corto: {
+    boton: 'Ver el cortocircuito', prende: ['led', 'estufa', 'refri'],
+    pasos: [{ t: 'Cada cable va por su lado', dur: 3 }, { t: 'Los dos cables se tocan', dur: 3.5 }, { t: 'Hay que reparar la falla', dur: 4 }],
+  },
+  fuga: {
+    boton: 'Ver la fuga', prende: ['hervidor'],
+    pasos: [{ t: 'Normal: lo que va, vuelve', dur: 3.5 }, { t: 'Falla: la carcasa con corriente', dur: 3.5 }, { t: 'Con cable de tierra', dur: 3.5 }, { t: 'Sin tierra, alguien toca', dur: 4 }],
+  },
+};
+
+const tarjeta = (titulo, que, porque, como, mal = false) => ({ titulo, que, porque, como, mal });
+const INTRO = {
+  sobrecarga: tarjeta('Sobrecarga', 'Encienda juntos aparatos de la cocina (hervidor, microondas, lavadora) hasta pasarse de 16 A, o pulse “Ver la sobrecarga”.',
+    'Todos los aparatos de un circuito comparten los mismos cables: sus corrientes se suman.', 'Cada circuito tiene su automático, que corta antes de que el cable se dañe.'),
+  corto: tarjeta('Cortocircuito', 'Pulse “Ver el cortocircuito”: el cable de la estufa está dañado.',
+    'Si los dos cables se tocan, la corriente ya no pasa por el aparato.', 'El automático debe cortar al instante.'),
+  fuga: tarjeta('Fuga a tierra', 'Pulse “Ver la fuga”: el cable del hervidor se va a dañar.',
+    'El diferencial compara la corriente que va con la que vuelve.', 'Si falta corriente, la está sacando otro camino: hay que cortar.'),
+};
+const deCircuito = (id) => CIRCUITOS_CASA[id] || { n: 'General', I: GENERAL };
+const calienta = (A) => tarjeta('El cable se calienta', `Pasan ${amp(A)} por el circuito de la cocina, que aguanta ${CIRCUITOS_CASA.cocina.I} A.`,
+  `Más corriente, más calor en el cable. ${ACELERADO}`, 'Apagar un aparato antes de que salte.', true);
+const saltoPorSobrecarga = (circ, A) => tarjeta('Saltó el automático', `Se sumaron ${amp(A)} en un circuito de ${deCircuito(circ).I} A (${deCircuito(circ).n.toLowerCase()}). Los otros circuitos siguen con luz.`,
+  `El cable se calienta y puede causar un incendio. ${ACELERADO}`, 'Apague un aparato o enchúfelo en otro circuito, y suba la palanca.', true);
+const volvio = (circ, A) => tarjeta('Volvió a saltar', `Subió la palanca sin apagar nada: siguen pasando ${amp(A)} en un circuito de ${deCircuito(circ).I} A.`,
+  'El problema no era la palanca: sigue habiendo demasiada corriente en esos cables.', 'Primero apague un aparato de ese circuito (o enchúfelo en otro) y después suba la palanca.', true);
+const corto = (otraVez) => tarjeta(otraVez ? 'Volvió a saltar: la falla sigue' : 'Cortocircuito',
+  otraVez ? 'Subió la palanca sin reparar el cable: los dos cables siguen tocándose.' : `Los dos cables de la estufa se tocaron: la corriente se disparó (cientos de ampere) y el automático de los enchufes cortó al instante.`,
+  'Sin el aparato en medio casi no hay resistencia. Tanta corriente puede fundir el cable y encender fuego.', 'Antes de subir la palanca hay que encontrar y reparar la falla (botón “Reparar la falla”).', true);
+const fugaVolvio = () => tarjeta('Volvió a cortar: la falla sigue', 'El hervidor sigue con el cable dañado: al encenderlo vuelve a haber fuga.',
+  'El diferencial corta cada vez que falta corriente.', 'Desenchufe el hervidor y repárelo (botón “Reparar la falla”) antes de subir la palanca.', true);
 
 export function escenaCasa(app, grupo) {
   const tl = taller(grupo);
   app.limitarGiro(v3(0, 0, 1)); // la casa en corte se mira de frente: el giro tiene tope
-  const st = { auto: true, dif: true, precio: 200, t: 0, chispa: 0, giro: 0, ambas: {}, preguntoLed: false };
-  const ap = APARATOS.map(a => ({ ...a, on: a.id === 'refri' }));
-  const de = (id) => ap.find(a => a.id === id);
+  const ap = APARATOS.map((a) => ({ ...a, on: a.id === 'refri' }));
+  const de = (id) => ap.find((a) => a.id === id);
+  const todasArriba = () => ({ general: true, dif: true, luz: true, enchufes: true, cocina: true });
+  const st = {
+    pal: todasArriba(), salto: new Set(), calor: { luz: 0, enchufes: 0, cocina: 0 }, veces: {},
+    falla: null, sit: 'sobrecarga', guion: false, sinDif: false, tarjeta: INTRO.sobrecarga,
+    precio: 200, t: 0, giro: 0, sel: 'hervidor', ambas: {}, preguntoLed: false, evento: null,
+  };
   const fin = cierre(app, 'circuitos/casa', [
     { id: 'automatico', q: '¿Por qué saltó el automático?', op: ['Pasaba demasiada corriente por los cables', 'Faltaba voltaje', 'Había una ampolleta LED'], ok: 0,
-      si: `Sobre ${LIMITE_AUTOMATICO} A los cables se calientan y pueden causar un incendio. Apague algo y suba la palanca.`, no: 'Mire la corriente total del panel antes de que saltara.' },
+      si: 'Con demasiada corriente los cables se calientan y pueden causar un incendio. Por eso cada circuito tiene su automático.', no: 'Mire en el recuadro “Tablero” cuántos ampere pasaban antes de que saltara.' },
     { id: 'diferencial', q: '¿Qué detectó el diferencial?', op: ['Corriente que se escapa (una fuga), por ejemplo a través de una persona', 'Demasiados aparatos encendidos'], ok: 0,
-      si: 'Corta en milisegundos cuando parte de la corriente no vuelve por el cable. Protege a las personas; la tierra lleva la fuga fuera de la carcasa.', no: 'El aparato mojado no sumó potencia: la corriente se fue por otro lado.' },
+      si: 'Corta en milisegundos cuando parte de la corriente no vuelve por el cable. Protege a las personas; la tierra lleva la fuga fuera de la carcasa.', no: 'La fuga no sumó aparatos: la corriente se fue por otro lado.' },
     { id: 'led', q: 'La LED y la incandescente dan casi la misma luz. ¿Cuál conviene?', op: ['La LED: convierte más energía en luz y menos en calor', 'La incandescente: usa menos potencia'], ok: 0,
-      si: 'Misma luz con menos potencia: es más eficiente y gasta menos en la boleta.', no: 'Compare los watts de cada una y el costo mensual en el panel.' },
+      si: 'Misma luz con menos potencia: es más eficiente y gasta menos en la boleta.', no: 'Compare los watts de cada una y el costo mensual en la boleta.' },
   ]);
 
-  const muro = tl.mat({ color: '#F3E9D8', roughness: 0.95 });
+  /* ---------- materiales ---------- */
   const oscuro = tl.mat({ color: '#2A3242', roughness: 0.5 });
   const blanco = tl.mat({ color: '#EEF1F5', roughness: 0.4 });
   const madera = tl.mat({ color: '#C9A27A', roughness: 0.8 });
   const gris = tl.mat({ color: '#9BA4B0', metalness: 0.6, roughness: 0.4 });
-  tl.caja(15.6, 7.2, 0.3, muro, 0, 0.3, -1.6);
-  tl.caja(15.8, 0.35, 3.6, madera, 0, -3.5, 0);
+  const pared = tl.mat({ color: '#B9AE9B', roughness: 0.9 });
   const techo = tl.mat({ color: '#B8574A', roughness: 0.7 });
-  tl.varilla(v3(-8.2, 3.9, -1.4), v3(0, 5.6, -1.4), 0.18, techo); tl.varilla(v3(0, 5.6, -1.4), v3(8.2, 3.9, -1.4), 0.18, techo);
+  const invisible = () => tl.basico({ transparent: true, opacity: 0, depthWrite: false });
+
+  /* ---------- la casa: un muro de color por zona, pisos, tabiques y techo ---------- */
+  const zona = (x0, x1, y0, y1, color) => tl.caja(x1 - x0, y1 - y0, 0.3, tl.mat({ color, roughness: 0.95 }), (x0 + x1) / 2, (y0 + y1) / 2, -1.25);
+  zona(-9.1, -4.4, -3.4, 3.8, '#E3E9F2'); // entrada
+  zona(-4.4, 1.6, -3.4, 0.6, '#FBEBD3');  // living
+  zona(1.6, 8.6, -3.4, 0.6, '#E3F2E5');   // cocina
+  zona(-4.4, 1.6, 0.6, 3.8, '#ECE6F7');   // dormitorio
+  zona(1.6, 8.6, 0.6, 3.8, '#DEEFF8');    // lavadero
+  tl.caja(18, 0.24, 2.5, madera, -0.25, -3.52, -0.15);             // suelo
+  tl.caja(13, 0.16, 0.9, pared, 2.1, 0.6, -0.9);                   // entre los dos pisos
+  tl.caja(17.9, 0.16, 0.9, pared, -0.25, 3.86, -0.9);              // cielo
+  [[-9.12, 7.4, 0.14], [-4.4, 7.2, 0.14], [1.6, 3.2, 0.12], [8.62, 7.4, 0.14]].forEach(([x, alto, ancho], i) => tl.caja(ancho, alto, 0.8, pared, x, i === 2 ? 2.2 : 0.2, -0.95));
+  tl.varilla(v3(-9.3, 3.95, -0.9), v3(-0.25, 5.15, -0.9), 0.16, techo); tl.varilla(v3(-0.25, 5.15, -0.9), v3(8.8, 3.95, -0.9), 0.16, techo);
+  const gris2 = { color: '#414C61', fondo: 'rgba(255,255,255,0.86)', borde: null };
+  [['Dormitorio', -3, 3.15], ['Living', -3.1, 0.02], ['Cocina', 3.05, 0.34], ['Lavadero', 2.95, 3.15]].forEach(([n, x, y]) => tl.cartel(n, 0.46, x, y, 0.3, gris2));
+  // muebles de ambientación
+  tl.caja(2.3, 0.4, 1, tl.mat({ color: '#8E7BC4', roughness: 0.8 }), -2.9, 0.93, -0.3); tl.caja(0.6, 0.22, 0.9, blanco, -3.7, 1.22, -0.25);
+  tl.caja(4.3, 0.18, 1.5, gris, 3.95, -2.25, -0.2); tl.caja(4.3, 0.98, 1.3, blanco, 3.95, -2.85, -0.3); // mesón de la cocina
 
   const halo = (x, y, z, color) => {
     const s = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color, transparent: true, depthWrite: false })));
     s.position.set(x, y, z); s.visible = false; tl.raiz.add(s); return s;
   };
-  // cada aparato: su dibujo, la zona que se toca, su letrero y lo que cambia al encenderlo
+
+  /* ---------- cables: un tramo compartido se dibuja una sola vez ---------- */
+  const tramos = new Map(); // "x,y|x,y" → { mat, malla, circ, ids }
+  const punto = ([x, y], dz = 0) => v3(x, y, Z + dz);
+  Object.entries(RUTAS).forEach(([id, r]) => {
+    r.pts = r.p.map((q) => punto(q));
+    for (let i = 1; i < r.p.length; i++) {
+      const k = `${r.p[i - 1]}|${r.p[i]}`;
+      let tr = tramos.get(k);
+      if (!tr) {
+        const mat = tl.mat({ color: COLOR[r.circ], roughness: 0.45, emissive: '#FF2A14', emissiveIntensity: 0 });
+        tr = { mat, malla: tl.varilla(r.pts[i - 1], r.pts[i], 0.055, mat), circ: r.circ, ids: [] };
+        tramos.set(k, tr);
+      }
+      tr.ids.push(id);
+    }
+  });
+  const colorTierra = tl.mat({ color: COLOR.tierra, roughness: 0.45, emissive: COLOR.tierra, emissiveIntensity: 0 });
+  const tierra = new THREE.Group(); tl.raiz.add(tierra);
+  TIERRA.forEach((pts) => pts.slice(1).forEach((q, i) => tl.varilla(punto(pts[i]), punto(q), 0.045, colorTierra, tierra)));
+  // cable de vuelta (solo en las situaciones que comparan ida y vuelta)
+  const matNeutro = tl.mat({ color: COLOR.neutro, roughness: 0.45 });
+  const vueltas = {};
+  ['hervidor', 'estufa'].forEach((id) => {
+    const g = new THREE.Group(); tl.raiz.add(g);
+    const pts = corrido(RUTAS[id].p).map((q) => punto(q, 0.02));
+    pts.slice(1).forEach((q, i) => tl.varilla(pts[i], q, 0.045, matNeutro, g));
+    vueltas[id] = { g, pts };
+  });
+
+  /* ---------- puntos que corren por los cables: más rápidos y más seguidos mientras más ampere ---------- */
+  const corre = []; // { pts, largos, total, fase, puntos: [mallas] }
+  function corriente3D(pts, color, z = 0.1, r = 0.095) {
+    const largos = pts.slice(1).map((p, i) => p.distanceTo(pts[i]));
+    const total = largos.reduce((a, b) => a + b, 0);
+    const mat = tl.basico({ color });
+    const c = { pts, largos, total, fase: 0, z, puntos: Array.from({ length: Math.ceil(total / 0.62) }, () => tl.bola(r, mat, 0, 0, 0)) };
+    corre.push(c);
+    return c;
+  }
+  const OSCURO = { luz: '#7A5200', enchufes: '#0B2F7A', cocina: '#8A3D00' };
+  const flujo = {};
+  Object.entries(RUTAS).forEach(([id, r]) => { flujo[id] = corriente3D(r.pts, OSCURO[r.circ]); });
+  const flujoVuelta = { hervidor: corriente3D([...vueltas.hervidor.pts].reverse(), '#0E4A6E'), estufa: corriente3D([...vueltas.estufa.pts].reverse(), '#0E4A6E') };
+  const flujoTierra = corriente3D(TIERRA[0].map((q) => punto(q)).reverse(), '#E5262B', 0.12);
+  const flujoPersona = corriente3D(PERSONA_RUTA.map(([x, y]) => v3(x, y, 1.18)), '#E5262B', 0.12, 0.11);
+  function mover(c, dt, I) {
+    c.fase += dt * (0.7 + Math.min(I, 18) * 0.28);
+    const paso = I <= 0 ? 0 : I < 0.5 ? 4 : I < 3 ? 3 : I < 8 ? 2 : 1;
+    c.puntos.forEach((m, i) => {
+      m.visible = paso > 0 && i % paso === 0;
+      if (!m.visible) return;
+      let d = (i * (c.total / c.puntos.length) + c.fase) % c.total, j = 0;
+      while (j < c.largos.length - 1 && d > c.largos[j]) { d -= c.largos[j]; j++; }
+      m.position.lerpVectors(c.pts[j], c.pts[j + 1], c.largos[j] ? d / c.largos[j] : 0);
+      m.position.z += c.z;
+    });
+  }
+
+  /* ---------- aparatos: su dibujo, la zona que se toca, su letrero y lo que cambia al encenderlo ---------- */
   const cosas = {};
-  const pon = (id, x, y, ancho, alto, ylabel, armarlo) => {
+  const pon = (id, x, y, ancho, alto, ylabel, armar) => {
     const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
-    const efecto = armarlo(g);
-    const toque = tl.caja(ancho, alto, 1.6, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, g);
+    const efecto = armar(g);
+    const toque = tl.caja(ancho, alto, 1.6, invisible(), 0, 0, 0, g);
     toque.userData.id = id;
-    const rot = tl.cartel(`○ ${de(id).c || de(id).n}`, 0.42, x, ylabel, 1.1);
+    const rot = tl.cartel(`○ ${de(id).c || de(id).n}`, 0.56, x, ylabel, 1.1);
+    rot.userData.prio = 1;
     cosas[id] = { g, toque, rot, efecto };
   };
   const lampara = (color) => (g) => {
-    tl.cil(0.04, 1, oscuro, 0, 0.9, 0, g);
+    tl.cil(0.035, 0.45, oscuro, 0, 0.72, 0, g);
     const m = tl.mat({ color: '#FFFFFF', emissive: color, emissiveIntensity: 0, roughness: 0.2 });
-    tl.bola(0.42, m, 0, 0, 0, g); tl.cil(0.2, 0.3, gris, 0, 0.42, 0, g);
-    const s = halo(g.position.x, g.position.y, 0.5, color);
-    return (on) => { m.emissiveIntensity = on ? 1.4 : 0; s.visible = on; s.scale.setScalar(2.6); };
+    tl.bola(0.36, m, 0, 0, 0, g); tl.cil(0.17, 0.26, gris, 0, 0.36, 0, g);
+    const s = halo(g.position.x, g.position.y, 0.4, color);
+    return (on) => { m.emissiveIntensity = on ? 1.4 : 0; s.visible = on; s.scale.setScalar(2.2); };
   };
-  pon('led', -2.6, 2.4, 1.4, 2, 1.55, lampara('#FFF1B0'));
-  pon('inc', 1, 2.4, 1.4, 2, 1.55, lampara('#FFA51F'));
-  pon('tv', -2.8, -1.3, 2.8, 2, -0.05, (g) => {
-    tl.caja(2.8, 1.7, 0.18, oscuro, 0, 0, 0, g);
+  pon('inc', -1.4, 2.4, 1.3, 1.5, 1.6, lampara('#FFA51F'));
+  pon('led', 0.2, -0.45, 1.2, 1, -1.1, lampara('#FFF1B0'));
+  pon('tv', -2.55, -2.15, 2.4, 1.9, -0.95, (g) => {
+    tl.caja(2.2, 1.35, 0.18, oscuro, 0, 0.1, 0, g);
     const m = tl.mat({ color: '#10151F', emissive: '#3D8BFF', emissiveIntensity: 0 });
-    tl.caja(2.55, 1.45, 0.05, m, 0, 0, 0.12, g);
-    tl.caja(0.25, 0.5, 0.3, oscuro, 0, -1.05, 0, g); tl.caja(3.2, 0.25, 1.4, madera, 0, -1.4, 0, g);
-    tl.caja(0.25, 0.6, 1, madera, -1.3, -1.8, 0, g); tl.caja(0.25, 0.6, 1, madera, 1.3, -1.8, 0, g);
+    tl.caja(1.98, 1.14, 0.05, m, 0, 0.1, 0.12, g);
+    tl.caja(0.2, 0.3, 0.25, oscuro, 0, -0.72, 0, g); tl.caja(2.4, 0.18, 1.1, madera, 0, -0.93, 0, g);
+    tl.caja(0.18, 0.38, 0.8, madera, -1, -1.2, 0, g); tl.caja(0.18, 0.38, 0.8, madera, 1, -1.2, 0, g);
     return (on, t) => { m.emissiveIntensity = on ? 0.8 + Math.sin(t * 7) * 0.12 : 0; };
   });
-  pon('refri', 6.4, -1.2, 2, 4.4, 1.45, (g) => {
-    tl.caja(1.9, 4.2, 1.3, blanco, 0, 0, 0, g);
-    tl.caja(1.92, 0.07, 1.32, gris, 0, 0.7, 0, g);
-    tl.caja(0.1, 0.9, 0.1, gris, -0.65, 1.3, 0.72, g); tl.caja(0.1, 1.3, 0.1, gris, -0.65, -0.3, 0.72, g);
-    const m = tl.mat({ color: '#31C48D', emissive: '#31C48D', emissiveIntensity: 0 });
-    tl.bola(0.09, m, 0.6, 1.75, 0.68, g);
-    return (on) => { m.emissiveIntensity = on ? 1.5 : 0; };
+  pon('estufa', 0.25, -2.65, 1.4, 1.5, -1.75, (g) => {
+    tl.caja(1.2, 1.35, 0.6, oscuro, 0, -0.05, 0, g);
+    const m = tl.mat({ color: '#5E6775', emissive: '#FF5A1F', emissiveIntensity: 0 });
+    for (let i = 0; i < 3; i++) { const b = tl.cil(0.08, 0.95, m, 0, -0.4 + i * 0.36, 0.36, g); b.rotation.z = Math.PI / 2; }
+    const s = halo(g.position.x, g.position.y, 0.9, '#FF7A2F');
+    return (on) => { m.emissiveIntensity = on ? 1.3 : 0; s.visible = on; s.scale.setScalar(2); s.material.opacity = 0.5; };
   });
-  tl.caja(3.4, 0.2, 1.4, gris, 1.2, -1.9, 0); tl.caja(3.4, 1.4, 1.3, blanco, 1.2, -2.7, -0.1);
-  pon('hervidor', 0.3, -1.2, 1.3, 1.5, -0.05, (g) => {
-    tl.cil(0.42, 1, tl.mat({ color: '#D8DEE8', metalness: 0.7, roughness: 0.25 }), 0, -0.1, 0, g, { rb: 0.55 });
-    tl.toro(0.35, 0.07, oscuro, 0.5, 0, 0, g);
-    const vapor = [0, 1, 2, 3].map(() => halo(0, 0, 0.4, '#C7D3E3'));
+  let carcasa = null;
+  pon('hervidor', 2.7, -1.6, 1.5, 1.5, -0.6, (g) => {
+    carcasa = tl.mat({ color: '#D8DEE8', metalness: 0.7, roughness: 0.25, emissive: '#FF3B1F', emissiveIntensity: 0 });
+    tl.cil(0.38, 0.95, carcasa, 0, -0.1, 0, g, { rb: 0.52 });
+    tl.toro(0.32, 0.06, oscuro, 0.46, 0, 0, g);
+    const vapor = [0, 1, 2].map(() => halo(0, 0, 0.4, '#AFC0D8'));
     return (on, t) => vapor.forEach((s, i) => {
       s.visible = on;
-      const f = (t * 0.6 + i * 0.25) % 1;
-      s.position.set(g.position.x - 0.2 + Math.sin(f * 5 + i) * 0.2, g.position.y + 0.5 + f * 1.3, 0.3);
-      s.scale.setScalar(0.4 + f * 0.8); s.material.opacity = 0.7 * (1 - f);
+      const f = (t * 0.6 + i * 0.33) % 1;
+      s.position.set(g.position.x - 0.2 + Math.sin(f * 5 + i) * 0.18, g.position.y + 0.45 + f * 0.9, 0.3);
+      s.scale.setScalar(0.35 + f * 0.6); s.material.opacity = 0.7 * (1 - f);
     });
   });
-  pon('lavadora', 2.3, -1.15, 1.6, 1.7, 0.5, (g) => {
-    tl.caja(1.4, 1.3, 1.2, blanco, 0, 0, 0, g);
-    const tambor = new THREE.Group(); tambor.position.z = 0.64; g.add(tambor);
-    tl.toro(0.42, 0.09, gris, 0, 0, 0, tambor);
-    tl.caja(0.7, 0.14, 0.05, tl.mat({ color: '#4C9BE0' }), 0, 0, 0, tambor);
+  pon('micro', 5, -1.65, 2, 1.3, -0.6, (g) => {
+    tl.caja(1.8, 1.02, 0.9, blanco, 0, 0, 0, g);
+    const m = tl.mat({ color: '#1C2430', emissive: '#FFB938', emissiveIntensity: 0 });
+    tl.caja(1.15, 0.74, 0.05, m, -0.22, 0, 0.47, g);
+    tl.caja(0.3, 0.74, 0.05, gris, 0.65, 0, 0.47, g);
+    return (on, t) => { m.emissiveIntensity = on ? 0.75 + Math.sin(t * 9) * 0.1 : 0; };
+  });
+  pon('refri', 7.45, -1.55, 1.7, 3.6, 0.2, (g) => {
+    tl.caja(1.6, 3.45, 1.2, blanco, 0, -0.1, 0, g);
+    tl.caja(1.62, 0.06, 1.22, gris, 0, 0.55, 0, g);
+    tl.caja(0.09, 0.7, 0.09, gris, -0.55, 1.05, 0.66, g); tl.caja(0.09, 1.05, 0.09, gris, -0.55, -0.25, 0.66, g);
+    const m = tl.mat({ color: '#31C48D', emissive: '#31C48D', emissiveIntensity: 0 });
+    tl.bola(0.09, m, 0.5, 1.3, 0.62, g);
+    return (on) => { m.emissiveIntensity = on ? 1.5 : 0; };
+  });
+  pon('lavadora', 5, 1.5, 1.7, 1.7, 2.55, (g) => {
+    tl.caja(1.35, 1.25, 1.1, blanco, 0, -0.12, 0, g);
+    const tambor = new THREE.Group(); tambor.position.set(0, -0.12, 0.6); g.add(tambor);
+    tl.toro(0.4, 0.085, gris, 0, 0, 0, tambor);
+    tl.caja(0.66, 0.13, 0.05, tl.mat({ color: '#4C9BE0' }), 0, 0, 0, tambor);
     return (on, t) => { if (on) tambor.rotation.z = -t * 6; };
   });
-  pon('estufa', 4.2, -2.5, 1.5, 1.8, -1.3, (g) => {
-    tl.caja(1.3, 1.6, 0.6, oscuro, 0, 0, 0, g);
-    const m = tl.mat({ color: '#5E6775', emissive: '#FF5A1F', emissiveIntensity: 0 });
-    for (let i = 0; i < 3; i++) { const b = tl.cil(0.09, 1.05, m, 0, -0.4 + i * 0.4, 0.36, g); b.rotation.z = Math.PI / 2; }
-    const s = halo(g.position.x, g.position.y, 0.9, '#FF7A2F');
-    return (on) => { m.emissiveIntensity = on ? 1.3 : 0; s.visible = on; s.scale.setScalar(2.4); s.material.opacity = 0.5; };
-  });
 
-  // tablero eléctrico
-  tl.caja(2.6, 4.2, 0.4, tl.mat({ color: '#D5DBE5', roughness: 0.5 }), -6.3, 0.2, -1.2);
-  tl.cartel('Tablero', 0.42, -6.3, 2.75, 0);
+  /* ---------- entrada: medidor, tablero con cinco palancas y barra de tierra ---------- */
+  tl.caja(4.45, 4.75, 0.3, tl.mat({ color: '#C9D2E0', roughness: 0.5 }), -6.75, -0.32, -1.05);
+  tl.cartel('Tablero', 0.6, -6.75, 2.3, 0.2).userData.prio = 1;
   const vid = tl.guardar(vidrio());
-  tl.bola(0.62, vid, -6.3, 1.45, -0.75);
-  const disco = tl.cil(0.46, 0.07, gris, -6.3, 1.45, -0.75);
-  tl.caja(0.2, 0.072, 0.12, tl.mat({ color: '#E5484D' }), 0.34, 0, 0, disco);
-  const rotW = tl.cartel('0 W', 0.36, -6.3, 0.65, -0.4);
-  const palanca = (x, color) => {
-    tl.caja(0.8, 1.2, 0.2, oscuro, x, -0.55, -0.95);
-    const p = new THREE.Group(); p.position.set(x, -0.55, -0.75); tl.raiz.add(p);
-    tl.caja(0.32, 0.75, 0.2, tl.mat({ color, roughness: 0.4 }), 0, 0.2, 0, p);
-    const toque = tl.caja(1, 1.6, 0.9, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), x, -0.55, -0.8);
-    return { p, toque };
-  };
-  const automatico = palanca(-6.85, '#1E6BFF'); automatico.toque.userData.id = '#auto';
-  const diferencial = palanca(-5.75, '#E8822E'); diferencial.toque.userData.id = '#dif';
-  const rotAuto = tl.cartel(`Automático ${LIMITE_AUTOMATICO} A`, 0.36, -6.6, -1.45, 0.2);
-  const rotDif = tl.cartel('Diferencial', 0.36, -5.6, -2.05, 0.2);
-  tl.varilla(v3(-6.3, -1.9, -1), v3(-6.3, -3.3, -1), 0.07, tl.mat({ color: '#2E9E4B' }));
-  tl.cartel('Tierra', 0.36, -6.3, -2.75, 0.2, { color: '#14632B' });
-  const chispa = halo(0.3, -0.7, 0.8, '#7FD4FF');
+  tl.bola(0.55, vid, -8.5, 3.12, -0.6);
+  const disco = tl.cil(0.42, 0.07, gris, -8.5, 3.12, -0.6); // de frente, para que se vea girar
+  disco.rotation.x = Math.PI / 2;
+  tl.caja(0.22, 0.1, 0.13, tl.mat({ color: '#E5484D' }), 0.28, 0, 0, disco);
+  const rotW = tl.cartel('Medidor: 0 W', 0.52, -6.2, 3.12, 0.2);
+  rotW.userData.prio = 1;
+  const PALANCAS = [['general', `General ${GENERAL} A`], ['dif', 'Diferencial'], ['luz', `Alumbrado ${CIRCUITOS_CASA.luz.I} A`], ['enchufes', `Enchufes ${CIRCUITOS_CASA.enchufes.I} A`], ['cocina', `Cocina ${CIRCUITOS_CASA.cocina.I} A`]];
+  const palancas = {};
+  PALANCAS.forEach(([id, nombre], i) => {
+    const y = 1.5 - i * 0.9, x = -8.5;
+    tl.caja(0.56, 0.78, 0.16, oscuro, x, y, -0.86);
+    const color = id === 'general' ? '#3A4A66' : id === 'dif' ? '#E8822E' : COLOR[id];
+    const mat = tl.mat({ color, roughness: 0.4 });
+    const p = tl.caja(0.34, 0.36, 0.26, mat, x, y + 0.17, -0.68);
+    const luz = tl.mat({ color: '#31C48D', emissive: '#31C48D', emissiveIntensity: 1 });
+    tl.bola(0.085, luz, x - 0.42, y + 0.2, -0.72);
+    const toque = tl.caja(3.9, 0.84, 1.4, invisible(), -7.05, y, -0.4);
+    toque.userData.id = id;
+    const rot = tl.cartel(nombre, 0.54, -8.02, y, 0.4);
+    rot.center.set(0, 0.5); rot.userData.prio = 1;
+    palancas[id] = { p, mat, color, luz, toque, rot, nombre, y };
+  });
+  tl.caja(1.7, 0.16, 0.2, tl.mat({ color: COLOR.tierra }), -6.6, -2.95, -0.8);
+  tl.cartel('Tierra', 0.5, -6.6, -3.24, 0.4, { color: '#14632B' });
 
-  const totalW = () => (st.auto && st.dif ? ap.filter(a => a.on).reduce((s, a) => s + a.w, 0) : 0);
+  /* ---------- lo que solo aparece en las situaciones ---------- */
+  const persona = new THREE.Group(); tl.raiz.add(persona);
+  const piel = tl.mat({ color: '#3B4A66', roughness: 0.6 });
+  tl.varilla(v3(3.72, -3.4, 0.95), v3(3.9, -2.55, 0.95), 0.14, piel, persona); tl.varilla(v3(4.12, -3.4, 0.95), v3(3.9, -2.55, 0.95), 0.14, piel, persona);
+  tl.varilla(v3(3.9, -2.6, 0.95), v3(3.9, -1.55, 0.95), 0.27, piel, persona);
+  tl.bola(0.27, piel, 3.9, -1.55, 0.95, persona); tl.bola(0.33, piel, 3.9, -1.05, 0.95, persona);
+  tl.varilla(v3(3.85, -1.55, 0.95), v3(3, -1.55, 0.75), 0.11, piel, persona);
+  const rotPeligro = tl.cartel('⚠ Peligro', 0.62, 4.15, -2.35, 1.5, { color: '#FFFFFF', fondo: '#C8323C', borde: '#FFFFFF' });
+  rotPeligro.userData.prio = 2;
+  const chispa = halo(0, 0, 0.3, '#FFD21F');
+  const rotFalla = tl.cartel('⚠ Falla aquí', 0.55, 0, 0, 0.9, { color: '#A4262E', fondo: '#FDECEC', borde: '#E5989B' });
+  rotFalla.userData.prio = 2;
+  const rotCalor = tl.cartel('⚠ Cable caliente', 0.55, -0.9, 1.22, 0.9, { color: '#A4262E', fondo: '#FDECEC', borde: '#E5989B' });
+  rotCalor.userData.prio = 2;
+  const rotLectura = tl.cartel('—', 0.66, -0.25, 4.42, 0.9, { color: '#17202E', fondo: '#FFFFFF', borde: '#1E6BFF' });
+  rotLectura.userData.prio = 3;
 
-  const ahora = h('div', { class: 'leyenda' });
-  const cuerpo = h('tbody');
+  /* ---------- controles ---------- */
+  const rep = reproductor({ pasos: SITUACIONES.sobrecarga.pasos, accion: { texto: SITUACIONES.sobrecarga.boton, icono: IC.play } });
+  const selector = segmentado([['sobrecarga', 'Sobrecarga'], ['corto', 'Cortocircuito'], ['fuga', 'Fuga a tierra']], st.sit, (v) => preparar(v));
+  const swDif = interruptor('¿Y sin diferencial?', false, (v) => { st.sinDif = v; if (!st.guion) rep.ir(3); });
+  swDif.hidden = true;
+  const bReparar = boton('Reparar la falla', () => reparar());
+  bReparar.hidden = true;
+
+  /* ---------- la boleta (plegable) ---------- */
+  const lista = h('div', { class: 'bo-lista' });
+  const formula = h('p', { class: 'bo-formula' });
   const total = h('div', { class: 'leyenda' });
+  const frase = h('p', { class: 'ptxt bo-frase' });
   const compara = h('p', { class: 'ptxt suave' });
   const precio = h('input', { class: 'buscar', type: 'number', min: '1', max: '1000', step: '10', value: String(st.precio), 'aria-label': 'Precio del kWh en pesos' });
   precio.addEventListener('input', () => { const v = +precio.value; if (v > 0) { st.precio = v; boleta(); } });
+  const plegable = h('details', { class: 'fe-mas bo', 'data-quedar': '' }, h('summary', {}, 'Boleta del mes'),
+    h('p', { class: 'ptxt suave' }, 'De mayor a menor gasto en 30 días. Toque un aparato para ver su cálculo.'), lista, formula, total, frase,
+    h('label', { class: 'ptxt' }, 'Precio por kWh ($, aproximado: cambie por el de su boleta)', precio), compara);
+
   app.panel.append(
-    texto(`En la casa los aparatos van en <b>paralelo</b> a ${VOLTAJE_CASA} V. Tóquelos para encenderlos o apagarlos.`),
-    seccion('Ahora', ahora),
-    texto('● encendido · ○ apagado', 'suave'),
-    h('div', { class: 'acciones' }, boton('Simular una fuga', () => fuga()), boton('Apagar todo', () => { ap.forEach(a => { a.on = false; }); cambio(); })),
-    seccion('Boleta de un mes (30 días)',
-      h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Aparato'), h('th', {}, 'W'), h('th', {}, 'Horas al día'), h('th', {}, 'kWh'))), cuerpo),
-      h('label', { class: 'ptxt' }, 'Precio por kWh ($, aproximado: cambie por el de su boleta)', precio), total),
-    compara);
+    texto(`En la casa los aparatos van en <b>paralelo</b> a ${VOLTAJE_CASA} V, repartidos en tres circuitos. Tóquelos para encenderlos o apagarlos; las palancas del tablero también se tocan.`),
+    seccion('Situación guiada', selector, h('div', { 'data-dock': '' }, rep), swDif,
+      h('div', { class: 'acciones' }, bReparar, boton('Apagar todo', () => { soltarGuion(); ap.forEach((a) => { a.on = false; }); }))),
+    texto('● encendido · ○ apagado. Cables: <span class="tb-c" style="--c:#E2AC00">alumbrado</span> <span class="tb-c" style="--c:#2F6BE0">enchufes</span> <span class="tb-c" style="--c:#EE7D1B">cocina y lavado</span> <span class="tb-c" style="--c:#2E9E4B">tierra</span>', 'suave'),
+    plegable);
+
+  /* ---------- recuadro “Tablero” a la derecha ---------- */
+  const der = panelDerecho(app, 'Tablero', { clase: 'pd-casa' });
+  const potencia = h('b', {});
+  const filas = {};
+  const fila = (id, nombre, color) => {
+    const valor = h('b', {}), barra = h('i'), estado = h('em', {}, 'abajo');
+    const el = h('div', { class: 'tb-fila', style: { '--c': color } }, h('span', { class: 'tb-n' }, nombre, estado), valor, h('span', { class: 'tb-barra' }, barra));
+    filas[id] = { el, valor, barra, estado };
+    return el;
+  };
+  const tTit = h('h3', {}), tQue = h('dd', {}), tPor = h('dd', {}), tComo = h('dd', {});
+  const tCaja = h('div', { class: 'tb-tarjeta', role: 'status', 'aria-live': 'polite' }, tTit, h('dl', {}, h('dt', {}, 'Qué pasó'), tQue, h('dt', {}, 'Por qué'), tPor, h('dt', {}, 'Cómo se arregla'), tComo));
+  der.cuerpo.append(
+    h('div', { class: 'ley tb-pot' }, 'Potencia en uso', potencia),
+    fila('general', 'General', '#3A4A66'), fila('dif', 'Diferencial (30 mA)', '#E8822E'),
+    ...Object.entries(CIRCUITOS_CASA).map(([id, c]) => fila(id, c.n, COLOR[id])),
+    tCaja,
+    h('p', { class: 'tb-idea', html: '<b>El automático protege los cables.</b><br><b>El diferencial protege a las personas.</b>' }));
 
   function boleta() {
-    cuerpo.innerHTML = '';
+    const g = gastoDelMes(ap), mayor = g[0].kwh || 1;
+    const sel = de(st.sel);
+    lista.textContent = '';
     let suma = 0;
-    ap.forEach(a => {
-      const k = kwhMes(a.w, a.horas); suma += k;
-      const mover = (d) => { a.horas = Math.max(0, Math.min(24, a.horas + d)); boleta(); };
-      cuerpo.append(h('tr', { 'data-id': a.id }, h('td', {}, a.n), h('td', {}, String(a.w)),
-        h('td', {}, h('span', { class: 'horas' },
-          h('button', { class: 'btn', 'aria-label': `Menos horas: ${a.n}`, onclick: () => mover(a.horas <= 1 ? -0.5 : -1) }, '−'),
-          h('b', {}, dec(a.horas, a.horas % 1 ? 1 : 0)),
-          h('button', { class: 'btn', 'aria-label': `Más horas: ${a.n}`, onclick: () => mover(a.horas < 1 ? 0.5 : 1) }, '+'))),
-        h('td', {}, dec(k, 1))));
+    g.forEach((a) => {
+      suma += a.kwh;
+      const x = de(a.id);
+      const cambiar = (d) => { x.horas = Math.max(0, Math.min(24, x.horas + d)); st.sel = a.id; boleta(); };
+      lista.append(h('div', { class: `bo-fila${a.id === st.sel ? ' sel' : ''}`, 'data-id': a.id },
+        h('button', { class: 'bo-nom', 'aria-pressed': String(a.id === st.sel), onclick: () => { st.sel = a.id; boleta(); } }, a.n),
+        h('span', { class: 'horas' },
+          h('button', { class: 'btn', 'aria-label': `Menos horas: ${a.n}`, onclick: () => cambiar(x.horas <= 1 ? -0.5 : -1) }, '−'),
+          h('b', {}, `${dec(x.horas, x.horas % 1 ? 1 : 0)} h`),
+          h('button', { class: 'btn', 'aria-label': `Más horas: ${a.n}`, onclick: () => cambiar(x.horas < 1 ? 0.5 : 1) }, '+')),
+        h('span', { class: 'bo-barra' }, h('i', { style: { width: `${Math.max(1, a.kwh / mayor * 100)}%` } })),
+        h('b', { class: 'bo-kwh' }, `${dec(a.kwh, a.kwh % 1 ? 1 : 0)} kWh`)));
     });
-    total.innerHTML = '';
+    const k = sel.w * sel.horas * 30 / 1000;
+    formula.textContent = `${sel.n}: ${sel.w} W × ${dec(sel.horas, sel.horas % 1 ? 1 : 0)} h × 30 días ÷ 1000 = ${dec(k, k % 1 ? (k * 10 % 1 ? 2 : 1) : 0)} kWh`;
+    total.textContent = '';
     total.append(h('div', { class: 'ley' }, 'Energía del mes', h('b', {}, `${dec(suma, 1)} kWh`)), h('div', { class: 'ley' }, 'Total aproximado', h('b', {}, pesos(costo(suma, st.precio)))));
-    const luz = (id) => costo(kwhMes(de(id).w, 5), st.precio);
+    frase.textContent = fraseBoleta(ap);
+    const luz = (id) => costo(de(id).w * 5 * 30 / 1000, st.precio);
     compara.textContent = `La misma luz 5 horas al día, en un mes: LED ${pesos(luz('led'))} · incandescente ${pesos(luz('inc'))}.`;
   }
-  function pintar() {
-    const W = totalW(), I = corriente(W);
-    ahora.innerHTML = '';
-    ahora.append(h('div', { class: 'ley' }, 'Potencia en uso', h('b', {}, `${W} W`)), h('div', { class: 'ley' }, 'Corriente total', h('b', {}, `${dec(I, 1)} A de ${LIMITE_AUTOMATICO} A`)));
-    tl.escribir(rotW, `${W} W`);
-    ap.forEach(a => tl.escribir(cosas[a.id].rot, `${a.on && st.auto && st.dif ? '●' : '○'} ${a.c || a.n}`));
-    tl.escribir(rotAuto, st.auto ? `Automático ${LIMITE_AUTOMATICO} A` : '⚠ Automático abajo');
-    tl.escribir(rotDif, st.dif ? 'Diferencial' : '⚠ Diferencial abajo');
+
+  /* ---------- lo que se ve en este momento: la casa “libre” o el instante que pide la situación ---------- */
+  const conLuz = (v, circ) => v.pal.general && (v.sinDif || v.pal.dif) && v.pal[circ];
+
+  function vistaLibre() {
+    return {
+      pal: st.pal, salto: st.salto, on: new Set(ap.filter((a) => a.on).map((a) => a.id)),
+      calor: { luz: st.calor.luz / T_SALTA, enchufes: st.calor.enchufes / T_SALTA, cocina: st.calor.cocina / T_SALTA },
+      falla: st.falla, sinDif: false, tarjeta: st.tarjeta, fugaI: 0, corriendoCorto: false, chispa: false,
+      vuelta: st.falla === 'corto' ? 'estufa' : null, persona: false, tierraViva: false, sinTierra: false, lectura: '', evento: null,
+    };
   }
-  function cambio() {
-    if (st.auto && st.dif && corriente(totalW()) > LIMITE_AUTOMATICO) {
-      const I = corriente(totalW());
-      st.auto = false;
-      aviso(`Se sumaron ${dec(I, 1)} A: el automático cortó la luz.`, 'info', 5000);
-      fin.preguntar('automatico');
+  function vistaGuion(e) {
+    const p = e.paso, k = e.k;
+    const v = {
+      pal: todasArriba(), salto: new Set(), on: new Set(SITUACIONES[st.sit].prende), calor: {}, falla: null, sinDif: false, tarjeta: null,
+      fugaI: 0, corriendoCorto: false, chispa: false, vuelta: null, persona: false, tierraViva: false, sinTierra: false, lectura: '', evento: null,
+    };
+    const corta = (id) => { v.pal[id] = false; v.salto.add(id); };
+    const suma = () => porCircuito(APARATOS.map((a) => ({ ...a, on: v.on.has(a.id) })));
+    if (st.sit === 'sobrecarga') {
+      ['led', 'hervidor', 'micro'].forEach((id) => v.on.add(id));
+      if (p === 0) { const A = suma().cocina; v.tarjeta = tarjeta('Todavía aguanta', `Refrigerador, hervidor y microondas: ${amp(A)} de ${CIRCUITOS_CASA.cocina.I} A.`, 'Las corrientes de los tres se suman en el mismo cable.', 'Si se enciende otro aparato, se pasa del límite.'); }
+      else {
+        v.on.add('lavadora');
+        const A = suma().cocina;
+        if (p === 1) { v.calor.cocina = k; v.tarjeta = calienta(A); }
+        else { corta('cocina'); v.evento = 'automatico'; v.tarjeta = saltoPorSobrecarga('cocina', A); v.aviso = `Se sumaron ${amp(A)}: saltó el automático de la cocina. La luz sigue encendida.`; }
+      }
+    } else if (st.sit === 'corto') {
+      v.vuelta = 'estufa';
+      if (p === 0) v.tarjeta = tarjeta('Cable en buen estado', 'La corriente va por un cable, pasa por la estufa y vuelve por el otro.', 'La estufa frena la corriente: pasan solo unos ampere.', 'Mantenga los cables sin peladuras.');
+      else {
+        v.falla = 'corto';
+        const salto = p > 1 || k >= 0.14;
+        v.corriendoCorto = !salto;
+        v.chispa = p === 1 && k < 0.45;
+        if (salto) { corta('enchufes'); v.evento = 'automatico'; v.aviso = 'Cortocircuito: el automático de los enchufes cortó al instante.'; }
+        v.tarjeta = corto(false);
+      }
+    } else {
+      v.vuelta = 'hervidor';
+      const I = suma().cocina, If = fuga();
+      v.sinDif = st.sinDif;
+      if (p === 0) {
+        v.lectura = `Van ${amp(I)} · vuelven ${amp(I)}`;
+        v.tarjeta = tarjeta('Todo normal', `Van ${amp(I)} hacia el hervidor y vuelven ${amp(I)}.`, 'El diferencial compara los dos: si son iguales, no hay fuga.', 'No hay nada que arreglar.');
+      } else if (p === 1) {
+        v.falla = 'fuga'; v.sinTierra = true;
+        v.tarjeta = tarjeta('La carcasa queda con corriente', 'El cable del hervidor toca la carcasa de metal.', 'Sin cable de tierra, la corriente no tiene por dónde salir: por fuera no se nota nada y nadie lo sabe.', 'El cable de tierra (verde) le da una salida antes de que alguien lo toque.', true);
+      } else if (p === 2) {
+        v.falla = 'fuga'; v.fugaI = If; v.tierraViva = true;
+        const cortado = !st.sinDif && k >= 0.3;
+        if (cortado) { corta('dif'); v.evento = 'diferencial'; v.tierraViva = false; v.aviso = 'La fuga se fue por la tierra y el diferencial cortó.'; }
+        v.lectura = st.sinDif ? 'La fuga sigue por la tierra' : cortado ? 'El diferencial cortó' : 'La fuga se va por la tierra';
+        v.tarjeta = st.sinDif
+          ? tarjeta('Con tierra, sin diferencial', 'La fuga se va por el cable verde y nada corta.', `El automático no la nota: la suma sigue bajo ${CIRCUITOS_CASA.cocina.I} A.`, 'El tablero necesita un diferencial además de la tierra.', true)
+          : tarjeta('Con cable de tierra', 'La fuga se va por el cable verde y el diferencial corta de inmediato.', 'Vuelve menos corriente de la que fue: el diferencial nota la diferencia.', 'Desenchufar el hervidor y repararlo antes de subir la palanca.', true);
+      } else {
+        v.falla = 'fuga'; v.fugaI = If; v.sinTierra = true; v.persona = true;
+        const cortado = !st.sinDif && k >= 0.45;
+        if (cortado) { corta('dif'); v.evento = 'diferencial'; v.aviso = `Faltaban ${amp(If, 2)}: el diferencial cortó.`; }
+        v.lectura = cortado ? 'El diferencial cortó' : `Van ${amp(I + If, 2)} · vuelven ${amp(I, 2)}`;
+        v.tarjeta = st.sinDif
+          ? tarjeta('Sin diferencial: peligro', `Van ${amp(I + If, 2)} y vuelven ${amp(I, 2)}. Faltan ${amp(If, 2)}: pasan por la persona, y sigue pasando.`, `El automático NO salta: ${amp(If, 2)} es poquísimo para él (corta sobre ${CIRCUITOS_CASA.cocina.I} A).`, 'Instalar un diferencial: corta al pasar 0,03 A.', true)
+          : tarjeta(cortado ? 'El diferencial cortó' : 'Alguien toca el hervidor', `Van ${amp(I + If, 2)} y vuelven ${amp(I, 2)}. Faltan ${amp(If, 2)}: pasan por la persona.`, `Más de ${amp(FUGA_MAX, 2)} es peligroso. El automático no lo notaría; el diferencial sí.`, 'Enchufes con tierra, diferencial en el tablero y no usar aparatos dañados.', true);
+      }
     }
-    pintar();
+    return v;
+  }
+
+  // ampere de cada circuito en una vista (lo que no tiene luz no pide corriente)
+  function amperes(v) {
+    const I = porCircuito(APARATOS.map((a) => ({ ...a, on: v.on.has(a.id) && conLuz(v, a.circ) })));
+    if (v.falla === 'fuga' && v.on.has('hervidor') && conLuz(v, 'cocina')) I.cocina += v.fugaI;
+    if (v.corriendoCorto) I.enchufes = cortocircuito();
+    return I;
+  }
+
+  /* ---------- dibujar la vista ---------- */
+  let ultima = null;
+  function dibujar(v, dt) {
+    ultima = v;
+    const I = amperes(v);
+    const prendido = (id) => v.on.has(id) && conLuz(v, de(id).circ);
+    const W = ap.reduce((s, a) => s + (prendido(a.id) ? a.w : 0), 0);
+    ap.forEach((a) => {
+      const enc = prendido(a.id);
+      cosas[a.id].efecto(enc, st.t);
+      tl.escribir(cosas[a.id].rot, `${enc ? '●' : '○'} ${a.c || a.n}`);
+      mover(flujo[a.id], dt, enc ? (a.id === 'estufa' && v.corriendoCorto ? 18 : a.w / VOLTAJE_CASA) : 0);
+    });
+    // cables: con corriente en color vivo; sin corriente, pálidos; el que se pasa, rojo
+    tramos.forEach((tr) => {
+      const vivo = tr.ids.some(prendido);
+      const rojo = v.calor[tr.circ] || (v.corriendoCorto && tr.ids.includes('estufa') ? 1 : 0);
+      tr.mat.color.set(COLOR[tr.circ]);
+      if (!vivo) tr.mat.color.lerp(_palido, 0.68);
+      if (rojo > 0) tr.mat.color.lerp(_rojo, Math.min(1, rojo * 1.6));
+      tr.mat.emissiveIntensity = rojo > 0 ? 0.2 + 0.8 * rojo : 0;
+      tr.malla.scale.x = tr.malla.scale.z = 0.055 * (1 + 0.5 * Math.min(1, rojo));
+    });
+    // ida y vuelta, tierra, persona, chispa y letreros de la falla
+    Object.entries(vueltas).forEach(([id, q]) => {
+      q.g.visible = v.vuelta === id;
+      mover(flujoVuelta[id], dt, v.vuelta === id && prendido(id) ? de(id).w / VOLTAJE_CASA : 0);
+    });
+    // “sin tierra”: se quita la bajada de tierra del hervidor (el último tramo del primer recorrido)
+    tierra.children.forEach((m, i) => { m.visible = !(v.sinTierra && i === TIERRA[0].length - 2); });
+    colorTierra.emissiveIntensity = v.tierraViva ? 0.9 : 0;
+    mover(flujoTierra, dt, v.tierraViva ? 3 : 0);
+    const viva = v.falla === 'fuga' && v.on.has('hervidor') && conLuz(v, 'cocina');
+    carcasa.emissiveIntensity = viva ? 0.55 + 0.35 * Math.sin(st.t * 8) : 0;
+    persona.visible = v.persona;
+    rotPeligro.visible = v.persona && viva;
+    mover(flujoPersona, dt, v.persona && viva ? 3 : 0);
+    const donde = v.falla === 'corto' ? [-1.25, -3.07] : v.falla === 'fuga' ? [2.45, -1.75] : null;
+    rotFalla.visible = !!donde && !v.persona;
+    chispa.visible = !!donde && (v.chispa || (v.falla === 'fuga' && viva));
+    if (donde) {
+      chispa.position.set(donde[0], donde[1], v.falla === 'fuga' ? 0.75 : -0.6);
+      chispa.scale.setScalar(v.falla === 'corto' ? 1.5 + Math.sin(st.t * 45) * 0.5 : 0.7 + Math.sin(st.t * 30) * 0.15);
+      rotFalla.position.set(v.falla === 'corto' ? -1.1 : 2.55, v.falla === 'corto' ? -2.68 : -2.35, 1.3);
+    }
+    const caliente = Object.keys(CIRCUITOS_CASA).find((c) => v.calor[c] > 0);
+    rotCalor.visible = !!caliente;
+    if (caliente) tl.escribir(rotCalor, `⚠ Cable caliente: ${amp(I[caliente])}`);
+    rotLectura.visible = !!v.lectura;
+    if (v.lectura) tl.escribir(rotLectura, v.lectura);
+
+    // tablero 3D
+    PALANCAS.forEach(([id]) => {
+      const q = palancas[id], arriba = v.pal[id], salto = v.salto.has(id), sin = id === 'dif' && v.sinDif;
+      q.p.position.y += (q.y + (arriba ? 0.17 : -0.17) - q.p.position.y) * Math.min(1, dt * 16);
+      q.p.visible = !sin;
+      q.mat.color.set(salto ? '#E5262B' : q.color);
+      q.luz.color.set(sin ? '#9BA4B0' : arriba ? '#31C48D' : '#E5262B'); q.luz.emissive.copy(q.luz.color);
+      const t = sin ? 'Sin diferencial' : salto ? `⚠ ${q.nombre}` : q.nombre;
+      if (q.rot.userData.texto !== t) {
+        q.rot.userData.extra = salto || sin ? { color: '#B4232B', borde: '#E5484D' } : {};
+        tl.escribir(q.rot, t);
+      }
+    });
+    tl.escribir(rotW, `Medidor: ${W.toLocaleString('es-CL')} W`);
+    st.giro += dt * Math.min(9, W / 350);
+    disco.rotation.y = st.giro;
+
+    // recuadro “Tablero”
+    ponerTexto(potencia, `${W.toLocaleString('es-CL')} W`);
+    const suma = I.luz + I.enchufes + I.cocina;
+    const poner = (id, t, parte, mal, arriba) => {
+      const f = filas[id];
+      ponerTexto(f.valor, t);
+      const ancho = `${Math.round(Math.min(1, parte) * 100)}%`;
+      if (f.barra.style.width !== ancho) f.barra.style.width = ancho;
+      f.el.classList.toggle('mal', mal);
+      f.estado.hidden = arriba;
+    };
+    Object.entries(CIRCUITOS_CASA).forEach(([id, c]) => poner(id, I[id] >= 100 ? `${Math.round(I[id])} A (máx. ${c.I})` : `${dec(I[id])} de ${c.I} A`, I[id] / c.I, I[id] > c.I || v.salto.has(id), v.pal[id]));
+    poner('general', suma >= 100 ? `${Math.round(suma)} A (máx. ${GENERAL})` : `${dec(suma)} de ${GENERAL} A`, suma / GENERAL, suma > GENERAL, v.pal.general);
+    const If = v.falla === 'fuga' && conLuz(v, 'cocina') ? v.fugaI : 0;
+    poner('dif', v.sinDif ? 'no hay' : `fuga ${amp(v.salto.has('dif') && st.guion ? v.fugaI : If, 2)}`, v.sinDif ? 0 : (v.salto.has('dif') ? v.fugaI : If) / (FUGA_MAX * 4), !v.sinDif && (v.salto.has('dif') || If > FUGA_MAX), v.pal.dif || v.sinDif);
+
+    const c = v.tarjeta;
+    ponerTexto(tTit, c.titulo); ponerTexto(tQue, c.que); ponerTexto(tPor, c.porque); ponerTexto(tComo, c.como);
+    tCaja.classList.toggle('mal', c.mal);
+    bReparar.hidden = !v.falla;
+  }
+
+  /* ---------- la situación y la casa libre ---------- */
+  function preparar(sit) {
+    st.sit = sit; st.guion = false; st.evento = null; st.falla = null; st.sinDif = false; swDif.poner(false); swDif.hidden = sit !== 'fuga';
+    st.pal = todasArriba(); st.salto.clear(); st.veces = {}; st.calor = { luz: 0, enchufes: 0, cocina: 0 };
+    ap.forEach((a) => { a.on = SITUACIONES[sit].prende.includes(a.id); });
+    st.tarjeta = INTRO[sit];
+    selector.poner(sit);
+    app.anuncio.quitarAviso();
+    rep.configurar(SITUACIONES[sit].pasos, { texto: SITUACIONES[sit].boton, icono: IC.play });
+  }
+  // al tocar algo durante una situación, la casa queda como se está viendo y sigue libre desde ahí
+  function soltarGuion() {
+    if (!st.guion) return;
+    const v = ultima || vistaGuion(rep.estado());
+    st.guion = false;
+    st.pal = { ...v.pal }; st.salto = new Set(v.salto); st.falla = v.falla; st.sinDif = false; swDif.poner(false);
+    st.calor = { luz: 0, enchufes: 0, cocina: 0 }; st.veces = {};
+    v.salto.forEach((id) => { st.veces[id] = 1; });
+    ap.forEach((a) => { a.on = v.on.has(a.id); });
+    st.tarjeta = v.tarjeta;
+    rep.reiniciar();
+  }
+  function reparar() {
+    soltarGuion();
+    const era = st.falla;
+    st.falla = null; st.veces = {};
+    const arriba = era === 'corto' ? st.pal.enchufes : st.pal.dif;
+    st.tarjeta = tarjeta('Falla reparada', era === 'corto' ? 'Se cambió el cable dañado de la estufa.' : 'Se reparó el cable del hervidor: ya no toca la carcasa.',
+      'La causa del corte ya no está.', arriba ? 'Todo listo.' : 'Ahora sí: suba la palanca.');
+    aviso(arriba ? 'Falla reparada.' : 'Falla reparada: ahora puede subir la palanca.', 'ok');
+  }
+  function disparar(id, I) {
+    st.pal[id] = false; st.salto.add(id);
+    if (id !== 'dif') st.calor[id] = 0;
+    const otra = !!st.veces[id];
+    st.veces[id] = (st.veces[id] || 0) + 1;
+    if (id === 'dif') {
+      st.tarjeta = otra ? fugaVolvio() : tarjeta('El diferencial cortó', 'Parte de la corriente del hervidor se escapa.', 'Vuelve menos corriente de la que fue.', 'Repare el hervidor antes de subir la palanca.', true);
+      aviso(otra ? 'Volvió a cortar: el hervidor sigue con la falla.' : 'El diferencial cortó: hay una fuga en el hervidor.', 'alerta', 7000);
+      fin.preguntar('diferencial');
+      return;
+    }
+    if (st.falla === 'corto' && id === 'enchufes') {
+      st.tarjeta = corto(otra);
+      aviso(otra ? 'Volvió a saltar: la falla sigue ahí. Repare el cable antes de subir la palanca.' : 'Cortocircuito: el automático de los enchufes cortó al instante.', 'alerta', 7000);
+    } else {
+      st.tarjeta = otra ? volvio(id, I) : saltoPorSobrecarga(id, I);
+      aviso(otra ? `Volvió a saltar: siguen encendidos los mismos aparatos (${amp(I)} de ${deCircuito(id).I} A). Apague uno antes de subir la palanca.`
+        : `Se sumaron ${amp(I)}: saltó el automático de ${deCircuito(id).n.toLowerCase()}. Apague algo y suba la palanca.`, 'alerta', 7000);
+    }
+    fin.preguntar('automatico');
+  }
+  // las protecciones de la casa libre
+  function proteger(dt) {
+    const v = vistaLibre();
+    v.fugaI = st.falla === 'fuga' && v.on.has('hervidor') ? fuga() : 0;
+    const If = conLuz(v, 'cocina') ? v.fugaI : 0;
+    const I = amperes(v);
+    if (st.falla === 'corto' && conLuz(v, 'enchufes')) I.enchufes = cortocircuito();
+    const actuan = saltan({ amp: I, fuga: If });
+    if (actuan.includes('dif')) disparar('dif');
+    ['luz', 'enchufes', 'cocina'].forEach((c) => {
+      if (actuan.includes(c)) {
+        if (st.falla === 'corto' && c === 'enchufes') { disparar(c, I[c]); return; } // un cortocircuito corta al instante
+        if (st.calor[c] === 0) {
+          st.tarjeta = calienta(I[c]);
+          aviso(`El cable de ${CIRCUITOS_CASA[c].n.toLowerCase()} se está calentando: ${amp(I[c])} en un circuito de ${CIRCUITOS_CASA[c].I} A.`, 'alerta', T_SALTA * 1000);
+        }
+        st.calor[c] += dt;
+        if (st.calor[c] >= T_SALTA) disparar(c, I[c]);
+      } else if (st.calor[c] > 0) {
+        st.calor[c] = Math.max(0, st.calor[c] - dt * 2);
+        if (st.calor[c] === 0 && st.pal[c]) st.tarjeta = tarjeta('Alcanzó a apagar a tiempo', 'La corriente volvió a estar bajo el límite.', 'El cable se enfría y el automático no necesita cortar.', 'Reparta los aparatos grandes en circuitos distintos.');
+      }
+      if (st.pal[c] && !actuan.includes(c) && st.falla === null && conLuz(v, c)) st.veces[c] = 0; // problema resuelto
+    });
+    if (actuan.includes('general')) disparar('general', I.luz + I.enchufes + I.cocina);
   }
   function tocar(id) {
-    if (id === '#auto') { st.auto = !st.auto; cambio(); return; }
-    if (id === '#dif') { st.dif = !st.dif; cambio(); return; }
+    soltarGuion();
+    if (id in st.pal) {
+      st.pal[id] = !st.pal[id];
+      st.salto.delete(id);
+      if (!st.pal[id] && id in st.calor) st.calor[id] = 0;
+      return;
+    }
     const a = de(id);
     a.on = !a.on;
+    if (a.on && !conLuz(st, a.circ)) aviso('Ese circuito está sin luz: suba la palanca en el tablero.', 'info');
     if (a.on && (id === 'led' || id === 'inc')) st.ambas[id] = true;
-    cambio();
-    if (st.auto && st.dif && st.ambas.led && st.ambas.inc && !st.preguntoLed) { st.preguntoLed = true; fin.preguntar('led'); }
-  }
-  function fuga() {
-    if (!st.dif || !st.auto) { aviso('La luz está cortada: suba las palancas del tablero.', 'info'); return; }
-    st.chispa = 1.2; st.dif = false; pintar(); fin.preguntar('diferencial');
-    aviso('Se mojó el hervidor y parte de la corriente se escapó: el diferencial cortó.', 'info', 5000);
+    if (st.ambas.led && st.ambas.inc && !st.preguntoLed && conLuz(st, 'luz')) { st.preguntoLed = true; fin.preguntar('led'); }
   }
 
-  boleta(); pintar();
-  fin.decir('Encienda aparatos. Pruebe el <b>hervidor</b>, la <b>estufa</b> y la <b>lavadora</b> juntos, y compare las dos ampolletas.');
-  const todo = () => cajaDe(-8.4, -3.8, 8.4, 5.8, 1.4);
-  requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.1, 1)); });
+  boleta();
+  dibujar(vistaLibre(), 0);
+  fin.decir('Toque los aparatos para encenderlos. Junte el <b>hervidor</b>, el <b>microondas</b> y la <b>lavadora</b>, o elija una situación guiada.');
+  const todo = () => cajaDe(-9.3, -3.65, 8.85, 5.25, 0.8);
+  requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.1, 1), 1); });
 
-  const blancos = () => [automatico.toque, diferencial.toque, ...Object.values(cosas).map(c => c.toque)];
+  const blancos = () => [...Object.values(palancas).map((q) => q.toque), ...Object.values(cosas).map((c) => c.toque)];
   const tocado = (ray) => { const hit = ray.intersectObjects(blancos(), false)[0]; return hit ? hit.object.userData.id : null; };
   return {
     caja: todo,
@@ -210,15 +653,22 @@ export function escenaCasa(app, grupo) {
     alTocar(ray) { const id = tocado(ray); if (id) tocar(id); },
     actualizar(dt) {
       st.t += dt;
-      const W = totalW();
-      ap.forEach(a => cosas[a.id].efecto(a.on && W > 0, st.t));
-      st.giro += dt * Math.min(9, W / 350);
-      disco.rotation.y = st.giro;
-      automatico.p.rotation.x += ((st.auto ? -0.35 : 0.75) - automatico.p.rotation.x) * Math.min(1, dt * 14);
-      diferencial.p.rotation.x += ((st.dif ? -0.35 : 0.75) - diferencial.p.rotation.x) * Math.min(1, dt * 14);
-      st.chispa = Math.max(0, st.chispa - dt);
-      chispa.visible = st.chispa > 0; chispa.scale.setScalar(1 + Math.sin(st.t * 40) * 0.4);
+      const e = rep.actualizar(dt);
+      if (!e.nuevo) st.guion = true;
+      else if (st.guion) preparar(st.sit); // volvió al principio
+      if (!st.guion) proteger(dt);
+      const v = st.guion ? vistaGuion(e) : vistaLibre();
+      // en una situación, el corte se anuncia y abre su pregunta una sola vez
+      if (st.guion && v.evento !== st.evento) {
+        st.evento = v.evento;
+        if (v.evento) { aviso(v.aviso, 'alerta', 7000); fin.preguntar(v.evento); }
+        else app.anuncio.quitarAviso(); // el paso siguiente ya no muestra ese corte
+      }
+      if (!st.guion) st.evento = null;
+      dibujar(v, dt);
     },
-    salir() { tl.salir(); fin.quitar(); },
+    salir() { tl.salir(); fin.quitar(); quitarPanelDer(app); },
   };
 }
+
+const _palido = new THREE.Color('#D9DDE4'), _rojo = new THREE.Color('#FF2A14');
