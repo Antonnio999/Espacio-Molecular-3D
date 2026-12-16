@@ -52,7 +52,7 @@ export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alE
   const seg = h('div', { class: 'seg pt-cursos', role: 'group', 'aria-label': 'Filtrar por curso' },
     ...cursos.map(([v, t]) => h('button', { class: 'segb', 'aria-pressed': String(estado.curso === v), onclick: () => { estado.curso = v; escribir('curso', v); pintar(); } }, t)));
   const buscar = h('input', {
-    type: 'search', class: 'pt-buscar', placeholder: 'Buscar por OA o tema: OA 12, tabla, calor…', 'aria-label': 'Buscar por objetivo de aprendizaje o tema', value: estado.q,
+    type: 'search', class: 'pt-buscar', placeholder: 'Buscar por OA o tema: OA 12, tabla, calor…', spellcheck: false, autocomplete: 'off', 'aria-label': 'Buscar por objetivo de aprendizaje o tema', value: estado.q,
     oninput: () => { estado.q = buscar.value; estado.oa = null; pintar(); },
     onkeydown: (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); buscar.value = estado.q = ''; pintar(); }

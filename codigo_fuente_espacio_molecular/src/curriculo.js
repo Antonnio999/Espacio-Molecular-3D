@@ -15,20 +15,20 @@ export const OAS = [
 
   { id: '8-8', curso: '8', num: 8, eje: 'Física', corto: 'Fuerzas eléctricas',
     texto: 'Tipos de electricidad, formas de electrizar (fricción, contacto e inducción) y experimentos.',
-    claves: 'electricidad estatica cargas friccion contacto induccion globo electrica fisica',
+    claves: 'electricidad estatica cargas friccion contacto induccion globo electrica fuerzas electricas fisica',
     secciones: [['experimentos', 'electrica'], ['experimentos', 'globo']] },
   { id: '8-10', curso: '8', num: 10, eje: 'Física', corto: 'Circuitos eléctricos',
     texto: 'Circuitos en serie y en paralelo y el circuito de la casa: energía, voltaje, corriente, potencia, resistencia y eficiencia energética.',
-    claves: 'circuito serie paralelo voltaje corriente resistencia potencia energia kwh boleta automatico diferencial eficiencia fisica',
+    claves: 'circuito circuitos serie paralelo voltaje corriente resistencia potencia energia kwh boleta automatico diferencial eficiencia ampolleta multimetro casa electricidad fisica',
     secciones: [['circuitos', 'circuito'], ['circuitos', 'casa']] },
   { id: '8-11', curso: '8', num: 11, eje: 'Física', corto: 'Calor y temperatura',
     texto: 'El calor como transferencia de energía térmica entre cuerpos.',
-    claves: 'calor temperatura conduccion energia termica fisica',
+    claves: 'calor temperatura conduccion conveccion radiacion equilibrio celsius kelvin fahrenheit aislantes energia termica fisica',
     secciones: [['experimentos', 'calor'], ['experimentos', 'conveccion'], ['experimentos', 'temperatura'], ['materia', 'estados']] },
 
   { id: '8-12', curso: '8', num: 12, eje: 'Química', corto: 'Historia de los modelos atómicos',
     texto: 'Cómo cambió el conocimiento de la materia: Dalton, Thomson, Rutherford, Bohr y otros aportes.',
-    claves: 'modelos atomicos democrito dalton thomson rutherford bohr cuantico historia atomo',
+    claves: 'modelos atomicos democrito leucipo lavoisier proust dalton thomson millikan rutherford bohr cuantico chadwick historia atomo neutron electron cuatro elementos llama',
     secciones: [['modelos', 'cuatro'], ['modelos', 'democrito'], ['modelos', 'leyes'], ['modelos', 'dalton'], ['modelos', 'thomson'], ['modelos', 'millikan'], ['modelos', 'rutherford'], ['modelos', 'bohr'], ['modelos', 'cuantico'], ['modelos', 'chadwick'], ['modelos', 'comparar'], ['atomo', 'armar'], ['atomo', 'particulas'], ['experimentos', 'llama']] },
   { id: '8-13', curso: '8', num: 13, eje: 'Química', corto: 'Átomos que forman sustancias',
     texto: 'Los átomos interactúan y forman moléculas, redes e iones.',
@@ -36,7 +36,7 @@ export const OAS = [
     secciones: [['enlace', 'formacion'], ['enlace', 'octeto'], ['enlace', 'prediccion'], ['enlace', 'covalente'], ['enlace', 'ionico'], ['enlace', 'metalico'], ['enlace', 'redes'], ['enlace', 'propiedades'], ['fuerzas', 'geometria'], ['fuerzas', 'polaridad'], ['fuerzas', 'puentes'], ['fuerzas', 'dipolo'], ['libre', null]] },
   { id: '8-14', curso: '8', num: 14, eje: 'Química', corto: 'Tabla periódica',
     texto: 'La tabla como modelo para predecir propiedades y enlaces de los elementos.',
-    claves: 'tabla periodica metales no metales metaloides numero atomico masa conductividad isotopos configuracion',
+    claves: 'tabla periodica metales no metales metaloides numero atomico masa conductividad isotopos configuracion alcalinos litio sodio potasio mendeleiev',
     secciones: [['tabla', 'tabla3d'], ['tabla', 'historia'], ['tabla', 'propiedades'], ['tabla', 'alcalinos'], ['tabla', 'armar'], ['atomo', 'isotopos'], ['atomo', 'armar'], ['libre', null]] },
   { id: '8-15', curso: '8', num: 15, eje: 'Química', corto: 'Elementos en el entorno y seres vivos',
     texto: 'Elementos más frecuentes en la Tierra y en los seres vivos: C, H, O, N y las biomoléculas.',
@@ -69,7 +69,9 @@ const sin = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 export const oasDeModo = (id) => OAS.filter(o => o.secciones.some(s => s[0] === id));
 export const cursosDeModo = (id) => [...new Set(oasDeModo(id).map(o => o.curso))];
 
-// Busca por número ("OA 12", "oa12", "12") o por palabras ("tabla", "electricidad")
+// Busca por número ("OA 12", "oa12", "12") o por palabras ("tabla", "electricidad").
+// No hacen falta tildes, y si una palabra tiene una letra de menos, de más o cambiada ("clor" por "calor")
+// se busca por parecido. Los resultados salen ordenados: primero los que calzan tal cual.
 export function buscarOA(consulta, curso = 'todos') {
   const base = OAS.filter(o => curso === 'todos' || o.curso === curso);
   const q = sin((consulta || '').trim());
@@ -77,9 +79,59 @@ export function buscarOA(consulta, curso = 'todos') {
   const m = q.match(/^(?:oa)?\s*0*(\d{1,2})$/);
   if (m) return base.filter(o => o.num === +m[1]);
   if (q === 'oa') return base;
-  const palabras = q.replace(/\boa\s*(\d+)/g, 'oa$1').split(/\s+/).filter(Boolean);
-  return base.filter((o) => {
-    const t = ' ' + sin(`oa${o.num ?? ''} ${o.eje} ${o.corto} ${o.texto} ${o.claves}`).replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
-    return palabras.every(p => t.includes(' ' + p));
-  });
+  const palabras = q.replace(/\boa\s*(\d+)/g, 'oa$1').split(/[^a-z0-9]+/).filter(Boolean);
+  if (!palabras.length) return base;
+  return base
+    .map((o) => {
+      let total = 0;
+      for (const p of palabras) {
+        const n = nota(p, palabrasDe(o));
+        if (n === null) return null;
+        total += n;
+      }
+      return { o, total };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.total - b.total) // el orden es estable: a igual nota se mantiene el del currículum
+    .map(x => x.o);
+}
+
+const memo = new Map();
+function palabrasDe(o) {
+  if (!memo.has(o.id)) memo.set(o.id, sin(`oa${o.num ?? ''} ${o.eje} ${o.corto} ${o.texto} ${o.claves}`).split(/[^a-z0-9]+/).filter(Boolean));
+  return memo.get(o.id);
+}
+let todas = null;
+const vocabulario = () => todas || (todas = new Set(OAS.flatMap(palabrasDe)));
+
+// 0: la palabra empieza igual; 1 o 2: se parece (letras de diferencia); null: no tiene que ver
+function nota(p, lista) {
+  if (lista.some(w => w.startsWith(p))) return 0;
+  // no se adivina con números, con palabras muy cortas ni con palabras que ya están bien escritas
+  if (p.length < 4 || /\d/.test(p) || vocabulario().has(p)) return null;
+  const max = p.length >= 7 ? 2 : 1;
+  let mejor = null;
+  for (const w of lista) {
+    if (w.length < 4 || (p.length === 4 && w[0] !== p[0])) continue;
+    let d = distancia(p, w);
+    // palabra a medio escribir y con un error: se compara con el comienzo
+    if (p.length >= 5 && w.length > p.length) d = Math.min(d, distancia(p, w.slice(0, p.length)), distancia(p, w.slice(0, p.length + 1)));
+    if (d <= max && (mejor === null || d < mejor)) mejor = d;
+  }
+  return mejor;
+}
+
+// Letras que hay que agregar, quitar, cambiar o intercambiar (vecinas) para pasar de una palabra a la otra
+export function distancia(a, b) {
+  let antes = null, previa = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const fila = [i];
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(previa[j] + 1, fila[j - 1] + 1, previa[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, antes[j - 2] + 1);
+      fila.push(v);
+    }
+    antes = previa; previa = fila;
+  }
+  return previa[b.length];
 }
