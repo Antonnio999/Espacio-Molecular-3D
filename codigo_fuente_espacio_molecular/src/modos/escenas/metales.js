@@ -155,7 +155,6 @@ export function escenaMetales(app, grupo) {
   const selector = segmentado([['explorar', 'Explorar'], ['predecir', 'Predice y prueba']], st.modo, (v) => cambiarModo(v), 'selector-grande');
   app.centro.append(h('div', { class: 'fila-centro', 'data-reserva': true }, selector));
   const ins = instruccion(app, 'Toque una <b>muestra</b> de la mesa y luego una de las 4 pruebas.');
-  ins.el.setAttribute('data-reserva', '');
 
   const tieneTodas = (s) => PRUEBAS.every(([k]) => st.res[s][k]);
   const predecir = () => st.modo === 'predecir';

@@ -1,6 +1,6 @@
 // Temperatura y calor: equilibrio térmico con gráfico en vivo, escalas °C · K · °F y aislantes
 import * as THREE from 'three';
-import { h, seccion, boton, segmentado, reproductor, IC } from '../../ui.js';
+import { h, seccion, boton, segmentado, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto } from '../comun.js';
 import { vidrio, agua } from './util.js';
 import { grafico } from './grafico.js';
@@ -68,6 +68,7 @@ function equilibrio(app, fin) {
       h('div', { class: 'acciones' }, boton('Juntar', () => { st.juntos = true; fin.decir('Los vasos se tocan: mire las dos curvas.'); }, 'primario'), boton('Volver a empezar', () => reiniciar())),
       h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Calor que pasó de A a B', calor)),
       texto('Se supone que nada de calor se va al aire.', 'suave'));
+    zona.querySelectorAll('.psec').forEach(s => { s.dataset.rotulo = ''; }); // “Vaso A” y “Vaso B” también en la barra de abajo
     armar(); reiniciar();
     let listo = false;
     const c = new THREE.Color();
@@ -93,7 +94,7 @@ function equilibrio(app, fin) {
           v.rot.position.x = v.masa.position.x = v.g.position.x;
         });
         flechaQ.visible = st.juntos && st.T[0] - st.T[1] > 0.6;
-        calor.textContent = `${dec(Ca * (st.T0[0] - st.T[0]))} kJ`;
+        ponerTexto(calor, `${dec(Ca * (st.T0[0] - st.T[0]))} kJ`);
       },
     };
   };

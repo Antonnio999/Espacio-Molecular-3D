@@ -1,6 +1,6 @@
 // Base de las escenas de la Fase 4: mallas que se liberan solas, letreros, pregunta de cierre y partes intercambiables
 import * as THREE from 'three';
-import { h, seccion, segmentado, boton, franja } from '../../ui.js';
+import { h, seccion, segmentado, boton } from '../../ui.js';
 import { GEO, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { letrero, liberarGrupo } from '../comun.js';
 import { definirHitos, hito } from '../../progreso.js';
@@ -39,34 +39,25 @@ export function taller(grupo) {
   };
 }
 
-/* ---------- pregunta de cierre: va en la franja de arriba y, al responder bien, cuenta como avance ----------
+/* ---------- pregunta de cierre: va en el cartel de arriba y, al responder bien, cuenta como avance ----------
    preguntas: [{ id, q, op: [textos], ok: índice correcto, si: explicación, no: pista }] */
 export function cierre(app, clave, preguntas) {
-  const fr = franja();
-  // la cámara deja libre el alto de la franja: la escena no queda tapada por la pregunta
-  fr.dataset.reserva = '';
-  app.centro.append(fr);
-  let alto = 0;
-  const ojo = new ResizeObserver(() => {
-    if (Math.abs(fr.offsetHeight - alto) < 4) return;
-    alto = fr.offsetHeight;
-    requestAnimationFrame(() => { if (fr.isConnected) app.reencuadrar(); });
-  });
-  ojo.observe(fr);
   definirHitos(clave, preguntas.length);
   let actual = null, elegida = null;
   function pintar() {
     const p = preguntas.find(x => x.id === actual);
     const bien = elegida === p.ok;
-    fr.contenido(h('div', { class: 'preg' },
+    app.anuncio.pregunta(h('div', { class: 'preg' },
       h('b', {}, p.q),
       ...p.op.map((t, i) => boton(t, () => { elegida = i; const nuevo = i === p.ok && !bien; if (i === p.ok) hito(clave, p.id); pintar(); if (nuevo && p.alAcertar) p.alAcertar(); }, i === elegida && bien ? 'primario' : '')),
-      elegida === null ? null : h('div', { class: 'preg-fila' }, h('p', { class: `preg-res ${bien ? 'ok' : 'no'}`, html: bien ? `✓ ${p.si}` : `Todavía no. ${p.no}` }))));
+      elegida === null ? null : h('div', { class: 'preg-fila' }, h('p', { class: `preg-res ${bien ? 'ok' : 'no'}`, html: bien ? `✓ ${p.si}` : `Todavía no. ${p.no}` }))), { id: `${clave}/${actual}`, hecha: bien });
   }
+  // la pregunta que se cerró sin contestar vuelve a salir; la que ya se acertó, no
+  const acertada = () => elegida !== null && elegida === preguntas.find(x => x.id === actual).ok;
   return {
-    decir(html, detalle = '') { actual = null; fr.poner({ html, detalle }); },
-    preguntar(id) { if (actual === id) return; actual = id; elegida = null; pintar(); },
-    quitar() { ojo.disconnect(); fr.remove(); },
+    decir(html, detalle = '') { actual = null; app.anuncio.quitarPregunta(); app.anuncio.guia(html, detalle); },
+    preguntar(id) { if (actual === id && (acertada() || app.anuncio.hayPregunta())) return; actual = id; elegida = null; pintar(); },
+    quitar() { actual = null; app.anuncio.quitar(); },
   };
 }
 

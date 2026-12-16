@@ -733,8 +733,6 @@ export function escenaCuatro(app, grupo) {
   const fila = h('div', { class: 'fila-centro', 'data-reserva': true }, par, selector);
   app.centro.append(fila);
   const ins = instruccion(app, 'Toque la <b>gota</b> o el <b>leño</b>, o elija abajo una situación.');
-  fila.append(ins.boton);
-  ins.el.setAttribute('data-reserva', '');
   controlesPantalla(app, car, sepDock(), rep, sepDock(), comparar, capas);
   app.barra.prepend(textos);
   definirHitos(HITOS, IDS.length);
@@ -742,17 +740,17 @@ export function escenaCuatro(app, grupo) {
   listo = true;
   armar(); contar(rep.estado()); encuadrar();
 
-  // cuando la instrucción se oculta (o vuelve) cambia el espacio libre: se ajusta el acercamiento sin cambiar el ángulo
+  // cuando los selectores de arriba cambian de alto, cambia el espacio libre: se ajusta el acercamiento sin cambiar el ángulo
   let altoCentro = 0;
   const observador = new ResizeObserver(() => {
-    const alto = app.centro.offsetHeight;
+    const alto = fila.offsetHeight;
     if (alto === altoCentro) return;
     const primero = !altoCentro; altoCentro = alto;
     if (primero || !app.libreCfg) return;
     app.encuadrarLibre(cajaActual(), app.camera.position.clone().sub(app.controls.target));
     app.libreCfg.dir = DIR;
   });
-  observador.observe(app.centro);
+  observador.observe(fila);
 
   return {
     actualizar(dt, t) {

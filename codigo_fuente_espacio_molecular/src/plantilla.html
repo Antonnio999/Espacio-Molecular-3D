@@ -969,23 +969,16 @@ img, a { -webkit-user-drag: none; }
 .aj-acciones { justify-content: flex-start; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
 
 /* ================= v2.0: componentes nuevos ================= */
-#arribaCentro { position: absolute; z-index: 11; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(380px + env(safe-area-inset-left, 0px)); right: calc(520px + env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+#arribaCentro { position: absolute; z-index: 9; top: calc(12px + env(safe-area-inset-top, 0px)); left: calc(380px + env(safe-area-inset-left, 0px)); right: calc(var(--ancho-vista, 540px) + 24px + env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 #arribaCentro > * { pointer-events: auto; max-width: 100%; }
-#app:has(#panel.plegado) #arribaCentro { left: calc(12px + env(safe-area-inset-left, 0px)); }
 #app.en-portada #arribaCentro { display: none !important; }
 .fila-centro { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
-.selector-grande { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; padding: 4px; box-shadow: var(--sombra); }
+.selector-grande { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; background: var(--panel); border: 1px solid var(--linea); border-radius: 14px; padding: 4px; box-shadow: var(--sombra); }
 .selector-grande .segb { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 0.9rem; padding: 7px 12px; }
 .selector-grande .segb svg, .btn-centro svg { width: 20px; height: 20px; }
 .selector-grande .segb[aria-pressed="true"] { background: var(--vivo); color: var(--sobre-vivo); box-shadow: none; }
 .btn.btn-centro { display: flex; align-items: center; gap: 8px; white-space: nowrap; height: 44px; border-radius: 14px; background: var(--panel); box-shadow: var(--sombra); }
 .btn.btn-centro[aria-pressed="true"] { background: var(--solido); color: var(--sobre-solido); border-color: var(--solido); }
-
-.instruccion { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--linea); border-left: 4px solid var(--vivo); border-radius: 12px; padding: 8px 8px 8px 12px; box-shadow: var(--sombra); max-width: 460px; }
-.instruccion p { margin: 0; font-size: 0.86rem; font-weight: 700; line-height: 1.35; }
-.ins-x { width: 28px; height: 28px; flex: none; border: 0; border-radius: 8px; background: var(--gris); display: grid; place-items: center; }
-.ins-x svg { width: 14px; height: 14px; }
-.ins-q { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--vivo); background: var(--sup); color: var(--vivo); font-weight: 900; font-size: 1rem; box-shadow: var(--sombra); }
 
 .avance-chip { flex: none; margin-left: auto; font-size: 0.72rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; background: var(--gris); color: var(--tinta); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .avance-chip.ok { background: var(--ok-suave); color: var(--ok); }
@@ -1059,6 +1052,19 @@ img, a { -webkit-user-drag: none; }
 .fr-det { font-size: 0.86rem; font-weight: 600; line-height: 1.45; max-height: 24vh; overflow: auto; border-bottom: 1px solid var(--linea); padding-bottom: 6px; margin-bottom: 4px; }
 .fr-det p { margin: 0 0 4px; }
 .fr-extra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; min-height: 2.8em; font-size: 0.9rem; font-weight: 700; text-align: center; }
+/* el cartel único de arriba (guía, pregunta o aviso), siempre debajo de los selectores de la sección */
+#arribaCentro .franja { width: auto; max-width: min(420px, 100%); }
+#anuncio { order: 10; position: relative; padding-right: 40px; border-left: 4px solid var(--vivo); }
+#anuncio[hidden] { display: none; }
+#anuncio.nueva { animation: notaNueva 0.5s ease-out; }
+#anuncio[data-nivel="ok"] { border-left-color: var(--ok); }
+#anuncio[data-nivel="alerta"] { border-left-color: var(--alerta); }
+#anuncio .fr-txt { display: block; max-height: 40vh; overflow: auto; }
+.an-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: var(--gris); display: grid; place-items: center; padding: 0; }
+.an-x svg { width: 14px; height: 14px; }
+.tactil .an-x { width: 34px; height: 34px; }
+.tactil #anuncio { padding-right: 46px; min-height: 48px; }
+#btnGuia.guardado::after { content: ''; position: absolute; top: 4px; left: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--vivo); box-shadow: 0 0 0 2px var(--panel); }
 .preg { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
 .preg b { font-weight: 900; }
 .preg .btn { min-width: 58px; }
@@ -1068,7 +1074,14 @@ img, a { -webkit-user-drag: none; }
 .preg-res.no { color: var(--alerta); }
 
 .linea-env { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
-.linea-env > .linea { flex: 0 1 auto; }
+.linea-caja { position: relative; display: flex; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+.linea-caja > .linea { flex: 0 1 auto; scroll-padding-inline: 44px; } /* la flecha no tapa la pestaña que se trae a la vista */
+.linea-mas { position: absolute; top: 1px; bottom: 1px; width: 44px; border: 0; display: flex; align-items: center; padding: 0 3px; color: var(--vivo); }
+.linea-mas[hidden] { display: none; }
+.linea-mas svg { width: 22px; height: 22px; flex: none; stroke-width: 2.6; }
+.linea-mas.izq { left: 1px; justify-content: flex-start; border-radius: 15px 0 0 15px; background: linear-gradient(to right, var(--panel) 55%, transparent); }
+.linea-mas.der { right: 1px; justify-content: flex-end; border-radius: 0 15px 15px 0; background: linear-gradient(to left, var(--panel) 55%, transparent); }
+@media (max-width: 1500px) { .linea-env.compacta .hito small { display: none; } }
 .linea-env > .linea-f, .linea-env > .linea-cnt { display: none; }
 .linea-env > .linea-plg, .linea-env > .linea-f { background: var(--panel); box-shadow: var(--sombra); border-radius: 12px; }
 .linea-env.plegada > .linea-f { display: grid; }
@@ -1089,7 +1102,7 @@ img, a { -webkit-user-drag: none; }
 #verUI { position: absolute; z-index: 45; right: 14px; bottom: 14px; opacity: 0.4; }
 #verUI:hover, #verUI:focus-visible { opacity: 1; }
 #app.sin-ui #arribaIzq, #app.sin-ui #vistaCtl, #app.sin-ui #barra, #app.sin-ui #arribaCentro, #app.sin-ui #ficha, #app.sin-ui .panel-der, #app.sin-ui .hotbar, #app.sin-ui #desafio, #app.sin-ui #desLista, #app.sin-ui .ficha-enlace, #app.sin-ui .geo-flotante, #app.sin-ui .pista3d { display: none !important; }
-#app.presentar #arribaCentro .ins-q, #app.presentar #arribaCentro .instruccion { display: none; }
+#app.presentar #anuncio[data-tipo="guia"], #app.presentar #anuncio[data-tipo="pregunta"] { display: none; }
 #app.presentar #arribaCentro { left: 12px; right: 12px; }
 #app.grande #arribaCentro { zoom: 1.18; }
 
@@ -1103,8 +1116,14 @@ img, a { -webkit-user-drag: none; }
   .cr-rejilla:not([hidden]) { grid-template-columns: repeat(2, 112px); }
   .franja { padding: 6px 8px; }
   .fr-txt { font-size: 0.82rem; }
+  #anuncio { padding-right: 40px; }
   .dock:has(.reproductor) .dk-sep { display: none; }
   #panel { margin-top: var(--alto-centro, 0px); } /* el selector de arriba al centro va sobre el panel */
+}
+@media (max-width: 420px) { #btnCaptura { display: none; } } /* celular angosto: la captura sigue en Ajustes */
+/* con el recuadro oculto, la zona de arriba empieza justo después del título */
+@media (min-width: 761px) and (min-height: 521px) {
+  #app:not(.presentar):has(#panel.oculto) #arribaCentro { left: calc(var(--fin-menu, 239px) + 12px + env(safe-area-inset-left, 0px)); }
 }
 @media (max-height: 520px) {
   #arribaCentro { top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(min(300px, 42vw) + 16px); right: 8px; align-items: flex-start; }
@@ -1143,12 +1162,13 @@ img, a { -webkit-user-drag: none; }
   .herramientas { padding: 2px; border-radius: 12px; gap: 2px; }
   .herr { min-width: 38px; padding: 5px 7px; }
   .herr-txt, .herr .tecla-esq { display: none; }
-  .instruccion { padding: 3px 5px 3px 9px; }
-  .instruccion p { font-size: 0.76rem; }
+  #anuncio { padding-right: 36px; }
+  #anuncio .fr-txt { max-height: 30vh; }
+  .an-x { top: 3px; right: 4px; width: 24px; height: 24px; }
   .selector-grande .segb { padding: 4px 8px; }
   .btn.btn-centro { height: 34px; }
   /* los selectores de arriba van debajo de los botones de vista */
-  #arribaCentro, #app:has(#panel.plegado) #arribaCentro { top: calc(52px + env(safe-area-inset-top, 0px)); left: calc(232px + env(safe-area-inset-left, 0px)); right: 8px; align-items: center; gap: 4px; }
+  #arribaCentro, #app:has(#panel.plegado) #arribaCentro { top: calc(58px + env(safe-area-inset-top, 0px)); left: calc(232px + env(safe-area-inset-left, 0px)); right: 8px; align-items: center; gap: 4px; }
   #app:has(#panel:not(.plegado)) #arribaCentro { left: calc(min(300px, 42vw) + 16px + env(safe-area-inset-left, 0px)); }
   #panel.plegado { width: auto; max-width: 220px; }
   #panel .panel-cab { gap: 4px; }
@@ -1206,6 +1226,7 @@ img, a { -webkit-user-drag: none; }
   <div id="vistaCtl" role="toolbar" aria-label="Vista">
     <button class="vbtn" id="btnInicio" title="Volver a la pantalla de inicio (F8)"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg></button>
     <span class="vsep" aria-hidden="true"></span>
+    <button class="vbtn" id="btnGuia" title="Mostrar u ocultar el cartel de ayuda" aria-label="Mostrar u ocultar el cartel de ayuda"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg></button>
     <button class="vbtn" id="btnLetreros" title="Letreros 3D"><svg viewBox="0 0 24 24"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/><path class="lt-no" d="M4 21 21 4"/></svg></button>
     <button class="vbtn" id="btnCentrar" title="Centrar la vista (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
     <button class="vbtn" id="btnAcercar" title="Acercar (+)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M11 8v6M8 11h6M20 20l-4-4"/></svg></button>

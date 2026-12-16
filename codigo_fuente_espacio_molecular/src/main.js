@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, hayDestino, notaEstado, destinoAvisos, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas } from './ui.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
 import { marcaAvance } from './portada_curriculo.js';
@@ -197,8 +197,19 @@ app.prepararDibujo = () => {
 
 app.interaccion = new Interaccion(app);
 app.letreros = crearLetreros(app);
-// zona de arriba al centro: selectores principales e instrucciones de cada sección
+// zona de arriba al centro: selectores principales de cada sección y, debajo, el cartel (guía, pregunta o aviso)
 app.centro = $('arribaCentro');
+app.anuncio = crearAnuncios(app);
+// la zona empieza después del título y termina antes de los botones de arriba a la derecha, midan lo que midan
+{
+  const medirTope = () => {
+    const vista = $('vistaCtl').offsetWidth, menu_ = $('btnMenu').offsetWidth;
+    if (vista) raiz.style.setProperty('--ancho-vista', `${vista}px`);
+    if (menu_) raiz.style.setProperty('--fin-menu', `${menu_ + 12}px`);
+  };
+  const ojo = new ResizeObserver(medirTope);
+  ojo.observe($('vistaCtl')); ojo.observe($('btnMenu'));
+}
 // en el celular el panel baja lo que ocupe esa zona, para no quedar debajo
 new ResizeObserver(() => { const a = app.centro.offsetHeight; raiz.style.setProperty('--alto-centro', a ? `${a + 4}px` : '0px'); }).observe(app.centro);
 window.__em3d = app;
@@ -315,13 +326,6 @@ function irModo(id, sub) {
     def.mod.entrar(app, sub);
     app.prepararDibujo();
   }
-  // si la sección no eligió dónde mostrar sus mensajes, se pone una línea de estado junto a sus primeros botones
-  if (!hayDestino() && def.id !== 'inicio') {
-    const nota = notaEstado();
-    const acc = panel.querySelector('.acciones');
-    if (acc) acc.after(nota); else panel.prepend(nota);
-    destinoAvisos(nota);
-  }
   sincronizarControles(app);
   barra.hidden = !barra.children.length;
   app.letreros.reiniciar();
@@ -424,6 +428,8 @@ function medirPanel() {
   if (r.height) raiz.style.setProperty('--panel-fin', `${Math.ceil(r.bottom - raiz.getBoundingClientRect().top)}px`);
 }
 new ResizeObserver(() => medirPanel()).observe($('panel'));
+
+$('btnGuia').addEventListener('click', () => app.anuncio.alternar());
 
 /* ---------- letreros 3D: Todos / Al pasar / Ninguno ---------- */
 const btnLetreros = $('btnLetreros');

@@ -1,6 +1,6 @@
 // Tema 2 · Los modelos atómicos, con sus experimentos
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables } from '../ui.js';
+import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, ponerTexto } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
@@ -406,7 +406,9 @@ function nuevaAlfa(x) {
   return { p: new THREE.Vector3(x, r * Math.cos(a), r * Math.sin(a)), v: new THREE.Vector3(10, 0, 0), cruzo: x > 0 };
 }
 function rutherford(app) {
-  const cont = h('div', { class: 'contadores' });
+  // los tres contadores se crean una vez y después solo cambian los números: lo que se rehace seguido deja botones sin clic
+  const nums = [h('b', {}, '0'), h('b', {}, '0'), h('b', {}, '0')];
+  const cont = h('div', { class: 'contadores' }, ['pasan casi derecho', 'se desvían', 'rebotan'].map((t, i) => h('div', {}, nums[i], h('span', {}, t))));
   conPar(app, {
     antes: [texto('En 1911 <b>Ernest Rutherford</b> y su equipo lanzaron partículas alfa (con carga positiva) contra una lámina de oro muy delgada.')],
     despues: [
@@ -415,7 +417,7 @@ function rutherford(app) {
     ],
     dibujar: rutherfordEscena,
     extra: (caja) => {
-      est.contEl = cont; cont.innerHTML = '';
+      est.contEl = nums; nums.forEach(b => ponerTexto(b, '0'));
       if (est.vista === 'experimento') {
         caja.append(
           seccion('Resultados', cont),
@@ -466,7 +468,7 @@ function actRutherford(dt, t) {
     if (est.acum > 0.4 && est.contEl) {
       est.acum = 0;
       const c = est.cuenta;
-      est.contEl.innerHTML = `<div><b>${c.recto}</b><span>pasan casi derecho</span></div><div><b>${c.desv}</b><span>se desvían</span></div><div><b>${c.rebote}</b><span>rebotan</span></div>`;
+      [c.recto, c.desv, c.rebote].forEach((n, i) => ponerTexto(est.contEl[i], String(n)));
     }
   } else if (est.elec) {
     est.elec.forEach(({ e, orb, f }) => {
@@ -812,7 +814,7 @@ function actRendija(dt) {
   }
   if (est.n >= MAXI) est.acum = 0;
   if (nuevo) { pos.needsUpdate = true; est.puntos.geometry.setDrawRange(0, est.n); }
-  if (est.marca) est.marca.textContent = String(est.n);
+  if (est.marca) ponerTexto(est.marca, String(est.n));
 }
 function limpiarPantalla() { est.n = 0; est.acum = 0; est.puntos.geometry.setDrawRange(0, 0); }
 function cuantico(app) {

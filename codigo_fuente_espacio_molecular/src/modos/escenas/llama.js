@@ -163,7 +163,6 @@ export function escenaLlama(app, grupo) {
     clk.agregar(v.g, { nombre: SALES[v.s].sal, alClic: () => llevar(v.s), punto: [0, 0.25, 0], tam: 0.38 });
   });
   const ins = instruccion(app, '<b>Toque una sal</b> del mesón, o arrastre el asa hasta una sal y luego a la llama.');
-  ins.el.dataset.reserva = '';
 
   const PUNTO_LLAMA = new THREE.Vector3(BX + 0.05, Y_LLAMA + 1.2, 0);
   function llevar(s) {

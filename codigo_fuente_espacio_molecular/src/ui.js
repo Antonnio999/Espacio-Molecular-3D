@@ -19,36 +19,40 @@ export function h(tag, attrs = {}, ...hijos) {
 }
 
 let zonaAvisos = null;
-// Mensajes de la app: ya no aparecen flotando sobre la pantalla.
-// Cada sección tiene una línea de estado fija dentro de su panel (cerca de los botones que la producen);
-// si el panel está plegado, el mensaje va a la línea que queda bajo el título del panel.
+// Mensajes de la app. Con el panel a la vista, van a la línea de estado que eligió la sección (o, si el panel está
+// plegado, a la que queda bajo su título). Si el panel está oculto, en modo presentación o si la sección no eligió
+// un lugar, salen en el cartel de arriba al centro: así ningún botón parece muerto ni el panel salta.
 let destino = null;
+let anuncios = null; // el cartel de arriba (crearAnuncios)
 export function destinoAvisos(el) { destino = el || null; }
 export function hayDestino() { return !!(destino && destino.isConnected); }
 export function notaEstado(clase = '') { return h('p', { class: 'nota-estado ' + clase, hidden: true, role: 'status', 'aria-live': 'polite' }); }
-export function aviso(texto, tipo = 'info') {
+export function aviso(texto, tipo = 'info', ms) {
   const panel = document.getElementById('panel');
-  const plegado = panel && panel.classList.contains('plegado');
-  let el = destino && destino.isConnected && !(plegado && destino.closest('#panel')) ? destino : null;
-  if (!el && plegado) el = document.getElementById('estadoPanel');
-  if (!el) { const pc = document.getElementById('panelCuerpo'); if (!pc) return; el = notaEstado(); pc.prepend(el); destino = el; }
-  if (el._txt === texto && !el.hidden) { el.classList.remove('vieja'); reavivar(el); return; }
+  const sinPanel = !!panel && (panel.classList.contains('oculto') || document.getElementById('app').classList.contains('presentar'));
+  const plegado = !!panel && panel.classList.contains('plegado');
+  let el = destino && destino.isConnected ? destino : null;
+  if (el && (sinPanel || plegado) && el.closest('#panel')) el = null;
+  if (!el && plegado && !sinPanel) el = document.getElementById('estadoPanel');
+  if (!el) { if (anuncios) anuncios.aviso(texto, tipo, ms); return; }
+  if (el._txt === texto && !el.hidden) { el.classList.remove('vieja'); reavivar(el, ms); return; }
   el._txt = texto;
   el.hidden = false;
   el.dataset.tipo = tipo;
   el.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${texto}</span>`;
-  reavivar(el);
+  reavivar(el, ms);
   // si el panel está desplazado, la línea de estado se trae a la vista sin saltos bruscos
   if (el.closest('#panelCuerpo')) try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
 }
-function reavivar(el) {
+function reavivar(el, ms) {
   el.classList.remove('nueva', 'vieja'); void el.offsetWidth; el.classList.add('nueva');
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('vieja'), 12000);
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('vieja'), ms || 12000);
 }
 export function limpiarAvisos() {
   const e = document.getElementById('estadoPanel');
   if (e) { e.hidden = true; e._txt = ''; }
   destino = null;
+  if (anuncios) anuncios.quitar();
 }
 
 // Botón angosto para correr un recuadro de la derecha hacia el borde, y la pestaña que lo trae de vuelta achicado
@@ -85,6 +89,9 @@ export function quitarPanelDer(app) {
   app.panelDer = null;
   if (app.ajustar) app.ajustar();
 }
+
+// cambia un texto solo si es distinto (lo que se actualiza en cada cuadro no debe rehacer el documento)
+export function ponerTexto(el, t) { if (el && el.textContent !== t) el.textContent = t; }
 
 // "H2O" -> "H<sub>2</sub>O"
 export function formulaHTML(f) {
@@ -189,11 +196,24 @@ export function sincronizarControles(app) {
   if (!d) { d = h('div', { class: 'dock', role: 'toolbar', 'aria-label': 'Controles de la simulación' }); app.barra.prepend(d); }
   // ordenar como en el panel y separar por sección
   const lista = [...MOVIDOS.entries()].filter(([m]) => m.isConnected).sort(([a], [b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  d.querySelectorAll('.dk-sep.auto').forEach(s => s.remove());
+  // lo que debe quedar en la barra: controles, separadores ('|') y rótulos ('#…', de las secciones con data-rotulo)
+  const meta = [];
   let previa = null;
   for (const [marca, ctrl] of lista) {
-    if (previa !== null && marca.dataset.sec !== previa) d.append(h('span', { class: 'dk-sep auto', 'aria-hidden': 'true' }));
-    d.append(ctrl); previa = marca.dataset.sec;
+    if (marca.dataset.sec !== previa) {
+      if (previa !== null) meta.push('|');
+      const sec = marca.closest('.psec[data-rotulo]');
+      if (sec) meta.push('#' + sec.querySelector('.ptit').textContent);
+    }
+    meta.push(ctrl); previa = marca.dataset.sec;
+  }
+  // el documento se toca solo si algo cambió: un botón que se saca y se vuelve a poner en cada cuadro no recibe el clic
+  const ahora = [...d.children].filter(n => n.classList.contains('auto') || n.classList.contains('dk-auto'));
+  const igual = ahora.length === meta.length && meta.every((m, i) => (typeof m !== 'string' ? ahora[i] === m
+    : m === '|' ? ahora[i].classList.contains('dk-sep') : ahora[i].classList.contains('dk-t') && ahora[i].textContent === m.slice(1)));
+  if (!igual) {
+    d.querySelectorAll('.auto').forEach(s => s.remove());
+    for (const m of meta) d.append(typeof m !== 'string' ? m : m === '|' ? h('span', { class: 'dk-sep auto', 'aria-hidden': 'true' }) : h('span', { class: 'dk-t auto' }, m.slice(1)));
   }
   // secciones del panel que quedaron vacías (solo con su título)
   panel.querySelectorAll('.psec').forEach(sec => {
@@ -412,18 +432,110 @@ export function franja() {
   return el;
 }
 
-/* ---------- instrucción que se oculta sola; queda un botón “?” para volver a leerla ---------- */
-export function instruccion(app, html, { segundos = 10 } = {}) {
-  const zona = app.centro;
-  const caja = h('div', { class: 'instruccion' }, h('p', { html }), h('button', { class: 'ins-x', title: 'Ocultar', 'aria-label': 'Ocultar la instrucción', html: IC.x }));
-  const q = h('button', { class: 'ins-q', title: 'Instrucciones', 'aria-label': 'Ver las instrucciones', hidden: true }, '?');
-  let t = null;
-  const poner = (v, dur) => { caja.hidden = !v; q.hidden = v; clearTimeout(t); if (v && dur) t = setTimeout(() => poner(false), dur * 1000); };
-  caja.querySelector('.ins-x').addEventListener('click', () => poner(false));
-  q.addEventListener('click', () => poner(true));
-  if (zona) zona.append(q, caja);
-  poner(true, segundos);
-  return { el: caja, boton: q, ocultar: () => poner(false), mostrar: () => poner(true) };
+/* ---------- un solo cartel arriba al centro: guía, pregunta o aviso ----------
+   guía      una indicación corta: se va sola a los 10 s
+   pregunta  la de cierre: la cámara le deja sitio y se va 8 s después de acertar
+   aviso     explica por qué pasó (o no pasó) algo: 5 s; sale aunque las ayudas estén desactivadas
+   Todos tienen ×, el tiempo espera mientras se está leyendo y el botón del globo de diálogo (#btnGuia)
+   esconde o trae de vuelta el último. */
+const DURA = { guia: 10000, aviso: 5000, acierto: 8000 };
+const TIC = 200;
+export function crearAnuncios(app) {
+  const fr = franja();
+  fr.id = 'anuncio'; fr.hidden = true;
+  const x = h('button', { class: 'an-x', title: 'Cerrar', 'aria-label': 'Cerrar el cartel', html: IC.x });
+  const extra = fr.querySelector('.fr-extra');
+  fr.append(x);
+  const cola = { aviso: null, pregunta: null, guia: null };
+  let visible = null, ultimo = null, reloj = 0, reservado = 0;
+  let ayudas = leer('ayudas', true) !== false;
+  const sirve = (c) => !!c && !c.cerrado && (c.tipo === 'aviso' || ayudas || !!c.pedido);
+
+  function pintar() {
+    visible = [cola.aviso, cola.pregunta, cola.guia].find(sirve) || null; // en orden de prioridad
+    if (visible) {
+      if (fr.parentNode !== app.centro) app.centro.append(fr); // las secciones vacían esa zona al cambiar
+      fr.dataset.tipo = visible.tipo;
+      fr.dataset.nivel = visible.nivel || '';
+      if (!visible.nodo) fr.poner(visible);
+      else if (extra.hidden || extra.firstChild !== visible.nodo) fr.contenido(visible.nodo);
+    }
+    fr.hidden = !visible;
+    fr.toggleAttribute('data-reserva', sirve(cola.pregunta)); // la cámara deja libre solo el alto de una pregunta
+    const g = cola.pregunta || cola.guia, b = document.getElementById('btnGuia');
+    if (b) b.classList.toggle('guardado', !!g && visible !== g);
+    if (visible && visible.queda != null && !reloj) reloj = setInterval(tic, TIC);
+    medir();
+  }
+  function medir() {
+    const q = sirve(cola.pregunta);
+    if (q && visible !== cola.pregunta) return; // un aviso la tapa un momento: la cámara no se mueve
+    const alto = q ? fr.offsetHeight : 0;
+    if (Math.abs(alto - reservado) < 4) return;
+    reservado = alto;
+    requestAnimationFrame(() => { if (app.reencuadrar) app.reencuadrar(); });
+  }
+  function cerrar(c) {
+    if (c === cola.aviso) cola.aviso = null; else { c.cerrado = true; c.pedido = false; }
+    pintar();
+  }
+  function tic() {
+    if (!visible || visible.queda == null) { clearInterval(reloj); reloj = 0; return; }
+    if (fr.matches(':hover') || fr.contains(document.activeElement)) return; // el tiempo espera al que está leyendo
+    visible.queda -= TIC;
+    if (visible.queda <= 0) cerrar(visible);
+  }
+  x.addEventListener('click', () => { x.blur(); if (visible) cerrar(visible); });
+  fr.addEventListener('keydown', (e) => { if (e.key === 'Escape' && visible) { e.preventDefault(); e.stopPropagation(); cerrar(visible); } });
+  new ResizeObserver(() => medir()).observe(fr);
+
+  anuncios = {
+    guia(html, detalle = '') {
+      const g = cola.guia; // la misma indicación no parte de nuevo
+      if (!g || g.html !== html || g.detalle !== detalle) cola.guia = { tipo: 'guia', html, detalle, queda: DURA.guia };
+      pintar();
+    },
+    pregunta(nodo, { id, hecha = false } = {}) {
+      let p = cola.pregunta;
+      if (!p || p.id !== id || p.cerrado) { p = cola.pregunta = { tipo: 'pregunta', id, queda: null }; cola.guia = null; }
+      p.nodo = nodo;
+      if (hecha && !p.hecha) p.queda = DURA.acierto;
+      p.hecha = hecha;
+      pintar();
+    },
+    aviso(html, nivel = 'info', ms) {
+      cola.aviso = { tipo: 'aviso', nivel, html, detalle: '', queda: ms || DURA.aviso };
+      ultimo = { html, nivel };
+      pintar();
+      fr.classList.remove('nueva'); void fr.offsetWidth; fr.classList.add('nueva'); // si el aviso se repite, también se nota
+    },
+    hayPregunta: () => !!cola.pregunta && !cola.pregunta.cerrado,
+    quitarPregunta() { cola.pregunta = null; pintar(); },
+    ocultar(html) { if (cola.guia && cola.guia.html === html) cerrar(cola.guia); },
+    quitar() { cola.aviso = cola.pregunta = cola.guia = null; ultimo = null; pintar(); },
+    alternar() {
+      if (visible) { cerrar(visible); return; }
+      const g = cola.pregunta || cola.guia;
+      if (g) Object.assign(g, { cerrado: false, pedido: true, queda: null }); // pedido a mano: se queda
+      else cola.aviso = { tipo: 'aviso', detalle: '', queda: DURA.aviso, nivel: 'info', html: 'En esta sección no hay carteles de ayuda.', ...ultimo };
+      pintar();
+    },
+    activas(v) {
+      if (v === undefined) return ayudas;
+      ayudas = !!v;
+      escribir('ayudas', ayudas);
+      if (!ayudas) [cola.pregunta, cola.guia].forEach(c => { if (c) c.pedido = false; });
+      pintar();
+      return ayudas;
+    },
+  };
+  return anuncios;
+}
+
+/* ---------- indicación de una sección: va al cartel de arriba ---------- */
+export function instruccion(app, html) {
+  app.anuncio.guia(html);
+  return { ocultar: () => app.anuncio.ocultar(html), mostrar: () => app.anuncio.guia(html) };
 }
 
 /* ---------- pestañas de abajo que se pueden plegar: queda “◀ Dalton · 3 de 7 ▶” ---------- */
@@ -435,9 +547,23 @@ export function pestanasPlegables(app, linea) {
   const sig = h('button', { class: 'linea-f', 'aria-label': 'Parte siguiente', title: 'Parte siguiente', html: IC.der, onclick: () => ir(1) });
   const cnt = h('span', { class: 'linea-cnt' });
   const plg = h('button', { class: 'linea-plg' });
-  const env = h('div', { class: 'linea-env' });
+  // en Modelos y Experimentos las pestañas son muchas: en pantallas de menos de 1500 px va solo el título
+  const env = h('div', { class: 'linea-env' + (app.modoId === 'modelos' || app.modoId === 'experimentos' ? ' compacta' : '') });
+  // lo que no cabe se anuncia con un degradado y una flecha en el borde por donde sigue
+  const mas = (lado, d, texto) => h('button', { class: `linea-mas ${lado}`, hidden: true, title: texto, 'aria-label': texto, html: d > 0 ? IC.der : IC.izq,
+    onclick: () => linea.scrollBy({ left: d * linea.clientWidth * 0.7, behavior: 'smooth' }) });
+  const antes = mas('izq', -1, 'Ver las partes anteriores'), despues = mas('der', 1, 'Ver las partes siguientes');
   linea.before(env);
-  env.append(ant, linea, cnt, sig, plg);
+  env.append(ant, h('div', { class: 'linea-caja' }, linea, antes, despues), cnt, sig, plg);
+  const loQueSobra = () => {
+    const plegada = env.classList.contains('plegada');
+    antes.hidden = plegada || linea.scrollLeft < 4;
+    despues.hidden = plegada || linea.scrollLeft + linea.clientWidth > linea.scrollWidth - 4;
+  };
+  linea.addEventListener('scroll', loQueSobra, { passive: true });
+  const ojo = new ResizeObserver(loQueSobra);
+  ojo.observe(linea);
+  hitos().forEach(x => ojo.observe(x));
   const poner = (v, guardar) => {
     env.classList.toggle('plegada', v);
     plg.innerHTML = v ? IC.arriba : IC.abajo;
@@ -446,6 +572,7 @@ export function pestanasPlegables(app, linea) {
     plg.setAttribute('aria-expanded', String(!v));
     cnt.textContent = `${actual() + 1} de ${hitos().length}`;
     if (guardar) { escribir('pestanas-plegadas', v); if (app.ajustar) app.ajustar(); }
+    loQueSobra();
     if (!v) requestAnimationFrame(() => { const sel = linea.querySelector('[aria-selected="true"]'); if (sel && linea.scrollWidth > linea.clientWidth) linea.scrollLeft = Math.max(0, sel.offsetLeft - (linea.clientWidth - sel.offsetWidth) / 2); });
   };
   plg.addEventListener('click', () => poner(!env.classList.contains('plegada'), true));
