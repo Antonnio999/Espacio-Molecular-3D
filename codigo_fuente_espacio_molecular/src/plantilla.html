@@ -118,6 +118,21 @@ svg text { stroke: none; }
 #panel.plegado #btnPanel svg { transform: rotate(180deg); }
 #panel.plegado .panel-cuerpo { display: none; }
 #panel.plegado .panel-cab { border-bottom: 0; }
+/* botón angosto para correr el recuadro hacia un lado y la pestaña que lo trae de vuelta */
+.btn-ocultar { width: 22px; height: 38px; border-radius: 8px; border: 1px solid var(--linea); background: var(--sup); display: grid; place-items: center; flex: none; padding: 0; }
+.btn-ocultar svg, .pestana-volver svg { width: 16px; height: 16px; fill: none; stroke: var(--tinta); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.panel-cab > .pc-t { flex: 1; }
+.pestana-volver { display: none; place-items: center; width: 28px; height: 52px; padding: 0; background: transparent; border: 0; }
+#panel.oculto { width: 30px; align-self: flex-start; border-radius: 0 12px 12px 0; margin-left: calc(-12px - env(safe-area-inset-left, 0px)); }
+#panel.oculto > :not(.pestana-volver) { display: none !important; }
+#panel.oculto .pestana-volver { display: grid; }
+.tactil .btn-ocultar { width: 28px; height: 44px; }
+.panel-der .btn-ocultar { width: 20px; height: 34px; margin-left: auto; }
+.panel-der .btn-ocultar svg { transform: scaleX(-1); }
+.panel-der.oculto { width: 30px !important; right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
+.panel-der.oculto > :not(.pestana-volver) { display: none !important; }
+.panel-der.oculto .pestana-volver { display: grid; }
+.panel-der.oculto .pestana-volver svg { transform: scaleX(-1); }
 .panel-cuerpo { overflow: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
 .ptxt { margin: 0; font-size: 0.92rem; line-height: 1.5; font-weight: 600; }
 .ptxt.suave, .suave { color: var(--suave); font-size: 0.86rem; }
@@ -580,7 +595,9 @@ kbd { font-family: inherit; font-weight: 900; font-size: 0.8rem; background: var
 .cv-escala { margin: 0; font-size: 0.7rem; font-weight: 700; color: var(--suave); line-height: 1.3; }
 /* v2.0: clasificar muestras por sus partículas */
 .tablero { position: absolute; z-index: 7; left: calc(380px + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(70px + env(safe-area-inset-top, 0px)); bottom: 150px; display: flex; flex-direction: column; gap: 8px; overflow: auto; background: var(--panel); border: 1px solid var(--linea); border-radius: 16px; box-shadow: var(--sombra); padding: 12px 14px; }
-#app:has(#panel.plegado) .tablero { left: calc(12px + env(safe-area-inset-left, 0px)); }
+#app:has(#panel.plegado) .tablero { left: calc(12px + env(safe-area-inset-left, 0px)); top: max(calc(70px + env(safe-area-inset-top, 0px)), calc(var(--panel-fin, 0px) + 8px)); }
+#app:has(#panel.oculto) .tablero { left: calc(38px + env(safe-area-inset-left, 0px)); top: calc(70px + env(safe-area-inset-top, 0px)); }
+#app.presentar:has(#panel) .tablero { left: 12px; top: calc(70px + env(safe-area-inset-top, 0px)); }
 #app.presentar .tablero { left: 12px; }
 #app.en-portada .tablero, #app.sin-ui .tablero { display: none; }
 .tb-cab { display: flex; align-items: center; gap: 12px; }
@@ -692,7 +709,11 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 .horas { display: inline-flex; align-items: center; gap: 4px; }
 .horas .btn { padding: 0; width: 24px; height: 24px; line-height: 1; }
 .horas b { min-width: 2em; text-align: center; }
-@media (max-width: 760px) { .tablero.cm, .tablero.at { top: calc(130px + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 760px) {
+  .tablero.cm, .tablero.at { top: calc(130px + env(safe-area-inset-top, 0px)); }
+  #app:has(#panel.plegado) .tablero { left: 8px; top: max(calc(120px + env(safe-area-inset-top, 0px)), calc(var(--panel-fin, 0px) + 8px)); }
+  #app:has(#panel.oculto) .tablero { left: 38px; }
+}
 @media (max-width: 760px) { .jg-mano { grid-template-columns: 1fr 1fr; } .tablero.cm .jg-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* v2.0: arma un átomo */
@@ -1127,9 +1148,12 @@ img, a { -webkit-user-drag: none; }
   .selector-grande .segb { padding: 4px 8px; }
   .btn.btn-centro { height: 34px; }
   /* los selectores de arriba van debajo de los botones de vista */
-  #arribaCentro, #app:has(#panel.plegado) #arribaCentro { top: calc(52px + env(safe-area-inset-top, 0px)); left: calc(200px + env(safe-area-inset-left, 0px)); right: 8px; align-items: center; gap: 4px; }
+  #arribaCentro, #app:has(#panel.plegado) #arribaCentro { top: calc(52px + env(safe-area-inset-top, 0px)); left: calc(232px + env(safe-area-inset-left, 0px)); right: 8px; align-items: center; gap: 4px; }
   #app:has(#panel:not(.plegado)) #arribaCentro { left: calc(min(300px, 42vw) + 16px + env(safe-area-inset-left, 0px)); }
-  #panel.plegado { width: auto; max-width: 188px; }
+  #panel.plegado { width: auto; max-width: 220px; }
+  #panel .panel-cab { gap: 4px; }
+  #panel .btn-ocultar { width: 18px; height: 30px; }
+  #panel #btnPanel { width: 28px; height: 30px; }
   #panel.plegado .panel-cab { padding: 4px 6px 4px 10px; }
   #panel.plegado .panel-cab h2 { font-size: 0.82rem; }
   .dock .btn, .ec-acc .btn { font-size: 0.74rem; padding: 4px 8px; }
@@ -1146,7 +1170,11 @@ img, a { -webkit-user-drag: none; }
   .ecuacion .capas-i, .ecuacion .capas-f { display: none; }
   .linea-env.plegada .linea { max-width: 152px; }
   .linea-env.plegada .linea-cnt { display: none; }
-  #app:has(#panel.plegado) .tablero { left: calc(200px + env(safe-area-inset-left, 0px)); top: calc(52px + env(safe-area-inset-top, 0px)); }
+  #app:has(#panel.plegado) .tablero { left: calc(232px + env(safe-area-inset-left, 0px)); top: calc(52px + env(safe-area-inset-top, 0px)); }
+  .tablero > * { flex-shrink: 0; } /* con poco alto el tablero se desliza en vez de encimar sus partes */
+  #app:has(#panel.oculto) #arribaCentro { left: calc(40px + env(safe-area-inset-left, 0px)); }
+  #panel.oculto { width: 30px; }
+  #app:has(#panel.oculto) .tablero { left: calc(38px + env(safe-area-inset-left, 0px)); }
 }
 @media (min-width: 1101px) and (max-width: 1420px) { .hotbar { gap: 5px; } .hb-slot { width: 50px; height: 50px; } }
 .tactil .cr-f, .tactil .rp-b, .tactil .linea-f, .tactil .linea-plg { width: 40px; height: 40px; }
@@ -1167,7 +1195,9 @@ img, a { -webkit-user-drag: none; }
     <nav id="menu" hidden aria-label="Modos y temas"></nav>
     <aside id="panel" aria-label="Panel del modo">
       <div class="panel-cab"><div class="pc-t"><small id="modoSub"></small><h2 id="modoTitulo">Laboratorio libre</h2></div><span id="panelTitulo" hidden></span><span id="modoAvance" class="avance-chip" hidden></span>
+        <button id="btnOcultar" class="btn-ocultar" title="Ocultar el recuadro hacia la izquierda" aria-label="Ocultar el recuadro hacia la izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button>
         <button id="btnPanel" aria-expanded="true" title="Mostrar u ocultar el panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div>
+      <button id="btnVolver" class="pestana-volver" title="Volver a mostrar el recuadro" aria-label="Volver a mostrar el recuadro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></button>
       <p id="estadoPanel" class="nota-estado general" hidden role="status" aria-live="polite"></p>
       <div id="panelCuerpo" class="panel-cuerpo"></div>
     </aside>
@@ -1216,7 +1246,7 @@ img, a { -webkit-user-drag: none; }
   <div id="guia" hidden role="dialog" aria-modal="true" aria-label="Guía para el docente">
     <div class="ayuda-caja">
       <h2>Guía para el docente</h2>
-      <p class="ptxt">Espacio Molecular 3D acompaña la unidad <b>Composición química de la materia</b> de Ciencias Naturales de 8.° básico. Cada modo se puede proyectar para todo el curso o usar en parejas. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes: solo recuerda, en el mismo computador, lo construido en el laboratorio y los ajustes.</p>
+      <p class="ptxt">Espacio Molecular 3D es un <b>simulador de química</b> para las clases de Ciencias Naturales. Cada modo se puede proyectar para todo el curso o usar en parejas. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes: solo recuerda, en el mismo computador, lo construido en el laboratorio y los ajustes.</p>
       <h3>Modos y objetivos de aprendizaje</h3>
       <div class="tabla-env"><table class="tablita">
         <thead><tr><th>Modo</th><th>Tema de la unidad</th><th>OA</th></tr></thead>

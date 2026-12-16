@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer } from '../ui.js';
+import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, vista, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -141,10 +141,11 @@ function panelAtomo(app) {
   PESTANAS.forEach(([id]) => { ui.ver[id] = h('div', { class: 'pda-ver', id: `pda-${id}`, role: 'tabpanel' }); });
   let actual = 'resumen', abierto = false;
   const tabs = PESTANAS.map(([id, t]) => h('button', { class: 'segb', role: 'tab', 'aria-controls': `pda-${id}`, onclick: () => { if (abierto && actual === id) poner(false); else { actual = id; poner(true); } } }, t));
+  const lados = botonesOcultar(() => el, () => poner(false), app);
   const el = h('aside', { class: 'panel-der pd-atomo', 'aria-label': 'Ficha del átomo' },
-    h('div', { class: 'pd-cab' }, sel, plg), ui.ficha,
+    h('div', { class: 'pd-cab' }, sel, lados.ocultar, plg), ui.ficha,
     h('div', { class: 'seg pda-pest', role: 'tablist' }, ...tabs),
-    h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)));
+    h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)), lados.volver);
   function poner(v) {
     abierto = v;
     el.classList.toggle('plegado', !v);

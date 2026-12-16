@@ -407,6 +407,23 @@ $('btnPanel').addEventListener('click', () => {
   $('btnPanel').setAttribute('aria-expanded', String(!col));
   ajustar();
 });
+// ocultar el recuadro hacia la izquierda: queda una pestaña; al volver aparece achicado, no abierto
+const ocultarPanel = (si) => {
+  const p = $('panel');
+  p.classList.add('plegado');
+  p.classList.toggle('oculto', si);
+  $('btnPanel').setAttribute('aria-expanded', 'false');
+  app.reencuadrar(); ajustar();
+  $(si ? 'btnVolver' : 'btnPanel').focus({ preventScroll: true });
+};
+$('btnOcultar').addEventListener('click', () => ocultarPanel(true));
+$('btnVolver').addEventListener('click', () => ocultarPanel(false));
+// los tableros empiezan justo debajo del recuadro achicado, mida lo que mida
+function medirPanel() {
+  const r = $('panel').getBoundingClientRect();
+  if (r.height) raiz.style.setProperty('--panel-fin', `${Math.ceil(r.bottom - raiz.getBoundingClientRect().top)}px`);
+}
+new ResizeObserver(() => medirPanel()).observe($('panel'));
 
 /* ---------- letreros 3D: Todos / Al pasar / Ninguno ---------- */
 const btnLetreros = $('btnLetreros');
@@ -566,7 +583,7 @@ app.areaLibre = () => {
   if (dl && dl.left - A.left > A.width * 0.5) x1 = Math.min(x1, dl.left - A.left - 8);
   for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
   // en el celular vertical, el título del panel (plegado) queda a lo ancho: tampoco se dibuja debajo de él
-  if (izq && $('panel').classList.contains('plegado') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
+  if (izq && $('panel').classList.contains('plegado') && !$('panel').classList.contains('oculto') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
   const bc = caja(barra);
   if (bc && bc.height > 0) y1 = Math.min(y1, bc.top - A.top - 4);
   if (x1 - x0 < A.width * 0.3) { x0 = 0; x1 = A.width; }
@@ -589,6 +606,7 @@ function ajustar() {
   if (!w || !hh) return;
   renderer.setSize(w, hh, false);
   app.despertar(0); // cambiar el tamaño borra la imagen: hay que volver a dibujarla
+  medirPanel();
   camera.aspect = w / hh;
   // en pantallas angostas (celular vertical) se abre el ángulo de visión para que a lo ancho se vea lo mismo que en un computador
   const asp = w / hh, tanH = Math.tan(THREE.MathUtils.degToRad(21)) * 1.25;
@@ -598,7 +616,7 @@ function ajustar() {
   // con el panel derecho abierto, el centro de la vista se corre a la izquierda para que no tape lo que se muestra
   const pd = app.panelDer;
   // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
-  const der = pd && pd.isConnected && !pd.hidden && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo')) && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
+  const der = pd && pd.isConnected && !pd.hidden && !pd.classList.contains('oculto') && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo')) && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
   let off = izq - der, offY = 0;
   if (app.libreCfg && !raiz.classList.contains('en-portada')) {
     const a = app.areaLibre();

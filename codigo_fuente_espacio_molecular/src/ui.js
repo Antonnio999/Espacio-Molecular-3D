@@ -51,6 +51,16 @@ export function limpiarAvisos() {
   destino = null;
 }
 
+// Botón angosto para correr un recuadro de la derecha hacia el borde, y la pestaña que lo trae de vuelta achicado
+export function botonesOcultar(panel, achicar, app) {
+  const flecha = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const poner = (si) => { achicar(); panel().classList.toggle('oculto', si); if (app.ajustar) app.ajustar(); };
+  const boton = (clase, texto, d, si) => h('button', { class: clase, title: texto, 'aria-label': texto, html: flecha(d),
+    onclick: (e) => { e.stopPropagation(); poner(si); }, onkeydown: (e) => e.stopPropagation() });
+  return { ocultar: boton('btn-ocultar', 'Ocultar el recuadro hacia la derecha', 'M14 6l-6 6 6 6', true),
+    volver: boton('pestana-volver', 'Volver a mostrar el recuadro', 'M10 6l6 6-6 6', false) };
+}
+
 // Panel derecho plegable para la información extensa (configuración electrónica, estructura de Lewis…)
 export function panelDerecho(app, titulo, { abierto = true, clase = '' } = {}) {
   quitarPanelDer(app);
@@ -59,8 +69,9 @@ export function panelDerecho(app, titulo, { abierto = true, clase = '' } = {}) {
   const cuerpo = h('div', { class: 'pd-cuerpo' });
   const tit = h('h2', { class: 'pd-tit' }, titulo);
   const btn = h('button', { class: 'pd-plegar', 'aria-expanded': String(abierto), 'aria-label': 'Mostrar u ocultar el panel', html: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>' });
-  const cab = h('div', { class: 'pd-cab', role: 'button', tabindex: '0' }, tit, btn);
-  const el = h('aside', { class: 'panel-der ' + clase + (abierto ? '' : ' plegado') }, cab, cuerpo);
+  const lados = botonesOcultar(() => el, () => poner(false), app);
+  const cab = h('div', { class: 'pd-cab', role: 'button', tabindex: '0' }, tit, lados.ocultar, btn);
+  const el = h('aside', { class: 'panel-der ' + clase + (abierto ? '' : ' plegado') }, cab, cuerpo, lados.volver);
   const poner = (v) => { el.classList.toggle('plegado', !v); btn.setAttribute('aria-expanded', String(v)); if (app.ajustar) app.ajustar(); };
   cab.addEventListener('click', () => poner(el.classList.contains('plegado')));
   cab.addEventListener('keydown', (e) => { if (e.key === 'Enter') poner(el.classList.contains('plegado')); });
