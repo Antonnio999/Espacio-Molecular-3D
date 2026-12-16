@@ -512,6 +512,7 @@ export function crearAnuncios(app) {
     hayPregunta: () => !!cola.pregunta && !cola.pregunta.cerrado,
     quitarPregunta() { cola.pregunta = null; pintar(); },
     quitarAviso() { cola.aviso = null; pintar(); }, // cuando lo que decía ya no es lo que se ve
+    quitarGuia() { cola.guia = null; pintar(); }, // al volver al principio de una animación contada por pasos
     ocultar(html) { if (cola.guia && cola.guia.html === html) cerrar(cola.guia); },
     quitar() { cola.aviso = cola.pregunta = cola.guia = null; ultimo = null; pintar(); },
     alternar() {

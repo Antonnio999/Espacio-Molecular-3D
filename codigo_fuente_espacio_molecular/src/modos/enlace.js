@@ -1,17 +1,18 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, notaEstado, destinoAvisos, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, IC } from '../ui.js';
+import { h, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, IC } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
-import { GEO, matColor, matElemento, spriteTexto, spriteSimbolo, alFrente, flecha, ponerFlecha } from '../graficos.js';
+import { GEO, matColor, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
 import { Mundo, matFuerza } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { paletaElementos } from '../panel_lab.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
-import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, letrero, reenviarEscena, miniAtomos } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, reenviarEscena, miniAtomos } from './comun.js';
 import { planCompuesto, ordenConstruccion } from '../compuestos.js';
 import { formacion } from './formacion.js';
 import { octeto } from './octeto.js';
 import { escenaCompuestos } from './escenas/compuestos.js';
+import { escenaMetalico, crearMartillo, MAZO } from './escenas/metalico.js';
 
 let sub = null, mundo = null, grupo = null, est = {}, cola = [], appRef = null, pausa = 0.45;
 
@@ -621,106 +622,6 @@ function ionico(app) {
 // "NaCl", "CaCl₂"… a partir de las valencias
 function formulaVisible([c, a]) { const p = predecir(c, a); return String(formulaTexto(p.cuenta)).split('').map(x => subTxt(x)).join(''); }
 
-/* ---------- Metálico ---------- */
-const METALES = { Na: { tipo: 'bcc', e: 1, r: 1.0 }, Cu: { tipo: 'fcc', e: 1, r: 0.9 }, Al: { tipo: 'fcc', e: 3, r: 0.85 }, Fe: { tipo: 'bcc', e: 2, r: 0.9 } };
-const PASO_M = 2.1;
-function metalico(app, s = 'Na') {
-  const pila = est.pila || false, ui = est.ui;
-  if (grupo.userData.met) liberarGrupo(app, grupo.userData.met);
-  const g = new THREE.Group(); grupo.add(g); grupo.userData.met = g;
-  est = { s, pila, ui, golpe: null, cat: [], el: [], corrida: 0 };
-  const nx = 5, ny = 3, nz = 3;
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
-    const m = new THREE.Mesh(GEO.esfera, matElemento(s));
-    m.scale.setScalar(METALES[s].r * 0.62);
-    m.position.set((i - (nx - 1) / 2) * PASO_M, (j - (ny - 1) / 2) * PASO_M, (k - (nz - 1) / 2) * PASO_M);
-    m.userData.base = m.position.clone(); m.userData.orig = m.position.clone(); m.userData.capa = j;
-    g.add(m); est.cat.push(m);
-    // todos los iones llevan su símbolo, siempre en la cara que mira a la cámara
-    const t = spriteSimbolo(`${s}${cargaTexto(METALES[s].e)}`, 0.42, colorDe(s)); m.add(t); t.scale.multiplyScalar(1 / (METALES[s].r * 0.62)); alFrente(t);
-  }
-  const n = Math.min(160, est.cat.length * METALES[s].e);
-  est.caja = new THREE.Vector3(nx * PASO_M / 2, ny * PASO_M / 2, nz * PASO_M / 2);
-  const inst = new THREE.InstancedMesh(GEO.esferaB, matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.7 }), n);
-  g.add(inst); est.inst = inst;
-  for (let i = 0; i < n; i++) est.el.push({ p: new THREE.Vector3(rnd(-1, 1) * est.caja.x, rnd(-1, 1) * est.caja.y, rnd(-1, 1) * est.caja.z), v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(2.5) });
-  // pila: dos placas, cables y una ampolleta que se enciende con la corriente
-  const placaA = propiaM(new THREE.BoxGeometry(0.25, 7, 7), matColor('#2A2F3A')); placaA.position.x = -est.caja.x - 1.1;
-  const placaB = propiaM(new THREE.BoxGeometry(0.25, 7, 7), matColor('#E5484D')); placaB.position.x = est.caja.x + 1.1;
-  const tA = spriteTexto('Polo −', 0.45, { color: '#17202E', fondo: '#FFFFFF', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false }); tA.position.set(placaA.position.x, 4.3, 0);
-  const tB = spriteTexto('Polo +', 0.45, { color: '#17202E', fondo: '#FFFFFF', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false }); tB.position.set(placaB.position.x, 4.3, 0);
-  const cable = propiaM(new THREE.TorusGeometry(est.caja.x + 1.1, 0.06, 6, 60, Math.PI), matColor('#5B667A')); cable.position.y = 3.5;
-  const amp = new THREE.Mesh(GEO.esfera, new THREE.MeshStandardMaterial({ color: '#FFF3C4', emissive: '#FFC83D', emissiveIntensity: 0 })); amp.scale.setScalar(0.55); amp.position.set(0, 3.5 + est.caja.x + 1.1, 0);
-  const flecha = spriteTexto('e⁻  →  →  →', 0.5, { color: '#2B6FE0', contorno: '#FFFFFF', tam: 56, peso: 900, depthTest: false }); flecha.position.set(0, -est.caja.y - 1.0, 0);
-  g.add(placaA, placaB, tA, tB, cable, amp, flecha);
-  est.amp = amp;
-  est.pilaObj = [placaA, placaB, tA, tB, cable, amp, flecha];
-  est.pilaObj.forEach(o => { o.visible = pila; });
-  // martillo
-  const mart = crearMartillo();
-  mart.position.set(-est.caja.x + 0.5, est.caja.y + 6, 0);
-  g.add(mart); est.mart = mart;
-  // (al cambiar de metal, la línea de estado se mantiene)
-}
-function propiaM(geo, mat) { const m = new THREE.Mesh(geo, mat); m.userData.soloGeo = true; return m; }
-function panelMetalico(app) {
-  const estado = notaEstado();
-  const sw = interruptor('Conectar a una pila', false, (v) => {
-    est.pila = v; est.pilaObj.forEach(o => { o.visible = v; });
-    aviso(v ? 'Los electrones libres avanzan desde el polo − hacia el polo +: eso es la corriente eléctrica. La ampolleta se enciende.' : 'Sin pila, los electrones se mueven al azar y la ampolleta se apaga.', 'info');
-  });
-  const golpear = () => {
-    if (est.golpe) return;
-    if (est.corrida >= 2) { aviso('La capa ya se deslizó bastante. Use “Ordenar de nuevo” para volver a empezar.', 'info'); return; }
-    est.golpe = { t: 0 };
-  };
-  const ordenar = () => { est.golpe = null; est.corrida = 0; est.mart.visible = false; est.cat.forEach(m => { m.userData.base.copy(m.userData.orig); }); aviso('Los iones volvieron a su lugar.', 'info'); };
-  est.ui = { estado };
-  destinoAvisos(estado);
-  app.panel.append(
-    texto('En los metales, cada átomo cede sus electrones de valencia. Quedan iones positivos ordenados en una red, rodeados por un <b>mar de electrones</b> que se mueven con libertad.'),
-    seccion('Metal', segmentado(Object.keys(METALES).map(s => [s, EL[s].n]), est.s, (v) => { metalico(app, v); aviso(`${EL[v].n}: cada átomo aporta ${METALES[v].e} ${METALES[v].e > 1 ? 'electrones' : 'electrón'} al mar de electrones.`, 'info'); })),
-    seccion('Experimentos', sw,
-      h('div', { class: 'acciones' }, boton('Golpear el metal', golpear, 'primario'), boton('Ordenar de nuevo', ordenar)), estado),
-    lista(['<b>Conducen</b> la electricidad y el calor gracias a los electrones libres.', '<b>Brillan</b> porque esos electrones reflejan la luz.', 'Son <b>maleables</b> (se hacen láminas) y <b>dúctiles</b> (se hacen hilos): las capas se deslizan sin romperse.']),
-  );
-}
-function actMetalico(dt, t) {
-  const c = est.caja;
-  if (!c) return;
-  est.el.forEach((e, i) => {
-    e.v.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(dt * 6)).clampLength(0, 3);
-    const deriva = est.pila ? 2.2 : 0;
-    e.p.addScaledVector(e.v, dt); e.p.x += deriva * dt;
-    if (e.p.x > c.x) { if (est.pila) e.p.x = -c.x; else { e.p.x = c.x; e.v.x *= -1; } }
-    if (e.p.x < -c.x) { e.p.x = -c.x; e.v.x = Math.abs(e.v.x); }
-    for (const k of ['y', 'z']) if (Math.abs(e.p[k]) > c[k]) { e.p[k] = Math.sign(e.p[k]) * c[k]; e.v[k] *= -1; }
-    _m.compose(e.p, _q, _sv.setScalar(0.12));
-    est.inst.setMatrixAt(i, _m);
-  });
-  est.inst.instanceMatrix.needsUpdate = true;
-  if (est.amp) est.amp.material.emissiveIntensity += ((est.pila ? 1.6 + Math.sin(t * 9) * 0.15 : 0) - est.amp.material.emissiveIntensity) * Math.min(1, dt * 5);
-  if (est.golpe) {
-    // 1) baja el martillo, 2) golpea y la capa de arriba se desliza, 3) el martillo sube
-    const G = est.golpe; G.t += dt;
-    const M = est.mart; M.visible = true;
-    const topY = c.y + 0.9, alto = c.y + 6;
-    if (G.t < 0.45) M.position.y = alto - (alto - topY) * (G.t / 0.45) ** 2;
-    else if (G.t < 1.65) {
-      if (!G.aviso) { G.aviso = true; aviso('¡Golpe! La capa de arriba se desliza, pero el mar de electrones mantiene unidos a los iones: el metal se deforma sin romperse (maleabilidad).', 'ok'); }
-      const k = (G.t - 0.45) / 1.2, s2 = k * k * (3 - 2 * k);
-      M.position.y = topY;
-      est.cat.forEach(m => { if (m.userData.capa === 2) m.position.x = m.userData.base.x + s2 * PASO_M; });
-    } else if (G.t < 2.2) M.position.y = topY + (alto - topY) * ((G.t - 1.65) / 0.55);
-    else {
-      est.cat.forEach(m => { if (m.userData.capa === 2) m.userData.base.x += PASO_M; });
-      M.visible = false; est.golpe = null; est.corrida++;
-      if (est.ui) aviso(`La capa de arriba se desplazó ${est.corrida} ${est.corrida > 1 ? 'posiciones' : 'posición'} y el metal sigue unido: es maleable.`, 'ok');
-    }
-    if (est.golpe && G.t >= 0.45 && G.t < 1.65) return;
-  }
-  est.cat.forEach(m => { m.position.copy(m.userData.base).add(new THREE.Vector3(Math.sin(t * 7 + m.id), Math.cos(t * 6 + m.id * 2), Math.sin(t * 5 + m.id * 3)).multiplyScalar(0.03)); });
-}
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = new THREE.Vector3();
 
 /* ---------- Redes ---------- */
@@ -730,13 +631,6 @@ const REDES = {
   grafito: { n: 'Grafito', f: (m) => { redGrafito(m, new THREE.Vector3()); m.setRep('kit'); }, t: 'También es carbono puro, pero en capas de hexágonos. Las capas se deslizan entre sí: por eso el grafito de los lápices deja marca en el papel.' },
   cobre: { n: 'Cobre', f: (m) => { redMetal(m, new THREE.Vector3(), 'Cu', 'fcc', 3); m.setRep('compacto'); }, t: 'Red metálica: los átomos se ordenan muy juntos (cúbica centrada en las caras). Los electrones libres no se dibujan aquí; véalos en Enlace metálico.' },
 };
-function crearMartillo() {
-  const mango = propiaM(new THREE.CylinderGeometry(0.18, 0.18, 4, 12), matColor('#9A6B3F'));
-  const cabeza = propiaM(new THREE.BoxGeometry(2.6, 1.1, 1.3), matColor('#59606E'));
-  const mart = new THREE.Group(); mango.position.y = 2.4; mart.add(mango, cabeza);
-  mart.visible = false;
-  return mart;
-}
 const RES_GOLPE = {
   nacl: ['Se quebró', 'Al deslizarse la capa, quedan enfrentados iones de igual carga (Na⁺ con Na⁺ y Cl⁻ con Cl⁻). Se repelen y el cristal se rompe: los sólidos iónicos son <b>duros pero quebradizos</b>.'],
   cobre: ['Se deformó sin romperse', 'La capa se desliza y los iones siguen rodeados por el mar de electrones: el metal es <b>maleable</b>.'],
@@ -744,7 +638,6 @@ const RES_GOLPE = {
   diamante: ['Resistió el golpe', 'Cada carbono está unido a otros 4 con enlaces covalentes fuertes en todas las direcciones: nada se desliza. Es el material natural más duro.'],
 };
 // botón principal: golpear; mientras corre se puede pausar y, al terminar, sirve para rearmar
-const MAZO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l5 5-3 3-5-5z"/><path d="M12.5 9.5 4 18l2 2 8.5-8.5"/></svg>';
 const DUR_GOLPE = { diamante: 1.7, nacl: 3.4, cobre: 1.95, grafito: 1.95 };
 function golpearRed() {
   if (!mundo.atomos.length) return;
@@ -848,7 +741,7 @@ function entrarSub(app, s) {
   else if (s === 'prediccion') prediccion(app);
   else if (s === 'covalente') covalente(app);
   else if (s === 'ionico') ionico(app);
-  else if (s === 'metalico') { metalico(app); panelMetalico(app); vista(app, new THREE.Vector3(0, 1.2, 0), 26, new THREE.Vector3(0.3, 0.25, 1)); }
+  else if (s === 'metalico') est.esc = escenaMetalico(app, grupo);
   else if (s === 'redes') redes(app);
   else if (s === 'propiedades') est.esc = escenaCompuestos(app, grupo);
   if (mundo && s !== 'redes') {
@@ -879,7 +772,6 @@ export const enlace = {
     if (mundo) mundo.actualizar(dt);
     if (mundo) campos.forEach(posCampo);
     actMar(dt);
-    if (sub === 'metalico') actMetalico(dt, t);
     if (sub === 'redes') actGolpeRed(dt);
     if (sub === 'formacion') formacion.actualizar(app, dt);
     if (sub === 'octeto' && est.oct) est.oct.actualizar(dt);

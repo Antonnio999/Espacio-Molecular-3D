@@ -2,21 +2,32 @@
 // De fondo, la tabla periódica (períodos 1 a 4) con los electrones de valencia de cada elemento dibujados como puntos.
 // Al elegir un elemento se ilumina solo el camino hasta el gas noble al que se parece; el resto se apaga.
 // Adelante, el átomo (modelo de capas) pierde, gana o comparte electrones hasta quedar como ese gas noble.
+// La animación va por pasos y con un compañero para cada electrón (cloro, sodio o hidrógeno): todo se dibuja según
+// el instante que pide el reproductor, así se puede pausar, retroceder y cambiar la velocidad.
 import * as THREE from 'three';
-import { h, seccion, segmentado, boton, cargaTexto, sub } from '../ui.js';
+import { h, seccion, segmentado, cargaTexto, sub, reproductor, IC } from '../ui.js';
 import { EL, porZ, esMetal, esNoble, electronesValencia, configuracion, porNivel, formulaTexto } from '../quimica.js';
-import { GEO, matColor, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
-import { letrero, vista, texto } from './comun.js';
+import { GEO, matColor, spriteTexto, cambiarTexto, flecha, ponerFlecha, lineaPuntos } from '../graficos.js';
+import { letrero, texto } from './comun.js';
 import { paletaElementos } from '../panel_lab.js';
-import { conEspalda } from './escenas/util.js';
+import { conEspalda, suave } from './escenas/util.js';
 
 const FILAS = 4;
 const TILE = 2.0, PASO = 2.2;
 const C_INT = '#8A97B0', C_PROPIO = '#1E5AA8', C_GANA = '#E0A200', C_COMP = '#18B4D8';
+const C_ANILLO = '#E0A200', C_ANILLO_INT = '#AEB9CE';
 const CLASE_FONDO = { metal: '#E8ECF5', metaloide: '#FFF0DC', nometal: '#E4F5EA', noble: '#F0E6F8' };
 const CLASE_BORDE = { metal: '#9AA9C4', metaloide: '#E0A040', nometal: '#6CC08C', noble: '#B38AD0' };
 const NOBLES = [2, 10, 18, 36];
 const NO_DISP = ['Ga']; // su ion (Ga³⁺) no queda igual a un gas noble: se deja fuera para no confundir
+
+// energías de ionización en kJ/mol (CRC Handbook of Chemistry and Physics):
+// [cuántos electrones pierde, la del último que pierde, la del siguiente]
+const IONIZA = { Li: [1, 520, 7298], Na: [1, 496, 4562], K: [1, 419, 3052], Mg: [2, 1451, 7733], Ca: [2, 1145, 4912], Al: [3, 2745, 11577] };
+const ORDINAL = ['', '1.er', '2.º', '3.er', '4.º'];
+const miles = (x) => String(x).replace(/\B(?=(\d{3})+$)/g, ' ');
+const DUR_ELECTRON = 3; // segundos que dura el viaje de cada electrón
+const FY = -4.4, FZ = 1.5; // dónde va el grupo de átomos, delante de la tabla
 
 const col = (e) => (e.g <= 2 ? e.g : e.g - 10);
 const posFicha = (s) => { const e = EL[s]; return new THREE.Vector3((col(e) - 4.5) * PASO, (2.5 - e.p) * PASO, 0); };
@@ -81,66 +92,71 @@ function angSlot(k, duo) {
   const [L, sg] = ORDEN_SLOT[k];
   return THREE.MathUtils.degToRad(LADOS[L] + sg * 13);
 }
-function crearAtomo(g, s, centro) {
-  const A = { s, g: new THREE.Group(), q: 0, capas: [], val: [], ocupado: new Array(8).fill(null), extras: [] };
-  A.g.position.copy(centro); g.add(A.g);
+// altoEtq y corto: el letrero de los compañeros es más chico y dice solo el ion y sus electrones
+function crearAtomo(g, s, centro, { escala = 1, rol = 'elegido', corto = false } = {}) {
+  const A = { s, g: new THREE.Group(), q: 0, escala, corto, comparte: '', capas: [], ocupado: new Array(8).fill(null) };
+  A.g.position.copy(centro); A.g.scale.setScalar(escala); g.add(A.g);
   const z = EL[s].z;
   const nuc = new THREE.Mesh(GEO.esfera, matColor('#E5484D', { emissive: new THREE.Color('#7A1015'), emissiveIntensity: 0.15 }));
   nuc.scale.setScalar(0.42); A.g.add(nuc);
   const tn = spriteTexto(`${z}+`, 0.36, { color: '#FFFFFF', contorno: 'rgba(120,16,20,0.9)', tam: 56, peso: 900, depthTest: false, orden: 18 });
+  tn.userData.minPx = 13;
   A.g.add(tn);
   const niv = porNivel(configuracion(z));
   A.nCapas = niv.length;
   niv.forEach((cant, k) => {
     const n = k + 1, r = radioCapa(n), valencia = n === niv.length;
-    const anillo = new THREE.Mesh(new THREE.TorusGeometry(r, valencia ? 0.05 : 0.03, 8, 120), new THREE.MeshBasicMaterial({ color: valencia ? '#E0A200' : '#AEB9CE', transparent: true, opacity: valencia ? 0.95 : 0.8 }));
-    anillo.userData.propio = true; A.g.add(anillo);
-    const capa = { n, r, anillo, el: [] };
+    const anillo = new THREE.Mesh(new THREE.TorusGeometry(r, valencia ? 0.05 : 0.03, 8, 120), new THREE.MeshBasicMaterial({ color: valencia ? C_ANILLO : C_ANILLO_INT, transparent: true, opacity: valencia ? 0.95 : 0.8 }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(r - 0.2, r + 0.2, 90), new THREE.MeshBasicMaterial({ color: C_ANILLO, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    halo.position.z = -0.05;
+    anillo.userData.propio = halo.userData.propio = true; A.g.add(anillo, halo);
+    const capa = { n, r, anillo, halo, el: [] };
     A.capas.push(capa);
     if (valencia && !esNoble(s)) {
       A.capaVal = capa;
-      for (let i = 0; i < cant; i++) ponerEnSlot(A, i, C_PROPIO, 'propio');
+      for (let i = 0; i < cant; i++) ponerEnSlot(A, i);
     } else {
       const mat = matColor(valencia ? C_PROPIO : C_INT);
-      for (let i = 0; i < cant; i++) { const m = new THREE.Mesh(GEO.esferaB, mat); m.scale.setScalar(0.13); A.g.add(m); capa.el.push({ m, f: (i / cant) * Math.PI * 2 + k * 0.5 }); }
+      for (let i = 0; i < cant; i++) { const m = new THREE.Mesh(GEO.esferaB, mat); m.scale.setScalar(0.13); m.userData.e = true; A.g.add(m); capa.el.push({ m, f: (i / cant) * Math.PI * 2 + k * 0.5 }); }
       if (valencia) A.capaVal = capa;
     }
   });
-  A.etq = letrero('', 0.56); A.g.add(A.etq);
+  A.g.userData.atomo = { rol, s, radios: A.capas.map(c => c.r) };
+  A.etq = letrero('', corto ? 0.46 / escala : 0.56); A.g.add(A.etq);
   A.etq.position.set(0, radioCapa(A.nCapas) + 0.75, 0);
+  A.etq.userData.prio = corto ? 1 : 2;
   ponerEtiqueta(A);
   return A;
 }
-function ponerEnSlot(A, k, color, tipo) {
-  const duo = A.capaVal.n === 1;
-  const r = A.capaVal.r, a = angSlot(k, duo);
-  const m = new THREE.Mesh(GEO.esferaB, matColor(color, tipo === 'propio' ? {} : { emissive: new THREE.Color(color), emissiveIntensity: 0.35 }));
-  m.scale.setScalar(tipo === 'propio' ? 0.14 : 0.15);
-  m.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
+const localSlot = (A, k) => { const a = angSlot(k, A.capaVal.n === 1); return new THREE.Vector3(Math.cos(a) * A.capaVal.r, Math.sin(a) * A.capaVal.r, 0); };
+function ponerEnSlot(A, k) {
+  const m = new THREE.Mesh(GEO.esferaB, matColor(C_PROPIO));
+  m.scale.setScalar(0.14); m.position.copy(localSlot(A, k)); m.userData.e = true;
   A.g.add(m);
-  A.ocupado[k] = { m, tipo };
-  return m;
+  A.ocupado[k] = m;
 }
 function ponerEtiqueta(A) {
   const s = A.s, z = EL[s].z, e = z - A.q;
   const nom = A.q ? `${s}${cargaTexto(A.q)}` : s;
   const extra = A.comparte ? ` · ${A.comparte}` : '';
-  cambiarTexto(A.etq, `${nom} · ${z} p⁺ · ${neutrones(s)} n⁰ · ${e} e⁻${extra}`, { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
+  const t = A.corto ? `${nom} · ${e} e⁻` : `${nom} · ${z} p⁺ · ${neutrones(s)} n⁰ · ${e} e⁻${extra}`;
+  if (t === A.txt) return;
+  A.txt = t;
+  cambiarTexto(A.etq, t, { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
 }
-function electronesPorCapa(A) {
-  const out = A.capas.map(c => c.el.length);
-  if (A.capaVal && !esNoble(A.s)) out[A.capaVal.n - 1] = A.ocupado.filter(Boolean).length;
-  while (out.length && out[out.length - 1] === 0) out.pop();
-  return out;
+function liberarAtomo(A) {
+  A.g.traverse(o => { if (o.userData.propio) { o.geometry.dispose(); o.material.dispose(); } if (o.isSprite) o.material.dispose(); });
+  A.g.removeFromParent();
 }
 
 /* ---------- modo ---------- */
 export function octeto(app, grupo) {
-  const st = { s: 'Na', modo: 'pierde', vuelos: [], tw: [], t: 0, ocupado: false, fichas: new Map(), flechas: [] };
+  const st = { s: 'Na', modo: 'pierde', t: 0, an: null, clave: '', vista: '', cajas: {}, fichas: new Map(), flechas: [] };
   const raiz = new THREE.Group(); grupo.add(raiz);
+  const frenteCamara = new THREE.Vector3(0, 0.06, 1);
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // la tabla del fondo se lee de frente: el giro tiene tope
   // tabla de fondo
-  const tabla = new THREE.Group(); tabla.position.set(0, 4.3, -2.2); raiz.add(tabla);
+  const tabla = new THREE.Group(); tabla.position.set(0, 4.3, -2.2); tabla.userData.tabla = true; raiz.add(tabla);
   const geoF = new THREE.PlaneGeometry(TILE, TILE);
   const geoBorde = new THREE.PlaneGeometry(TILE + 0.22, TILE + 0.22);
   for (let z = 1; z <= 36; z++) {
@@ -164,40 +180,45 @@ export function octeto(app, grupo) {
   const geoTotal = [geoF, geoBorde];
 
   // átomos adelante
-  const frente = new THREE.Group(); frente.position.set(0, -4.4, 1.5); raiz.add(frente);
+  const frente = new THREE.Group(); frente.position.set(0, FY, FZ); raiz.add(frente);
   const flechaCentro = spriteTexto('→', 1.3, { color: '#7A8499', tam: 80, peso: 900, contorno: '#FFFFFF' });
   const flechaTxt = spriteTexto('se parece a', 0.42, { color: '#5B667A', tam: 44, peso: 800, contorno: '#FFFFFF' }); flechaTxt.position.y = 0.95;
   frente.add(flechaCentro, flechaTxt);
   const visto = spriteTexto('', 0.52, { color: '#1F7A45', fondo: 'rgba(236,250,241,0.97)', borde: '#8FD0A8', tam: 44, peso: 900, padding: 16, depthTest: false, orden: 21 });
-  visto.visible = false; frente.add(visto);
+  visto.visible = false; visto.userData.prio = 2; frente.add(visto);
 
   // panel
   const pasos = h('div', { class: 'oct-pasos' });
   const cuenta = h('div', { class: 'oct-cuenta' });
   const modos = h('div');
-  const btnVer = boton('▶ Ver cómo lo logra', () => animar(), 'primario');
-  const btnVolver = boton('Volver al átomo neutro', () => elegir(st.s, st.modo));
+  const relato = h('div', { class: 'resultado', hidden: true, 'aria-live': 'polite' });
+  const porque = h('div', { class: 'resultado t-apolar oct-porque', hidden: true });
+  const rep = reproductor({ pasos: [{ t: 'Cómo parte', dur: 3 }], accion: { texto: 'Ver cómo lo logra', icono: IC.play } });
   const paleta = paletaElementos((s) => elegir(s), { filas: FILAS, transicion: false, desactivar: NO_DISP, sel: st.s });
   app.panel.append(
     texto('Los <b>gases nobles</b> (grupo 8A) casi no reaccionan: su última capa está llena, con <b>8 electrones</b> (octeto) o <b>2</b> en el helio (dueto). Los demás átomos <b>pierden, ganan o comparten</b> electrones de valencia hasta quedar con la misma cantidad de electrones que el gas noble más cercano.'),
     seccion('Elija un elemento', paleta, texto('Atrás, en la tabla, cada punto azul es un electrón de valencia. Fíjese: el número del grupo A es la cantidad de puntos.', 'suave')),
-    seccion('¿Qué le pasa?', pasos, modos, h('div', { class: 'acciones' }, btnVer, btnVolver)),
+    seccion('¿Qué le pasa?', pasos, modos, h('div', { 'data-dock': '' }, rep), relato, porque),
     seccion('Antes y después', cuenta),
     h('p', { class: 'ptxt suave', html: `<span style="color:${C_PROPIO}">●</span> electrón propio · <span style="color:${C_GANA}">●</span> ganado · <span style="color:${C_COMP}">●</span> compartido · anillo amarillo: capa de valencia` }),
   );
 
   function limpiarFrente() {
-    [st.A, st.N].forEach(A => { if (A) { frente.remove(A.g); A.g.traverse(o => { if (o.userData.propio) { o.geometry.dispose(); o.material.dispose(); } if (o.isSprite) o.material.dispose(); }); } });
-    st.vuelos.forEach(v => frente.remove(v.m)); st.vuelos = []; st.tw = [];
+    const an = st.an;
+    if (an) {
+      an.trans.forEach(v => { v.m.removeFromParent(); v.etq.removeFromParent(); v.etq.material.dispose(); v.puntos.removeFromParent(); v.estela.forEach(x => x.removeFromParent()); });
+      an.comps.forEach(liberarAtomo);
+      an.hs.forEach(H => { H.g.traverse(o => { if (o.userData.propio) { o.geometry.dispose(); o.material.dispose(); } if (o.isSprite) o.material.dispose(); }); H.g.removeFromParent(); });
+    }
+    [st.A, st.N].forEach(A => { if (A) liberarAtomo(A); });
     st.flechas.forEach(f => tabla.remove(f)); st.flechas = [];
-    st.A = st.N = null;
+    st.A = st.N = st.an = null;
   }
 
   function elegir(s, modo) {
     const plan = planOcteto(s);
     st.s = s; st.plan = plan;
     st.modo = modo && plan.modos.includes(modo) ? modo : plan.modos[0] || null;
-    st.ocupado = false;
     limpiarFrente();
     // camino en la tabla: del elemento al gas noble, contando de a un electrón
     const z0 = EL[s].z, z1 = EL[plan.noble].z, paso = z1 >= z0 ? 1 : -1;
@@ -225,18 +246,112 @@ export function octeto(app, grupo) {
     const rA = radioCapa(porNivel(configuracion(EL[s].z)).length), rN = radioCapa(porNivel(configuracion(EL[plan.noble].z)).length);
     const sep = Math.max(rA, rN) + 2.4;
     st.A = crearAtomo(frente, s, new THREE.Vector3(esNoble(s) ? 0 : -sep, 0, 0));
-    if (!esNoble(s)) { st.N = crearAtomo(frente, plan.noble, new THREE.Vector3(sep, 0, 0)); }
-    flechaCentro.visible = flechaTxt.visible = !esNoble(s);
-    visto.visible = false;
-    if (st.modo === 'comparte' && st.N) visto.position.set(st.N.g.position.x, -rN - 0.95, 0.3); else visto.position.set(0, -Math.max(rA, rN) - 0.75, 0.3);
+    if (!esNoble(s)) st.N = crearAtomo(frente, plan.noble, new THREE.Vector3(sep, 0, 0), { rol: 'noble' });
     // con átomos que llegan a compartir, el letrero del átomo sube para no quedar tapado
     if (st.modo === 'comparte') st.A.etq.position.y = rA + 2.3;
+    armarEscena(rA, rN, sep);
     paleta.poner([s]);
+    pintarModos();
     pintarPanel();
-    btnVer.disabled = esNoble(s); btnVolver.disabled = true;
-    if (!st.encuadrado) { st.encuadrado = true; vista(app, new THREE.Vector3(0, 0.7, 0), 26.5, new THREE.Vector3(0, 0.06, 1)); }
+    st.clave = ''; st.vista = '';
+    app.anuncio.quitarGuia();
+    relato.hidden = porque.hidden = true;
+    if (esNoble(s)) rep.reiniciar();
+    else rep.configurar([
+      { t: 'Cómo parte', dur: 3 },
+      { t: st.modo === 'comparte' ? 'Comparten electrones' : 'El electrón se mueve', dur: DUR_ELECTRON * st.an.trans.length },
+      { t: 'La capa nueva', dur: 3.5 },
+      { t: 'Como el gas noble', dur: 5 },
+    ]);
+    rep.querySelectorAll('button').forEach(b => { b.disabled = esNoble(s); });
   }
 
+  // compañeros, electrones que viajan y los recuadros que la cámara debe mostrar en cada momento
+  function armarEscena(rA, rN, sep) {
+    const s = st.s, plan = st.plan, A = st.A;
+    const R = Math.max(rA, rN);
+    const caja = (x0, y0, x1, y1, z0, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+    const ancho = esNoble(s) ? 8.9 : Math.max(8.9, sep + R + 0.2);
+    st.cajas = { vista: caja(-ancho, Math.min(-8.1, FY - R - 1.6), ancho, 9.5, -2.2, 1.9) };
+    if (esNoble(s)) return;
+
+    const share = st.modo === 'comparte', n = share ? 0 : plan.k;
+    const an = st.an = { sep, comps: [], hs: [], trans: [] };
+    const escala = n === 1 ? 0.85 : n === 2 ? 0.68 : 0.55, rC = radioCapa(3) * escala, hueco = 2 * rC + 1;
+    const companero = st.modo === 'pierde' ? 'Cl' : 'Na';
+    for (let j = 0; j < n; j++) an.comps.push(crearAtomo(frente, companero, new THREE.Vector3(0, ((n - 1) / 2 - j) * hueco, 0), { escala, rol: 'companero', corto: true }));
+
+    if (st.modo === 'pierde') {
+      const llenos = A.ocupado.map((o, k) => (o ? k : -1)).filter(k => k >= 0).reverse();
+      an.comps.forEach((C, j) => {
+        const k = llenos[j], libre = C.ocupado.findIndex(o => !o);
+        nuevoViaje(an, { m: A.ocupado[k], de: A, desde: localSlot(A, k), a: C, hasta: localSlot(C, libre), color: C_GANA, dice: `e⁻ pasa al ${EL[C.s].n.toLowerCase()}` });
+      });
+    } else if (st.modo === 'gana') {
+      const libres = [...Array(A.capaVal.n === 1 ? 2 : 8).keys()].filter(i => !A.ocupado[i]);
+      an.comps.forEach((C, j) => {
+        const k = C.ocupado.findIndex(o => o);
+        nuevoViaje(an, { m: C.ocupado[k], de: C, desde: localSlot(C, k), a: A, hasta: localSlot(A, libres[j]), color: C_GANA, dice: `e⁻ pasa al ${EL[s].n.toLowerCase()}` });
+      });
+    } else {
+      // comparte: llegan átomos de hidrógeno y cada uno pone un electrón que queda en pareja
+      const duo = A.capaVal.n === 1, lados = [];
+      if (duo) lados.push(1);
+      else for (let L = 0; L < 4 && lados.length < plan.k; L++) if (A.ocupado[L] && !A.ocupado[L + 4]) lados.push(L);
+      const r = A.capaVal.r;
+      lados.forEach((L) => {
+        const ang = duo ? 0 : THREE.MathUtils.degToRad(LADOS[L]);
+        const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
+        const H = { g: new THREE.Group(), lejos: dir.clone().multiplyScalar(r + 2.2), cerca: dir.clone().multiplyScalar(r + 0.75) };
+        const esf = new THREE.Mesh(GEO.esfera, matColor('#F2F2F2')); esf.scale.setScalar(0.42); H.g.add(esf);
+        const tH = spriteTexto('H', 0.4, { color: '#17202E', contorno: '#FFFFFF', tam: 56, peso: 900, depthTest: false, orden: 19 }); tH.userData.minPx = 13; H.g.add(tH);
+        const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.025, 6, 60), new THREE.MeshBasicMaterial({ color: C_ANILLO_INT })); anillo.userData.propio = true; H.g.add(anillo);
+        frente.add(H.g); an.hs.push(H);
+        const m = new THREE.Mesh(GEO.esferaB, matColor(C_PROPIO)); m.userData.e = true;
+        nuevoViaje(an, { m, de: H, desde: dir.clone().multiplyScalar(-0.9), a: A, hasta: localSlot(A, duo ? 1 : L + 4), color: C_COMP, dice: 'e⁻ compartido', compartido: true });
+      });
+    }
+
+    // cómo queda el átomo al final
+    const e = EL[s].z - (st.modo === 'pierde' ? plan.k : st.modo === 'gana' ? -plan.k : 0);
+    an.final = porNivel(configuracion(e));
+    const noblecito = EL[plan.noble].n.toLowerCase();
+    const txt = share
+      ? (plan.excepcion ? 'Queda con 6 e⁻ alrededor: excepción' : `Cuenta ${s === 'H' ? 2 : 8} e⁻ en su última capa, como el ${noblecito} ✓`)
+      : `Igual que el ${noblecito}: ${an.final.join(' · ')} ✓`;
+    cambiarTexto(visto, txt, { color: '#1F7A45', fondo: 'rgba(236,250,241,0.97)', borde: '#8FD0A8', tam: 44, peso: 900, padding: 16 });
+
+    // durante la animación: solo los átomos (la tabla se esconde)
+    const col = n ? (n - 1) * hueco / 2 + rC : 0;
+    const molecula = share ? A.capaVal.r + 1.65 : rA, partida = share ? A.capaVal.r + 3.15 : rA; // hasta donde llegan los H que esperan
+    an.X = Math.max(R + rC + 1.4, 6.2);
+    const bajo = Math.max(R, col, partida), alto = Math.max(share ? rA + 4.1 : rA + 1.25, rN + 1.25, col + 0.6);
+    st.cajas.anim = caja(-an.X - Math.max(partida, 3.4), FY - bajo - 0.5, an.X + Math.max(rN, 3.4), FY + alto, FZ - 0.5, FZ + 0.9);
+    // y al final, el ion (o la molécula) junto al gas noble
+    const rFin = share ? molecula : radioCapa(an.final.length);
+    an.X4 = Math.max((rFin + rN) / 2 + 0.8, 4.4);
+    an.yVisto = -Math.max(share ? molecula : rA, rN) - 0.75;
+    st.cajas.junto = caja(-an.X4 - Math.max(rFin, 3.6), FY + an.yVisto - 0.5, an.X4 + Math.max(rN, 3.6), FY + Math.max(share ? rA + 4.1 : rA + 1.25, rN + 1.25), FZ - 0.5, FZ + 0.9);
+  }
+  // un electrón con su camino, su estela y su rótulo
+  function nuevoViaje(an, v) {
+    v.m.removeFromParent(); v.m.userData.viaja = true; frente.add(v.m);
+    v.matIni = v.m.material; v.matFin = matColor(v.color, { emissive: new THREE.Color(v.color), emissiveIntensity: 0.35 });
+    const brillo = matColor(v.color, { emissive: new THREE.Color(v.color), emissiveIntensity: 0.6, transparent: true, opacity: 0.45 });
+    v.estela = [0.11, 0.085, 0.06].map(r => { const o = new THREE.Mesh(GEO.esferaB, brillo); o.scale.setScalar(r); o.visible = false; frente.add(o); return o; });
+    v.puntos = lineaPuntos(22, v.color, 0.04); v.puntos.visible = false; frente.add(v.puntos);
+    v.etq = spriteTexto(v.dice, 0.48, { color: '#5B4300', fondo: '#FFF7DB', borde: '#E0A200', tam: 44, peso: 900, padding: 12, depthTest: false, orden: 22 });
+    v.etq.visible = false; v.etq.userData.prio = 3; frente.add(v.etq);
+    an.trans.push(v);
+  }
+
+  function pintarModos() {
+    const plan = st.plan;
+    modos.innerHTML = '';
+    if (plan.modos.length < 2) return;
+    const nombres = { pierde: 'Pierde', gana: 'Gana (ion)', comparte: 'Comparte (molécula)' };
+    modos.append(segmentado(plan.modos.map(m => [m, nombres[m]]), st.modo, (v) => elegir(st.s, v)));
+  }
   function pintarPanel(fin = false) {
     const s = st.s, E = EL[s], plan = st.plan, N = EL[plan.noble];
     const nobleTxt = `el ${N.n.toLowerCase()} (${plan.noble})`;
@@ -249,11 +364,6 @@ export function octeto(app, grupo) {
     else html += `<li>El gas noble más cercano es ${nobleTxt}. Le faltan <b>${plan.k}</b> electrones: los consigue <b>compartiendo</b> ${plan.k} ${plan.k > 1 ? 'pares' : 'par'} con otros átomos (aquí, con ${plan.k} hidrógeno${plan.k > 1 ? 's' : ''}).</li><li>Así cuenta ${s === 'H' ? '2 electrones a su alrededor (dueto), como el helio' : `8 electrones a su alrededor (octeto), como ${nobleTxt}`}. No queda con carga: forma enlaces covalentes.</li>`;
     html += '</ol>';
     pasos.innerHTML = html;
-    modos.innerHTML = '';
-    if (plan.modos.length > 1) {
-      const nombres = { pierde: 'Pierde', gana: 'Gana (ion)', comparte: 'Comparte (molécula)' };
-      modos.append(segmentado(plan.modos.map(m => [m, nombres[m]]), st.modo, (v) => elegir(st.s, v)));
-    }
     // cuenta de partículas: antes, después y el gas noble
     const despues = st.modo === 'pierde' ? total - plan.k : st.modo === 'gana' ? total + plan.k : total;
     const carga = st.modo === 'pierde' ? plan.k : st.modo === 'gana' ? -plan.k : 0;
@@ -265,86 +375,142 @@ export function octeto(app, grupo) {
     cuenta.innerHTML = `<table class="tablita"><thead><tr><th></th><th>p⁺</th><th>e⁻</th><th>e⁻ por capa</th></tr></thead><tbody><tr><td>${E.n} (neutro)</td><td>${total}</td><td>${total}</td><td>${capas(total)}</td></tr>${filaD}${filaN}</tbody></table>`;
   }
 
-  // electrón que viaja (sale, llega o se comparte)
-  function volar(desde, hasta, color, dur, fin, fundir) {
-    const mat = fundir === 'sale' ? new THREE.MeshStandardMaterial({ color, emissive: new THREE.Color(color), emissiveIntensity: 0.4, transparent: true }) : matColor(color, { emissive: new THREE.Color(color), emissiveIntensity: 0.4 });
-    const m = new THREE.Mesh(GEO.esferaB, mat);
-    m.scale.setScalar(0.17); m.position.copy(desde); frente.add(m);
-    const etq = spriteTexto('e⁻', 0.3, { color: '#5B4300', contorno: '#FFFFFF', tam: 46, peso: 900, depthTest: false, orden: 22 });
-    etq.position.set(0, 2.1, 0); etq.scale.multiplyScalar(1 / 0.17); m.add(etq);
-    st.vuelos.push({ m, desde: desde.clone(), hasta: hasta.clone(), t: 0, dur, fin, fundir, alto: Math.max(0.5, desde.distanceTo(hasta) * 0.25) });
-  }
-  function animar() {
-    if (st.ocupado || esNoble(st.s)) return;
-    elegir(st.s, st.modo);
-    st.ocupado = true; btnVer.disabled = true;
-    const A = st.A, plan = st.plan, base = A.g.position;
-    const llenos = () => A.ocupado.map((o, k) => (o ? k : -1)).filter(k => k >= 0);
-    const terminar = () => {
-      st.ocupado = false; btnVolver.disabled = false; btnVer.disabled = false;
-      ponerEtiqueta(A);
-      const pc = electronesPorCapa(A);
-      visto.visible = true;
-      const txt = st.modo === 'comparte'
-        ? (plan.excepcion ? `Queda con 6 e⁻ alrededor: excepción` : `Cuenta ${st.s === 'H' ? 2 : 8} e⁻ en su última capa, como el ${EL[plan.noble].n.toLowerCase()} ✓`)
-        : `Igual que el ${EL[plan.noble].n.toLowerCase()}: ${pc.join(' · ')} ✓`;
-      cambiarTexto(visto, txt, { color: '#1F7A45', fondo: 'rgba(236,250,241,0.97)', borde: '#8FD0A8', tam: 44, peso: 900, padding: 16 });
-      pintarPanel(true);
-    };
-    if (st.modo === 'pierde') {
-      const salir = () => {
-        const L = llenos();
-        if (!L.length) {
-          // la capa de valencia quedó vacía: desaparece y la capa anterior pasa a ser la última
-          st.tw.push({ t: 0, dur: 0.6, f: (k) => { A.capaVal.anillo.material.opacity = 0.95 * (1 - k); }, fin: () => { A.capaVal.anillo.visible = false; const prev = A.capas[A.capaVal.n - 2]; if (prev) { prev.anillo.material.color.set('#E0A200'); prev.el.forEach(x => x.m.material = matColor(C_PROPIO)); } terminar(); } });
-          return;
-        }
-        const k = L[L.length - 1], o = A.ocupado[k];
-        const p = o.m.position.clone().add(base);
-        A.g.remove(o.m); A.ocupado[k] = null;
-        A.q += 1; ponerEtiqueta(A);
-        const dir = p.clone().sub(base).normalize();
-        volar(p, p.clone().addScaledVector(dir, 3.2).add(new THREE.Vector3(0, 1.2, 0)), C_PROPIO, 0.75, salir, 'sale');
-      };
-      salir();
-    } else if (st.modo === 'gana') {
-      let n = 0;
-      const llegar = () => {
-        if (n >= plan.k) { terminar(); return; }
-        const k = A.ocupado.findIndex((o, i) => !o && i < (A.capaVal.n === 1 ? 2 : 8));
-        const a = angSlot(k, A.capaVal.n === 1), r = A.capaVal.r;
-        const destino = base.clone().add(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0));
-        const origen = base.clone().add(new THREE.Vector3(-r - 3.5, 2.6 + n * 0.5, 0.5));
-        n++;
-        volar(origen, destino, C_GANA, 0.85, () => { ponerEnSlot(A, k, C_GANA, 'gana'); A.q -= 1; ponerEtiqueta(A); llegar(); }, 'entra');
-      };
-      llegar();
-    } else {
-      // comparte: llegan átomos de hidrógeno y cada uno aporta un electrón que queda en pareja
-      const duo = A.capaVal.n === 1;
-      const lados = [];
-      if (duo) lados.push(1);
-      else for (let L = 0; L < 4 && lados.length < plan.k; L++) { const a1 = A.ocupado[L], b1 = A.ocupado[L + 4]; if (a1 && !b1) lados.push(L); }
-      const r = A.capaVal.r;
-      let hechos = 0;
-      lados.forEach((L, i) => {
-        const ang = duo ? 0 : THREE.MathUtils.degToRad(LADOS[L]);
-        const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
-        const H = new THREE.Group();
-        const esf = new THREE.Mesh(GEO.esfera, matColor('#F2F2F2')); esf.scale.setScalar(0.42); H.add(esf);
-        const tH = spriteTexto('H', 0.4, { color: '#17202E', contorno: '#FFFFFF', tam: 56, peso: 900, depthTest: false, orden: 19 }); H.add(tH);
-        const anH = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.025, 6, 60), new THREE.MeshBasicMaterial({ color: '#AEB9CE' })); anH.userData.propio = true; H.add(anH);
-        const lejos = dir.clone().multiplyScalar(r + 4.5), cerca = dir.clone().multiplyScalar(r + 0.95);
-        H.position.copy(lejos); A.g.add(H);
-        st.tw.push({ t: -i * 0.35, dur: 1.0, f: (k) => { const s2 = k * k * (3 - 2 * k); H.position.lerpVectors(lejos, cerca, s2); }, fin: () => {
-          const desde = A.g.position.clone().add(cerca).addScaledVector(dir, -0.75);
-          const kslot = duo ? 1 : L + 4;
-          const a = angSlot(kslot, duo);
-          const hasta = A.g.position.clone().add(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0));
-          volar(desde, hasta, C_COMP, 0.55, () => { ponerEnSlot(A, kslot, C_COMP, 'comp'); hechos++; if (hechos === lados.length) { A.comparte = `comparte ${lados.length} ${lados.length > 1 ? 'pares' : 'par'}`; terminar(); } });
-        } });
-      });
+  /* ---------- lo que se cuenta en cada paso ---------- */
+  const TITULOS = () => ['Cómo parte', st.modo === 'comparte' ? 'Comparten electrones' : 'El electrón se mueve', 'La capa nueva', 'Como el gas noble'];
+  function frase(paso) {
+    const s = st.s, E = EL[s], plan = st.plan, N = EL[plan.noble].n.toLowerCase(), k = plan.k;
+    const electrones = (n) => `${n} ${n === 1 ? 'electrón' : 'electrones'}`;
+    const carga = st.modo === 'pierde' ? k : -k;
+    if (paso === 0) {
+      const parte = `${E.n}: ${electrones(plan.ve)} en su última capa.`;
+      if (st.modo === 'pierde') return `${parte} Le ${plan.ve > 1 ? 'sobran' : 'sobra'} ${plan.ve} para parecerse al ${N}.`;
+      if (plan.excepcion) return `${parte} Puede compartir los 3, pero no le alcanza para llegar a 8.`;
+      return `${parte} Le ${k > 1 ? 'faltan' : 'falta'} ${k} para parecerse al ${N}.`;
     }
+    if (paso === 1) {
+      if (st.modo === 'pierde') return k > 1 ? 'Cada electrón pasa a un átomo de cloro distinto, que tiene un lugar libre en su última capa.' : 'El electrón pasa a un átomo de cloro, que tiene un lugar libre en su última capa.';
+      if (st.modo === 'gana') return k > 1 ? `Cada uno de los ${k} átomos de sodio le entrega su electrón.` : 'Un átomo de sodio le entrega su electrón.';
+      return `${k > 1 ? 'Cada hidrógeno se acerca' : 'Un hidrógeno se acerca'} y su electrón queda en pareja con uno del ${E.n.toLowerCase()}: los dos átomos lo comparten.`;
+    }
+    if (paso === 2) {
+      if (st.modo === 'comparte') return plan.excepcion ? 'Ahora tiene 6 electrones a su alrededor: el boro es una excepción.' : `Ahora cuenta ${electrones(s === 'H' ? 2 : 8)} a su alrededor, contando los compartidos.`;
+      return `Ahora su última capa tiene ${st.an.final[st.an.final.length - 1]}: queda <b>${s}${cargaTexto(carga)}</b> (${E.z} protones, ${E.z - carga} electrones).`;
+    }
+    if (st.modo === 'comparte') return plan.excepcion ? `Con 6 electrones no llega a ser como el ${N}.` : `Cuenta en su última capa los mismos electrones que el ${N}, pero sigue siendo ${E.n.toLowerCase()}, ahora en una molécula.`;
+    return `Mismos electrones que el ${N}, distinto núcleo: <b>${s}${cargaTexto(carga)}</b> no es ${N}.`;
+  }
+  function porQue() {
+    const plan = st.plan;
+    if (st.modo === 'comparte') {
+      return `<b>¿Por qué queda estable?</b><p>${plan.excepcion ? 'El boro queda con solo 6 electrones alrededor: por eso sus compuestos suelen reaccionar para recibir más.' : 'Con la última capa completa ya no queda lugar en ella para otro electrón.'}</p><p class="suave">Aclaración: los átomos no <i>quieren</i> completar su capa. La molécula es estable sobre todo porque los dos núcleos atraen a la vez el par compartido.</p>`;
+    }
+    const aclara = '<p class="suave">Aclaración: los átomos no <i>quieren</i> completar su capa. El compuesto es estable sobre todo porque los iones de carga contraria se atraen.</p>';
+    if (st.modo === 'gana') return `<b>¿Por qué queda estable?</b><p>Otro electrón más tendría que ubicarse en una capa nueva, más lejos del núcleo.</p>${aclara}`;
+    const d = IONIZA[st.s];
+    let barras = '';
+    if (d) {
+      const [n, ultimo, sig] = d;
+      const fila = (t, v, clase) => `<div class="ei-fila ${clase}"><span>${t}</span><b>${miles(v)} kJ/mol</b><span class="ei-barra"><i style="width:${Math.max(3, Math.round(v / sig * 100))}%"></i></span></div>`;
+      barras = `<p>Energía necesaria para sacar un electrón:</p>${fila(`El ${ORDINAL[n]} (lo pierde)`, ultimo, '')}${fila(`El ${ORDINAL[n + 1]} (el siguiente)`, sig, 'alta')}<p class="suave">Valores del CRC Handbook of Chemistry and Physics.</p>`;
+    }
+    return `<b>¿Por qué queda estable?</b><p>Con la última capa llena, sacar otro electrón cuesta muchísimo más. Por eso el ion se queda así.</p>${barras}${aclara}`;
+  }
+  // el texto del paso va en el cartel de arriba y en el panel
+  function contar(e) {
+    const paso = e.nuevo ? -1 : e.paso;
+    const clave = `${paso}|${e.fin}`;
+    if (clave === st.clave) return;
+    const antes = st.clave;
+    st.clave = clave;
+    relato.hidden = paso < 0;
+    porque.hidden = paso !== 3;
+    pintarPanel(paso === 3);
+    if (paso < 0) { if (antes) app.anuncio.quitarGuia(); return; }
+    const dice = frase(paso), why = paso === 3 ? porQue() : '';
+    relato.innerHTML = `<b>Paso ${paso + 1} de 4 · ${TITULOS()[paso]}</b><p>${dice}</p>`;
+    porque.innerHTML = why;
+    app.anuncio.guia(dice, why);
+  }
+
+  function encuadrar(nombre) {
+    if (st.vista === nombre) return;
+    st.vista = nombre;
+    app.encuadrarLibre(st.cajas[nombre], frenteCamara);
+  }
+
+  /* ---------- la escena en el instante que pide el reproductor ---------- */
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _color = new THREE.Color();
+  const lugar = (quien, local, out) => out.copy(quien.g.position).addScaledVector(local, quien.g.scale.x);
+  function dibujar(e) {
+    const an = st.an, A = st.A, N = st.N;
+    if (!an) { flechaCentro.visible = flechaTxt.visible = visto.visible = false; tabla.visible = true; encuadrar('vista'); return; }
+    const paso = e.nuevo ? -1 : e.paso, k = e.k, t = e.nuevo ? 0 : e.t;
+    const vista = e.nuevo || e.fin;
+    encuadrar(vista ? 'vista' : paso < 3 ? 'anim' : 'junto');
+    tabla.visible = flechaCentro.visible = flechaTxt.visible = vista;
+    const X = vista ? an.sep : paso < 3 ? THREE.MathUtils.lerp(an.sep, an.X, suave(t)) : THREE.MathUtils.lerp(an.X, an.X4, suave(k / 0.3));
+    A.g.position.x = -X; N.g.position.x = X;
+    if (st.modo === 'comparte') A.etq.position.y = A.capaVal.r + (vista ? 2.3 : 3.6);
+
+    // los compañeros están solo mientras pasan los electrones
+    const fuera = paso < 3 ? 0 : suave(k / 0.25);
+    an.comps.forEach(C => { C.g.visible = !vista && fuera < 1; C.g.scale.setScalar(C.escala * Math.max(0.001, 1 - fuera)); });
+    const avance = (j) => Math.min(1, Math.max(0, (t - 3 - DUR_ELECTRON * j) / DUR_ELECTRON)); // del viaje j, de 0 a 1
+    an.hs.forEach((H, j) => {
+      H.g.visible = !e.nuevo;
+      H.g.position.copy(A.g.position).add(_a.lerpVectors(H.lejos, H.cerca, suave(avance(j) / 0.4)));
+    });
+
+    [A, ...an.comps].forEach(x => { x.q = 0; });
+    let compartidos = 0;
+    an.trans.forEach((v, j) => {
+      const u = avance(j), sale = v.compartido ? 0.45 : 0.15, dura = v.compartido ? 0.4 : 0.65;
+      const lineal = Math.min(1, Math.max(0, (u - sale) / dura)), a = suave(lineal);
+      if (lineal >= 1) { if (v.compartido) compartidos++; else { v.de.q++; v.a.q--; } }
+      lugar(v.de, v.desde, _a); lugar(v.a, v.hasta, _b);
+      const alto = Math.max(0.9, _a.distanceTo(_b) * 0.16) * (v.compartido ? 0.4 : 1);
+      const camino = (x, out) => { out.lerpVectors(_a, _b, x); out.y += Math.sin(Math.PI * x) * alto; out.z += Math.sin(Math.PI * x) * 0.9; return out; };
+      camino(a, v.m.position);
+      const duenno = a <= 0 ? v.de : a >= 1 ? v.a : null;
+      v.m.visible = duenno ? duenno.g.visible : true;
+      v.m.material = a >= 1 ? v.matFin : v.matIni;
+      v.m.scale.setScalar(a <= 0 ? 0.14 * v.de.g.scale.x : a >= 1 ? 0.15 * v.a.g.scale.x : 0.18);
+      const enCurso = !vista && paso === 1 && u > 0.02 && u < 0.98;
+      v.puntos.visible = v.etq.visible = enCurso;
+      if (enCurso) {
+        v.puntos.children.forEach((p, i) => camino(i / (v.puntos.children.length - 1), p.position));
+        v.etq.position.copy(v.m.position); v.etq.position.y += 0.8;
+      }
+      v.estela.forEach((o, i) => { const x = a - 0.06 * (i + 1); o.visible = !vista && a > 0 && a < 1 && x > 0; if (o.visible) camino(x, o.position); });
+    });
+    A.comparte = compartidos ? `comparte ${compartidos} ${compartidos > 1 ? 'pares' : 'par'}` : '';
+    [A, ...an.comps].forEach(ponerEtiqueta);
+
+    // la capa que quedó vacía se apaga y la anterior pasa a ser la última
+    const apaga = paso < 2 ? 0 : paso === 2 ? suave(k / 0.45) : 1;
+    const vacian = st.modo === 'pierde' ? [A] : st.modo === 'gana' ? an.comps : [];
+    vacian.forEach(x => {
+      const val = x.capaVal, prev = x.capas[val.n - 2];
+      val.anillo.material.opacity = 0.95 * (1 - apaga); val.anillo.visible = apaga < 1;
+      if (!prev) return;
+      prev.anillo.material.color.set(C_ANILLO_INT).lerp(_color.set(C_ANILLO), apaga);
+      prev.el.forEach(q => { q.m.material = matColor(apaga >= 0.5 ? C_PROPIO : C_INT); });
+    });
+
+    // resplandores: la última capa al partir y al quedar lista; al final, las capas iguales de los dos a la vez
+    const late = 0.5 + 0.3 * Math.sin(st.t * 5);
+    [A, N, ...an.comps].forEach(x => x.capas.forEach(c => { c.halo.material.opacity = 0; }));
+    if (paso === 0) A.capaVal.halo.material.opacity = late;
+    else if (paso === 2) {
+      const ultima = st.modo === 'pierde' ? A.capas[A.capaVal.n - 2] : A.capaVal;
+      if (ultima) ultima.halo.material.opacity = late * suave(k / 0.3);
+    } else if (paso === 3 && !e.fin) {
+      const llenas = st.modo === 'pierde' ? A.capas.slice(0, -1) : A.capas;
+      [...llenas, ...N.capas].forEach(c => { c.halo.material.opacity = late; });
+    }
+
+    visto.visible = paso === 3;
+    visto.position.set(st.modo === 'comparte' ? N.g.position.x : 0, an.yVisto, 0.3);
   }
 
   elegir('Na');
@@ -352,24 +518,17 @@ export function octeto(app, grupo) {
   return {
     actualizar(dt) {
       st.t += dt;
-      [st.A, st.N].forEach(A => { if (!A) return; A.capas.forEach((c, k) => c.el.forEach(x => { x.f += dt * 0.7 / (k + 1); x.m.position.set(Math.cos(x.f) * c.r, Math.sin(x.f) * c.r, 0); })); });
-      const fines = [];
-      st.tw = st.tw.filter(w => { w.t += dt; if (w.t < 0) return true; const k = Math.min(1, w.t / w.dur); w.f(k); if (k >= 1) { if (w.fin) fines.push(w.fin); return false; } return true; });
-      st.vuelos = st.vuelos.filter(v => {
-        v.t += dt;
-        const k = Math.min(1, v.t / v.dur), s2 = k * k * (3 - 2 * k);
-        v.m.position.lerpVectors(v.desde, v.hasta, s2); v.m.position.y += Math.sin(Math.PI * s2) * v.alto;
-        if (v.fundir === 'sale') v.m.material.opacity = 1 - k * k;
-        if (k >= 1) { frente.remove(v.m); if (v.fundir === 'sale') v.m.material.dispose(); v.m.children.forEach(c => c.material.dispose()); if (v.fin) fines.push(v.fin); return false; }
-        return true;
-      });
-      fines.forEach(f => f());
+      const e = rep.actualizar(dt);
+      const todos = [st.A, st.N, ...(st.an ? st.an.comps : [])];
+      todos.forEach(A => { if (!A) return; A.capas.forEach((c, k) => c.el.forEach(x => { x.f += dt * 0.7 / (k + 1); x.m.position.set(Math.cos(x.f) * c.r, Math.sin(x.f) * c.r, 0); })); });
+      dibujar(e);
+      if (st.an) contar(e);
     },
     salir() {
       limpiarFrente();
       st.fichas.forEach(f => { f.m.material.dispose(); f.borde.material.dispose(); });
       geoTotal.forEach(g => g.dispose());
     },
-    caja() { return new THREE.Box3().setFromObject(raiz); },
+    caja() { return st.cajas[st.vista || 'vista'].clone(); },
   };
 }
