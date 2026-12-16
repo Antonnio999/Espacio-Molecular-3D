@@ -11,3 +11,6 @@ codigo_fuente_espacio_molecular/escritorio-tauri/verificacion/
 codigo_fuente_espacio_molecular/escritorio-tauri/src-tauri/gen/
 codigo_fuente_espacio_molecular/escritorio-tauri/src-tauri/target/
 codigo_fuente_espacio_molecular/tools/pruebas/relajar-wasm/target/
+
+# Instaladores, binarios e historial consolidados en esta carpeta: solo locales, no se suben
+archivo_proyecto/
