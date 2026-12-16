@@ -68,7 +68,12 @@ sol.shadow.bias = -0.0006;
 scene.add(sol, sol.target);
 const relleno = new THREE.DirectionalLight(0xDCE7FF, 0.5);
 relleno.position.set(-10, 4, -6);
-scene.add(relleno);
+scene.add(relleno, relleno.target);
+// luz suave que sale de la cámara: así al girar nunca se mira una cara totalmente a oscuras
+const frontal = new THREE.DirectionalLight(0xFFFFFF, 0.6);
+scene.add(frontal, frontal.target);
+// las tres luces acompañan el giro de la cámara: se ven igual de iluminadas las cosas por delante y por detrás
+const SOL = new THREE.Vector3(8, 14, 10), RELLENO = new THREE.Vector3(-10, 4, -6), EJE_Y = new THREE.Vector3(0, 1, 0);
 
 // Polvo flotante: da profundidad al espacio sin necesidad de piso
 const polvo = (() => {
@@ -261,6 +266,16 @@ app.ponerPiso = (v) => {
   $('btnPiso').setAttribute('aria-pressed', String(v));
 };
 
+// En las vistas que por detrás no se entienden (textos, fichas, pantallas y planos) el giro horizontal tiene tope:
+// “grados” hacia cada lado de la dirección “frente”. “Centrar vista” vuelve a mirarlas de frente.
+app.giro = null;
+app.limitarGiro = (frente, grados = 75) => {
+  controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+  if (!frente) { app.giro = null; return; }
+  const az = Math.atan2(frente.x, frente.z), tope = THREE.MathUtils.degToRad(grados);
+  app.giro = { dir: frente.clone().normalize(), min: az - tope, max: az + tope };
+};
+
 /* ---------- menú de modos ---------- */
 const menu = $('menu'), btnMenu = $('btnMenu');
 function pintarAvance() {
@@ -308,6 +323,7 @@ function irModo(id, sub) {
   const def = MODOS.find(m => m.id === id) || MODOS[0];
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();
+  app.limitarGiro(null);
   if (app.modoActivo && app.modoId === def.id && app.modoActivo.cambiarSub) {
     app.subId = sub;
     app.modoActivo.cambiarSub(app, sub);
@@ -361,9 +377,9 @@ app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
-  if (app.libreCfg) { app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir); return; }
+  if (app.libreCfg) { app.reencuadrar(); return; }
   const m = app.modoActivo;
-  app.encuadrar(m && m.caja ? m.caja(app) : null);
+  app.encuadrar(m && m.caja ? m.caja(app) : null, app.giro ? app.giro.dir : undefined);
 });
 const zoom = (k) => {
   const d = camera.position.clone().sub(controls.target);
@@ -409,7 +425,7 @@ $('btnPanel').addEventListener('click', () => {
   const p = $('panel');
   const col = p.classList.toggle('plegado');
   $('btnPanel').setAttribute('aria-expanded', String(!col));
-  ajustar();
+  app.reencuadrar(); ajustar();
 });
 // ocultar el recuadro hacia la izquierda: queda una pestaña; al volver aparece achicado, no abierto
 const ocultarPanel = (si) => {
@@ -577,7 +593,10 @@ app.areaLibre = () => {
   const caja = (el) => { if (!el || el.hidden || !el.offsetWidth) return null; return el.getBoundingClientRect(); };
   const izq = caja($('panel'));
   if (izq && !$('panel').classList.contains('plegado') && izq.width < A.width * 0.5) x0 = izq.right - A.left + 8;
-  for (const el of [fichaEl, app.panelDer && app.panelDer.isConnected && !app.panelDer.classList.contains('plegado') ? app.panelDer : null]) {
+  // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
+  const pd = app.panelDer;
+  const tapa = pd && pd.isConnected && !pd.classList.contains('oculto') && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo'));
+  for (const el of [fichaEl, tapa ? pd : null]) {
     const r = caja(el); if (r && r.left - A.left > A.width * 0.5) x1 = Math.min(x1, r.left - A.left - 8);
   }
   const vc = caja($('vistaCtl'));
@@ -600,11 +619,21 @@ app.areaLibre = () => {
 app.encuadrarLibre = (cajaMundo, dir, margen = 1.06) => {
   app.libreCfg = { caja: cajaMundo.clone(), dir: dir || new THREE.Vector3(0, 0.08, 1), margen };
   ajustar();
-  const a = app.areaLibre(), t = cajaMundo.getSize(new THREE.Vector3());
-  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  const d = Math.max(t.y * a.H / (2 * tanH * (a.y1 - a.y0)), t.x * a.H / (2 * tanH * (a.x1 - a.x0))) * margen + t.z / 2;
-  app.irA(cajaMundo.getCenter(new THREE.Vector3()), THREE.MathUtils.clamp(d, 4, 100), app.libreCfg.dir);
+  const a = app.areaLibre(), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
+  // distancia justa para que las 8 esquinas de la caja, miradas desde “dir”, queden dentro de la zona libre
+  const n = app.libreCfg.dir.clone().normalize(), r = new THREE.Vector3(0, 1, 0).cross(n).normalize(), u = n.clone().cross(r);
+  const c = cajaMundo.getCenter(new THREE.Vector3()), v = new THREE.Vector3();
+  let d = 4;
+  for (let i = 0; i < 8; i++) {
+    v.set(i & 1 ? cajaMundo.max.x : cajaMundo.min.x, i & 2 ? cajaMundo.max.y : cajaMundo.min.y, i & 4 ? cajaMundo.max.z : cajaMundo.min.z).sub(c);
+    const z = v.dot(n);
+    d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z);
+  }
+  app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir);
 };
+// para las vistas de una sección que se miran con la cámara libre (acercamientos): ya no se vuelve a encuadrar
+app.soltarEncuadre = () => { app.libreCfg = null; ajustar(); };
 
 const acostado = matchMedia('(max-height: 520px) and (orientation: landscape)');
 function ajustar() {
@@ -676,12 +705,17 @@ function cuadro() {
     if (k >= 1) anim = null;
   }
   if (!anim) moverCamara(dt);
+  // el tope de giro se pone cuando la cámara ya llegó: así no salta a mitad de camino
+  if (app.giro) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
   controls.update();
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
-  sol.position.copy(controls.target).add(new THREE.Vector3(8, 14, 10));
+  const giro = controls.getAzimuthalAngle();
+  sol.position.copy(SOL).applyAxisAngle(EJE_Y, giro).add(controls.target);
   sol.target.position.copy(controls.target);
+  relleno.position.copy(RELLENO).applyAxisAngle(EJE_Y, giro).add(controls.target); relleno.target.position.copy(controls.target);
+  frontal.position.copy(camera.position); frontal.target.position.copy(controls.target);
   if (!dibujar) return;
   // si nada cambió, no se vuelve a dibujar (la pantalla conserva la imagen anterior)
   if (!app.reposo.hayCambios()) { app.calidad.pausa(); return; }

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, encuadrarVisible, rnd } from '../comun.js';
 import { suave, miniMolecula, bolita, vidrio, agua, texturaSuave } from './util.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
@@ -222,9 +222,8 @@ export function escenaLitio(app, grupo) {
     st.paso = p; st.pausa = false; st.play = false; seg.poner(p);
     gS.visible = p === 'salar'; gP.visible = p === 'planta'; gB.visible = p === 'bateria';
     ponerCuerpo();
-    if (p === 'salar') vista(app, new THREE.Vector3(-0.6, 0.2, 0.5), 30, new THREE.Vector3(0, 0.75, 1));
-    else if (p === 'planta') vista(app, new THREE.Vector3(0, 1.4, 0), 19, new THREE.Vector3(0, 0.12, 1));
-    else vista(app, new THREE.Vector3(0.6, 1.8, 0), 18, new THREE.Vector3(0, 0.12, 1));
+    if (p === 'salar') encuadrar(app, [-22, -3.4, -14.6], [22, 8.5, 8], [0, 0.75, 1]);
+    else encuadrarVisible(app, p === 'planta' ? gP : gB, [0, 0.12, 1]);
   }
   poner('salar');
 

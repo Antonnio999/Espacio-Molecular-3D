@@ -7,7 +7,7 @@ import { Mundo } from '../mundo.js';
 import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
-import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, miniAtomos } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, lista, rnd, miniAtomos } from './comun.js';
 
 let sub = null, mundo = null, grupo = null, est = {};
 const etq = (t, alto = 0.45) => spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
@@ -150,7 +150,8 @@ function polaridad(app) {
   );
   app.interaccion.activar(mundo, { herramientas: ['girar', 'mover', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
   app.barra.append(app.interaccion.barraHerramientas());
-  app.encuadrar(mundo.caja(), new THREE.Vector3(0, 0.1, 1), 0.95);
+  // con sitio para los nombres y las flechas, que van por fuera de los átomos
+  app.encuadrarLibre(mundo.caja().expandByVector(new THREE.Vector3(0.6, 1, 0)), new THREE.Vector3(0, 0.1, 1), 1.04);
 }
 
 /* ---------- Puentes de hidrógeno (agua) y dipolo-dipolo (HCl) ---------- */
@@ -201,7 +202,7 @@ function puentes(app) {
   );
   app.interaccion.activar(mundo, { herramientas: ['mover', 'girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
   app.barra.append(app.interaccion.barraHerramientas());
-  vista(app, new THREE.Vector3(0, 0, 0), 22, new THREE.Vector3(0.3, 0.3, 1));
+  app.encuadrarLibre(mundo.caja(), new THREE.Vector3(0.3, 0.3, 1), 1.04);
 }
 
 function dipolo(app) {
@@ -224,7 +225,7 @@ function dipolo(app) {
   );
   app.interaccion.activar(mundo, { herramientas: ['mover', 'girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
   app.barra.append(app.interaccion.barraHerramientas());
-  vista(app, new THREE.Vector3(0, 0, 0), 20, new THREE.Vector3(0.25, 0.25, 1));
+  app.encuadrarLibre(mundo.caja(), new THREE.Vector3(0.25, 0.25, 1), 1.04);
 }
 
 function guardarBase() {

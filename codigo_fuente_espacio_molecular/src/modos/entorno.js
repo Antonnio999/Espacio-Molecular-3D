@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { h, aviso, seccion, interruptor, num, formulaHTML, carrusel, controlesPantalla, sepDock, boton } from '../ui.js';
 import { EL, MOL, MOLECULAS, colorDe, radioCov } from '../quimica.js';
-import { GEO, matElemento, matColor, spriteTexto, ponerCilindro } from '../graficos.js';
+import { GEO, matElemento, matColor, spriteTexto, spriteSimbolo, alFrente, ponerCilindro } from '../graficos.js';
 import { Mundo } from '../mundo.js';
 import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
-import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, encuadrar, reenviarEscena } from './comun.js';
 import { escenaLitio } from './escenas/litio.js';
 import { tableroLugares } from './escenas/comparar_lugares.js';
 let esc = null, tablero = null, lotes = null;
@@ -188,9 +188,10 @@ function chon(app) {
     const et = spriteTexto(`${EL[s].n} · ${ENLACES_TXT[s]}`, 0.62, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: colorDe(s), tam: 50, peso: 900, padding: 18 });
     et.position.set(d.pos[0], d.pos[1] + 2.35, d.pos[2]);
     brazos(s, d.pos);
-    const sim = spriteTexto(s, 0.9, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.8)', tam: 80 });
-    sim.position.set(d.pos[0], d.pos[1], d.pos[2] + 1.25);
-    grupo.add(m, et, sim);
+    // el símbolo va en la cara de la esfera que mira a la cámara
+    const sim = spriteSimbolo(s, 0.9, colorDe(s));
+    sim.scale.multiplyScalar(1 / 1.15); m.add(alFrente(sim));
+    grupo.add(m, et);
     grandes.push(m);
     const lado = d.pos[0] < 0 ? -1 : 1;
     mundo.agregarMolecula(d.mol, new THREE.Vector3(d.pos[0] + lado * 5.2, d.pos[1], 0.5));
@@ -211,7 +212,8 @@ function panel(app, d) {
         agrupar = v;
         grupo.children.forEach(o => { if (o.userData.etqGrupo) o.visible = v; if (o.userData.rotGas || o.isLineSegments || (o.isMesh && o.material && o.material.side === THREE.BackSide)) o.visible = !v; });
         if (!v) parts.forEach(p => p.userData.v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize());
-        vista(app, new THREE.Vector3(v ? 1.8 : 0, 0, 0), v ? 10 * PX + 9 : CAJA.x * 2.6 + 6, v ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0.35, 0.3, 1));
+        if (v) { app.soltarEncuadre(); vista(app, new THREE.Vector3(1.8, 0, 0), 10 * PX + 9, new THREE.Vector3(0, 0, 1)); }
+        else verRecipiente(app, d);
       }, 'Ordena las partículas en una tabla de 10 × 10 para contarlas')));
       cont.push(texto(d.tipo === 'moleculas'
         ? 'El aire es un gas: sus moléculas están muy separadas entre sí, con mucho espacio vacío, y se mueven al azar chocando con las paredes del recipiente. Al ordenarlas en una tabla de 10 × 10 se ve que 78 de cada 100 son de nitrógeno.'
@@ -228,15 +230,16 @@ function entrarSub(app, s) {
   if (DATOS[s]) {
     const d = DATOS[s];
     barraLugares(app, s);
-    if (d.tipo === 'barras') { barras(app, d); app.encuadrar(new THREE.Box3().setFromObject(grupo), new THREE.Vector3(0.1, 0.25, 1), 0.95); }
-    else { nube(app, d); vista(app, new THREE.Vector3(0, 0, 0), CAJA.x * 2.6 + 6, new THREE.Vector3(0.35, 0.3, 1)); }
+    if (d.tipo === 'barras') barras(app, d); else nube(app, d);
     panel(app, d);
+    if (d.tipo === 'barras') encuadrar(app, [-9.3, -0.1, -1.3], [9.3, 11.2, 1.3], [0.1, 0.25, 1]);
+    else verRecipiente(app, d);
   } else if (s === 'chon') {
     chon(app);
     app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'),
       seccion('Enlaces que forma cada uno', h('div', { class: 'enl-chon', html: Object.entries({ C: 4, N: 3, O: 2, H: 1 }).map(([k, n]) => `<span><i style="background:${colorDe(k)}"></i><b>${k}: ${n}</b></span>`).join('') })),
       texto('Los “brazos” de cada esfera son los enlaces que puede formar. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'), texto('Al centro está la glucosa (C₆H₁₂O₆), que reúne tres de ellos.', 'suave'));
-    app.encuadrar(new THREE.Box3().setFromObject(grupo).union(mundo.caja()), new THREE.Vector3(0, 0.1, 1), 0.95);
+    encuadrar(app, [-13.6, -5.7, -2.3], [13, 4.5, 2.2], [0, 0.1, 1]);
   } else if (s === 'litio') {
     esc = escenaLitio(app, grupo);
   } else if (s === 'bio') {
@@ -260,8 +263,13 @@ function entrarSub(app, s) {
         ...bio.map(m => h('li', { html: `<b>${m.n}</b>: ${m.d}` })))),
       seccion('Ver', interruptor('Símbolos de los átomos', false, (v) => mundo.setVer('simbolos', v)), interruptor('Nombres', true, (v) => mundo.setVer('nombres', v))),
     );
-    app.encuadrar(mundo.caja(), new THREE.Vector3(0, 0.1, 1), 0.95);
+    encuadrar(app, [-10.3, -7.5, -2.3], [11.5, 6.4, 2.2], [0, 0.1, 1]);
   }
+}
+// el recipiente entero con su letrero (el del aire es más grande)
+function verRecipiente(app, d) {
+  if (d.tipo === 'moleculas') encuadrar(app, [-12, -8.5, -7], [12, 9.6, 7], [0.35, 0.3, 1]);
+  else encuadrar(app, [-9, -8.1, -5.5], [9, 8.6, 5.5], [0.35, 0.3, 1]);
 }
 
 export const entorno = {

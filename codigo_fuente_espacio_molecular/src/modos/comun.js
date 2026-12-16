@@ -54,6 +54,31 @@ export function vista(app, centro, dist, dir) {
   app.irA(centro, dist * k, dir || new THREE.Vector3(0.1, 0.25, 1));
 }
 
+// Encuadra en la parte de la pantalla que no tapan los paneles (app.encuadrarLibre):
+// lo que queda entre las esquinas “a” y “b” del escenario…
+export function encuadrar(app, a, b, dir, margen = 1.05) {
+  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)), new THREE.Vector3(...dir), margen);
+}
+// …o todo lo que se ve de un grupo (Box3.setFromObject también contaría lo escondido)
+export function encuadrarVisible(app, obj, dir, margen = 1.05) {
+  const caja = new THREE.Box3(), pieza = new THREE.Box3(), p = new THREE.Vector3(), e = new THREE.Vector3();
+  obj.updateWorldMatrix(true, true);
+  obj.traverseVisible((o) => {
+    if (!o.geometry) return;
+    if (o.isSprite) { // el texto se dibuja hacia un lado de su punto de anclaje (center)
+      p.setFromMatrixPosition(o.matrixWorld); o.getWorldScale(e);
+      pieza.min.set(p.x - o.center.x * e.x, p.y - o.center.y * e.y, p.z);
+      pieza.max.set(p.x + (1 - o.center.x) * e.x, p.y + (1 - o.center.y) * e.y, p.z);
+      caja.union(pieza);
+      return;
+    }
+    const de = o.isInstancedMesh ? o : o.geometry;
+    if (o.isInstancedMesh) o.computeBoundingBox(); else if (!de.boundingBox) de.computeBoundingBox();
+    caja.union(pieza.copy(de.boundingBox).applyMatrix4(o.matrixWorld));
+  });
+  if (!caja.isEmpty()) app.encuadrarLibre(caja, new THREE.Vector3(...dir), margen);
+}
+
 // Etiqueta que siempre queda al frente (no la tapan órbitas ni moléculas)
 export function letrero(t, alto = 0.5, extra = {}) {
   return spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20, ...extra });

@@ -8,6 +8,7 @@ import { EL, porZ, esMetal, esNoble, electronesValencia, configuracion, porNivel
 import { GEO, matColor, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
 import { letrero, vista, texto } from './comun.js';
 import { paletaElementos } from '../panel_lab.js';
+import { conEspalda } from './escenas/util.js';
 
 const FILAS = 4;
 const TILE = 2.0, PASO = 2.2;
@@ -137,6 +138,7 @@ function electronesPorCapa(A) {
 export function octeto(app, grupo) {
   const st = { s: 'Na', modo: 'pierde', vuelos: [], tw: [], t: 0, ocupado: false, fichas: new Map(), flechas: [] };
   const raiz = new THREE.Group(); grupo.add(raiz);
+  app.limitarGiro(new THREE.Vector3(0, 0, 1)); // la tabla del fondo se lee de frente: el giro tiene tope
   // tabla de fondo
   const tabla = new THREE.Group(); tabla.position.set(0, 4.3, -2.2); raiz.add(tabla);
   const geoF = new THREE.PlaneGeometry(TILE, TILE);
@@ -144,7 +146,7 @@ export function octeto(app, grupo) {
   for (let z = 1; z <= 36; z++) {
     const e = porZ(z);
     if (e.p > FILAS || (e.g >= 3 && e.g <= 12)) continue;
-    const m = new THREE.Mesh(geoF, new THREE.MeshBasicMaterial({ map: texFicha(e.s), transparent: true }));
+    const m = conEspalda(new THREE.Mesh(geoF, new THREE.MeshBasicMaterial({ map: texFicha(e.s), transparent: true, toneMapped: false })));
     m.position.copy(posFicha(e.s));
     const borde = new THREE.Mesh(geoBorde, new THREE.MeshBasicMaterial({ color: '#E0A200', transparent: true, opacity: 0 }));
     borde.position.copy(m.position).add(new THREE.Vector3(0, 0, -0.02));

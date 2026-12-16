@@ -16,6 +16,7 @@ const APARATOS = [
 
 export function escenaCasa(app, grupo) {
   const tl = taller(grupo);
+  app.limitarGiro(v3(0, 0, 1)); // la casa en corte se mira de frente: el giro tiene tope
   const st = { auto: true, dif: true, precio: 200, t: 0, chispa: 0, giro: 0, ambas: {}, preguntoLed: false };
   const ap = APARATOS.map(a => ({ ...a, on: a.id === 'refri' }));
   const de = (id) => ap.find(a => a.id === id);

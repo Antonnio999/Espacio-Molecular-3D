@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import {
   EL, MOL, esMetal, esNoble, electronesValencia, valencia, radioCov, radioVdw, radioIon,
-  contar, formulaTexto, nombreDe, masaMolar, tipoEnlace, EXPANDE, formulaVis,
+  contar, formulaTexto, nombreDe, masaMolar, tipoEnlace, EXPANDE, formulaVis, colorDe,
 } from './quimica.js';
 import {
   GEO, MAT, matElemento, ponerCilindro, spriteTexto, cambiarTexto, texTexto, flecha, ponerFlecha,
-  lineaPuntos, ponerLineaPuntos,
+  lineaPuntos, ponerLineaPuntos, estiloSimbolo,
 } from './graficos.js';
 import { cargaTexto, formulaHTML, num, sub } from './ui.js';
 import { crearLotes, molde } from './lotes.js';
@@ -14,6 +14,8 @@ import { crearLotes, molde } from './lotes.js';
 export const LIMITE = 45;
 const FACT_ORDEN = [1, 0.89, 0.8];
 const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3();
+// signos de carga parcial (δ+ y δ−): grandes, siempre encima y con 14 píxeles como mínimo
+const estiloDelta = (positivo) => ({ color: positivo ? '#1E5AA8' : '#C8323C', tam: 64, peso: 900, contorno: '#FFFFFF', depthTest: false, orden: 16 });
 
 const otro = (e, a) => (e.a === a ? e.b : e.a);
 
@@ -84,9 +86,11 @@ export class Mundo {
     a.mesh.castShadow = true;
     a.mesh.userData.atomo = a;
     if (this.lotes) molde(a.mesh);
-    a.lab = spriteTexto(s, 0.4, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10 });
+    a.lab = spriteTexto(s, 0.4, estiloSimbolo(colorDe(s)));
+    a.lab.userData.letrero = false; // símbolo del átomo (también “Ca²⁺”): no es un letrero
     a.lab.userData.texto = s;
-    a.dlt = spriteTexto('δ+', 0.34, { color: '#1E5AA8', tam: 64, peso: 900, contorno: '#FFFFFF' });
+    a.dlt = spriteTexto('δ+', 0.5, estiloDelta(true));
+    a.dlt.userData.minPx = 14;
     a.dlt.visible = false;
     this.grupo.add(a.mesh, a.lab, a.dots, a.dlt);
     this.atomos.push(a);
@@ -688,6 +692,16 @@ export class Mundo {
       for (let i = 0; i < libres; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.libre); m.scale.setScalar(0.085); if (this.lotes) molde(m); a.dots.add(m); }
     }
   }
+  // el signo δ va al lado contrario de los enlaces, a 1,3 radios del átomo, tal como se ve en la pantalla
+  _posDelta(a, r, cam) {
+    _d.set(0, 0, 0);
+    for (const e of a.enl) _d.sub(_w.subVectors((e.a === a ? e.b : e.a).p, a.p).normalize());
+    _e.subVectors(cam.position, a.p).normalize();
+    _d.addScaledVector(_e, -_d.dot(_e)); // solo la parte que se ve de frente
+    // enlaces que se compensan (CO₂, CH₄) o que apuntan hacia la cámara: arriba
+    if (_d.lengthSq() < 0.09) _d.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    a.dlt.position.copy(a.p).addScaledVector(_d.normalize(), r * 1.3);
+  }
   _posElectrones(a, r, cam) {
     if (!a.dots.children.length) return;
     const dom = this.dominios(a);
@@ -713,11 +727,11 @@ export class Mundo {
     for (const a of this.atomos) {
       const t = a.s + cargaTexto(a.q);
       if (a.lab.userData.texto !== t) {
-        cambiarTexto(a.lab, t, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10 });
+        cambiarTexto(a.lab, t, estiloSimbolo(colorDe(a.s)));
         a.lab.userData.texto = t;
       }
       const dt = a.qp > 0 ? 'δ+' : 'δ−';
-      cambiarTexto(a.dlt, dt, { color: a.qp > 0 ? '#1E5AA8' : '#C8323C', tam: 64, peso: 900, contorno: '#FFFFFF' });
+      cambiarTexto(a.dlt, dt, estiloDelta(a.qp > 0));
     }
     for (const c of this.comps) {
       if (c.atomos.length < 2 && !this.ver.nombres) continue;
@@ -782,11 +796,7 @@ export class Mundo {
         a.lab.scale.set(alto * asp, alto, 1);
       }
       a.dlt.visible = this.ver.polaridad && Math.abs(a.qp) > 0.07;
-      if (a.dlt.visible) {
-        _e.set(0, 1, 0).applyQuaternion(cam.quaternion);
-        _w.set(1, 0, 0).applyQuaternion(cam.quaternion);
-        a.dlt.position.copy(a.p).addScaledVector(_e, r * 0.95 + 0.12).addScaledVector(_w, r * 0.7);
-      }
+      if (a.dlt.visible) this._posDelta(a, r, cam);
       this._posElectrones(a, r, cam);
     }
     for (const e of this.enlaces) this._posEnlace(e, cam);

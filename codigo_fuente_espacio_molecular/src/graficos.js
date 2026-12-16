@@ -59,7 +59,8 @@ function colorSeguro(c) {
   return c;
 }
 function adaptar(opt) {
-  if (!tema3d) return opt;
+  // “fijo”: el texto va pintado sobre un átomo, no sobre el fondo, así que la paleta no lo cambia
+  if (!tema3d || opt.fijo) return opt;
   let { color = '#17202E', fondo = null, borde = null, contorno = null } = opt;
   if (tema3d.seguro) return { ...opt, color: colorSeguro(color), fondo: fondo && lum(fondo) < 0.75 ? colorSeguro(fondo) : fondo, borde: borde ? colorSeguro(borde) : borde };
   const texto = (c) => (lum(c) < 0.32 ? tema3d.tinta : lum(c) > 0.8 ? c : tema3d.oscuro ? mezclar(c, '#FFFFFF', 0.42) : c);
@@ -87,21 +88,25 @@ export function texTexto(texto, opt = {}) {
   const g = cv.getContext('2d');
   const fuente = `${peso} ${tam}px Nunito, "Segoe UI", system-ui, sans-serif`;
   g.font = fuente;
-  const w = Math.ceil(g.measureText(texto).width) + padding * 2;
-  const hgt = Math.ceil(tam * 1.32) + padding;
+  const lineas = String(texto).split('\n'), paso = Math.ceil(tam * 1.32);
+  const w = Math.ceil(Math.max(...lineas.map((l) => g.measureText(l).width))) + padding * 2;
+  const hgt = paso * lineas.length + padding;
   cv.width = Math.max(8, w); cv.height = hgt;
   g.font = fuente; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (fondo) {
     g.fillStyle = fondo;
-    const r = hgt / 2.2;
+    const r = (paso + padding) / 2.2;
     g.beginPath(); if (g.roundRect) g.roundRect(2, 2, cv.width - 4, hgt - 4, r); else g.rect(2, 2, cv.width - 4, hgt - 4); g.fill();
     if (borde) { g.lineWidth = 4; g.strokeStyle = borde; g.stroke(); }
   }
-  if (contorno) { g.lineWidth = tam * 0.16; g.strokeStyle = contorno; g.lineJoin = 'round'; g.strokeText(texto, cv.width / 2, hgt / 2 + tam * 0.04); }
-  g.fillStyle = color; g.fillText(texto, cv.width / 2, hgt / 2 + tam * 0.04);
+  lineas.forEach((l, i) => {
+    const y = hgt / 2 + tam * 0.04 + (i - (lineas.length - 1) / 2) * paso;
+    if (contorno) { g.lineWidth = tam * 0.16; g.strokeStyle = contorno; g.lineJoin = 'round'; g.strokeText(l, cv.width / 2, y); }
+    g.fillStyle = color; g.fillText(l, cv.width / 2, y);
+  });
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  t.userData = { aspecto: cv.width / hgt };
+  t.userData = { aspecto: cv.width / hgt, lineas: lineas.length };
   cacheTex.set(k, t);
   return t;
 }
@@ -109,11 +114,14 @@ export function limpiarTexturasTexto() { cacheTex.forEach(t => t.dispose()); cac
 
 export function spriteTexto(texto, alto = 0.5, opt = {}) {
   const t = texTexto(texto, opt);
-  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: opt.depthTest ?? true });
+  // sin el ajuste de tono de la escena: así el blanco se ve blanco y no gris
+  const m = new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: opt.depthTest ?? true, toneMapped: false });
   const s = new THREE.Sprite(m);
   s.scale.set(alto * t.userData.aspecto, alto, 1);
   s.renderOrder = opt.orden ?? 5;
   s.userData.alto = alto;
+  s.userData.lineas = t.userData.lineas;
+  s.userData.dice = String(texto);
   // “letrero” = texto informativo (no el símbolo pegado a un átomo): entra en los niveles Todos / Al pasar / Ninguno
   s.userData.letrero = !!opt.fondo || String(texto).length > 3;
   return s;
@@ -121,10 +129,36 @@ export function spriteTexto(texto, alto = 0.5, opt = {}) {
 export function cambiarTexto(s, texto, opt = {}) {
   const t = texTexto(texto, opt);
   s.material.map = t; s.material.needsUpdate = true;
+  s.userData.lineas = t.userData.lineas;
+  s.userData.dice = String(texto);
   s.scale.set(s.userData.alto * t.userData.aspecto, s.userData.alto, 1);
 }
-export function spriteSimbolo(s, alto) {
-  return spriteTexto(s, alto, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10 });
+// símbolo pintado sobre un átomo: blanco con borde oscuro, y al revés en los átomos muy claros (como el hidrógeno)
+export function estiloSimbolo(color) {
+  return lum(color) > 0.75
+    ? { color: '#17202E', contorno: 'rgba(255,255,255,0.92)', tam: 72, padding: 10, fijo: true }
+    : { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10, fijo: true };
+}
+export function spriteSimbolo(s, alto, color) {
+  return spriteTexto(s, alto, estiloSimbolo(color));
+}
+
+// Etiqueta que siempre mira a la cámara: en cada dibujo se pone sobre la cara de su esfera que se está viendo.
+// Debe ser hija directa de la esfera, y la esfera medir 1 de radio antes de escalarla (GEO.esfera).
+const _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
+export function alFrente(s, holgura = 1.06) {
+  s.position.set(0, 0, 0);
+  s.material.depthTest = true; // otra esfera que esté delante la tapa, como corresponde
+  s.userData.letrero = false; // va pegada a su esfera: no se apaga ni se corre con los letreros
+  s.onBeforeRender = (_r, _s, cam) => {
+    const p = s.parent;
+    if (!p) return;
+    _c.setFromMatrixPosition(p.matrixWorld);
+    _d.setFromMatrixPosition(cam.matrixWorld).sub(_c).normalize();
+    _c.addScaledVector(_d, p.getWorldScale(_e).x * holgura);
+    s.matrixWorld.setPosition(_c);
+  };
+  return s;
 }
 
 // Cilindro entre dos puntos

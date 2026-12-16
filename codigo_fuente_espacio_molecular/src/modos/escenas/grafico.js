@@ -1,5 +1,6 @@
 // Gráfico de líneas en vivo, dibujado en una textura (se ve dentro del espacio 3D)
 import * as THREE from 'three';
+import { conEspalda } from './util.js';
 
 const W = 800, H = 500, IZQ = 84, DER = 22, ARR = 62, ABA = 66;
 
@@ -8,7 +9,8 @@ export function grafico(tl, { ancho = 7, x = [0, 60], y = [0, 100], ejeX = '', e
   const g = cv.getContext('2d');
   const tex = tl.guardar(new THREE.CanvasTexture(cv)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const geo = tl.guardar(new THREE.PlaneGeometry(ancho, ancho * H / W));
-  const m = tl.malla(geo, tl.basico({ map: tex, transparent: true, toneMapped: false }), 0, 0, 0, padre);
+  // con espalda: al mirar la escena desde atrás el gráfico no desaparece ni se lee al revés
+  const m = conEspalda(tl.malla(geo, tl.basico({ map: tex, transparent: true, toneMapped: false }), 0, 0, 0, padre));
   const datos = series.map(() => []);
   const px = (v) => IZQ + (v - x[0]) / (x[1] - x[0]) * (W - IZQ - DER);
   const py = (v) => H - ABA - (v - y[0]) / (y[1] - y[0]) * (H - ABA - ARR);

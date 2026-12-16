@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { h, aviso, seccion, segmentado, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, notaEstado, destinoAvisos, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, IC } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
-import { GEO, matColor, matElemento, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
+import { GEO, matColor, matElemento, spriteTexto, spriteSimbolo, alFrente, flecha, ponerFlecha } from '../graficos.js';
 import { Mundo, matFuerza } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { paletaElementos } from '../panel_lab.js';
@@ -636,7 +636,8 @@ function metalico(app, s = 'Na') {
     m.position.set((i - (nx - 1) / 2) * PASO_M, (j - (ny - 1) / 2) * PASO_M, (k - (nz - 1) / 2) * PASO_M);
     m.userData.base = m.position.clone(); m.userData.orig = m.position.clone(); m.userData.capa = j;
     g.add(m); est.cat.push(m);
-    if ((i + j + k) % 4 === 0) { const t = spriteTexto(`${s}${cargaTexto(METALES[s].e)}`, 0.42, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.8)', tam: 64 }); m.add(t); t.position.z = 1.05; t.scale.multiplyScalar(1 / (METALES[s].r * 0.62)); }
+    // todos los iones llevan su símbolo, siempre en la cara que mira a la cámara
+    const t = spriteSimbolo(`${s}${cargaTexto(METALES[s].e)}`, 0.42, colorDe(s)); m.add(t); t.scale.multiplyScalar(1 / (METALES[s].r * 0.62)); alFrente(t);
   }
   const n = Math.min(160, est.cat.length * METALES[s].e);
   est.caja = new THREE.Vector3(nx * PASO_M / 2, ny * PASO_M / 2, nz * PASO_M / 2);

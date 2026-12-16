@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, aviso, controlesPantalla } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
 import { suave, miniMolecula, bolita, vidrio, agua, texturaSuave } from './util.js';
 
 const SUST = {
@@ -69,12 +69,14 @@ export function escenaCompuestos(app, grupo) {
 
   /* lupa: lo que pasa con las partículas */
   const LX = 5.2, LY = 1.6, LR = 2.6;
-  const fondoL = new THREE.Mesh(new THREE.CylinderGeometry(LR, LR, 0.14, 64), mat({ color: '#DCEBFA', roughness: 0.6 })); des.push(fondoL.geometry); fondoL.rotation.x = Math.PI / 2; fondoL.position.set(LX, LY, -0.6); raiz.add(fondoL);
-  const bordeL = new THREE.Mesh(new THREE.TorusGeometry(LR, 0.12, 10, 80), mat({ color: '#2B3445', metalness: 0.5, roughness: 0.35 })); des.push(bordeL.geometry); bordeL.position.set(LX, LY, -0.5); raiz.add(bordeL);
+  // gira entera alrededor de su centro para mirar siempre a la cámara
+  const grupoL = new THREE.Group(); grupoL.position.set(LX, LY, 0); raiz.add(grupoL);
+  const fondoL = new THREE.Mesh(new THREE.CylinderGeometry(LR, LR, 0.14, 64), mat({ color: '#DCEBFA', roughness: 0.6 })); des.push(fondoL.geometry); fondoL.rotation.x = Math.PI / 2; fondoL.position.set(0, 0, -0.6); grupoL.add(fondoL);
+  const bordeL = new THREE.Mesh(new THREE.TorusGeometry(LR, 0.12, 10, 80), mat({ color: '#2B3445', metalness: 0.5, roughness: 0.35 })); des.push(bordeL.geometry); bordeL.position.set(0, 0, -0.5); grupoL.add(bordeL);
   const etL = letrero('Así se ven sus partículas', 0.5); etL.position.set(LX, LY + LR + 0.6, 0); raiz.add(etL);
-  const polos = [letrero('−', 0.6, { color: '#1E5BC6' }), letrero('+', 0.6, { color: '#C8323C' })]; polos[0].position.set(LX - LR + 0.4, LY, 0.2); polos[1].position.set(LX + LR - 0.4, LY, 0.2); polos.forEach(p => { p.visible = false; raiz.add(p); });
+  const polos = [letrero('−', 0.6, { color: '#1E5BC6' }), letrero('+', 0.6, { color: '#C8323C' })]; polos[0].position.set(-LR + 0.4, 0, 0.2); polos[1].position.set(LR - 0.4, 0, 0.2); polos.forEach(p => { p.visible = false; grupoL.add(p); });
   let parts = [];
-  const lupa = new THREE.Group(); raiz.add(lupa);
+  const lupa = new THREE.Group(); lupa.position.set(-LX, -LY, 0); grupoL.add(lupa); // las partículas siguen usando las medidas de la mesa
 
   /* frascos con las sustancias (se tocan para elegir) */
   const frascos = Object.entries(SUST).map(([k, d], i) => {
@@ -187,7 +189,7 @@ export function escenaCompuestos(app, grupo) {
   function calentar() { if (st.calentando) return; st.calentando = true; st.k = 0; st.temp = 20; llama.visible = true; muestraCap.visible = true; ponerPista(); }
 
   elegir('sal'); pintarTabla();
-  vista(app, new THREE.Vector3(-0.2, 0.9, 0.6), 19, new THREE.Vector3(0, 0.22, 1));
+  encuadrar(app, [-9.7, -3.2, -3], [7.9, 5, 3], [0, 0.22, 1]);
 
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const _p = new THREE.Vector3();
@@ -219,6 +221,7 @@ export function escenaCompuestos(app, grupo) {
       else if (o === st.mv) disolver();
     },
     actualizar(dt, t) {
+      grupoL.quaternion.copy(app.camera.quaternion);
       st.t += dt; st.k += dt;
       if (st.arrastre && st.mv) st.mv.position.lerp(st.arrastre.meta, Math.min(1, dt * 16));
       const d = SUST[st.sel];

@@ -7,7 +7,7 @@ import { crearClasificador } from './escenas/clasificador.js';
 import { GEO, matElemento, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { radioCov } from '../quimica.js';
 import { crearLotes, molde } from '../lotes.js';
-import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero } from './comun.js';
+import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, encuadrar, letrero } from './comun.js';
 
 let grupo = null, sub = null, est = {}, lotes = null;
 const rk = (s) => 0.16 + 0.42 * radioCov(s);
@@ -399,7 +399,7 @@ function mezclas(app) {
     if (v === 'clasificar') est.clas = crearClasificador(app);
     grupo.visible = !est.clas;
   }));
-  vista(app, new THREE.Vector3(0, -0.4, 0), 24, new THREE.Vector3(0, 0.12, 1));
+  encuadrar(app, [-7.8, -8.3, -2.6], [7.8, 7.6, 2.3], [0, 0.12, 1]);
 }
 function actMezclas(dt) {
   for (const { c, parts } of est.cajas) {

@@ -58,7 +58,7 @@ export function limpiarAvisos() {
 // Botón angosto para correr un recuadro de la derecha hacia el borde, y la pestaña que lo trae de vuelta achicado
 export function botonesOcultar(panel, achicar, app) {
   const flecha = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const poner = (si) => { achicar(); panel().classList.toggle('oculto', si); if (app.ajustar) app.ajustar(); };
+  const poner = (si) => { achicar(); panel().classList.toggle('oculto', si); if (app.reencuadrar) app.reencuadrar(); if (app.ajustar) app.ajustar(); };
   const boton = (clase, texto, d, si) => h('button', { class: clase, title: texto, 'aria-label': texto, html: flecha(d),
     onclick: (e) => { e.stopPropagation(); poner(si); }, onkeydown: (e) => e.stopPropagation() });
   return { ocultar: boton('btn-ocultar', 'Ocultar el recuadro hacia la derecha', 'M14 6l-6 6 6 6', true),

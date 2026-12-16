@@ -210,6 +210,7 @@ export function escenaLlama(app, grupo) {
     t.position.copy(f.hasta).add(new THREE.Vector3(0, -2.3, 0.2)); t.userData.vida = 2.4; add(t); st.ondas.push({ etiqueta: t });
   }
 
+  app.limitarGiro(new THREE.Vector3(0, 0, 1)); // los espectros y sus pantallas se miran de frente
   app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-9.6, MESA - 1.4, -0.5), new THREE.Vector3(11.2, 7.8, 0.5)), new THREE.Vector3(0, 0.12, 1), 1.02);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.2);
   const _p = new THREE.Vector3();

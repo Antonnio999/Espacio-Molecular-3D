@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
-import { reiniciarUI, liberarGrupo, texto, vista, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
 import { escenaIsotopos } from './escenas/isotopos.js';
 import { escenaParticulas } from './escenas/particulas.js';
 
@@ -50,6 +50,9 @@ function construir3D(app) {
   const t = letrero(`${nombre} · ${p} p⁺ · ${n} n⁰ · ${e} e⁻`, 0.026 * dist);
   t.position.set(0, ext + 0.9 + 0.03 * dist, 0); g.add(t);
 }
+
+// el átomo entero, con su capa de más afuera y los letreros, en la parte libre de la pantalla
+const verAtomo = (app) => encuadrarVisible(app, est.g, [0, 0.15, 1]);
 
 function notacion(p, n, e) {
   const el = p ? porZ(p) : null;
@@ -215,7 +218,7 @@ function cambiar(app, k, d) {
   const antes = est.radio;
   construir3D(app);
   actualizarPanel(app);
-  if (Math.abs(est.radio - antes) > 0.5) vista(app, new THREE.Vector3(0, 0.5, 0), est.radio * 3.2 + 5, new THREE.Vector3(0, 0.15, 1));
+  if (Math.abs(est.radio - antes) > 0.5) verAtomo(app);
   if (k === 'p') aviso(`Con ${v} protones el elemento es ${porZ(v).n.toLowerCase()}: el número de protones define al elemento.`, 'ok', 3000);
   if (k === 'n') aviso('Cambiar los neutrones forma otro isótopo del mismo elemento.', 'info', 2600);
 }
@@ -224,7 +227,7 @@ function ir(app, z) {
   const el = porZ(z);
   est.p = z; est.e = z; est.n = Math.max(0, Math.round(el.m) - z);
   construir3D(app); actualizarPanel(app);
-  vista(app, new THREE.Vector3(0, 0.5, 0), est.radio * 3.2 + 5, new THREE.Vector3(0, 0.15, 1));
+  verAtomo(app);
 }
 
 export const atomo = {
@@ -241,7 +244,7 @@ export const atomo = {
     controlesPantalla(app, ...bandejas(app));
     panelAtomo(app);
     construir3D(app); actualizarPanel(app);
-    vista(app, new THREE.Vector3(0, 0.5, 0), est.radio * 3.2 + 5, new THREE.Vector3(0, 0.15, 1));
+    verAtomo(app);
   },
   salir(app) { if (soltarFantasma) soltarFantasma(); if (esc) { esc.salir(); esc = null; } liberarGrupo(app, grupo); grupo = null; est = null; ui = {}; },
   actualizar(app, dt, t) {

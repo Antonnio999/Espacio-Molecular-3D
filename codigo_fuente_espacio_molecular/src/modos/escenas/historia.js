@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, num } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista } from '../comun.js';
+import { texto, lista, letrero, encuadrar, encuadrarVisible } from '../comun.js';
 import { EL, ficha, liberarFicha, nota, suave, colorDe } from './util.js';
 
 const ETAPAS = [
@@ -39,6 +39,7 @@ export function escenaHistoria(app, grupo) {
 
   function ir(e) {
     st.etapa = e; seg.poner(e); limpiar();
+    app.limitarGiro(new THREE.Vector3(0, 0, 1)); // las tarjetas se leen de frente: el giro tiene tope
     ({ dobereiner, chancourtois, newlands, mendeleyev, moseley })[e]();
   }
 
@@ -70,7 +71,7 @@ export function escenaHistoria(app, grupo) {
       res.innerHTML = '';
       res.append(h('p', { html: `Masa de ${tr[1]}: <b>${m1(masa(tr[1]))}</b>` }));
       g.userData.tr = tr;
-      vista(app, new THREE.Vector3(0, -0.2, 0), 15, new THREE.Vector3(0, 0.15, 1));
+      encuadrar(app, [-4.4, -3.6, -0.6], [4.4, 4.2, 0.6], [0, 0.15, 1]);
     }
     function promedio() {
       const tr = g.userData.tr;
@@ -136,7 +137,7 @@ export function escenaHistoria(app, grupo) {
       if (st.girarA == null) giro.rotation.y += dt * 0.25;
       else { let d = st.girarA - giro.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); giro.rotation.y += d * Math.min(1, dt * 2.5); }
     };
-    vista(app, new THREE.Vector3(0, 3.6, 0), 17, new THREE.Vector3(0, 0.25, 1));
+    encuadrarVisible(app, g, [0, 0.25, 1]);
   }
 
   /* ---------- Newlands: ley de las octavas ---------- */
@@ -193,7 +194,7 @@ export function escenaHistoria(app, grupo) {
         it.tecla.position.z = -0.25 - it.brillo * 0.15; it.f.position.z = -it.brillo * 0.15;
       });
     };
-    vista(app, new THREE.Vector3(0, 0.3, 0), 17, new THREE.Vector3(0, 0.1, 1));
+    encuadrarVisible(app, g, [0, 0.1, 1]);
   }
 
   /* ---------- Mendeléyev: tabla con espacios vacíos ---------- */
@@ -237,7 +238,7 @@ export function escenaHistoria(app, grupo) {
         hh.f.rotation.y = giro; hh.real.rotation.y = giro - Math.PI;
       });
     };
-    vista(app, new THREE.Vector3(0, -0.4, 0), 27, new THREE.Vector3(0, 0.05, 1));
+    encuadrarVisible(app, g, [0, 0.05, 1]);
   }
 
   /* ---------- Moseley: el orden es por número atómico ---------- */
@@ -266,7 +267,7 @@ export function escenaHistoria(app, grupo) {
       texto('Lo mismo pasa con argón y potasio, y con cobalto y níquel.', 'suave'));
     poner('z');
     act = (dt) => { Object.values(cards).forEach(c => c.f.position.lerp(c.destino, Math.min(1, dt * 4))); };
-    vista(app, new THREE.Vector3(0, -0.6, 0), 16.5, new THREE.Vector3(0, 0.05, 1));
+    encuadrarVisible(app, g, [0, 0.05, 1]);
   }
 
   ir(st.etapa);

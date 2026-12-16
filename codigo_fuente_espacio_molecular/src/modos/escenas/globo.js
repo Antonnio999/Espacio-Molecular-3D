@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, interruptor, aviso, controlesPantalla } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrarVisible, rnd } from '../comun.js';
 import { suave } from './util.js';
 
 const N = 8; // electrones (y protones) de cada objeto neutro
@@ -182,7 +182,7 @@ export function escenaGlobo(app, grupo) {
   }
 
   reiniciar();
-  vista(app, new THREE.Vector3(-0.3, 1.6, 0), 21, new THREE.Vector3(0, 0.1, 1));
+  encuadrarVisible(app, raiz, [0, 0.1, 1]);
 
   const _pt = new THREE.Vector3();
   const tocar = (ray) => {

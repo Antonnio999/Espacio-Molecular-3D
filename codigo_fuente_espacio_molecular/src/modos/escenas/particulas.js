@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, letrero, vista, rnd } from '../comun.js';
+import { texto, letrero, vista, encuadrar, rnd } from '../comun.js';
 import { suave } from './util.js';
 
 const MAXE = 4000;
@@ -137,7 +137,7 @@ export function escenaParticulas(app, grupo) {
     sostener(h('button', { class: 'cnt-b', 'aria-label': 'Agregar electrones', title: 'Mantenga presionado para sumar más rápido' }, '+'), 1));
   const dockMasa = [contador, boton('Vaciar', () => { st.n = 0; actualizarE(); })];
   const btnPesa = boton('Cambiar por un neutrón', () => cambiarPesa());
-  const dockTam = [boton('Acercarse al núcleo', () => vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1))), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
+  const dockTam = [boton('Acercarse al núcleo', () => { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1)); }), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
   const grupoMasa = h('span', { style: { display: 'contents' } }, ...dockMasa, sepDock(), btnPesa);
   const grupoTam = h('span', { style: { display: 'contents' } }, ...dockTam);
   controlesPantalla(app, seg, sepDock(), grupoMasa, grupoTam);
@@ -181,12 +181,12 @@ export function escenaParticulas(app, grupo) {
     const dif = necesarios() - st.n;
     cambiarTexto(etqEstado, dif > 0 ? `Faltan ${dif.toLocaleString('es-CL')} electrones para igualar la masa` : dif < 0 ? `Sobran ${(-dif).toLocaleString('es-CL')} electrones: pesan más que el ${st.pesada === 'p' ? 'protón' : 'neutrón'}` : 'Equilibrio: la misma masa a cada lado', { ...OPT, color: dif === 0 ? '#1F7A3A' : '#17202E' });
   }
-  function vistaEstadio() { vista(app, new THREE.Vector3(0, 2, 0), 42, new THREE.Vector3(0, 0.75, 1)); }
+  function vistaEstadio() { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 2, 0), 42, new THREE.Vector3(0, 0.75, 1)); }
   function poner(m) {
     st.modo = m; seg.poner(m);
     gB.visible = m === 'masa'; gE.visible = m === 'tamano';
     ponerCuerpo();
-    if (m === 'masa') vista(app, new THREE.Vector3(0, 0.45, 0), 17.5, new THREE.Vector3(0, 0.12, 1)); else vistaEstadio();
+    if (m === 'masa') encuadrar(app, [-6.5, -3.6, -1.7], [6.5, 5.7, 1.7], [0, 0.12, 1]); else vistaEstadio(); // la balanza entera
   }
 
   actualizarE(); poner('masa');

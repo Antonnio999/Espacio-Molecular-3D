@@ -1,7 +1,8 @@
 // Letreros 3D en tres niveles (Todos / Al pasar / Ninguno), con anticolisión en 2D:
 // si dos letreros se pisan en la pantalla, el de menor prioridad se corre un poco hacia arriba o abajo
 // (sin mover su lugar en el espacio) y, si no hay dónde, se atenúa.
-// Además, los que quedan muy lejos del punto que se está mirando se van apagando.
+// Además, los que quedan muy lejos del punto que se está mirando se van apagando, y los que en la pantalla
+// quedarían demasiado chicos se agrandan (sobre el tamaño que les puso la sección) hasta que se puedan leer.
 import * as THREE from 'three';
 import { leer, escribir } from './almacen.js';
 
@@ -10,8 +11,10 @@ const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3
 const OPCIONES = [0, 1.08, -1.08]; // cuántas “alturas” se puede correr un letrero
 // “lejos” se mide contra la distancia al punto que mira la cámara: hasta 1,45 veces se ve entero, desde 2,1 no se ve
 const CERCA = 1.45, LEJOS = 2.1;
-// y si en la pantalla mide menos de 6 píxeles de alto, ya no se puede leer
-const ALTO_MIN = 4, ALTO_ENTERO = 6;
+// cada línea de un letrero se agranda hasta 15 píxeles de alto, como mucho 1,9 veces su tamaño
+const ALTO_LEGIBLE = 15, AGRANDA = 1.9;
+// y si ni así llega a 12 píxeles, ya no se puede leer: se apaga
+const ALTO_MIN = 12, ALTO_ENTERO = 13;
 const suave = THREE.MathUtils.smoothstep;
 
 export function crearLetreros(app) {
@@ -28,8 +31,9 @@ export function crearLetreros(app) {
   function buscar() {
     lista = [];
     app.scene.traverseVisible((o) => {
-      if (!o.isSprite || !o.userData.letrero || !o.material.sizeAttenuation) return;
-      if (!o.userData.lt) o.userData.lt = { centro: o.center.clone(), base: o.material.opacity, puesto: null, f: 1, fMeta: 1, d: 0, dMeta: 0 };
+      // userData.minPx: textos cortos que no son letreros (δ, números de la tabla) pero igual deben poder leerse
+      if (!o.isSprite || !(o.userData.letrero || o.userData.minPx) || !o.material.sizeAttenuation) return;
+      if (!o.userData.lt) o.userData.lt = { centro: o.center.clone(), base: o.material.opacity, puesto: null, f: 1, fMeta: 1, d: 0, dMeta: 0, k: 1, kMeta: 1, esc: null, escP: null };
       lista.push(o);
     });
   }
@@ -46,6 +50,8 @@ export function crearLetreros(app) {
     const w = _s.x * ppu, h = _s.y * ppu, c = s.userData.lt.centro;
     return { x0: x - c.x * w, y0: y - (1 - c.y) * h, w, h, prof };
   }
+  // el mismo rectángulo, m veces más grande y con el mismo punto de anclaje
+  const agrandado = (r, c, m) => (m === 1 ? r : { x0: r.x0 + c.x * r.w * (1 - m), y0: r.y0 + (1 - c.y) * r.h * (1 - m), w: r.w * m, h: r.h * m, prof: r.prof });
   const pisa = (a, b) => {
     const ix = Math.min(a.x0 + a.w, b.x0 + b.w) - Math.max(a.x0, b.x0);
     const iy = Math.min(a.y0 + a.h, b.y0 + b.h) - Math.max(a.y0, b.y0);
@@ -58,12 +64,20 @@ export function crearLetreros(app) {
     const foco = Math.max(1, app.camera.position.distanceTo(app.controls.target));
     const datos = [];
     for (const s of lista) {
-      const r = rect(s, W, H);
+      let r = rect(s, W, H);
       if (!r) continue;
+      const lt = s.userData.lt, lineas = s.userData.lineas || 1;
+      // ¿la escala que tiene ahora es la agrandada, o la sección acaba de ponerle la suya (cambió el texto)?
+      const agrandada = lt.escP && Math.abs(s.scale.x - lt.escP.x) < 1e-4 && Math.abs(s.scale.y - lt.escP.y) < 1e-4;
+      const k = agrandada ? lt.k : 1;
+      const natural = r.h / k; // alto que tendría sin agrandarlo
+      lt.kMeta = THREE.MathUtils.clamp((s.userData.minPx || ALTO_LEGIBLE * lineas) / natural, 1, AGRANDA);
+      if (!s.userData.letrero) continue; // solo se agranda: no se apaga ni se corre
+      r = agrandado(r, lt.centro, lt.kMeta / k); // así queda: con eso se calculan los choques
       const prio = s.userData.prio || 0;
       // los principales (prio) nunca se apagan por distancia
-      const lejos = prio > 0 ? 1 : (1 - suave(r.prof / foco, CERCA, LEJOS)) * suave(r.h, ALTO_MIN, ALTO_ENTERO);
-      s.userData.lt.lejos = lejos;
+      const lejos = prio > 0 ? 1 : (1 - suave(r.prof / foco, CERCA, LEJOS)) * suave(r.h / lineas, ALTO_MIN, ALTO_ENTERO);
+      lt.lejos = lejos;
       datos.push({ s, r, prio, lejos });
     }
     if (nivel === 'todos') {
@@ -104,6 +118,12 @@ export function crearLetreros(app) {
       const k = Math.min(1, dt * 10);
       for (const s of lista) {
         const lt = s.userData.lt;
+        // tamaño: se agranda sobre la escala que le puso la sección, sin perderla (si la sección la cambia, esa manda)
+        if (!lt.esc) { lt.esc = s.scale.clone(); lt.escP = s.scale.clone(); }
+        else if (Math.abs(s.scale.x - lt.escP.x) > 1e-4 || Math.abs(s.scale.y - lt.escP.y) > 1e-4) lt.esc.copy(s.scale);
+        lt.k = lt.kMeta;
+        s.scale.set(lt.esc.x * lt.k, lt.esc.y * lt.k, 1); lt.escP.copy(s.scale);
+        if (!s.userData.letrero) continue;
         // si la sección anima la transparencia de un letrero, esa pasa a ser su base
         if (lt.puesto !== null && Math.abs(s.material.opacity - lt.puesto) > 1e-3) lt.base = s.material.opacity;
         lt.f += (lt.fMeta - lt.f) * k;
@@ -115,6 +135,12 @@ export function crearLetreros(app) {
     },
     // para las pruebas: cuántos letreros están apagados (del todo o en parte) por estar lejos
     get lejanos() { return lista.filter(s => s.userData.lt.lejos < 0.99).length; },
+    // para las pruebas: cuánto mide en la pantalla cada texto vigilado (alto de una línea) y qué tan visible está
+    medir() {
+      const W = lienzo.clientWidth, H = lienzo.clientHeight;
+      app.camera.updateMatrixWorld();
+      return lista.map((s) => { const r = rect(s, W, H); return r && { t: s.userData.dice, h: r.h / (s.userData.lineas || 1), op: s.material.opacity, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2 }; }).filter(Boolean);
+    },
     // al entrar a otra sección los letreros nuevos se ven de inmediato como corresponde
     reiniciar() { lista = []; tBuscar = 0; tCalcular = 0; },
   };

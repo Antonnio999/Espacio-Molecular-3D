@@ -6,7 +6,7 @@ import { ELEMENTOS, EL, colorDe, configuracion, configAbreviada, electronesValen
 import { GEO, matElemento, spriteTexto, flecha, ponerFlecha, temaActual } from '../graficos.js';
 import { PALETA, PALETA_SEGURA, TINTA, SIN_DATO, ESCALA, colorEscala } from './paleta_tabla.js';
 import { htmlElemento, filas } from '../fichas.js';
-import { reiniciarUI, liberarGrupo, texto, vista, barraSubs, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, encuadrar, barraSubs, reenviarEscena } from './comun.js';
 import { escenaHistoria } from './escenas/historia.js';
 import { escenaMetales } from './escenas/metales.js';
 import { escenaAlcalinos } from './escenas/alcalinos.js';
@@ -99,12 +99,17 @@ function construir(app) {
     return { e, cuerpo, tapa, esfera, base, alto: 0.25, objetivo: 0.25, lev: 0 };
   });
   grupo.userData.propios = [geo, ...geosTapa];
-  for (let g = 1; g <= 18; g++) { const s = spriteTexto(String(g), 0.34, { color: '#586378', tam: 44, peso: 800 }); s.position.set((g - 9.5) * PASO, 0.15, -3 * PASO - 0.2); grupo.add(s); }
-  for (let p = 1; p <= 7; p++) { const s = spriteTexto(String(p), 0.34, { color: '#586378', tam: 44, peso: 800 }); s.position.set(-9.5 * PASO - 0.2, 0.15, (p - 4) * PASO); grupo.add(s); }
-  const nl = spriteTexto('Lantánidos', 0.3, { color: '#586378', tam: 40, peso: 800 }); nl.position.set(-7.6 * PASO, 0.15, 5 * PASO + 0.55); grupo.add(nl);
-  const na = spriteTexto('Actínidos', 0.3, { color: '#586378', tam: 40, peso: 800 }); na.position.set(-7.6 * PASO, 0.15, 6 * PASO + 0.55); grupo.add(na);
-  const tg = spriteTexto('Grupo', 0.34, { color: '#17202E', tam: 44, peso: 900 }); tg.position.set(0, 0.15, -3.7 * PASO); grupo.add(tg);
-  const tp = spriteTexto('Período', 0.34, { color: '#17202E', tam: 44, peso: 900 }); tp.position.set(-10.6 * PASO, 0.15, 0); grupo.add(tp);
+  // números y nombres de la tabla: con 13 píxeles de alto como mínimo en la pantalla
+  const rotulo = (t, alto, x, z, color = '#586378', tam = 44) => {
+    const s = spriteTexto(t, alto, { color, tam, peso: color === '#586378' ? 800 : 900 });
+    s.userData.minPx = 13; s.position.set(x, 0.15, z); grupo.add(s);
+  };
+  for (let g = 1; g <= 18; g++) rotulo(String(g), 0.34, (g - 9.5) * PASO, -3 * PASO - 0.2);
+  for (let p = 1; p <= 7; p++) rotulo(String(p), 0.34, -9.5 * PASO - 0.2, (p - 4) * PASO);
+  rotulo('Lantánidos', 0.3, -7.6 * PASO, 5 * PASO + 0.55, '#586378', 40);
+  rotulo('Actínidos', 0.3, -7.6 * PASO, 6 * PASO + 0.55, '#586378', 40);
+  rotulo('Grupo', 0.34, 0, -3.7 * PASO, '#17202E');
+  rotulo('Período', 0.34, -10.6 * PASO, 0, '#17202E');
   flechas = { g: flecha('#E0571F', 0.07), p: flecha('#E0571F', 0.07), tg: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }), tp: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }) };
   Object.values(flechas).forEach(o => { o.visible = false; grupo.add(o); });
   aplicar();
@@ -233,7 +238,8 @@ export const tabla = {
       }, 'Esferas con el radio atómico de cada elemento'))),
     );
     leyenda(); aplicar();
-    vista(app, new THREE.Vector3(0, 0, 1.7), 21.5, new THREE.Vector3(0, 0.95, 0.75));
+    app.limitarGiro(new THREE.Vector3(0, 0, 1)); // los símbolos de las casillas se leen de frente: el giro tiene tope
+    encuadrar(app, [-11.7, -1, -4.2], [10, 1, 7.9], [0, 0.95, 0.75]);
   },
   salir(app) {
     if (esc) { esc.salir(); esc = null; liberarGrupo(app, grupo); grupo = null; return; }

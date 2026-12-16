@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, interruptor, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
 import { suave, texturaSuave } from './util.js';
 
 const MESA = -3;
@@ -199,7 +199,7 @@ export function escenaCalor(app, grupo) {
   const sInm = (o) => (o.enTaza && o.g.position.distanceTo(o.meta.p) < 0.3 ? THREE.MathUtils.clamp((AGUA_Y - o.g.position.y) / LEN, 0, 1) : 0);
 
   reiniciar();
-  vista(app, new THREE.Vector3(-0.4, 1.5, 0), 24, new THREE.Vector3(0, 0.2, 1));
+  encuadrar(app, [-11, -4, -3], [10, 7.4, 3], [0, 0.2, 1]);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const _p = new THREE.Vector3(), _w = new THREE.Vector3();
   const tocar = (ray) => { const hit = ray.intersectObjects(OBJETOS.map(o => o.hit), false)[0]; return hit ? hit.object.userData.obj : null; };
@@ -222,6 +222,7 @@ export function escenaCalor(app, grupo) {
       if (Math.abs(p.x - TX) < TR + 0.9 && p.y > MESA - 0.5) meter(o); else sacar(o);
     },
     actualizar(dt, t) {
+      lupa.quaternion.copy(app.camera.quaternion); // la lupa mira siempre a la cámara
       st.t += dt;
       dt = Math.min(dt, 1 / 20);
       // vapor del agua

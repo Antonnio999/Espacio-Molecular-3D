@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, aviso, sup, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor } from '../../graficos.js';
-import { texto, lista, letrero, vista } from '../comun.js';
+import { texto, lista, letrero, encuadrar } from '../comun.js';
 import { nucleoInst, spriteNotacion, suave } from './util.js';
 
 const COLORES = ['#2B6FE0', '#E0571F', '#2E8B57', '#8E44AD'];
@@ -144,7 +144,9 @@ export function escenaIsotopos(app, grupo) {
         h('p', { class: 'suave', html: `En la tabla periódica: <b>${num(d.masa)}</b> (se calcula con las masas exactas de cada isótopo).` })));
       tomarMuestra(true);
     }
-    vista(app, new THREE.Vector3(0, d.medicina ? 0.4 : -1.0, 0), n > 3 ? 26 : 24, new THREE.Vector3(0, 0.12, 1));
+    // todos los isótopos con sus letreros y, debajo, la muestra de 100 átomos
+    const medio = Math.max((n - 1) / 2 * sep + 2.3, 5.5);
+    encuadrar(app, [-medio, d.medicina ? -3.6 : -7.4, -1.3], [medio, 5, 0.9], [0, 0.12, 1]);
   }
 
   function tomarMuestra(silencio) {

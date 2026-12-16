@@ -85,9 +85,16 @@ export function texFicha(arriba, centro, abajo, { fondo = '#FFFFFF', borde = '#C
 }
 export function ficha(arriba, centro, abajo, opt = {}, tam = 1.6) {
   const tex = texFicha(arriba, centro, abajo, opt);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(tam * ((opt.ancho || 256) / (opt.alto || 256)), tam), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(tam * ((opt.ancho || 256) / (opt.alto || 256)), tam), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
   m.userData.propio = true;
   m.userData.tex = tex;
+  return conEspalda(m);
+}
+// Cartel plano que también se lee por detrás: lleva pegada una copia girada (con dibujo por los dos lados se vería al revés)
+export function conEspalda(m) {
+  const atras = new THREE.Mesh(m.geometry, m.material);
+  atras.rotation.y = Math.PI;
+  m.add(atras);
   return m;
 }
 export function liberarFicha(m) { if (m.userData.tex) m.userData.tex.dispose(); }
@@ -129,7 +136,7 @@ export function spriteNotacion(A, Z, S, alto = 1.2, { carga = '', color = '#1720
   g.fillText(S, 28 + wN + 8, H * 0.74);
   if (carga) { g.font = fN; g.fillStyle = '#5B667A'; g.fillText(carga, 28 + wN + 8 + wS + 4, H * 0.4); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
   s.renderOrder = 20; s.scale.set(alto * W / H, alto, 1);
   s.userData.tex = t;
   return s;

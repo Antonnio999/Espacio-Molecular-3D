@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, ponerTexto } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
-import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
-import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
+import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
+import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
 import { escenaCuatro } from './escenas/cuatro.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
@@ -54,7 +54,7 @@ function electron(r = 0.14) {
 // dibujar(app, v) arma la escena en est.g · extra(caja, v) pone lo propio de esa vista en el panel
 function conPar(app, { dibujar, extra, antes = [], despues = [] }) {
   const caja = h('div', { class: 'par-extra' });
-  const poner = (v) => { liberarGrupo(app, est.g); app.ficha.ocultar(); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
+  const poner = (v) => { liberarGrupo(app, est.g); app.ficha.ocultar(); app.limitarGiro(null); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
   const seg = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], 'experimento', poner, 'par-vista');
   seg.setAttribute('aria-label', 'Experimento o modelo');
   app.panel.append(...antes, seccion('Vista', seg), caja, ...despues);
@@ -305,7 +305,8 @@ function thomsonEscena(app, vistaT) {
     const brilloC = propia(new THREE.CircleGeometry(1.6, 40), new THREE.MeshStandardMaterial({ color: '#FFD0D0', emissive: '#FF5A5A', emissiveIntensity: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
     brilloC.rotation.y = Math.PI / 2; brilloC.position.x = -7.48; brilloC.visible = false; g.add(brilloC); est.brilloC = brilloC;
     const etC = etq('← Rayos canales (+)', 0.42, { color: '#B4232C', borde: '#F2C1C4' }); etC.position.set(-4.3, -3.2, 0); etC.visible = false; g.add(etC); est.etC = etC;
-    vista(app, new THREE.Vector3(0, 0, 0), 20, new THREE.Vector3(0.05, 0.3, 1));
+    // los rayos canales aparecen después: el encuadre también les deja sitio
+    etC.visible = true; encuadrarVisible(app, g, [0.05, 0.3, 1]); etC.visible = false;
   } else {
     const masa = propia(new THREE.SphereGeometry(3.2, 64, 48), new THREE.MeshStandardMaterial({ color: '#F28CA0', transparent: true, opacity: 0.38, roughness: 0.4, depthWrite: false }));
     g.add(masa);
@@ -317,13 +318,13 @@ function thomsonEscena(app, vistaT) {
       const p = new THREE.Vector3(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th)).multiplyScalar(r);
       const e = electron(0.22); e.position.copy(p); e.userData.base = p.clone(); e.userData.f = rnd(0, 6);
       const m = spriteTexto('−', 0.42, { color: '#FFFFFF', tam: 80, contorno: 'rgba(20,40,90,0.7)' });
-      e.add(m); m.position.set(0, 0, 0); m.scale.multiplyScalar(1 / 0.22);
+      e.add(m); m.scale.multiplyScalar(1 / 0.22); alFrente(m);
       g.add(e); est.elec.push(e);
     }
     const t1 = etq('Esfera con carga positiva', 0.45); t1.position.set(0, 4.1, 0);
     const t2 = etq('Electrones (−) incrustados', 0.45); t2.position.set(0, -4.1, 0);
     g.add(t1, t2);
-    vista(app, new THREE.Vector3(0, 0, 0), 15);
+    encuadrarVisible(app, g, [0.1, 0.25, 1]);
   }
 }
 function thomson(app) {
@@ -387,7 +388,7 @@ function rutherfordEscena(app, vistaR) {
     const inst = new THREE.InstancedMesh(GEO.esferaB, matColor('#F07A2B', { emissive: new THREE.Color('#F07A2B'), emissiveIntensity: 0.6 }), 160);
     g.add(inst); est.inst = inst;
     for (let i = 0; i < 160; i++) est.part.push(nuevaAlfa(rnd(-10, 6)));
-    vista(app, new THREE.Vector3(-1, 0, 0), 25, new THREE.Vector3(0.2, 0.55, 1));
+    encuadrar(app, [-12.9, -3.6, -8.1], [8.3, 4.4, 8.1], [0.2, 0.55, 1]); // fuente, lámina y pantalla
   } else {
     const nuc = nucleo(4, 4, 0.12); g.add(nuc); est.nuc = nuc;
     est.elec = [];
@@ -398,6 +399,7 @@ function rutherfordEscena(app, vistaR) {
     const t1 = etq('Núcleo: casi toda la masa y la carga positiva', 0.45); t1.position.set(0, 1.3, 0);
     const t2 = etq('Mucho espacio vacío', 0.45); t2.position.set(0, -5.4, 0);
     g.add(t1, t2);
+    app.soltarEncuadre();
     vista(app, new THREE.Vector3(0, 0, 0), 16);
   }
 }
@@ -517,7 +519,7 @@ function bohrEscena(app, z = 1) {
   marcarNivel();
   const t = letrero(`${e.n} (${e.s}) · Z = ${z} · electrones por capa: ${niveles.join(', ')}`, 0.026 * dist);
   t.position.set(0, radioOrbita(maxN) + 0.9 + 0.03 * dist, 0); g.add(t); est.titulo = t;
-  vista(app, new THREE.Vector3(0, 0.7, 0), dist, new THREE.Vector3(0, 0.1, 1));
+  encuadrarVisible(app, g, [0, 0.1, 1]);
 }
 // las 4 líneas visibles del hidrógeno (serie de Balmer)
 const LINEAS_H = [[3, 656], [4, 486], [5, 434], [6, 410]];
@@ -543,7 +545,8 @@ function espectro(app) {
     est.lineas.push({ n, nm, y });
   });
   [['Tubo con hidrógeno', -9, 3.5], ['Rendija', -5.6, -3.9], ['Prisma', -1.6, -2.6], ['Pantalla', 5.6, 4]].forEach(([t, x, y]) => { const e = etq(t, 0.55); e.position.set(x, y, 0); g.add(e); });
-  vista(app, new THREE.Vector3(0, 0, 0), 25, new THREE.Vector3(0.05, 0.1, 1));
+  app.limitarGiro(new THREE.Vector3(0, 0, 1)); // por detrás la pantalla del espectro no dice nada
+  encuadrarVisible(app, g, [0.05, 0.1, 1]);
 }
 function actEspectro(t) {
   est.tubo.material.emissiveIntensity = est.encendido ? 0.85 + Math.sin(t * 9) * 0.1 : 0;
@@ -786,6 +789,8 @@ function rendija(app) {
   puntos.userData.propio = true; puntos.frustumCulled = false; g.add(puntos); est.puntos = puntos;
   for (let i = 0; i < 12; i++) { const e = electron(0.12); e.visible = false; g.add(e); est.vuelo.push({ e, t: i / 12, y: i % 2 ? 0.95 : -0.95 }); }
   [['Cañón de electrones', -9, 1.5], ['Dos rendijas', -3, 4.4], ['Pantalla (vista de frente)', 5.2, 4.4]].forEach(([t, x, y]) => { const s = etq(t, 0.55); s.position.set(x, y, 0); g.add(s); });
+  app.limitarGiro(new THREE.Vector3(0, 0, 1)); // la pantalla se mira de frente
+  app.soltarEncuadre();
   vista(app, new THREE.Vector3(-0.6, 0.3, 0), 24, new THREE.Vector3(0.02, 0.08, 1));
 }
 function caidaY() {
