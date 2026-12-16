@@ -1,6 +1,6 @@
 # Espacio Molecular 3D
 
-Simulador de química en 3D para Ciencias Naturales de 8.° básico (unidad *Composición química de la materia*).
+Simulador de química en 3D para Ciencias Naturales.
 
 Funciona en el computador, la tableta y el celular. Funciona sin internet una vez instalada, no pide cuenta y no guarda datos de los estudiantes.
 

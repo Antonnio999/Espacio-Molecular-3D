@@ -58,7 +58,7 @@ fs.mkdirSync(path.join(dirWeb, 'iconos'), { recursive: true });
 const cabezaWeb = [
   '<link rel="manifest" href="manifest.webmanifest">',
   '<meta name="theme-color" content="#1443B0">',
-  '<meta name="description" content="Simulador de química en 3D para Ciencias Naturales de 8.° básico. Funciona en el computador y en el celular, sin cuenta.">',
+  '<meta name="description" content="Simulador de química en 3D para Ciencias Naturales. Funciona en el computador y en el celular, sin cuenta.">',
   '<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">',
   '<meta name="mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-capable" content="yes">',

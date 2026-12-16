@@ -48,7 +48,7 @@ ${[700, 800, 900].map(fuente).join('\n')}
 <svg width="164" height="314" style="position:absolute;left:0;top:0">${enlaces.map(([a, b]) => `<line x1="${red[a][0]}" y1="${red[a][1]}" x2="${red[b][0]}" y2="${red[b][1]}" stroke="#fff" stroke-opacity="0.14" stroke-width="2.5"/>`).join('')}${red.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity="0.16"/>`).join('')}</svg>
 <img src="${icono}" alt="">
 <div class="nombre">Espacio<br>Molecular <b>3D</b></div>
-<div class="lema">Simulador de química<br>para 8.° básico</div>
+<div class="lema">Simulador de química<br>Ciencias Naturales</div>
 <div class="tabla">${casillas.map(([s, c]) => `<span style="background:${c}">${s}</span>`).join('')}</div>
 </div>
 <div id="encabezado"><img src="${icono}" alt=""><div class="nombre">Espacio<br>Molecular <b>3D</b></div></div>

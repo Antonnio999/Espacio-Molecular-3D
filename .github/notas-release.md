@@ -1,6 +1,6 @@
 ## Espacio Molecular 3D {VERSION}: edición liviana para Windows, Mac y Linux
 
-Simulador de química en 3D para Ciencias Naturales de 8.° básico. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
+Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
 
 Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 

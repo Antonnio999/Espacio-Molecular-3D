@@ -1,5 +1,5 @@
 ESPACIO MOLECULAR 3D
-Simulador de química para Ciencias Naturales de 8.° básico
+Simulador de química para Ciencias Naturales
 ==========================================================
 
 DERECHOS DE AUTOR

@@ -40,7 +40,7 @@
     "icon": ["icons/icon.ico"],
     "publisher": "Sebastián Ramírez",
     "copyright": "© 2026 Sebastián Ramírez. Todos los derechos reservados.",
-    "shortDescription": "Simulador de química en 3D para Ciencias Naturales de 8.° básico",
+    "shortDescription": "Simulador de química en 3D para Ciencias Naturales",
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
       "nsis": {
