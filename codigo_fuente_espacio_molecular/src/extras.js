@@ -311,6 +311,14 @@ export function construirPortada(app, MODOS, GRUPOS) {
 export function encajarPortada(app) {
   const p = document.getElementById('portada'), caja = p && p.querySelector('.pt-caja');
   if (!caja || p.hidden) return;
+  // celular: los derechos y la versión ocupan varias líneas; se les deja abajo el espacio que miden de verdad
+  p.style.paddingBottom = '';
+  p.classList.remove('con-scroll');
+  const esq = p.querySelector('.pt-esquina');
+  if (p.clientWidth <= 640 && esq) {
+    const hueco = p.getBoundingClientRect().bottom - esq.getBoundingClientRect().top + 4;
+    if (hueco > (parseFloat(getComputedStyle(p).paddingBottom) || 0)) p.style.paddingBottom = Math.ceil(hueco) + 'px';
+  }
   const cs = getComputedStyle(p);
   const pl = parseFloat(cs.paddingLeft) || 0;
   const aw = p.clientWidth - pl - (parseFloat(cs.paddingRight) || 0);
@@ -346,6 +354,12 @@ export function encajarPortada(app) {
   caja.style.width = mejor.ancho + 'px';
   caja.style.setProperty('--cols', mejor.c);
   caja.style.zoom = String(Math.max(0.4, Math.floor(mejor.s * 1000) / 1000));
+  // celular muy chico: si ni con la letra más pequeña cabe, la portada se desliza en vez de cortar los botones
+  if (angosto && caja.getBoundingClientRect().height > ah + 2) {
+    p.classList.add('con-scroll');
+    // al deslizar, los derechos pasan a ir sobre la paleta: se vuelve a medir cuánto hay que dejar abajo
+    if (esq) p.style.paddingBottom = Math.ceil(p.getBoundingClientRect().bottom - esq.getBoundingClientRect().top + 24) + 'px';
+  }
   // el fondo se aclara justo detrás de las tarjetas y deja ver las moléculas a la derecha
   const cubre = Math.min(1, (pl + mejor.ancho * mejor.s) / p.clientWidth);
   p.style.setProperty('--pt-a', Math.round(cubre * 92) + '%');

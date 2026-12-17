@@ -798,6 +798,10 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
   .pt-lab { min-width: 0; width: 100%; }
 }
 @media (max-width: 640px) {
+  /* encajarPortada pone "con-scroll" cuando la portada no cabe entera */
+  #portada.con-scroll { overflow-y: auto; align-items: flex-start; }
+  #portada.con-scroll .pt-esquina { left: 16px; max-width: none; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
+  #portada.con-scroll .pt-autor { background: var(--panel); border-radius: 8px; padding: 3px 6px; opacity: 0.95; }
   .tj-txt > span:not(.tj-av) { display: none; }
   .tj-txt .tj-oas { display: none; }
   .pt-mapa { grid-template-columns: 1fr; height: auto; }
