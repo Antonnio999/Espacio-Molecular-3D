@@ -354,6 +354,13 @@ export function encajarPortada(app) {
   caja.style.width = mejor.ancho + 'px';
   caja.style.setProperty('--cols', mejor.c);
   caja.style.zoom = String(Math.max(0.4, Math.floor(mejor.s * 1000) / 1000));
+  // celular: ya con zoom, una fila puede partirse en dos aunque al medir cabía; se prueba un paso más chico
+  while (angosto && mejor.s > 0.54 && caja.getBoundingClientRect().height > ah + 2) {
+    const s = mejor.s - 0.04;
+    mejor = { c: 2, ancho: Math.floor(aw / s), s };
+    caja.style.width = mejor.ancho + 'px';
+    caja.style.zoom = String(Math.floor(s * 1000) / 1000);
+  }
   // celular muy chico: si ni con la letra más pequeña cabe, la portada se desliza en vez de cortar los botones
   if (angosto && caja.getBoundingClientRect().height > ah + 2) {
     p.classList.add('con-scroll');

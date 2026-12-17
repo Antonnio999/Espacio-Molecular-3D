@@ -9,7 +9,7 @@
 //     simulada y sin internet (la consulta se intercepta dentro del navegador de prueba: el sitio real no cambia);
 //   · página de la app Tauri con su puente real (puente.js) y el aviso exacto que manda Rust (actualizacion.rs).
 // Escribe capturas e informe en verificacion\version-actualizar\ (fuera de git).
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,7 +18,8 @@ import { Cdp, esperar } from './cdp.mjs';
 const AQUI = path.resolve(import.meta.dirname, '..');            // escritorio-tauri
 const FUENTE = path.resolve(AQUI, '..');                         // codigo_fuente_espacio_molecular
 const SALIDA = path.join(AQUI, 'verificacion', 'version-actualizar');
-const PERFIL = path.join(AQUI, 'verificacion', '.perfil-version');
+// uno por corrida: así al terminar se sabe qué procesos de Edge son de esta prueba y cuáles no
+const PERFIL = path.join(AQUI, 'verificacion', `.perfil-version-${process.pid}`);
 const SUELTO = path.join(FUENTE, 'dist', 'Espacio_Molecular_3D.html');
 const VERSION = JSON.parse(fs.readFileSync(path.join(AQUI, 'src-tauri', 'tauri.conf.json'), 'utf8')).version;
 const NUEVA = '1.2.0';
@@ -56,10 +57,37 @@ servidor(path.join(AQUI, 'app'), 8767);                                         
 /* ---------- Edge sin pantalla ---------- */
 const nav = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((r) => fs.existsSync(r));
 if (!nav) { console.error('No se encontró Microsoft Edge'); process.exit(2); }
+// un Edge de una prueba anterior en el mismo puerto contestaría por el nuevo: mejor avisar
+if (await fetch(`http://127.0.0.1:${PUERTO}/json/version`).then(() => true, () => false)) {
+  console.error(`El puerto ${PUERTO} ya está ocupado (¿quedó una prueba anterior abierta?)`);
+  for (const h of hijos) h.kill();
+  process.exit(2);
+}
 const edge = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${PERFIL}`, '--window-size=1920,1080',
   '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
-hijos.push(edge);
-const terminar = (codigo) => { for (const h of hijos) { try { h.kill(); } catch { /* nada */ } } process.exit(codigo); };
+
+/* ---------- cierre: no queda ningún navegador sin ventana ni servidor abierto ---------- */
+let navegador = null, cerrando = false;
+// los procesos de Edge que usan el perfil de ESTA corrida (los hijos siguen vivos aunque se corte el primero)
+function cerrarArbolEdge() {
+  if (process.platform !== 'win32') return;
+  if (edge.pid) spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
+  spawnSync('powershell.exe', ['-NoProfile', '-Command',
+    `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${path.basename(PERFIL)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: 'ignore' });
+}
+async function terminar(codigo) {
+  if (cerrando) return; cerrando = true;
+  try { if (navegador) await Promise.race([navegador.enviar('Browser.close'), esperar(3000)]); } catch { /* nada */ }
+  try { navegador?.cerrar(); } catch { /* nada */ }
+  await esperar(600);
+  cerrarArbolEdge();
+  for (const h of hijos) { try { h.kill(); } catch { /* nada */ } }
+  await esperar(400);
+  try { fs.rmSync(PERFIL, { recursive: true, force: true, maxRetries: 8, retryDelay: 400 }); } catch { /* quedó en uso */ }
+  process.exit(codigo);
+}
+for (const ev of ['uncaughtException', 'unhandledRejection']) process.once(ev, (e) => { console.error(e); terminar(3); });
+for (const ev of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(ev, () => terminar(4));
 
 async function json(ruta) {
   for (let i = 0; i < 200; i++) {
@@ -67,7 +95,7 @@ async function json(ruta) {
   }
   throw new Error('Edge no abrió el puerto de pruebas');
 }
-const navegador = await Cdp.conectar((await json('/json/version')).webSocketDebuggerUrl);
+navegador = await Cdp.conectar((await json('/json/version')).webSocketDebuggerUrl);
 await navegador.enviar('Target.setDiscoverTargets', { discover: true });
 // pestañas que se abren (y las direcciones que van tomando): para revisar a dónde lleva el botón
 const pestanasNuevas = [];
@@ -351,11 +379,13 @@ try {
   }
 } catch (e) {
   prueba('la verificación terminó sin errores', false, String(e && e.stack || e));
+} finally {
+  const fallas = resultados.filter((r) => !r.ok).length;
+  log(`\n${resultados.length - fallas} de ${resultados.length} revisiones bien${fallas ? ` · ${fallas} con FALLA` : ''}`);
+  try {
+    fs.writeFileSync(path.join(SALIDA, 'informe.txt'), registro.join('\n') + '\n');
+    fs.writeFileSync(path.join(SALIDA, 'informe.json'), JSON.stringify({ version: VERSION, simulada: NUEVA, resultados }, null, 2));
+  } finally {
+    await terminar(fallas ? 1 : 0);
+  }
 }
-
-const fallas = resultados.filter((r) => !r.ok).length;
-log(`\n${resultados.length - fallas} de ${resultados.length} revisiones bien${fallas ? ` · ${fallas} con FALLA` : ''}`);
-fs.writeFileSync(path.join(SALIDA, 'informe.txt'), registro.join('\n') + '\n');
-fs.writeFileSync(path.join(SALIDA, 'informe.json'), JSON.stringify({ version: VERSION, simulada: NUEVA, resultados }, null, 2));
-navegador.cerrar();
-terminar(fallas ? 1 : 0);
