@@ -18,6 +18,7 @@ import { vida } from './vida.js';
 import { cargas } from './cargas.js';
 import { generacion } from './generacion.js';
 import { conservacion } from './conservacion.js';
+import { nomenclatura } from './nomenclatura.js';
 
 const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 
@@ -81,6 +82,9 @@ export const MODOS = [
   { id: 'conservacion', grupo: 'mas', nombre: 'Conservación de la masa', desc: 'Abierto o cerrado, el asado y datos de laboratorio (OA 18)', mod: conservacion,
     icono: I('<path d="M10 3h4M11 3v4l-4 7a2 2 0 0 0 1.8 3h6.4a2 2 0 0 0 1.8-3l-4-7V3"/><path d="M4 20h16"/>'),
     subs: [{ id: 'abierto', nombre: 'Abierto o cerrado' }, { id: 'asado', nombre: '¿Adónde fue la masa?' }, { id: 'datos', nombre: 'Datos de laboratorio' }] },
+  { id: 'nomenclatura', grupo: 'mas', nombre: 'Compuestos y nomenclatura', desc: 'Compuestos binarios y ternarios, sus nombres y los de la casa (OA 19)', mod: nomenclatura,
+    icono: I('<circle cx="7.5" cy="9" r="4.5"/><circle cx="17" cy="9" r="4.5"/><path d="M7.5 7v4M5.5 9h4M15 9h4M4 18h16M7 21h10"/>'),
+    subs: [{ id: 'fabrica', nombre: 'Fábrica de compuestos' }, { id: 'estados', nombre: 'Estados de oxidación' }, { id: 'formacion', nombre: 'Árbol de formación' }, { id: 'clasificar', nombre: '¿Binario o ternario?' }, { id: 'nombres', nombre: 'Practicar nombres' }, { id: 'casa', nombre: 'Compuestos de la casa' }] },
   { id: 'estequiometria', grupo: 'mas', nombre: 'Estequiometría', desc: 'Mol, masa molar, limitante, rendimiento y fórmula empírica (OA 20)', mod: estequiometria,
     icono: I('<path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/>'),
     subs: [{ id: 'mol', nombre: 'El mol: la docena química' }, { id: 'molar', nombre: 'Masa molar' }, { id: 'proporciones', nombre: 'Proporciones en mol y en gramos' }, { id: 'limitante', nombre: 'Reactivo limitante' }, { id: 'rendimiento', nombre: 'Rendimiento' }, { id: 'fotosintesis', nombre: 'Fotosíntesis en gramos' }, { id: 'formula', nombre: 'Fórmula empírica y molecular' }] },

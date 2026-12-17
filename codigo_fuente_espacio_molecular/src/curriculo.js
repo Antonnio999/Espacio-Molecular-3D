@@ -1,6 +1,6 @@
 // Objetivos de aprendizaje (OA) del currículum chileno y las secciones que trabajan cada uno.
 // Lo usan la pantalla de inicio (filtro por curso, buscador por OA y mapa) y el menú.
-// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 8, 9, 13 y 15 de 8.° básico y los OA 17, 18 y 20 de 1.° medio (texto de Currículum Nacional).
+// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 8, 9, 13 y 15 de 8.° básico y los OA 17 a 20 de 1.° medio (texto de Currículum Nacional).
 export const CURSOS = [
   { id: '8', nombre: '8.° básico' },
   { id: '1m', nombre: '1.° medio' },
@@ -56,9 +56,9 @@ export const OAS = [
     claves: 'conservacion masa materia lavoisier balanza balance ecuacion atomos reaccion sistema abierto cerrado globo bicarbonato vinagre gas virutilla acero precipitado asado carbon empuje error fuga laboratorio',
     secciones: [['conservacion', 'abierto'], ['conservacion', 'asado'], ['conservacion', 'datos'], ['reacciones', null], ['modelos', 'leyes']] },
   { id: '1m-19', curso: '1m', num: 19, eje: 'Química', corto: 'Formación de compuestos',
-    texto: 'Compuestos binarios y ternarios, fuerzas eléctricas entre partículas y nomenclatura.',
-    claves: 'compuestos binarios ternarios ionico oxidos sales hidroxidos nomenclatura red',
-    secciones: [['enlace', 'ionico'], ['enlace', 'redes'], ['libre', null]] },
+    texto: 'Explicar la formación de compuestos binarios y ternarios, considerando las fuerzas eléctricas entre partículas y la nomenclatura inorgánica correspondiente.',
+    claves: 'compuestos binarios ternarios ionico oxido oxidos anhidrido hidruro hidracido hidroxido hidroxidos oxoacido oxacido oxosal oxisal sal sales binaria ternaria peroxido nomenclatura tradicional stock iupac sistematica prefijos romano estado oxidacion valencia carga neta cpk ion cation anion amonio excepciones hipoclorito cloro soda caustica cal yeso salitre bicarbonato red',
+    secciones: [['nomenclatura', 'fabrica'], ['nomenclatura', 'estados'], ['nomenclatura', 'formacion'], ['nomenclatura', 'clasificar'], ['nomenclatura', 'nombres'], ['nomenclatura', 'casa'], ['enlace', 'ionico'], ['enlace', 'redes'], ['libre', null]] },
   { id: '1m-20', curso: '1m', num: 20, eje: 'Química', corto: 'Relaciones cuantitativas (estequiometría)',
     texto: 'Establecer relaciones cuantitativas entre reactantes y productos en reacciones químicas (estequiometría) y explicar la formación de compuestos útiles para los seres vivos, como la formación de la glucosa en la fotosíntesis.',
     claves: 'mol moles docena quimica avogadro particulas moleculas gramos masa molar composicion porcentual porcentaje coeficientes proporciones definidas multiples proust dalton receta reactivo limitante exceso sobrante sobra rendimiento teorico real amoniaco haber abono lluvia acida cobre sulfato fotosintesis co2 balance formula empirica molecular porcentual combustion multiplicador analisis',
@@ -110,7 +110,9 @@ const vocabulario = () => todas || (todas = new Set(OAS.flatMap(palabrasDe)));
 
 // 0: la palabra empieza igual; 1 o 2: se parece (letras de diferencia); null: no tiene que ver
 function nota(p, lista) {
-  if (lista.some(w => w.startsWith(p))) return 0;
+  if (lista.some(w => w === p || (p.length !== 4 && w.startsWith(p)))) return 0;
+  // cuatro letras que empiezan una palabra pesan igual que un error de tecleo: “clor” puede ser cloro o calor
+  if (p.length === 4 && lista.some(w => w.startsWith(p))) return 1;
   // no se adivina con números, con palabras muy cortas ni con palabras que ya están bien escritas
   if (p.length < 4 || /\d/.test(p) || vocabulario().has(p)) return null;
   const max = p.length >= 7 ? 2 : 1;

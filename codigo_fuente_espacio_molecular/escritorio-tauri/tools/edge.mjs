@@ -23,6 +23,7 @@ export const SECCIONES = [
   'reacciones',
   'estequiometria-mol', 'estequiometria-molar', 'estequiometria-proporciones', 'estequiometria-limitante', 'estequiometria-rendimiento', 'estequiometria-fotosintesis', 'estequiometria-formula',
   'conservacion-abierto', 'conservacion-asado', 'conservacion-datos',
+  'nomenclatura-fabrica', 'nomenclatura-estados', 'nomenclatura-formacion', 'nomenclatura-clasificar', 'nomenclatura-nombres', 'nomenclatura-casa',
   'desafios',
 ];
 

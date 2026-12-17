@@ -1,6 +1,7 @@
 // Motor de nomenclatura inorgánica (OA 19): los tres sistemas de nombres, estados de oxidación y todo el catálogo.
 //   node --no-warnings tools/pruebas/nomenclatura.mjs
 import * as N from '../../src/modos/escenas/nomenclatura_calc.js';
+import * as G from '../../src/modos/escenas/nom_geometria.js';
 import { masaMolar, leerFormula } from '../../src/modos/escenas/estequio_calc.js';
 
 let bien = 0, mal = 0;
@@ -253,6 +254,130 @@ caso('escritura', 'nombres comunes', ['soda cáustica', 'sal de mesa', 'agua oxi
 caso('escritura', 'sin nombre no hay resultados', N.buscarPorNombre('sulfito de nada'), []);
 caso('escritura', 'IUPAC 2005 de la sulfúrico y del fosfato se aceptan', [N.revisarNombre('dihidrogeno(tetraoxidosulfato)', N.oxoacido('S', 6), 'iupac2005'), N.revisarNombre('tris[tetraoxosulfato(VI)] de dihierro', N.oxosal('Fe', 3, 'S', 6), 'sistematica')], ['bien', 'bien']);
 caso('escritura', 'una respuesta sin sentido queda lejos', N.revisarNombre('agua de colonia', fecl3, 'stock'), 'lejos');
+/* ---------- 19. balancear: los coeficientes enteros más chicos ---------- */
+const eq = (r, p) => { const e = N.balancear(r, p); return [e.r.map(([, n]) => n), e.p.map(([, n]) => n)]; };
+caso('balancear', 'sodio y oxígeno', eq(['Na', 'O2'], ['Na2O']), [[4, 1], [2]]);
+caso('balancear', 'calcio y oxígeno', eq(['Ca', 'O2'], ['CaO']), [[2, 1], [2]]);
+caso('balancear', 'hierro y oxígeno', eq(['Fe', 'O2'], ['Fe2O3']), [[4, 3], [2]]);
+caso('balancear', 'cobre y oxígeno', eq(['Cu', 'O2'], ['CuO']), [[2, 1], [2]]);
+caso('balancear', 'óxido de sodio con agua', eq(['Na2O', 'H2O'], ['NaOH']), [[1, 1], [2]]);
+caso('balancear', 'óxido férrico con agua', eq(['Fe2O3', 'H2O'], ['Fe(OH)3']), [[1, 3], [2]]);
+caso('balancear', 'azufre S₈ a trióxido', eq(['S8', 'O2'], ['SO3']), [[1, 12], [8]]);
+caso('balancear', 'azufre S₈ a dióxido', eq(['S8', 'O2'], ['SO2']), [[1, 8], [8]]);
+caso('balancear', 'fósforo P₄', eq(['P4', 'O2'], ['P2O5']), [[1, 5], [2]]);
+caso('balancear', 'nitrógeno a N₂O₅', eq(['N2', 'O2'], ['N2O5']), [[2, 5], [2]]);
+caso('balancear', 'cloro a Cl₂O', eq(['Cl2', 'O2'], ['Cl2O']), [[2, 1], [2]]);
+caso('balancear', 'anhídrido fosfórico con agua', eq(['P2O5', 'H2O'], ['H3PO4']), [[1, 3], [2]]);
+caso('balancear', 'hidrógeno y cloro', eq(['H2', 'Cl2'], ['HCl']), [[1, 1], [2]]);
+caso('balancear', 'hidrógeno y azufre', eq(['H2', 'S8'], ['H2S']), [[8, 1], [8]]);
+caso('balancear', 'neutralización con Na₂CO₃', eq(['H2CO3', 'NaOH'], ['Na2CO3', 'H2O']), [[1, 2], [1, 2]]);
+caso('balancear', 'ácido fosfórico y soda', eq(['H3PO4', 'NaOH'], ['Na3PO4', 'H2O']), [[1, 3], [1, 3]]);
+caso('balancear', 'hidróxido férrico y sulfúrico', eq(['H2SO4', 'Fe(OH)3'], ['Fe2(SO4)3', 'H2O']), [[3, 2], [1, 6]]);
+caso('balancear', 'sin solución avisa', lanza(() => N.balancear(['Na'], ['Cl2'])), 'balance');
+
+/* ---------- 20. anatomía del nombre ---------- */
+const an = (t) => N.anatomia(t).filter((x) => x.tipo !== 'texto').map((x) => `${x.t}:${x.tipo}`).join(' ');
+caso('anatomía', 'óxido férrico', an('óxido férrico'), 'óx:raiz ido:sufijo férr:raiz ico:sufijo');
+caso('anatomía', 'Stock con número romano', an('óxido de hierro(III)'), 'óx:raiz ido:sufijo hierro:raiz (III):romano');
+caso('anatomía', 'sistemática con prefijos', an('trióxido de dihierro'), 'tri:prefijo óx:raiz ido:sufijo di:prefijo hierro:raiz');
+caso('anatomía', 'monóxido', an('monóxido de carbono'), 'mon:prefijo óx:raiz ido:sufijo carbono:raiz');
+caso('anatomía', 'heptóxido sin la a', an('heptóxido de dicloro'), 'hept:prefijo óx:raiz ido:sufijo di:prefijo cloro:raiz');
+caso('anatomía', 'ácido tradicional', an('ácido sulfúrico'), 'sulfúr:raiz ico:sufijo');
+caso('anatomía', 'oxo aparte de la raíz', an('ácido tetraoxosulfúrico(VI)'), 'tetra:prefijo oxo:raiz sulfúr:raiz ico:sufijo (VI):romano');
+caso('anatomía', 'IUPAC 2005', an('dihidrogeno(tetraoxidosulfato)'), 'di:prefijo hidrogeno:raiz tetra:prefijo oxido:raiz sulf:raiz ato:sufijo');
+caso('anatomía', 'hipo…ito', an('hipoclorito de sodio'), 'hipo:prefijo clor:raiz ito:sufijo sodio:raiz');
+caso('anatomía', 'per…ato', an('permanganato de potasio'), 'per:prefijo mangan:raiz ato:sufijo potasio:raiz');
+caso('anatomía', 'tris entre corchetes', an('tris[tetraoxosulfato(VI)] de dihierro'), 'tris:prefijo tetra:prefijo oxo:raiz sulf:raiz ato:sufijo (VI):romano di:prefijo hierro:raiz');
+caso('anatomía', 'hidrácido', an('ácido clorhídrico'), 'clorh:raiz ídrico:sufijo');
+caso('anatomía', '“de” y “ácido” quedan como texto', N.anatomia('ácido de yodo').filter((x) => x.tipo === 'texto').map((x) => x.t).filter((x) => x.trim()), ['ácido', 'de']);
+caso('anatomía', 'un elemento no se corta', an('yoduro de plata'), 'yod:raiz uro:sufijo plata:raiz');
+caso('anatomía', 'todo el catálogo se reconstruye', [...mapa.keys()].length > 3000 && todos.every((c) => N.nombresDe(c).every(([, t]) => N.anatomia(t).map((x) => x.t).join('') === t)), true);
+caso('anatomía', 'todos los números romanos se pintan', todos.every((c) => N.nombresDe(c).every(([, t]) => (t.match(/\([IVX]+\)/g) || []).length === N.anatomia(t).filter((x) => x.tipo === 'romano').length)), true);
+
+/* ---------- 21. la Fábrica: juntar un catión con un anión ---------- */
+const fab = (c, a, e) => { const r = N.combinarIones(c, a, e); return [r.c.formula, r.nC, r.nA]; };
+caso('fábrica', 'aluminio y óxido', fab('Al3', 'O'), ['Al2O3', 2, 3]);
+caso('fábrica', 'calcio y fosfato', fab('Ca2', 'PO4'), ['Ca3(PO4)2', 3, 2]);
+caso('fábrica', 'amonio y sulfato', fab('NH4', 'SO4'), ['(NH4)2SO4', 2, 1]);
+caso('fábrica', 'agua con H⁺ y OH⁻', fab('H1', 'OH'), ['H2O', 1, 1]);
+caso('fábrica', 'amoníaco con H⁺ y N³⁻', fab('H1', 'N'), ['NH3', 3, 1]);
+caso('fábrica', 'agua oxigenada', fab('H1', 'O2'), ['H2O2', 2, 1]);
+caso('fábrica', 'ácido clorhídrico', [...fab('H1', 'Cl', 'ac'), N.combinarIones('H1', 'Cl', 'ac').c.nombres.tradicional], ['HCl', 1, 1, 'ácido clorhídrico']);
+caso('fábrica', 'ácido sulfúrico', fab('H1', 'SO4'), ['H2SO4', 2, 1]);
+caso('fábrica', 'mercurioso', fab('Hg1', 'Cl'), ['Hg2Cl2', 1, 2]);
+caso('fábrica', 'anhídrido perclórico', fab('Cl7', 'O'), ['Cl2O7', 2, 7]);
+caso('fábrica', 'tricloruro de fósforo', fab('P3', 'Cl'), ['PCl3', 1, 3]);
+caso('fábrica', 'sin cloruro de nitrógeno(V)', lanza(() => N.combinarIones('N5', 'Cl')), 'noExiste');
+caso('fábrica', 'sin peróxido de magnesio', lanza(() => N.combinarIones('Mg2', 'O2')), 'noExiste');
+caso('fábrica', 'sin hidruro de hierro', lanza(() => N.combinarIones('Fe2', 'H')), 'noExiste');
+caso('fábrica', 'sin hidróxido de amonio', lanza(() => N.combinarIones('NH4', 'OH')), 'noExiste');
+caso('fábrica', 'permanganato con dos estados: ambiguo', lanza(() => N.combinarIones('Cu1', 'MnO4')), 'ambiguo');
+caso('fábrica', 'un no metal no forma sales', lanza(() => N.combinarIones('C4', 'SO4')), 'noExiste');
+{
+  const cationes = [...N.CATIONES_FIJOS, 'H1', 'NH4'];
+  for (const [s, eos] of Object.entries({ ...N.CATIONES_VARIABLES, ...N.CATIONES_AVANZADOS, ...N.NO_METALES_POSITIVOS })) for (const e of eos) cationes.push(`${s}${e}`);
+  const aniones = [...N.ANIONES_SIMPLES, ...N.ANIONES_OXO];
+  let n = 0; const malos = [];
+  for (const c of cationes) for (const a of aniones) {
+    let r; try { r = N.combinarIones(c, a); } catch (e) { if (!(e instanceof N.ErrorNomenclatura) || !e.message) malos.push(`${c}+${a}: ${e.message}`); continue; }
+    n++;
+    const suma = {};
+    for (const [conteo, veces] of [[r.cat.conteo, r.nC], [r.an.conteo, r.nA]]) for (const s in conteo) suma[s] = (suma[s] || 0) + conteo[s] * veces;
+    const f = leerFormula(r.c.formula);
+    const igual = Object.keys({ ...f, ...suma }).every((s) => f[s] === suma[s]);
+    if (!igual || r.cat.carga * r.nC + r.an.carga * r.nA !== 0) malos.push(`${c}+${a} → ${r.c.formula}`);
+  }
+  caso('fábrica', `las ${cationes.length} × ${aniones.length} combinaciones: átomos y carga cuadran`, malos.slice(0, 8), []);
+  caso('fábrica', 'hay al menos 500 compuestos posibles', n >= 500, true);
+}
+/* ---------- 22. geometrías: formas de los aniones y átomos que cuadran ---------- */
+const formas = (id) => { const a = N.ionAnion(id); return G.formaOxo(a.X, a.nO); };
+caso('geometría', 'XO₄ tetraédricos', ['SO4', 'ClO4', 'PO4', 'MnO4', 'CrO4'].map(formas), Array(5).fill('tetraedrica'));
+caso('geometría', 'nitrato y carbonato planos', ['NO3', 'CO3'].map(formas), ['plana', 'plana']);
+caso('geometría', 'borato plano', G.formaOxo('B', 3), 'plana');
+caso('geometría', 'clorato, sulfito, bromato y yodato piramidales', ['ClO3', 'SO3', 'BrO3', 'IO3'].map(formas), Array(4).fill('piramidal'));
+caso('geometría', 'nitrito y clorito angulares', ['NO2', 'ClO2'].map(formas), ['angular', 'angular']);
+caso('geometría', 'hipoclorito lineal', formas('ClO'), 'lineal1');
+caso('geometría', 'dobles enlaces del sulfato, nitrato y perclorato', ['SO4', 'NO3', 'ClO4'].map((id) => { const a = N.ionAnion(id); return G.anionOxo(a.X, a.nO, -a.carga).b.filter((l) => l[2] === 2).length; }), [2, 1, 3]);
+{
+  const cuenta = (lista) => lista.reduce((t, [s]) => ((t[s] = (t[s] || 0) + 1), t), {});
+  const igual = (a, b) => Object.keys({ ...a, ...b }).every((s) => a[s] === b[s]);
+  const cationes = [...N.CATIONES_FIJOS, 'H1', 'NH4'];
+  for (const [s, eos] of Object.entries({ ...N.CATIONES_VARIABLES, ...N.CATIONES_AVANZADOS, ...N.NO_METALES_POSITIVOS })) for (const e of eos) cationes.push(`${s}${e}`);
+  const malos = []; let n = 0, moleculas = 0, redes = 0;
+  for (const c of cationes) for (const a of [...N.ANIONES_SIMPLES, ...N.ANIONES_OXO]) {
+    let r; try { r = N.combinarIones(c, a); } catch { continue; }
+    let m;
+    try { m = G.modelo(r); } catch (e) { malos.push(`${c}+${a} → ${r.c.formula}: ${e.message}`); continue; }
+    n++;
+    if (m.tipo === 'molecula') {
+      moleculas++;
+      if (!m.red && !igual(cuenta(m.at), leerFormula(r.c.formula))) malos.push(`${r.c.formula}: ${JSON.stringify(cuenta(m.at))}`);
+      if (m.b.some(([i, j]) => !m.at[i] || !m.at[j])) malos.push(`${r.c.formula}: enlace suelto`);
+    } else {
+      if (m.red) { redes++; if (m.iones.filter((x) => x.esCat).length !== 9) malos.push(`${r.c.formula}: red desigual`); continue; }
+      const todosAt = m.iones.flatMap((x) => x.geo.at);
+      if (!igual(cuenta(todosAt), leerFormula(r.c.formula))) malos.push(`${r.c.formula}: ${JSON.stringify(cuenta(todosAt))}`);
+      if (m.iones.reduce((t, x) => t + x.q, 0) !== 0) malos.push(`${r.c.formula}: carga`);
+    }
+  }
+  caso('geometría', 'todos los compuestos de la Fábrica tienen un modelo con sus átomos', malos.slice(0, 10), []);
+  caso('geometría', 'hay moléculas y trozos de red', moleculas > 60 && redes > 10, true);
+  // en los hidróxidos, el O del OH⁻ (no el H) mira al catión
+  const alReves = [];
+  for (const c of cationes) {
+    let r; try { r = N.combinarIones(c, 'OH'); } catch { continue; }
+    const m = G.modelo(r);
+    if (m.tipo !== 'iones') continue;
+    const cat = m.iones.filter((i) => i.esCat);
+    for (const oh of m.iones.filter((i) => !i.esCat)) {
+      const d = (p) => Math.min(...cat.map((k) => Math.hypot(oh.x + p[1] - k.x, oh.y + p[2] - k.y, oh.z + p[3] - k.z)));
+      if (d(oh.geo.at.find((x) => x[0] === 'O')) >= d(oh.geo.at.find((x) => x[0] === 'H'))) alReves.push(r.c.formula);
+    }
+  }
+  caso('geometría', 'el O del OH⁻ mira al catión', [...new Set(alReves)], []);
+}
+
 /* ---------- resumen ---------- */
 console.log('\nCasos por grupo:');
 for (const [g, n] of Object.entries(grupos)) console.log(`  ${g.padEnd(28)} ${n}`);

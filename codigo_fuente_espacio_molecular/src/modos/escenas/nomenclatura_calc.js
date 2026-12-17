@@ -1,7 +1,7 @@
 // Motor puro de nomenclatura inorgánica (tradicional, Stock y sistemática), estados de oxidación por neutralidad
 // y clasificación (OA 19). No usa three.js ni la página: lo revisa tools/pruebas/nomenclatura.mjs.
 import { METALES, NO_METALES, SECUENCIA, HIDRUROS_PROPIOS, COMUNES, PREF, MULT, ROMANO } from './nomenclatura_datos.js';
-import { leerFormula } from './estequio_calc.js';
+import { leerFormula, balance } from './estequio_calc.js';
 import { ELEMENTOS } from '../../data/elementos.js';
 
 const EN = new Map(ELEMENTOS.map((e) => [e.s, e.en]));
@@ -364,4 +364,155 @@ export function revisarNombre(dado, c, sistema) {
   const sinPref = (t) => t.replace(/\b(mono|di|tri|tetra|penta|hexa|hepta)(?=[a-z])/g, '');
   if (ok.some((t) => sinPref(t) === sinPref(d))) return 'prefijoMal';
   return 'lejos';
+}
+
+/* ---------- balancear una ecuación: los coeficientes enteros más chicos, de 1 a 12 ---------- */
+// reactantes y productos: listas de fórmulas. Devuelve { r: [[fórmula, coef]], p: [[fórmula, coef]] }
+export function balancear(reactantes, productos, max = 12) {
+  const todos = [...reactantes, ...productos], n = todos.length;
+  const coef = Array(n).fill(1);
+  const armarEc = () => ({ r: reactantes.map((f, i) => [f, coef[i]]), p: productos.map((f, i) => [f, coef[reactantes.length + i]]) });
+  // reparte la suma s entre las especies que faltan; la primera solución encontrada tiene la suma más chica
+  const repartir = (i, resto) => {
+    if (i === n - 1) {
+      if (resto < 1 || resto > max) return null;
+      coef[i] = resto;
+      const ec = armarEc();
+      return balance(ec).ok ? ec : null;
+    }
+    const faltan = n - 1 - i;
+    for (let k = Math.max(1, resto - faltan * max); k <= Math.min(max, resto - faltan); k++) {
+      coef[i] = k;
+      const ec = repartir(i + 1, resto - k);
+      if (ec) return ec;
+    }
+    return null;
+  };
+  for (let s = n; s <= n * max; s++) { const ec = repartir(0, s); if (ec) return ec; }
+  throw new ErrorNomenclatura('balance', 'No hay coeficientes de 1 a 12 que igualen los átomos.');
+}
+
+/* ---------- anatomía del nombre: prefijo, raíz, sufijo y número romano, para colorearlos ---------- */
+const NOMBRES_DE_ELEMENTOS = new Set([...ELEMENTOS.map((e) => e.n.toLowerCase()), 'zinc', 'níquel']);
+const PALABRAS_SUELTAS = new Set(['de', 'del', 'ácido', 'anhídrido', 'agua', 'amonio', 'amoníaco', 'azano', 'fosfano', 'fosfina', 'metano', 'silano', 'borano', 'oxidano', 'dihidratado', 'ac']);
+const MULTIPLICADORES = /^(tetrakis|pentakis|hexakis|tris|bis|mono|mon(?=ó)|hipo|per|penta|pent(?=[óo])|hepta|hept(?=[óo])|tetra|tetr(?=[óo])|hexa|hex(?=[óo])|octa|oct(?=[óo])|nona|deca|tri|di)/i;
+const SUFIJOS = /(ídrico|ico|oso|ato|ito|uro|ido)$/i;
+function partirPalabra(w, salida) {
+  let resto = w;
+  if (/^(bis|tris|tetrakis|pentakis|hexakis)$/i.test(w)) { salida.push({ t: w, tipo: 'prefijo' }); return; }
+  const suelta = (t) => NOMBRES_DE_ELEMENTOS.has(t.toLowerCase()) || PALABRAS_SUELTAS.has(t.toLowerCase());
+  for (;;) {
+    if (suelta(resto)) { salida.push({ t: resto, tipo: PALABRAS_SUELTAS.has(resto.toLowerCase()) ? 'texto' : 'raiz' }); return; }
+    const m = resto.match(MULTIPLICADORES);
+    if (!m || resto.length - m[0].length < 3) break;
+    salida.push({ t: m[0], tipo: 'prefijo' });
+    resto = resto.slice(m[0].length);
+  }
+  // los ligandos “oxo” y “oxido” van aparte de la raíz del átomo central (tetraoxosulfato)
+  const lig = resto.match(/^(oxido|oxo)(?=[a-záéíóú]{3})/i);
+  if (lig) { salida.push({ t: lig[0], tipo: 'raiz' }); partirPalabra(resto.slice(lig[0].length), salida); return; }
+  const s = resto.match(SUFIJOS);
+  if (s && resto.length > s[0].length) {
+    salida.push({ t: resto.slice(0, -s[0].length), tipo: 'raiz' }, { t: s[0], tipo: 'sufijo' });
+  } else salida.push({ t: resto, tipo: 'raiz' });
+}
+// devuelve [{ t, tipo }]; juntando los t se obtiene el nombre tal cual
+export function anatomia(nombre) {
+  const salida = [];
+  for (const trozo of String(nombre ?? '').split(/(\([IVX]+\)|[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+)/)) {
+    if (!trozo) continue;
+    if (/^\([IVX]+\)$/.test(trozo)) salida.push({ t: trozo, tipo: 'romano' });
+    else if (/^[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+$/.test(trozo)) partirPalabra(trozo, salida);
+    else salida.push({ t: trozo, tipo: 'texto' });
+  }
+  return salida;
+}
+
+/* ---------- iones de la Fábrica: con qué se arma cada compuesto ---------- */
+// cationes: 'Na1', 'Fe3', 'Hg1' (Hg₂²⁺), 'H1', 'NH4' y no metales con estado positivo ('C4', 'Cl7')
+export const CATIONES_FIJOS = ['Li1', 'Na1', 'K1', 'Ag1', 'Mg2', 'Ca2', 'Ba2', 'Zn2', 'Al3'];
+export const CATIONES_VARIABLES = { Fe: [2, 3], Cu: [1, 2], Pb: [2, 4], Sn: [2, 4], Au: [1, 3], Ni: [2, 3], Co: [2, 3], Hg: [1, 2] };
+export const CATIONES_AVANZADOS = { Mn: [2, 3], Cr: [2, 3] };
+export const NO_METALES_POSITIVOS = { C: [2, 4], N: [1, 2, 3, 4, 5], S: [4, 6], P: [3, 5], Cl: [1, 3, 5, 7], Br: [1, 3, 5, 7], I: [1, 3, 5, 7], Si: [4], B: [3] };
+// binarios covalentes sin oxígeno que existen; los demás no se ofrecen
+export const COVALENTES = new Set(['B3-F', 'B3-Cl', 'B3-Br', 'B3-I', 'B3-S', 'B3-N', 'C4-F', 'C4-Cl', 'C4-Br', 'C4-I', 'C4-S', 'Si4-F', 'Si4-Cl', 'Si4-Br', 'Si4-I', 'Si4-S', 'Si4-N',
+  'N3-F', 'N3-Cl', 'N3-Br', 'N3-I', 'P3-F', 'P3-Cl', 'P3-Br', 'P3-I', 'P3-S', 'P5-F', 'P5-Cl', 'P5-Br', 'P5-S', 'P5-N', 'S4-F', 'S4-Cl', 'S6-F',
+  'Cl1-F', 'Cl3-F', 'Cl5-F', 'Br1-F', 'Br1-Cl', 'Br3-F', 'Br5-F', 'I1-Cl', 'I1-Br', 'I3-F', 'I3-Cl', 'I5-F', 'I7-F']);
+const OXO = [['Cl', 1], ['Cl', 3], ['Cl', 5], ['Cl', 7], ['Br', 1], ['Br', 3], ['Br', 5], ['Br', 7], ['I', 1], ['I', 3], ['I', 5], ['I', 7],
+  ['S', 4], ['S', 6], ['N', 3], ['N', 5], ['C', 4], ['P', 5], ['Mn', 7], ['Cr', 6]];
+const SUPER = { 1: '⁺', 2: '²⁺', 3: '³⁺', 4: '⁴⁺', 5: '⁵⁺', 6: '⁶⁺', 7: '⁷⁺' };
+const SUPER_NEG = { 1: '⁻', 2: '²⁻', 3: '³⁻', 4: '⁴⁻' };
+const sub = (t) => t.replace(/\d+/g, (d) => [...d].map((x) => '₀₁₂₃₄₅₆₇₈₉'[+x]).join(''));
+
+export function ionCation(id) {
+  if (id === 'NH4') return { id, s: 'NH4', eo: 1, carga: 1, atomos: 1, poli: true, metal: false, clase: 'ion', conteo: { N: 1, H: 4 }, tx: 'NH₄⁺', nombre: 'amonio' };
+  const m = /^([A-Z][a-z]?)(\d)$/.exec(id || '');
+  if (!m) throw new ErrorNomenclatura('elemento', `Catión desconocido: ${id}`);
+  const s = m[1], eo = +m[2];
+  if (s === 'H') return { id, s, eo: 1, carga: 1, atomos: 1, metal: false, clase: 'ion', conteo: { H: 1 }, tx: 'H⁺', nombre: 'hidrógeno' };
+  if (METALES[s]) {
+    const c = cation(s, eo);
+    return { id, s, eo, carga: c.carga, atomos: c.atomos, metal: true, clase: 'ion', variable: c.variable, conteo: { [s]: c.atomos },
+      tx: `${s}${c.atomos > 1 ? '₂' : ''}${SUPER[c.carga]}`, nombre: c.nombre };
+  }
+  if (!NO_METALES_POSITIVOS[s]?.includes(eo)) throw new ErrorNomenclatura('estado', `El ${NO_METALES[s]?.n || s} no tiene estado +${eo} en la tabla.`);
+  return { id, s, eo, carga: eo, atomos: 1, metal: false, clase: 'estado', conteo: { [s]: 1 }, tx: `${s} (+${eo})`, nombre: NO_METALES[s].n };
+}
+export function ionAnion(id) {
+  if (id === 'O') return { id, tipo: 'oxido', s: 'O', carga: -2, conteo: { O: 1 }, tx: 'O²⁻', nombre: 'óxido' };
+  if (id === 'O2') return { id, tipo: 'peroxido', s: 'O', carga: -2, conteo: { O: 2 }, tx: 'O₂²⁻', nombre: 'peróxido' };
+  if (id === 'H') return { id, tipo: 'hidruro', s: 'H', carga: -1, conteo: { H: 1 }, tx: 'H⁻', nombre: 'hidruro' };
+  if (id === 'OH') return { id, tipo: 'hidroxido', s: 'OH', carga: -1, poli: true, conteo: { O: 1, H: 1 }, tx: 'OH⁻', nombre: 'hidróxido' };
+  const d = NO_METALES[id];
+  if (d && ['F', 'Cl', 'Br', 'I', 'S', 'N'].includes(id)) return { id, tipo: 'simple', s: id, carga: d.neg, conteo: { [id]: 1 }, tx: `${id}${SUPER_NEG[-d.neg]}`, nombre: d.uro };
+  for (const [X, eoX] of OXO) {
+    const a = composicionOxoacido(X, eoX);
+    const f = `${X}O${a.O > 1 ? a.O : ''}`;
+    if (f === id) return { id, tipo: 'oxo', s: id, X, eoX, nO: a.O, carga: -a.H, poli: true, conteo: { [X]: 1, O: a.O }, tx: `${sub(f)}${SUPER_NEG[a.H]}`, nombre: anionTradicional(a.rn, a.tipo) };
+  }
+  throw new ErrorNomenclatura('elemento', `Anión desconocido: ${id}`);
+}
+export const ANIONES_SIMPLES = ['O', 'O2', 'H', 'F', 'Cl', 'Br', 'I', 'S', 'N', 'OH'];
+export const ANIONES_OXO = OXO.map(([X, eo]) => { const a = composicionOxoacido(X, eo); return `${X}O${a.O > 1 ? a.O : ''}`; });
+const PEROXIDOS = ['H', 'Na', 'K', 'Ba'];
+const CON_HIDRURO = ['Li', 'Na', 'K', 'Mg', 'Ca', 'Ba', 'Al'];
+
+// junta un catión con un anión: { c (compuesto del motor), nC, nA, cat, an }. Si no existe, ErrorNomenclatura con el porqué
+export function combinarIones(idCat, idAn, estado = 'g') {
+  const cat = ionCation(idCat), an = ionAnion(idAn);
+  const no = (porque, codigo = 'noExiste') => { throw new ErrorNomenclatura(codigo, porque); };
+  let c;
+  if (cat.s === 'H') {
+    if (an.tipo === 'oxido' || an.tipo === 'hidroxido') c = oxido('H');
+    else if (an.tipo === 'peroxido') c = peroxido('H');
+    else if (an.tipo === 'hidruro') no('Dos hidrógenos forman H₂: es un elemento, no un compuesto.');
+    else if (an.tipo === 'oxo') c = oxoacido(an.X, an.eoX);
+    else if (an.s === 'N') c = hidruro('N');
+    else c = hidracido(an.s, estado);
+  } else if (cat.s === 'NH4') {
+    if (an.tipo === 'oxo') c = salAmonio(an.X, an.eoX);
+    else if (an.tipo === 'simple' && an.s !== 'N') c = salAmonio(an.s);
+    else if (an.tipo === 'hidroxido') no('No existe un “hidróxido de amonio” aislado: es amoníaco (NH₃) disuelto en agua.');
+    else no('El amonio no forma ese compuesto.');
+  } else if (cat.metal) {
+    if (an.tipo === 'oxido') c = oxido(cat.s, cat.eo);
+    else if (an.tipo === 'peroxido') {
+      if (!PEROXIDOS.includes(cat.s)) no('En esta tabla solo forman peróxido el H, Na, K y Ba.');
+      c = peroxido(cat.s);
+    } else if (an.tipo === 'hidruro') {
+      if (!CON_HIDRURO.includes(cat.s)) no('Aquí solo se arman hidruros con los metales de los grupos 1 y 2 y con el aluminio.');
+      c = hidruro(cat.s, cat.eo);
+    } else if (an.tipo === 'hidroxido') c = hidroxido(cat.s, cat.eo);
+    else if (an.tipo === 'oxo') c = oxosal(cat.s, cat.eo, an.X, an.eoX);
+    else c = binaria(cat.s, cat.eo, an.s);
+  } else {
+    if (an.tipo === 'oxido') c = oxido(cat.s, cat.eo);
+    else if (an.tipo === 'simple') {
+      if (!COVALENTES.has(`${idCat}-${an.s}`)) no(`No hay un compuesto estable de ${cat.nombre} (+${cat.eo}) con ${NO_METALES[an.s].n}.`);
+      c = binaria(cat.s, cat.eo, an.s);
+    } else if (an.tipo === 'hidruro') no(`Con los no metales el hidrógeno forma compuestos con nombre propio: elija H⁺ y el anión de ${NO_METALES[cat.s].n}.`);
+    else no('Un no metal no forma hidróxidos, peróxidos ni sales: con el oxígeno da un óxido y con agua, un ácido.');
+  }
+  const m = mcm(cat.carga, -an.carga);
+  return { c, nC: m / cat.carga, nA: m / -an.carga, cat, an };
 }
