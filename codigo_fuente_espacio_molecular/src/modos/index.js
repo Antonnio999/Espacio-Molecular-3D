@@ -13,6 +13,8 @@ import { experimentos } from './experimentos.js';
 import { circuitos } from './circuitos.js';
 import { cotidianas } from './cotidianas.js';
 import { estequiometria } from './estequiometria.js';
+import { sustancias } from './sustancias.js';
+import { vida } from './vida.js';
 
 const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 
@@ -35,6 +37,9 @@ export const MODOS = [
   { id: 'entorno', grupo: 't1', nombre: 'Elementos en el entorno', desc: 'De qué está hecho el universo, el aire y los seres vivos', mod: entorno,
     icono: I('<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>'),
     subs: [{ id: 'universo', nombre: 'Universo' }, { id: 'cuerpo', nombre: 'Cuerpo humano' }, { id: 'aire', nombre: 'Aire' }, { id: 'corteza', nombre: 'Corteza terrestre' }, { id: 'chon', nombre: 'C, H, O y N en la naturaleza' }, { id: 'bio', nombre: 'Biomoléculas' }, { id: 'litio', nombre: 'Litio: del salar a la batería' }] },
+  { id: 'vida', grupo: 't1', nombre: 'Elementos y vida', desc: 'Ciclos, cadenas de carbono, elementos traza y recursos de Chile (OA 15)', mod: vida,
+    icono: I('<path d="M5 19C5 10 11 5 20 5c0 9-5 15-14 14"/><path d="M5 19c3-5 6-7 10-9"/>'),
+    subs: [{ id: 'tierra', nombre: 'La Tierra y los seres vivos' }, { id: 'carbono', nombre: 'Ciclo del carbono' }, { id: 'nitrogeno', nombre: 'Ciclo del nitrógeno' }, { id: 'cadenas', nombre: 'Carbono y silicio' }, { id: 'traza', nombre: 'Elementos traza' }, { id: 'recursos', nombre: 'Recursos de Chile' }] },
   { id: 'modelos', grupo: 't2', nombre: 'Modelos atómicos', desc: 'De Demócrito al modelo mecanocuántico, con sus experimentos', mod: modelos,
     icono: I('<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>'),
     subs: [{ id: 'cuatro', nombre: 'Los cuatro elementos' }, { id: 'democrito', nombre: 'Demócrito y Leucipo' }, { id: 'leyes', nombre: 'Lavoisier y Proust' }, { id: 'dalton', nombre: 'Dalton' }, { id: 'thomson', nombre: 'Thomson' }, { id: 'millikan', nombre: 'Millikan' }, { id: 'rutherford', nombre: 'Rutherford' }, { id: 'bohr', nombre: 'Bohr' }, { id: 'cuantico', nombre: 'Mecanocuántico' }, { id: 'chadwick', nombre: 'Chadwick' }, { id: 'comparar', nombre: 'Comparar modelos' }] },
@@ -44,6 +49,9 @@ export const MODOS = [
   { id: 'tabla', grupo: 't3', nombre: 'Tabla periódica', desc: 'Su historia, propiedades periódicas y metales vs. no metales', mod: tabla,
     icono: I('<rect x="3" y="5" width="4" height="4"/><rect x="17" y="5" width="4" height="4"/><rect x="3" y="10" width="4" height="4"/><rect x="8" y="10" width="4" height="4"/><rect x="12.5" y="10" width="4" height="4"/><rect x="17" y="10" width="4" height="4"/><rect x="3" y="15" width="18" height="4"/>'),
     subs: [{ id: 'tabla3d', nombre: 'Tabla periódica 3D' }, { id: 'historia', nombre: 'Historia de la tabla periódica' }, { id: 'propiedades', nombre: 'Metales, no metales y metaloides' }, { id: 'alcalinos', nombre: 'Alcalinos en agua' }, { id: 'armar', nombre: 'Arma la tabla' }] },
+  { id: 'sustancias', grupo: 't4', nombre: 'Átomos y sustancias', desc: 'Del vaso al átomo, elemento, compuesto o mezcla y alótropos (OA 13)', mod: sustancias,
+    icono: I('<circle cx="6.5" cy="6.5" r="3"/><circle cx="17.5" cy="7" r="3"/><circle cx="11" cy="9.5" r="3"/><path d="M4 20h16M7 20l2-5h6l2 5"/>'),
+    subs: [{ id: 'zoom', nombre: 'Del vaso al átomo' }, { id: 'clasificar', nombre: '¿Elemento, compuesto o mezcla?' }, { id: 'alotropos', nombre: 'Alótropos' }] },
   { id: 'enlace', grupo: 't4', nombre: 'Enlace químico', desc: 'Octeto, tipos de enlace, iones, metales y redes', mod: enlace,
     icono: I('<circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="12" r="3.5"/><path d="M9.5 10.8h5M9.5 13.2h5"/>'),
     subs: [{ id: 'formacion', nombre: 'Formación de enlaces (arrastrar átomos)' }, { id: 'octeto', nombre: 'Estabilidad: octeto y dueto' }, { id: 'prediccion', nombre: '¿Qué enlace se forma?' }, { id: 'covalente', nombre: 'Enlace covalente' }, { id: 'ionico', nombre: 'Enlace iónico' }, { id: 'metalico', nombre: 'Enlace metálico' }, { id: 'redes', nombre: 'Redes cristalinas' }, { id: 'propiedades', nombre: 'Iónicos y covalentes en la práctica' }] },

@@ -5,6 +5,7 @@ import { h } from '../../ui.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const M = { izq: 36, der: 10, arr: 20, aba: 36 }; // márgenes del área de dibujo, en píxeles
+const SEP = 20; // distancia mínima entre los rótulos de las puntas: los subíndices (N₂, H₂) no tocan el de abajo
 const s = (tag, attrs = {}, padre) => {
   const e = document.createElementNS(NS, tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -109,9 +110,9 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       const X = px(t), izquierda = X > W * 0.55;
       // los rótulos se ordenan de arriba abajo y se separan para que no se encimen
       const orden = v.map((val, j) => ({ j, val, y: py(val) - 6 })).sort((a, b) => a.y - b.y);
-      orden.forEach((o, i) => { if (i) o.y = Math.max(o.y, orden[i - 1].y + 16); else o.y = Math.max(o.y, M.arr + 10); });
+      orden.forEach((o, i) => { if (i) o.y = Math.max(o.y, orden[i - 1].y + SEP); else o.y = Math.max(o.y, M.arr + 10); });
       const sobra = orden.length ? orden[orden.length - 1].y - (H - M.aba - 4) : 0;
-      if (sobra > 0) for (let i = orden.length - 1; i >= 0; i--) orden[i].y = Math.min(orden[i].y, H - M.aba - 4 - (orden.length - 1 - i) * 16);
+      if (sobra > 0) for (let i = orden.length - 1; i >= 0; i--) orden[i].y = Math.min(orden[i].y, H - M.aba - 4 - (orden.length - 1 - i) * SEP);
       orden.forEach(({ j, val, y }) => {
         attr(puntas[j].c, { cx: X, cy: py(val) });
         attr(puntas[j].t, { x: izquierda ? X - 9 : X + 9, y, 'text-anchor': izquierda ? 'end' : 'start' });

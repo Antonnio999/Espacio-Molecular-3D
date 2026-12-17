@@ -260,9 +260,18 @@ export async function correr(h) {
       comprobar(d.includes('Imposible') === (estado === 'imposible'), `${nombre}: ${estado === 'imposible' ? 'dice' : 'no dice'} “Imposible”`);
       await dice(`Rendimiento: ${String(pct.toFixed(1)).replace('.', ',')} %`);
       await revisar(`rend-${estado}-${String(pct).replace('.', '_')}`);
+      if (pct === 90.4) { // con la pregunta sin contestar, repetir un paso la quita
+        comprobar(await js(`__em3d.anuncio.hayPregunta()`), 'al terminar sale la pregunta');
+        await clic('#barra .rp-paso[aria-label="Paso 2"]', '', { pausa: 900 }); await mouseFuera();
+        comprobar(!(await js(`__em3d.anuncio.hayPregunta()`)), 'al repetir un paso no queda la pregunta pegada');
+      }
       if (pct === 78.6) await responder('Cerca de 78 %');
       if (pct === 113.9) await responder('El cobre estaba húmedo');
     }
+    // una pregunta acertada no vuelve a salir al cambiar de opción
+    await clic('#barra .segb', 'Con cuidado', { pausa: 300 }); await clic('#barra .segb', 'Bien seco', { pausa: 500 });
+    await jugar(900);
+    comprobar(!(await js(`__em3d.anuncio.hayPregunta()`)), 'la pregunta ya acertada no vuelve a salir');
     // volver a “Disolver” y pausar: el líquido está azul y todavía no hay cobre
     await clic('#barra .rp-paso[aria-label="Paso 2"]', '', { pausa: 1100 });
     await clic('#barra .baccion', '', { pausa: 500 }); await mouseFuera();

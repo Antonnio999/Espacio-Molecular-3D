@@ -41,22 +41,26 @@ export function taller(grupo) {
 
 /* ---------- pregunta de cierre: va en el cartel de arriba y, al responder bien, cuenta como avance ----------
    preguntas: [{ id, q, op: [textos], ok: índice correcto, si: explicación, no: pista }] */
-export function cierre(app, clave, preguntas) {
+// unaVez: la pregunta ya acertada no vuelve a salir, aunque la escena pase por el final otra vez
+export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
   definirHitos(clave, preguntas.length);
+  const hechas = new Set();
   let actual = null, elegida = null;
   function pintar() {
     const p = preguntas.find(x => x.id === actual);
     const bien = elegida === p.ok;
     app.anuncio.pregunta(h('div', { class: 'preg' },
       h('b', {}, p.q),
-      ...p.op.map((t, i) => boton(t, () => { elegida = i; const nuevo = i === p.ok && !bien; if (i === p.ok) hito(clave, p.id); pintar(); if (nuevo && p.alAcertar) p.alAcertar(); }, i === elegida && bien ? 'primario' : '')),
+      ...p.op.map((t, i) => boton(t, () => { elegida = i; const nuevo = i === p.ok && !bien; if (i === p.ok) { hechas.add(p.id); hito(clave, p.id); } pintar(); if (nuevo && p.alAcertar) p.alAcertar(); }, i === elegida && bien ? 'primario' : '')),
       elegida === null ? null : h('div', { class: 'preg-fila' }, h('p', { class: `preg-res ${bien ? 'ok' : 'no'}`, html: bien ? `✓ ${p.si}` : `Todavía no. ${p.no}` }))), { id: `${clave}/${actual}`, hecha: bien });
   }
   // la pregunta que se cerró sin contestar vuelve a salir; la que ya se acertó, no
   const acertada = () => elegida !== null && elegida === preguntas.find(x => x.id === actual).ok;
   return {
     decir(html, detalle = '') { actual = null; app.anuncio.quitarPregunta(); app.anuncio.guia(html, detalle); },
-    preguntar(id) { if (actual === id && (acertada() || app.anuncio.hayPregunta())) return; actual = id; elegida = null; pintar(); },
+    preguntar(id) { if ((unaVez && hechas.has(id)) || (actual === id && (acertada() || app.anuncio.hayPregunta()))) return; actual = id; elegida = null; pintar(); },
+    // la escena dejó de estar en el final (se repite un paso): la pregunta no se queda pegada
+    ocultar() { actual = null; app.anuncio.quitarPregunta(); },
     quitar() { actual = null; app.anuncio.quitar(); },
   };
 }

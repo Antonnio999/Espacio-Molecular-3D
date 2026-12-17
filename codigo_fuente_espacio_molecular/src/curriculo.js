@@ -1,6 +1,6 @@
 // Objetivos de aprendizaje (OA) del currículum chileno y las secciones que trabajan cada uno.
 // Lo usan la pantalla de inicio (filtro por curso, buscador por OA y mapa) y el menú.
-// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 17, 18 y 20 de 1.° medio (texto de Currículum Nacional).
+// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 13 y 15 de 8.° básico y los OA 17, 18 y 20 de 1.° medio (texto de Currículum Nacional).
 export const CURSOS = [
   { id: '8', nombre: '8.° básico' },
   { id: '1m', nombre: '1.° medio' },
@@ -31,17 +31,17 @@ export const OAS = [
     claves: 'modelos atomicos democrito leucipo lavoisier proust dalton thomson millikan rutherford bohr cuantico chadwick historia atomo neutron electron cuatro elementos llama',
     secciones: [['modelos', 'cuatro'], ['modelos', 'democrito'], ['modelos', 'leyes'], ['modelos', 'dalton'], ['modelos', 'thomson'], ['modelos', 'millikan'], ['modelos', 'rutherford'], ['modelos', 'bohr'], ['modelos', 'cuantico'], ['modelos', 'chadwick'], ['modelos', 'comparar'], ['atomo', 'armar'], ['atomo', 'particulas'], ['experimentos', 'llama']] },
   { id: '8-13', curso: '8', num: 13, eje: 'Química', corto: 'Átomos que forman sustancias',
-    texto: 'Los átomos interactúan y forman moléculas, redes e iones.',
-    claves: 'enlace molecula covalente ionico metalico octeto lewis geometria polaridad puentes hidrogeno',
-    secciones: [['enlace', 'formacion'], ['enlace', 'octeto'], ['enlace', 'prediccion'], ['enlace', 'covalente'], ['enlace', 'ionico'], ['enlace', 'metalico'], ['enlace', 'redes'], ['enlace', 'propiedades'], ['fuerzas', 'geometria'], ['fuerzas', 'polaridad'], ['fuerzas', 'puentes'], ['fuerzas', 'dipolo'], ['libre', null]] },
+    texto: 'Desarrollar modelos que expliquen que la materia está constituida por átomos que interactúan, generando diversas partículas y sustancias.',
+    claves: 'enlace molecula covalente ionico metalico octeto lewis geometria polaridad puentes hidrogeno atomos particulas sustancias elemento compuesto mezcla zoom vaso alotropos ozono oxigeno carbono diamante grafito grafeno fulereno red iones nucleo electrosfera',
+    secciones: [['sustancias', 'zoom'], ['sustancias', 'clasificar'], ['sustancias', 'alotropos'], ['enlace', 'formacion'], ['enlace', 'octeto'], ['enlace', 'prediccion'], ['enlace', 'covalente'], ['enlace', 'ionico'], ['enlace', 'metalico'], ['enlace', 'redes'], ['enlace', 'propiedades'], ['fuerzas', 'geometria'], ['fuerzas', 'polaridad'], ['fuerzas', 'puentes'], ['fuerzas', 'dipolo'], ['libre', null]] },
   { id: '8-14', curso: '8', num: 14, eje: 'Química', corto: 'Tabla periódica',
     texto: 'La tabla como modelo para predecir propiedades y enlaces de los elementos.',
     claves: 'tabla periodica metales no metales metaloides numero atomico masa conductividad isotopos configuracion alcalinos litio sodio potasio mendeleiev',
     secciones: [['tabla', 'tabla3d'], ['tabla', 'historia'], ['tabla', 'propiedades'], ['tabla', 'alcalinos'], ['tabla', 'armar'], ['atomo', 'isotopos'], ['atomo', 'armar'], ['libre', null]] },
   { id: '8-15', curso: '8', num: 15, eje: 'Química', corto: 'Elementos en el entorno y seres vivos',
-    texto: 'Elementos más frecuentes en la Tierra y en los seres vivos: C, H, O, N y las biomoléculas.',
-    claves: 'elementos entorno universo cuerpo aire corteza carbono hidrogeno oxigeno nitrogeno biomoleculas litio chile',
-    secciones: [['entorno', 'universo'], ['entorno', 'cuerpo'], ['entorno', 'aire'], ['entorno', 'corteza'], ['entorno', 'chon'], ['entorno', 'bio'], ['entorno', 'litio']] },
+    texto: 'Investigar y argumentar, en base a evidencias, que existen algunos elementos químicos más frecuentes en la Tierra que son comunes en los seres vivos y son soporte para la vida, como el carbono, el hidrógeno, el oxígeno y el nitrógeno.',
+    claves: 'elementos entorno universo cuerpo aire corteza oceano carbono hidrogeno oxigeno nitrogeno biomoleculas litio chile ciclo co2 fotosintesis respiracion silicio cadenas hidrocarburos traza bioelementos hierro yodo fluor zinc anemia bocio recursos cobre salitre mineria',
+    secciones: [['vida', 'tierra'], ['vida', 'carbono'], ['vida', 'nitrogeno'], ['vida', 'cadenas'], ['vida', 'traza'], ['vida', 'recursos'], ['entorno', 'universo'], ['entorno', 'cuerpo'], ['entorno', 'aire'], ['entorno', 'corteza'], ['entorno', 'chon'], ['entorno', 'bio'], ['entorno', 'litio']] },
 
   { id: '1m-17', curso: '1m', num: 17, eje: 'Química', corto: 'Reacciones en la vida diaria',
     texto: 'Investigar experimentalmente y explicar, usando evidencias, que la fermentación, la combustión provocada por un motor y un calefactor, y la oxidación de metales, entre otras, son reacciones químicas presentes en la vida diaria.',

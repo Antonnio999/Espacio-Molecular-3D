@@ -27,7 +27,7 @@ export function escenaRendimiento(app, grupo) {
       si: '2,0 g ÷ 2,55 g × 100 ≈ 78 %.', no: 'Rendimiento = lo que se pesó ÷ lo que debía salir, por 100.' },
     { id: 'imposible', q: 'Le da 114 %. ¿Qué pasó?', op: ['El cobre estaba húmedo o con impurezas', 'Se creó cobre', 'La reacción fue muy buena'], ok: 0,
       si: 'La balanza también pesa el agua: no se crea materia.', no: 'No se puede obtener más cobre que el que había en la sal. ¿Qué más se está pesando?' },
-  ]);
+  ], { unaVez: true });
   const op = { filtrado: 'cuidado', seco: true };
   const teorico = cobreTeorico();
 
@@ -173,7 +173,7 @@ export function escenaRendimiento(app, grupo) {
       ponerTexto(estado, e.fin ? `Rendimiento: ${cifra(n.pct, 1)} %. ${CASOS[n.clave]}.` : e.nuevo ? `Teórico: ${cifra(teorico)} g de cobre.` : `${PASOS[e.paso]}…`);
       estado.hidden = false;
       if (e.fin && !listo) { listo = true; fin.preguntar(imposible ? 'imposible' : 'calcular'); }
-      if (!e.fin) listo = false;
+      if (!e.fin && listo) { listo = false; fin.ocultar(); }
     },
     caja: () => cajaDe(-7, -3.6, 7, 3.4),
     salir() { fin.quitar(); tl.salir(); },
