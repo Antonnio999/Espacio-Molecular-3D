@@ -216,7 +216,7 @@ export class Mundo {
       e = this.crearEnlace(a, b, 1, r.tipo);
       if (r.tipo === 'ion') {
         const met = esMetal(a.s) ? a : b, nom = met === a ? b : a;
-        this._efectoElectron(met, nom);
+        if (opt.efecto !== false) this._efectoElectron(met, nom); // la sección que ya lo mostró viajar no lo repite
         msg = `El ${EL[met.s].n.toLowerCase()} cede un electrón al ${EL[nom.s].n.toLowerCase()}: se forman iones que se atraen (enlace iónico).`;
       } else {
         const t = tipoEnlace(a.s, b.s);

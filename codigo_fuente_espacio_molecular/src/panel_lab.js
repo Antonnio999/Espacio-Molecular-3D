@@ -34,7 +34,11 @@ export function paletaElementos(alElegir, opt = {}) {
           const L = opt.lista;
           const i = L.indexOf(s);
           if (i >= 0) L.splice(i, 1);
-          else { if (L.length >= (opt.max || 4)) { aviso(`Puede elegir hasta ${opt.max || 4} elementos. Quite uno tocándolo de nuevo.`, 'info', 2600); return; } L.push(s); }
+          else if (L.length >= (opt.max || 4)) { // no cabe otro: se avisa y la ficha tocada se sacude
+            aviso(`Puede elegir hasta ${opt.max || 4}. Quite uno para cambiarlo`, 'info', 2600);
+            b.classList.remove('sacudir'); void b.offsetWidth; b.classList.add('sacudir');
+            return;
+          } else L.push(s);
           grid.poner(L); alElegir(L.slice()); return;
         }
         grid.querySelectorAll('.pal-b').forEach(x => x.classList.toggle('sel', x === b)); alElegir(s);

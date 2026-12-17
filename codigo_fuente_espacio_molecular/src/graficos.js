@@ -231,7 +231,11 @@ export function arco(centro, a, b, radio, color = '#E0571F') {
   const u = new THREE.Vector3().subVectors(a, centro).normalize();
   const w = new THREE.Vector3().subVectors(b, centro).normalize();
   const ang = u.angleTo(w);
-  const n = new THREE.Vector3().crossVectors(u, w).normalize();
+  const n = new THREE.Vector3().crossVectors(u, w);
+  if (n.lengthSq() < 1e-4) { // en línea recta (180°) no hay un plano propio: el arco se dibuja por debajo, donde no tapa los átomos
+    n.set(Math.abs(u.y) > 0.9 ? 1 : 0, Math.abs(u.y) > 0.9 ? 0 : 1, 0).cross(u);
+  }
+  n.normalize();
   const pts = [];
   for (let i = 0; i <= 32; i++) {
     const q = new THREE.Quaternion().setFromAxisAngle(n, ang * i / 32);

@@ -38,10 +38,12 @@ const PROGRESO = 'tabla/propiedades';
 const TIPO = { metal: 'Metal', nometal: 'No metal', metaloide: 'Metaloide' };
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const NSEG = 14;
+const DUR = 3; // segundos que dura cada prueba (brillo, electricidad y golpe)
 
 export function escenaMetales(app, grupo) {
   const st = { sel: 'Cu', prueba: null, k: 0, t: 0, modo: 'explorar', pausa: false, res: null, clase: {}, preds: {}, ok: 0, total: 0, listo: false };
-  const limpiarResultados = () => { st.res = {}; Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; }); st.clase = {}; st.preds = {}; st.ok = st.total = 0; };
+  // st.escrito: lo que se vio en la última prueba de cada muestra, que queda escrito sobre ella hasta la prueba siguiente
+  const limpiarResultados = () => { st.res = {}; st.escrito = {}; Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; }); st.clase = {}; st.preds = {}; st.ok = st.total = 0; };
   limpiarResultados();
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
@@ -77,7 +79,7 @@ export function escenaMetales(app, grupo) {
   const trozos = [];
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(geoBarra, mat({ color: '#FFFFFF' })); m.visible = false; prueba.add(m); trozos.push({ m, v: new THREE.Vector3(), w: new THREE.Vector3() }); }
   const etqMuestra = letrero('', 0.55); etqMuestra.position.set(0, -1.75, 2.9); raiz.add(etqMuestra);
-  const etqRes = letrero('', 0.6); etqRes.position.set(0, 3.9, 0.8); etqRes.visible = false; raiz.add(etqRes);
+  const etqRes = letrero('', 0.6); etqRes.position.set(0, -0.12, 0.8); etqRes.visible = false; raiz.add(etqRes); // justo sobre la muestra
 
   // equipo: brillo (linterna)
   const eqBrillo = new THREE.Group(); raiz.add(eqBrillo);
@@ -188,8 +190,13 @@ export function escenaMetales(app, grupo) {
     marca.position.set(enBandeja[s].position.x, -1.9, -2.6);
     cambiarTexto(etqMuestra, `${d.n} (${s})`, OPT);
   }
+  function escribir() {
+    const txt = st.escrito[st.sel];
+    etqRes.visible = !!txt;
+    if (txt) cambiarTexto(etqRes, txt, { ...OPT, color: '#1F4FA8', borde: '#C9D8F2' });
+  }
   function elegir(s) {
-    st.sel = s; st.prueba = null; st.pausa = false; colocar(s); etqRes.visible = false;
+    st.sel = s; st.prueba = null; st.pausa = false; colocar(s); escribir();
     notaEl.innerHTML = ''; mostrarEquipo(null); estadoBotones(); pintarTabla(); preg.hidden = true;
     if (predecir() && tieneTodas(s) && st.clase[s] == null) preguntarTipo();
   }
@@ -240,7 +247,7 @@ export function escenaMetales(app, grupo) {
       term: d.term >= 0.5 ? 'El calor llegó rápido al otro extremo.' : d.term >= 0.2 ? 'El calor avanza lento.' : 'El calor casi no avanza: es un aislante.',
       mal: d.mal ? 'Se aplanó sin romperse: es maleable.' : 'Se quebró en pedazos: es frágil.',
     }[k];
-    cambiarTexto(etqRes, txt, { ...OPT, color: '#1F4FA8', borde: '#C9D8F2' }); etqRes.visible = true;
+    st.escrito[s] = txt; escribir();
     notaEl.innerHTML = '';
     notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` }), h('p', { class: 'suave', html: d.nota })));
     if (e) preg.contenido(h('div', { class: 'preg' }, h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Acertaste' : '✗ No fue así'}: ${txt}`),
@@ -253,7 +260,7 @@ export function escenaMetales(app, grupo) {
 
   definirHitos(PROGRESO, Object.keys(MUESTRAS).length);
   elegir('Cu');
-  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-8, -2.4, -3.4), new THREE.Vector3(8, 3.6, 2.8)), new THREE.Vector3(0, 0.42, 1), 1);
+  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-8, -2.4, -3.4), new THREE.Vector3(8, 2.8, 2.8)), new THREE.Vector3(0, 0.85, 1), 1); // mirando más desde arriba: entre la bandeja y la muestra queda lugar para lo escrito
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(0.08, 0.08, 0.08);
   return {
@@ -264,17 +271,17 @@ export function escenaMetales(app, grupo) {
       const d = MUESTRAS[st.sel], k = st.prueba;
       if (!k) return;
       const antes = st.k; st.k += dt;
-      if (!st.listo) botones[k].avance(k === 'term' ? Math.max(st.k / 7, st.calor[NSEG - 1] / 0.3) : st.k / (k === 'brillo' ? 1.2 : k === 'elec' ? 1.5 : 1.6));
+      if (!st.listo) botones[k].avance(k === 'term' ? Math.max(st.k / 7, st.calor[NSEG - 1] / 0.3) : st.k / DUR);
       if (k === 'brillo') {
-        const on = Math.min(1, st.k * 2);
+        const on = suave(st.k / 1.8); // la linterna enciende de a poco
         luzSpot.intensity = 60 * on;
         const b = d.metal > 0.5 ? 1 : d.metal > 0.2 ? 0.35 : 0;
         destello.material.opacity = b * on * (0.7 + 0.3 * Math.sin(t * 5));
         destello.scale.setScalar(1.4 + b * 1.2);
-        if (antes < 1.2 && st.k >= 1.2) terminar();
+        if (antes < DUR && st.k >= DUR) terminar();
       } else if (k === 'elec') {
         const nivel = d.elec >= 0.5 ? 1 : d.elec >= 0.15 ? 0.3 : 0;
-        const on = Math.min(1, st.k / 0.8);
+        const on = suave(st.k / 2.2);
         bulbo.material.emissiveIntensity = 2.2 * nivel * on;
         halo.material.opacity = 0.85 * nivel * on;
         luzB.intensity = 25 * nivel * on;
@@ -283,7 +290,7 @@ export function escenaMetales(app, grupo) {
           for (let i = 0; i < 40; i++) { const u = ((i / 40) + st.t * 0.12 * (0.3 + nivel)) % 1; _m.compose(puntoRuta(1 - u), _q, _s); instE.setMatrixAt(i, _m); }
           instE.instanceMatrix.needsUpdate = true;
         }
-        if (antes < 1.5 && st.k >= 1.5) terminar();
+        if (antes < DUR && st.k >= DUR) terminar();
       } else if (k === 'term') {
         // el calor entra por el extremo izquierdo y avanza según la conductividad
         const c = st.calor, D = 0.4 + d.term * 9;
@@ -304,10 +311,11 @@ export function escenaMetales(app, grupo) {
         llama.scale.y = 0.75 * (1 + 0.1 * Math.sin(t * 13));
       } else if (k === 'mal') {
         const f = st.k;
-        // golpe: el martillo baja entre 0,3 y 0,6 s
-        const baja = f < 0.6 ? suave((f - 0.25) / 0.35) : Math.max(0, 1 - (f - 0.6) * 2);
-        martillo.position.y = 2.2 - baja * 2.54;
-        if (antes < 0.6 && f >= 0.6) {
+        // golpe: el martillo toma impulso, baja hasta tocar la muestra a los 1,6 s y vuelve a subir
+        const baja = f < 1.6 ? suave((f - 0.6) / 1) : 1 - suave((f - 2.1) / 0.8);
+        const impulso = f < 0.6 ? Math.sin((f / 0.6) * Math.PI / 2) : f < 1.6 ? 1 - suave((f - 0.6) / 1) : 0;
+        martillo.position.y = 2.2 + impulso * 0.35 - baja * 2.54;
+        if (antes < 1.6 && f >= 1.6) {
           if (d.mal) { /* se aplana */ }
           else {
             segs.forEach(m => { m.visible = false; });
@@ -318,14 +326,14 @@ export function escenaMetales(app, grupo) {
             });
           }
         }
-        if (f >= 0.6 && d.mal) { const a = Math.min(1, (f - 0.6) * 4); prueba.scale.set(1 + 0.22 * a, 1 - 0.55 * a, 1 + 0.35 * a); }
+        if (f >= 1.6 && d.mal) { const a = suave((f - 1.6) / 0.5); prueba.scale.set(1 + 0.22 * a, 1 - 0.55 * a, 1 + 0.35 * a); }
         trozos.forEach(tz => {
           if (!tz.m.visible) return;
           tz.v.y -= 9.8 * dt; tz.m.position.addScaledVector(tz.v, dt);
           if (tz.m.position.y < -1.05) { tz.m.position.y = -1.05; tz.v.multiplyScalar(0.3); tz.v.y = Math.abs(tz.v.y) * 0.3; tz.w.multiplyScalar(0.5); }
           tz.m.rotation.x += tz.w.x * dt; tz.m.rotation.y += tz.w.y * dt;
         });
-        if (antes < 1.6 && f >= 1.6) terminar();
+        if (antes < DUR && f >= DUR) terminar();
       }
     },
     alPasar(ray) { return clics.alPasar(ray); },

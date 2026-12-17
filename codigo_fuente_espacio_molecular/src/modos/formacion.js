@@ -2,7 +2,7 @@
 // Fuerzas con flechas, electrones de valencia siempre visibles (la capa mira a la cámara) y enlaces que se forman y se rompen.
 // En vez de avisos flotantes hay una ficha fija con los datos del par que se está moviendo (precalculados) y un historial corto.
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt } from '../ui.js';
+import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, radioCov, colorDe, tintaSobre, contar, formulaTexto, nombreDe, mcd, infoMol } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
 import { paletaElementos, SIMBOLOS_PALETA } from '../panel_lab.js';
@@ -195,7 +195,7 @@ function romper(e) {
 function volar(de, a, fin = null) {
   const m = new THREE.Mesh(GEO.esferaB, new THREE.MeshStandardMaterial({ color: '#FFC83D', emissive: '#FFB000', emissiveIntensity: 1 }));
   m.scale.setScalar(0.13); grupo.add(m);
-  vuelosE.push({ m, de, a, t: 0, dur: 0.7, fin });
+  vuelosE.push({ m, de, a, t: 0, dur: 2.5, fin }); // lento, para alcanzar a seguir al electrón
 }
 function actVuelos(dt) {
   vuelosE = vuelosE.filter(v => {
@@ -570,6 +570,11 @@ export const formacion = {
       alCancelar: () => { if (colocando && colocando.modo === 'arrastre') { colocando.modo = 'clic'; ui.estado.textContent = `Toque el espacio para dejar el ${nombre(colocando.s)}.`; } },
     });
     vista(app, new THREE.Vector3(0, 0, 0), 14, new THREE.Vector3(0, 0.12, 1));
+    // dos átomos de ejemplo ya puestos, lejos para que no se unan solos (no cuentan para “Deshacer”)
+    crearAtomo('H', new THREE.Vector3(-2.3, 0, 0));
+    crearAtomo('Cl', new THREE.Vector3(2.3, 0, 0));
+    anotar('Hay un H y un Cl de ejemplo: arrastre uno hacia el otro.');
+    instruccion(app, '<b>Elija dos átomos y acérquelos.</b> Puede empezar con el H y el Cl que ya están puestos.');
     refrescar();
   },
   salir() {

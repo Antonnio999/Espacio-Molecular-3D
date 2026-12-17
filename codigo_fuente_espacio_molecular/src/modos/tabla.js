@@ -108,8 +108,8 @@ function construir(app) {
   for (let p = 1; p <= 7; p++) rotulo(String(p), 0.34, -9.5 * PASO - 0.2, (p - 4) * PASO);
   rotulo('Lantánidos', 0.3, -7.6 * PASO, 5 * PASO + 0.55, '#586378', 40);
   rotulo('Actínidos', 0.3, -7.6 * PASO, 6 * PASO + 0.55, '#586378', 40);
-  rotulo('Grupo', 0.34, 0, -3.7 * PASO, '#17202E');
-  rotulo('Período', 0.34, -10.6 * PASO, 0, '#17202E');
+  rotulo('Grupo', 0.5, 0, -3.9 * PASO, '#17202E');
+  rotulo('Período', 0.5, -10.8 * PASO, 0, '#17202E');
   flechas = { g: flecha('#E0571F', 0.07), p: flecha('#E0571F', 0.07), tg: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }), tp: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }) };
   Object.values(flechas).forEach(o => { o.visible = false; grupo.add(o); });
   aplicar();

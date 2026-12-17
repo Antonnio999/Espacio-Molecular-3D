@@ -112,11 +112,12 @@ export function escenaLlama(app, grupo) {
   radios.forEach((r, i) => {
     const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 120), new THREE.MeshBasicMaterial({ color: '#AEB9CE' }));
     o.userData.propio = true; bohr.add(o);
-    const s = spriteTexto(`n = ${i + 1}`, 0.34, { color: '#5B667A', tam: 40, peso: 800, contorno: '#FFFFFF' }); s.position.set(r + 0.05, -0.18, 0); s.center.set(0, 1); bohr.add(s);
+    // cada número, abajo de su órbita: uno bajo el otro no se pisan
+    const s = spriteTexto(`n = ${i + 1}`, 0.6, { color: '#3F4A5E', tam: 46, peso: 800, contorno: '#FFFFFF' }); s.position.set(0, -r, 0.05); bohr.add(s);
   });
   const elec = new THREE.Mesh(GEO.esferaB, matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.6 })); elec.scale.setScalar(0.16); bohr.add(elec);
   const tBohr = add(letrero('Lo que pasa en cada átomo', 0.6)); tBohr.position.set(8.6, 5.2, 0);
-  const tEstado = add(letrero('Sin calentar: estado fundamental', 0.52)); tEstado.position.set(8.6, -0.35, 0);
+  const tEstado = add(letrero('Sin calentar: estado fundamental', 0.52)); tEstado.position.set(8.6, -0.85, 0);
 
   // espectroscopio: una caja con su pantalla, que se ve desde cualquier ángulo
   const espec = new THREE.Group(); espec.position.set(1.7, 5.9, -0.4); add(espec);
@@ -253,7 +254,7 @@ export function escenaLlama(app, grupo) {
       llamaCol.scale.y = 4.1 * latido; llamaExt.scale.y = 2.6 * latido;
       matMuestra.emissive.copy(col).multiplyScalar(0.8 * k);
       // electrón en el esquema de Bohr: absorbe, queda excitado y emite al bajar
-      const ciclo = st.el && k > 0.5 ? (st.t % 2.4) / 2.4 : 0;
+      const ciclo = st.el && k > 0.5 ? (st.t % 5) / 5 : 0; // cinco segundos: sube, queda excitado, baja y emite
       let r = radios[0];
       if (ciclo > 0) {
         if (ciclo < 0.25) r = radios[0] + (radios[2] - radios[0]) * suave(ciclo / 0.25);

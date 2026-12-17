@@ -17,6 +17,7 @@ import { escenaMetalico, crearMartillo, MAZO } from './escenas/metalico.js';
 let sub = null, mundo = null, grupo = null, est = {}, cola = [], appRef = null, pausa = 0.45;
 
 /* ---------- animación de formación: acercar y enlazar ---------- */
+const T_ELECTRON = 2.5, PAUSA_ION = 0.8; // segundos: viaje del electrón y pausa antes de que los iones se atraigan
 function encolar(pasos) { cola.push(...pasos); }
 function procesarCola(dt) {
   if (!cola.length || !mundo) return;
@@ -33,12 +34,19 @@ function procesarCola(dt) {
     // en el enlace iónico se ve viajar el electrón desde el metal hacia el no metal
     if (!p.volado && esMetal(p.a.s) !== esMetal(p.b.s) && !esNoble(p.a.s) && !esNoble(p.b.s)) {
       const [m, nm] = esMetal(p.a.s) ? [p.a, p.b] : [p.b, p.a];
-      p.volado = true; p.enVuelo = true;
-      volarElectron(m.p, nm.p, mundo.radio(m), mundo.radio(nm), () => { p.enVuelo = false; }, 0.75);
+      p.volado = true; p.enVuelo = true; p.m = m; p.nm = nm;
+      volarElectron(m.p, nm.p, mundo.radio(m), mundo.radio(nm), () => { p.enVuelo = false; }, p.vuelo || T_ELECTRON, `e⁻ pasa al ${EL[nm.s].n.toLowerCase()}`);
       return;
     }
     if (p.enVuelo) return;
-    const r = mundo.enlazar(p.a, p.b, { guardar: false, colocar: p.colocar !== false });
+    // llegó el electrón: se ven los dos iones un momento y recién entonces se atraen
+    if (p.volado) {
+      if (!p.quieto) { p.quieto = 1e-6; marcarIones(p.m, p.nm); }
+      p.quieto += dt;
+      if (p.quieto < Math.min(PAUSA_ION, (p.vuelo || T_ELECTRON) / 2)) return;
+      quitarIones();
+    }
+    const r = mundo.enlazar(p.a, p.b, { guardar: false, colocar: p.colocar !== false, efecto: !p.volado });
     quitarCampos(p.a, p.b);
     if (r.msg && p.avisar !== false && !silencio) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
     cola.shift();
@@ -202,27 +210,56 @@ function quitarMar() {
 const vidaHTML = (formula) => { const m = formula ? infoMol(formula) : null; return m ? `<p class="vida"><b>En la vida real:</b> ${m.v}</p>` : ''; };
 
 /* ---------- electrones que viajan (enlace iónico y formación de iones) ---------- */
-let vuelos = [];
-function limpiarVuelos() { vuelos.forEach(v => { if (v.m.parent) v.m.parent.remove(v.m); }); vuelos = []; }
+let vuelos = [], iones = [];
+function quitarObjeto(o) { if (!o) return; if (o.parent) o.parent.remove(o); o.material.dispose(); }
+function quitarVuelo(v) { quitarObjeto(v.m); quitarObjeto(v.rot); v.estela.forEach(quitarObjeto); }
+function limpiarVuelos() { vuelos.forEach(quitarVuelo); vuelos = []; quitarIones(); }
+const OPT_ION = { color: '#7A4B00', fondo: 'rgba(255,248,230,0.97)', borde: '#E9C46A', tam: 46, peso: 900, padding: 14, depthTest: false, orden: 22 };
+// rótulos “Na⁺” y “Cl⁻” sobre los dos átomos, con la carga que les queda al recibir este electrón
+function marcarIones(m, nm) {
+  quitarIones();
+  const carga = (a) => a.enl.reduce((q, e) => q + (e.t === 'ion' ? e.o : 0), 0) + 1;
+  [[m, carga(m)], [nm, -carga(nm)]].forEach(([a, q]) => {
+    const s = spriteTexto(`${a.s}${cargaTexto(q)}`, 0.55, OPT_ION);
+    s.position.copy(a.p); s.position.y += mundo.radio(a) + 0.55; s.userData.prio = true;
+    grupo.add(s); iones.push(s);
+  });
+}
+function quitarIones() { iones.forEach(quitarObjeto); iones = []; }
 const MAT_E = () => new THREE.MeshStandardMaterial({ color: '#FFC83D', emissive: '#FFB000', emissiveIntensity: 1.1, roughness: 0.3 });
-function volarElectron(desde, hasta, rDesde = 0.5, rHasta = 0.5, fin = null, dur = 0.8, fundir = '') {
+// el electrón viaja en arco, deja una estela y lleva escrito adónde va
+function volarElectron(desde, hasta, rDesde = 0.5, rHasta = 0.5, fin = null, dur = T_ELECTRON, destino = 'e⁻') {
   const m = new THREE.Mesh(GEO.esferaB, MAT_E()); m.scale.setScalar(0.17);
-  const t = spriteTexto('e⁻', 0.32, { color: '#9A6400', contorno: '#FFFFFF', tam: 48, peso: 900, depthTest: false, orden: 22 });
-  t.position.set(0, 2.2, 0); t.scale.multiplyScalar(1 / 0.17); m.add(t);
+  const rot = spriteTexto(destino, 0.46, OPT_ION); rot.userData.prio = true;
+  const estela = Array.from({ length: 9 }, (_, i) => {
+    const p = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: '#FFB000', transparent: true, opacity: 0.6 - i * 0.06, depthWrite: false }));
+    p.scale.setScalar(0.14 - i * 0.01); grupo.add(p);
+    return p;
+  });
   const d = hasta.clone().sub(desde); const L = d.length() || 1; d.normalize();
   const ini = desde.clone().addScaledVector(d, rDesde * 0.9), finP = hasta.clone().addScaledVector(d, -rHasta * 0.9);
   const altura = Math.max(0.6, L * 0.35);
-  grupo.add(m);
-  vuelos.push({ m, ini, finP, altura, t: 0, dur, fin, fundir });
+  grupo.add(m, rot);
+  const v = { m, rot, estela, ini, finP, altura, t: 0, dur, fin };
+  ponerVuelo(v, 0); vuelos.push(v);
+}
+// dónde va el electrón en la fracción k del viaje
+function puntoVuelo(v, k, p) {
+  const s = k * k * (3 - 2 * k);
+  p.lerpVectors(v.ini, v.finP, s); p.y += Math.sin(Math.PI * s) * v.altura;
+  return p;
+}
+function ponerVuelo(v, k) {
+  puntoVuelo(v, k, v.m.position);
+  v.rot.position.copy(v.m.position); v.rot.position.y += 0.6;
+  v.estela.forEach((p, i) => puntoVuelo(v, Math.max(0, k - (i + 1) * 0.028), p.position));
 }
 function actVuelos(dt) {
   vuelos = vuelos.filter(v => {
     v.t += dt;
-    const k = Math.min(1, v.t / v.dur), s = k * k * (3 - 2 * k);
-    v.m.position.lerpVectors(v.ini, v.finP, s); v.m.position.y += Math.sin(Math.PI * s) * v.altura;
-    if (v.fundir === 'sale') { v.m.material.transparent = true; v.m.material.opacity = 1 - k * k; }
-    if (v.fundir === 'entra') { v.m.material.transparent = true; v.m.material.opacity = Math.min(1, k * 3); }
-    if (k >= 1) { grupo && grupo.remove(v.m); v.m.children.forEach(c => c.material.dispose()); v.m.material.dispose(); if (v.fin) v.fin(); return false; }
+    const k = Math.min(1, v.t / v.dur);
+    ponerVuelo(v, k);
+    if (k >= 1) { quitarVuelo(v); if (v.fin) v.fin(); return false; }
     return true;
   });
 }
@@ -323,7 +360,13 @@ function dibujarLewis() {
   c.innerHTML = svg;
   mostrarLewis(!!svg);
 }
-function limpiarLewis() { const c = document.getElementById('lewis'); if (c) c.innerHTML = ''; est.sinLewis = false; mostrarLewis(false); }
+function limpiarLewis() {
+  const c = document.getElementById('lewis');
+  // en Covalente e Iónico el dibujo llega al final, pero su columna queda desde el principio: si apareciera después, la barra se correría
+  const desdeYa = sub === 'covalente' || sub === 'ionico';
+  if (c) c.innerHTML = desdeYa ? '<p class="ptxt suave">El dibujo aparece cuando los átomos queden unidos.</p>' : '';
+  est.sinLewis = false; mostrarLewis(desdeYa);
+}
 
 function encuadrarMundo() {
   if (!appRef || !mundo || !mundo.atomos.length) return;
@@ -396,7 +439,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
     const pasos = [{ tipo: 'esperar', dur: 0.8 }];
     const orden = ionico ? 1 : valencia(lig);
     L.forEach(x => {
-      pasos.push({ tipo: 'acercar', a: x, b: c, dist: (mundo.radio(x) + mundo.radio(c)) * 1.3, dur: 1.25 });
+      pasos.push({ tipo: 'acercar', a: x, b: c, dist: (mundo.radio(x) + mundo.radio(c)) * 1.3, dur: 1.5 });
       for (let i = 0; i < (ionico ? valencia(lig) : orden); i++) pasos.push({ tipo: 'enlazar', a: c, b: x });
     });
     pasos.push({ tipo: 'esperar', dur: 0.8 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
@@ -440,7 +483,7 @@ function construirPlan(plan) {
   ordenConstruccion(plan).forEach(({ ancla, nuevo, o, t, nuevoAtomo }) => {
     const a = A[ancla], b = A[nuevo];
     if (nuevoAtomo) pasos.push({ tipo: 'acercar', a: b, b: a, dist: (mundo.radio(a) + mundo.radio(b)) * 1.35, dur: n > 8 ? 0.45 : 0.8 });
-    for (let k = 0; k < o; k++) pasos.push({ tipo: 'enlazar', a, b, colocar: nuevoAtomo && k === 0, avisar: false });
+    for (let k = 0; k < o; k++) pasos.push({ tipo: 'enlazar', a, b, colocar: nuevoAtomo && k === 0, avisar: false, vuelo: n > 6 ? 1.2 : T_ELECTRON }); // en compuestos grandes, algo más rápido
   });
   pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) }, { tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
   encolar(pasos);
@@ -637,8 +680,68 @@ const RES_GOLPE = {
   grafito: ['Las capas se deslizaron', 'Entre capa y capa las fuerzas son débiles: se deslizan con facilidad. Por eso el grafito es blando y el lápiz deja marca.'],
   diamante: ['Resistió el golpe', 'Cada carbono está unido a otros 4 con enlaces covalentes fuertes en todas las direcciones: nada se desliza. Es el material natural más duro.'],
 };
-// botón principal: golpear; mientras corre se puede pausar y, al terminar, sirve para rearmar
-const DUR_GOLPE = { diamante: 1.7, nacl: 3.4, cobre: 1.95, grafito: 1.95 };
+const RES_CARTEL = {
+  nacl: 'Cargas iguales quedaron enfrentadas y se repelen.',
+  cobre: 'La capa se deslizó y el metal siguió unido: es maleable.',
+  grafito: 'Entre capa y capa las fuerzas son débiles.',
+  diamante: 'Sus enlaces covalentes son fuertes en todas las direcciones.',
+};
+// botón principal: golpear; mientras corre se puede pausar y, al terminar, sirve para rearmar.
+// Segundos: el martillo llega (golpe), se quiebra (rompe, solo la sal), el martillo empieza a subir (sube) y termina (fin)
+const FASES = {
+  nacl: { golpe: 1, rompe: 2.4, sube: 4.3, fin: 5 },
+  cobre: { golpe: 1, sube: 3.2, fin: 4 },
+  grafito: { golpe: 1, sube: 3.2, fin: 4 },
+  diamante: { golpe: 0.9, sube: 2.2, fin: 3 },
+};
+/* ---- sal golpeada: solo los signos + y −, y las flechas de repulsión ---- */
+function crearSignos() {
+  const g = new THREE.Group(); grupo.add(g);
+  const iones = mundo.atomos.map(a => {
+    const s = spriteTexto(esMetal(a.s) ? '+' : '−', 0.95, { color: '#FFFFFF', contorno: '#17202E', tam: 64, peso: 900, orden: 22 });
+    s.userData.prio = true; g.add(s);
+    return { a, s };
+  });
+  est.signos = { g, iones, pares: [] };
+}
+function crearRepulsion(G) {
+  const S = est.signos; if (!S) return;
+  const mat = matColor('#E5484D').clone(); mat.depthTest = false; mat.transparent = true;
+  S.mat = mat;
+  G.capa.forEach(a => {
+    // vecino de abajo que quedó con la misma carga
+    let b = null, d = Infinity;
+    G.resto.forEach(x => { const e = x.p.distanceTo(a.p); if (e < d) { d = e; b = x; } });
+    if (!b || b.s !== a.s || d > G.desl * 1.2) return;
+    const f = [flecha('#E5484D', 0.11), flecha('#E5484D', 0.11)];
+    f.forEach(x => { x.children.forEach(m => { m.material = mat; m.renderOrder = 21; }); S.g.add(x); });
+    S.pares.push({ a, b, f });
+  });
+}
+const _c = new THREE.Vector3(), _med = new THREE.Vector3(), _eje = new THREE.Vector3(), _cam = new THREE.Vector3(), _ini = new THREE.Vector3(), _fin = new THREE.Vector3();
+function actSignos() {
+  const S = est.signos; if (!S) return;
+  const camara = appRef.camera.position;
+  S.iones.forEach(({ a, s }) => { _cam.copy(camara).sub(a.p).normalize(); s.position.copy(a.p).addScaledVector(_cam, mundo.radio(a) * 1.08); });
+  _c.set(0, 0, 0); mundo.atomos.forEach(a => _c.add(a.p)); _c.multiplyScalar(1 / Math.max(1, mundo.atomos.length));
+  S.pares.forEach(({ a, b, f }) => {
+    _med.copy(a.p).add(b.p).multiplyScalar(0.5); _eje.copy(a.p).sub(b.p).normalize();
+    _cam.copy(camara).sub(_med).normalize(); _med.addScaledVector(_cam, mundo.radio(a) + 0.5);
+    ponerFlecha(f[0], _ini.copy(_med).addScaledVector(_eje, 0.15), _fin.copy(_med).addScaledVector(_eje, 1.35));
+    ponerFlecha(f[1], _ini.copy(_med).addScaledVector(_eje, -0.15), _fin.copy(_med).addScaledVector(_eje, -1.35));
+    // solo las de la cara que mira a la cámara, para que no se amontonen
+    _med.sub(_c).setY(0); _cam.setY(0).normalize();
+    const delante = _med.dot(_cam) > 0.6;
+    f[0].visible = f[1].visible = delante;
+  });
+}
+function quitarSignos() {
+  const S = est.signos; if (!S) return;
+  if (S.g.parent) S.g.parent.remove(S.g);
+  S.iones.forEach(({ s }) => s.material.dispose());
+  if (S.mat) S.mat.dispose();
+  est.signos = null;
+}
 function golpearRed() {
   if (!mundo.atomos.length) return;
   if (est.golpeR) { est.golpeR.pausa = !est.golpeR.pausa; est.ui.golpe.estado(est.golpeR.pausa ? 'pausado' : 'corriendo'); return; }
@@ -658,40 +761,50 @@ function golpearRed() {
 function actGolpeRed(dt) {
   const G = est.golpeR; if (!G || G.pausa) return;
   G.t += dt;
-  est.ui.golpe.avance(G.t / DUR_GOLPE[est.red]);
+  const F = FASES[est.red], sal = est.red === 'nacl';
+  est.ui.golpe.avance(G.t / F.fin);
   const M = est.mart, top = G.maxY + 1.2, alto = G.maxY + 7;
   M.visible = true;
   const mover = (a, v) => { a.p.copy(v); a.dom = null; };
-  if (G.t < 0.45) { M.position.y = alto - (alto - top) * (G.t / 0.45) ** 2; return; }
+  if (G.t < F.golpe) { M.position.y = alto - (alto - top) * (G.t / F.golpe) ** 2; return; }
+  if (sal && !est.signos) { crearSignos(); aviso('El golpe desliza la capa de arriba…', 'info', (F.rompe - F.golpe) * 1000); }
   if (est.red === 'diamante') {
-    if (G.t < 1.2) { M.position.y = top + Math.sin(G.t * 40) * 0.05; mundo.atomos.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(Math.sin(G.t * 60 + a.p.x) * 0.04, 0, 0)))); return; }
+    if (G.t < F.sube) {
+      const fuerza = 1 - (G.t - F.golpe) / (F.sube - F.golpe); // el temblor se va apagando
+      M.position.y = top + Math.sin(G.t * 40) * 0.08 * fuerza;
+      mundo.atomos.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(Math.sin(G.t * 45 + a.p.x) * 0.07 * fuerza, 0, 0))));
+      return;
+    }
     mundo.atomos.forEach(a => mover(a, G.base.get(a)));
-  } else if (G.t < 1.45) {
-    if (!G.av) { G.av = true; if (est.red === 'nacl') aviso('La capa de arriba se desliza…', 'info', 1500); }
-    const k = (G.t - 0.45), s2 = k * k * (3 - 2 * k);
+  } else if (G.t < (F.rompe || F.sube)) {
+    const k = (G.t - F.golpe) / ((F.rompe || F.sube) - F.golpe), s2 = k * k * (3 - 2 * k);
     M.position.y = top;
     G.capa.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(s2 * G.desl, 0, 0))));
     return;
-  } else if (est.red === 'nacl' && G.t < 2.9) {
+  } else if (sal && G.t < F.sube) {
     if (!G.rotos) {
       G.rotos = true;
+      G.capa.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(G.desl, 0, 0))));
+      crearRepulsion(G);
       [...mundo.enlaces].forEach(e => { if (G.capa.includes(e.a) !== G.capa.includes(e.b)) mundo.quitarEnlace(e); });
-      aviso('¡Cargas iguales enfrentadas! Se repelen y el cristal se quiebra.', 'alerta', 3500);
+      aviso('¡Cargas iguales enfrentadas! Se repelen y el cristal se quiebra.', 'alerta', (F.sube - F.rompe) * 1000);
     }
-    const k = Math.min(1, (G.t - 1.45) / 1.4), s2 = k * k;
+    // primero se quedan un momento frente a frente, con las flechas, y después se separan
+    const k = Math.max(0, Math.min(1, (G.t - F.rompe - 0.6) / (F.sube - F.rompe - 0.6))), s2 = k * k;
     G.capa.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(G.desl, 0, 0)).addScaledVector(G.dir.get(a), s2 * 3.2)));
     M.position.y = top + s2 * 4;
     return;
   }
   // el martillo sube y se muestra el resultado
-  const k = Math.min(1, (G.t - (est.red === 'diamante' ? 1.2 : est.red === 'nacl' ? 2.9 : 1.45)) / 0.5);
-  M.position.y = top + (alto - top) * k;
+  const k = Math.min(1, (G.t - F.sube) / (F.fin - F.sube)), desde = sal ? top + 4 : top;
+  M.position.y = desde + (alto - desde) * k;
   if (k >= 1) {
     M.visible = false;
     est.golpeR = null; est.roto = true;
     est.ui.golpe.rotular('Rearmar', IC.reiniciar); est.ui.golpe.estado('hecho'); est.ui.golpe.avance(0);
     const [t, d] = RES_GOLPE[est.red];
     est.ui.res.innerHTML = `<b>${t}</b><p>${d}</p>`; est.ui.res.hidden = false;
+    aviso(`<b>${t}.</b> ${RES_CARTEL[est.red]}`, sal ? 'alerta' : 'ok', 9000);
   }
 }
 function redes(app) {
@@ -708,6 +821,7 @@ function redes(app) {
   ]);
   const ir = (k) => {
     est.red = k; est.golpeR = null; est.roto = false; res.hidden = true;
+    quitarSignos(); app.anuncio.quitarAviso();
     if (est.mart) est.mart.visible = false;
     golpe.rotular('Golpear', MAZO); golpe.estado('listo'); golpe.avance(0);
     mundo.limpiar(); REDES[k].f(mundo);
@@ -759,6 +873,7 @@ export const enlace = {
     if (sub === 'formacion') formacion.salir(app);
     if (est.oct) est.oct.salir();
     if (est.esc) est.esc.salir();
+    quitarSignos();
     if (mundo) { mundo.destruir(); mundo = null; }
     limpiarVuelos(); quitarCampos(); quitarMar(); liberarGrupo(app, grupo); grupo = null; cola = []; est = {};
   },
@@ -772,7 +887,7 @@ export const enlace = {
     if (mundo) mundo.actualizar(dt);
     if (mundo) campos.forEach(posCampo);
     actMar(dt);
-    if (sub === 'redes') actGolpeRed(dt);
+    if (sub === 'redes') { actGolpeRed(dt); actSignos(); }
     if (sub === 'formacion') formacion.actualizar(app, dt);
     if (sub === 'octeto' && est.oct) est.oct.actualizar(dt);
     if (est.esc) est.esc.actualizar(dt, t);

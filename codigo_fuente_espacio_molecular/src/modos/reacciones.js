@@ -4,10 +4,10 @@
 import * as THREE from 'three';
 import { h, aviso, seccion, boton, num, formulaHTML, sub, segmentado, reproductor, menuCapas, controlesPantalla, limpiarControles, cerrarVentanitas, IC } from '../ui.js';
 import { EL, MOL, contar, formulaTexto, masaMolar, radioIon, radioCov, colorDe } from '../quimica.js';
-import { GEO, ponerCilindro, spriteTexto, cambiarTexto } from '../graficos.js';
+import { GEO, ponerCilindro, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
 import { Mundo } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
-import { texto, letrero, liberarGrupo, propia } from './comun.js';
+import { texto, letrero, liberarGrupo, propia, ecuacionFija } from './comun.js';
 
 export const REACCIONES = [
   { id: 'agua', n: 'Formación de agua', r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]], estados: { r: ['g', 'g'], p: ['l'] }, t: 'El hidrógeno arde en presencia de oxígeno y forma agua. Se usa como combustible limpio en algunos cohetes y buses.' },
@@ -23,7 +23,7 @@ export const REACCIONES = [
 
 const ESTADOS = '(s) sólido · (l) líquido · (g) gaseoso · (ac) disuelto en agua';
 // los tres momentos de la animación (segundos a velocidad ×1)
-const PASOS = [{ t: 'Se rompen los enlaces', dur: 0.6 }, { t: 'Los átomos se reordenan', dur: 1.65 }, { t: 'Se forman enlaces nuevos', dur: 0.75 }];
+const PASOS = [{ t: 'Se rompen los enlaces', dur: 2.5 }, { t: 'Los átomos se reordenan', dur: 3 }, { t: 'Se forman enlaces nuevos', dur: 2.5 }];
 const T_UNIDOS = PASOS[0].dur + PASOS[1].dur;
 
 export function especie(k) {
@@ -101,6 +101,7 @@ function letreros(lado, fantasma) {
     const nombre = b.e.n.charAt(0).toUpperCase() + b.e.n.slice(1);
     const nm = spriteTexto(nombre, 0.3 * k, { color: '#5B667A', contorno: '#FFFFFF', tam: 44, peso: 800, depthTest: false, orden: 20 });
     nm.position.set(b.x, top + 0.2 + 0.25 * k, 0);
+    if (fantasma) [f, nm].forEach(s => { s.material.opacity = 0.75; });
     est.etq.add(f, nm);
   });
   const cab = spriteTexto(lado === 'r' ? 'REACTANTES' : fantasma ? 'PRODUCTOS · LO QUE SE FORMARÁ' : 'PRODUCTOS', 0.34 * k, { color: lado === 'r' ? '#1E5AA8' : '#2E8B57', contorno: '#FFFFFF', tam: 44, peso: 900, depthTest: false, orden: 20 });
@@ -126,7 +127,9 @@ function rotular() {
   if (regimen === 'prod') { letreros('p', false); return; }
   if (regimen === 'reac') letreros('r', false);
   letreros('p', true);
-  const fl = spriteTexto('→', 1.3 * Math.max(1, anchoEscena() / 15), { color: '#9AA3B2', tam: 80, peso: 900, depthTest: false, orden: 20 });
+  const k = Math.max(1, anchoEscena() / 15);
+  const fl = flecha('#9AA3B2', 0.13 * k);
+  ponerFlecha(fl, new THREE.Vector3(-1.1 * k, 0, 0), new THREE.Vector3(1.1 * k, 0, 0));
   est.etq.add(fl);
 }
 
@@ -263,7 +266,18 @@ function ponerInstante(app, t) {
   ui.cuenta.innerHTML = regimen === 'prod' ? `Se rompieron <b>${P.rotos}</b> enlaces y se formaron <b>${P.formados}</b> nuevos. Los átomos son los mismos: solo cambió cómo están unidos.` : '';
 }
 
+// en la ecuación fija se enciende lo que está pasando: reactantes, flecha o productos
+function marcarEcuacion(i) {
+  const E = ui.fija; if (!E) return;
+  const P = est.plan, n = (x) => `${x} ${x === 1 ? 'enlace' : 'enlaces'}`;
+  if (i === 0 && P) E.marcar(E.reactantes, `Se ${P.rotos === 1 ? 'rompe' : 'rompen'} ${n(P.rotos)}`);
+  else if (i === 1) E.marcar([E.flecha], 'Los átomos se reordenan: no aparece ni desaparece ninguno');
+  else if (i === 2 && P) E.marcar(E.productos, `Se ${P.formados === 1 ? 'forma' : 'forman'} ${n(P.formados)}`);
+  else if (i === 3) E.marcar([], 'Hay los mismos átomos antes y después: la masa se conserva');
+  else E.marcar([], 'Antes de reaccionar');
+}
 function marcarEtapa(i) {
+  marcarEcuacion(i);
   if (!ui.etapas) return;
   [...ui.etapas.children].forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('ok', k < i); });
 }
@@ -273,7 +287,6 @@ const problema = () => {
 };
 // cambia entre “armar la ecuación” y “ver la animación”
 function irFase(app, fase) {
-  est.auto = null;
   if (fase === 'ver' && !balanceada()) {
     est.selector.poner('armar');
     aviso(`Así la reacción no puede ocurrir: no coinciden los átomos de ${problema()}. Los átomos no se crean ni se destruyen, solo se reordenan.`, 'alerta', 6500);
@@ -295,23 +308,36 @@ function capas(app) {
     { id: 'balanza', t: 'Balanza de masas', v: est.verBalanza, alCambiar: (v) => { est.verBalanza = v; est.bal.g.visible = v; encuadrar(app); } },
   ]);
 }
-// la ecuación escrita en una línea, con los estados
-function resumen() {
-  const lado = (l) => est.reac[l].map(([k], i) => `${est.coef[l][i] > 1 ? `<b>${est.coef[l][i]}</b> ` : ''}${formulaHTML(especie(k).formula)}<small>(${est.reac.estados[l][i]})</small>`).join(' + ');
-  return `${lado('r')} <span class="flecha-ec">→</span> ${lado('p')}`;
+// la ecuación escrita en una línea, con los estados, fija sobre la barra mientras se mira la animación
+function ponerEcuacionFija(app) {
+  const partes = [], lados = { r: [], p: [] };
+  ['r', 'p'].forEach((l) => {
+    est.reac[l].forEach(([k], i) => {
+      if (i) partes.push('+');
+      lados[l].push(partes.length);
+      partes.push(`${est.coef[l][i] > 1 ? `<b>${est.coef[l][i]}</b> ` : ''}${formulaHTML(especie(k).formula)}<small class="est">(${est.reac.estados[l][i]})</small>`);
+    });
+    if (l === 'r') partes.push('<span class="flecha-ec">→</span>');
+  });
+  ui.fija = ecuacionFija(app, partes, 'Ecuación balanceada');
+  ui.fija.reactantes = lados.r; ui.fija.productos = lados.p; ui.fija.flecha = lados.r[lados.r.length - 1] + 1;
+  marcarEcuacion(-1);
 }
+function quitarEcuacionFija() { if (ui.fija) { ui.fija.quitar(); ui.fija = null; } }
 function pintarBarra(app) {
   cerrarVentanitas();
   limpiarControles(app);
   if (ui.ec) { ui.ec.remove(); ui.ec = null; }
   ui.rep = null;
+  quitarEcuacionFija();
   if (est.fase === 'armar') { ecuacion(app); return; }
   ui.rep = reproductor({
     pasos: PASOS, accion: { texto: 'Reaccionar', icono: IC.play },
     alCambiar: (e) => marcarEtapa(e.fin ? 3 : e.nuevo ? -1 : e.paso),
   });
-  const dock = controlesPantalla(app, h('div', { class: 'ec-resumen', 'aria-label': 'Ecuación balanceada', html: resumen() }), ui.rep, capas(app));
+  const dock = controlesPantalla(app, ui.rep, capas(app));
   dock.classList.add('una-fila');
+  ponerEcuacionFija(app);
   app.refrescarBarra();
 }
 
@@ -339,8 +365,9 @@ function ecuacion(app) {
   const ok = balanceada();
   fila.append(h('span', { class: 'estado-ec ' + (ok ? 'ok' : 'no') }, ok ? 'Balanceada' : 'Sin balancear'));
   const acc = h('div', { class: 'ec-acc' },
-    boton('Ver la animación', () => irFase(app, 'ver'), 'primario', 'Si la ecuación está balanceada, muestra cómo se reordenan los átomos'),
-    boton('Solución', () => { est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Mire cómo se reordenan los átomos.', 'info'); est.auto = 1.2; }, '', 'Muestra los coeficientes correctos'),
+    // con la ecuación balanceada el botón se destaca: el paso a la animación lo decide quien mira
+    boton('Ver la animación', () => irFase(app, 'ver'), ok ? 'primario destacado' : 'primario', 'Si la ecuación está balanceada, muestra cómo se reordenan los átomos'),
+    boton('Solución', () => { est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Toque <b>Ver la animación</b>.', 'info'); }, '', 'Muestra los coeficientes correctos'),
     boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'),
     capas(app));
   cont.append(fila, acc);
@@ -355,8 +382,7 @@ function cambiarCoef(app, lado, i, d) {
   est.hecho = false;
   construirReactantes(app);
   ecuacion(app); pintarPanel(app);
-  if (balanceada()) { aviso('¡Balanceada! Hay los mismos átomos de cada elemento a ambos lados: la reacción puede ocurrir.', 'ok', 3200); est.auto = 1.0; }
-  else est.auto = null;
+  if (balanceada()) aviso('¡Balanceada! Hay los mismos átomos de cada elemento a ambos lados. Toque <b>Ver la animación</b>.', 'ok', 4500);
 }
 
 function pintarPanel(app) {
@@ -370,7 +396,7 @@ function pintarPanel(app) {
 function elegir(app, r) {
   est.reac = r;
   est.coef = { r: r.r.map(() => 1), p: r.p.map(() => 1) };
-  est.hecho = false; est.auto = null; est.fase = 'armar';
+  est.hecho = false; est.fase = 'armar';
   est.selector.poner('armar');
   marcarEtapa(-1); ui.cuenta.innerHTML = '';
   ui.desc.innerHTML = `<b>${r.n}.</b> ${r.t}`;
@@ -401,10 +427,9 @@ export const reacciones = {
     app.interaccion.activar(mundo, { herramientas: ['girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
     elegir(app, REACCIONES[0]);
   },
-  salir(app) { if (est) { liberarGrupo(app, est.fant); liberarGrupo(app, est.etq); liberarGrupo(app, est.bal.g); } if (mundo) { mundo.destruir(); mundo = null; } est = null; ui = {}; },
+  salir(app) { quitarEcuacionFija(); if (est) { liberarGrupo(app, est.fant); liberarGrupo(app, est.etq); liberarGrupo(app, est.bal.g); } if (mundo) { mundo.destruir(); mundo = null; } est = null; ui = {}; },
   actualizar(app, dt) {
     if (!mundo) return;
-    if (est.auto != null) { est.auto -= dt; if (est.auto <= 0) irFase(app, 'ver'); }
     if (ui.rep) ponerInstante(app, ui.rep.actualizar(dt).t);
     moverBalanza(dt);
     mundo.actualizar(dt);

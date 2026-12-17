@@ -7,6 +7,7 @@ import { texto, lista, letrero, vista, rnd } from '../comun.js';
 import { suave } from './util.js';
 
 const N = 10; // electrones (y protones) que se dibujan en cada objeto neutro
+const FROTA = 2.5; // segundos que dura el frotado, también en el atajo de los otros experimentos
 const OPT_Q = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 900, padding: 16 };
 
 export function escenaElectrica(app, grupo) {
@@ -96,11 +97,11 @@ export function escenaElectrica(app, grupo) {
       h('div', { class: 'acciones' }, boton('Frotar', () => frotar(), 'primario'), boton('Descargar (tocar con la mano)', () => descargar())));
     else if (st.modo === 'papelitos') cuerpoModo.append(
       texto(q ? `El globo tiene carga ${q}: atrae los papelitos. En cada papel, sus electrones se corren un poco y el lado más cercano queda positivo.` : 'El globo está neutro: no atrae nada. Vuelva a “Frotar” o use el botón.'),
-      h('div', { class: 'acciones' }, boton('Frotar y acercar', () => { if (!st.q) frotar(true); }, 'primario'), boton('Soltar los papelitos', () => soltarPapeles())));
+      h('div', { class: 'acciones' }, boton('Frotar y acercar', () => { if (!st.q) frotar(); }, 'primario'), boton('Soltar los papelitos', () => soltarPapeles())));
     else if (st.modo === 'globos') cuerpoModo.append(texto(q ? 'Los dos globos se frotaron con lana: ambos tienen carga negativa y <b>se repelen</b>.' : 'Los globos están neutros y cuelgan juntos. Frótelos para ver qué pasa.'),
-      h('div', { class: 'acciones' }, boton('Frotar los dos globos', () => { if (!st.q) frotar(true); }, 'primario'), boton('Descargar', () => descargar())));
+      h('div', { class: 'acciones' }, boton('Frotar los dos globos', () => { if (!st.q) frotar(); }, 'primario'), boton('Descargar', () => descargar())));
     else cuerpoModo.append(texto(q ? 'El globo (−) y la lana (+) tienen cargas distintas: <b>se atraen</b>.' : 'Frote el globo con la lana y luego acérquelos.'),
-      h('div', { class: 'acciones' }, boton('Frotar', () => { if (!st.q) frotar(true); }, 'primario'), boton('Descargar', () => descargar())));
+      h('div', { class: 'acciones' }, boton('Frotar', () => { if (!st.q) frotar(); }, 'primario'), boton('Descargar', () => descargar())));
   }
 
   function poner(m) {
@@ -116,9 +117,14 @@ export function escenaElectrica(app, grupo) {
     else vista(app, new THREE.Vector3(0, 0.4, 0), 15, new THREE.Vector3(0, 0.15, 1));
   }
 
-  function frotar(rapido) {
+  function frotar() {
     if (st.frotando > 0) return;
-    st.frotando = rapido ? 1.2 : 2.4; st.pasos = 0;
+    st.frotando = FROTA; st.pasos = 0;
+  }
+  // un electrón cada 0,4 s mientras se frota (hasta 6)
+  function frotado() {
+    const pasadas = Math.floor((FROTA - st.frotando) / 0.4);
+    if (pasadas > st.pasos && st.q > -6) { st.pasos = pasadas; pasarUno(); }
   }
   function pasarUno() {
     const e = elec.find(x => x.dueño === 'lana');
@@ -156,7 +162,7 @@ export function escenaElectrica(app, grupo) {
           const antes = st.frotando; st.frotando = Math.max(0, st.frotando - dt);
           globo.position.set(Math.sin(st.t * 9) * 1.2, -1.6 + 0.16 + RY + 0.05, 0.1);
           // un electrón pasa en cada pasada, hasta 6
-          const pasadas = Math.floor((2.4 - st.frotando) / 0.4);
+          const pasadas = Math.floor((FROTA - st.frotando) / 0.4);
           if (pasadas > st.pasos && st.q > -6) { st.pasos = pasadas; pasarUno(); }
           if (antes > 0 && st.frotando === 0) { aviso(`Pasaron ${-st.q} electrones de la lana al globo.`, 'ok'); ponerCuerpo(); }
         } else globo.position.lerp(_v.set(0, 1.9, 0), Math.min(1, dt * 3));
@@ -164,7 +170,7 @@ export function escenaElectrica(app, grupo) {
         qLana.position.set(lana.position.x + 3.6, lana.position.y - 0.9, 0);
         titulo.position.set(0, 4.6, 0);
       } else if (m === 'papelitos') {
-        if (st.frotando > 0) { st.frotando = Math.max(0, st.frotando - dt); if (st.q > -6 && Math.random() < dt * 6) pasarUno(); if (!st.frotando) ponerCuerpo(); }
+        if (st.frotando > 0) { st.frotando = Math.max(0, st.frotando - dt); frotado(); if (!st.frotando) ponerCuerpo(); }
         const alto = st.q ? -1.25 : 0.4;
         globo.position.lerp(_v.set(0, alto, 0.2), Math.min(1, dt * 1.6));
         qGlobo.position.copy(globo.position).add(new THREE.Vector3(4.2, 0.8, 0));
@@ -181,7 +187,7 @@ export function escenaElectrica(app, grupo) {
           else p.m.position.lerp(p.p0, Math.min(1, dt * 4));
         });
       } else {
-        if (st.frotando > 0) { st.frotando = Math.max(0, st.frotando - dt); if (st.q > -6 && Math.random() < dt * 6) pasarUno(); if (!st.frotando) ponerCuerpo(); }
+        if (st.frotando > 0) { st.frotando = Math.max(0, st.frotando - dt); frotado(); if (!st.frotando) ponerCuerpo(); }
         const L = 5.2;
         if (m === 'globos') {
           const meta = st.q ? 0.3 + 0.05 * -st.q : 0.235;
