@@ -21,7 +21,8 @@ export const SECCIONES = [
   'generacion-pila', 'generacion-panel', 'generacion-generador', 'generacion-matriz',
   'cotidianas-evidencias', 'cotidianas-fermentacion', 'cotidianas-combustion', 'cotidianas-oxidacion', 'cotidianas-rapidez', 'cotidianas-tipos', 'cotidianas-neutralizacion', 'cotidianas-atmosfera',
   'reacciones',
-  'estequiometria-mol', 'estequiometria-molar', 'estequiometria-proporciones', 'estequiometria-limitante', 'estequiometria-rendimiento', 'estequiometria-fotosintesis',
+  'estequiometria-mol', 'estequiometria-molar', 'estequiometria-proporciones', 'estequiometria-limitante', 'estequiometria-rendimiento', 'estequiometria-fotosintesis', 'estequiometria-formula',
+  'conservacion-abierto', 'conservacion-asado', 'conservacion-datos',
   'desafios',
 ];
 

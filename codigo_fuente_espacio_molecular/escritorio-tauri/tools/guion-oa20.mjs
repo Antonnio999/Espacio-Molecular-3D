@@ -46,7 +46,7 @@ export async function correr(h) {
     await ir('inicio-mapa', 1800);
     await clic('.mp-oa', 'OA 20Relaciones cuantitativas (estequiometría)', { pausa: 700 });
     const n = await js(`document.querySelectorAll('.mp-sec').length`);
-    comprobar(n === 9, `el mapa muestra ${n} secciones en OA 20`);
+    comprobar(n === 10, `el mapa muestra ${n} secciones en OA 20`);
     const s = await solapes(); comprobar(!s.length, `mapa sin solapes ${s.join(' · ')}`);
     await foto('acceso-mapa');
     await clic('.mp-sec', 'Reactivo limitante', { pausa: 1800 });

@@ -40,6 +40,8 @@ export const REACC = {
   agua: { r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]] },
   amoniaco: { r: [['n2', 1], ['h2', 3]], p: [['nh3', 2]] },
   fotosintesis: { r: [['co2', 6], ['h2o', 6]], p: [['glucosa', 1], ['o2', 6]] },
+  // OA 18 (Conservación de la masa): dos disoluciones claras que forman un sólido
+  precipitado: { r: [['cacl2', 1], ['na2co3', 1]], p: [['caco3', 1], ['nacl', 2]] },
   // la gasolina es una mezcla: aquí se representa con octano, que no está en la biblioteca
   octano: { r: [['C8H18', 2], ['o2', 25]], p: [['co2', 16], ['h2o', 18]] },
 };

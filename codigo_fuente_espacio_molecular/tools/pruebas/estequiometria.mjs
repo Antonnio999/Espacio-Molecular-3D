@@ -159,7 +159,7 @@ for (const [f, v] of [['C', '5,3'], ['H2O', '18,1'], ['NaCl', '27,0'], ['C12H22O
 
 /* ---------- 10. currículum y buscador ---------- */
 const oa = OAS.find((o) => o.id === '1m-20');
-igual('secciones del OA 20', oa.secciones.map((s) => s.filter(Boolean).join('-')).join(' '), 'estequiometria-mol estequiometria-molar estequiometria-proporciones estequiometria-limitante estequiometria-rendimiento estequiometria-fotosintesis reacciones modelos-leyes modelos-dalton');
+igual('secciones del OA 20', oa.secciones.map((s) => s.filter(Boolean).join('-')).join(' '), 'estequiometria-mol estequiometria-molar estequiometria-proporciones estequiometria-limitante estequiometria-rendimiento estequiometria-fotosintesis estequiometria-formula reacciones modelos-leyes modelos-dalton');
 for (const q of ['mol', 'docena quimica', 'masa molar', 'reactivo limitante', 'limitnte', 'exceso', 'rendimiento', 'avogrado', 'fotosintesis', 'amoniaco', 'lluvia acida', 'receta', 'co2', 'OA 20']) comprobar(`buscar “${q}” encuentra el OA 20`, buscarOA(q).some((o) => o.id === '1m-20'), buscarOA(q).map((o) => o.id).join(' ') || 'nada');
 
 console.log(mal ? `\n${mal} fallas` : '\nTodo bien');

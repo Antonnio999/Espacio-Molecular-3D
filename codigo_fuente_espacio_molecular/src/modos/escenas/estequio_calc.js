@@ -162,3 +162,79 @@ export function diagnostico(dado, correcto, trampas = [], minimo = 0.005) {
   if (t) return t.id;
   return Math.abs(dado - correcto) <= 0.06 * correcto ? 'redondeo' : 'lejos';
 }
+
+/* ---------- fórmula empírica y molecular ---------- */
+export const TOL_ENTERO = 0.1;   // un cociente “es entero” si queda a 0,1 o menos de un entero
+export const MAX_MULT = 6;       // se prueba ×1, ×2, … ×6
+export const TOL_SUMA_PCT = 1.0; // los porcentajes deben sumar 100 ± 1
+export const TOL_N = 0.03;       // masa molar dada / masa de la empírica: entero ± 3 %
+
+const mcdEmp = (a, b) => (b ? mcdEmp(b, a % b) : a);
+export const escribirFormula = (conteo, orden = Object.keys(conteo)) => orden.filter((s) => conteo[s]).map((s) => s + (conteo[s] > 1 ? conteo[s] : '')).join('');
+
+// multiplicador entero más chico que deja todos los cocientes enteros (1,5 → ×2; 1,33 → ×3; 1,25 → ×4; 1,2 → ×5)
+export function multiplicador(razones, tol = TOL_ENTERO, max = MAX_MULT) {
+  for (let k = 1; k <= max; k++) if (razones.every((r) => Math.abs(r * k - Math.round(r * k)) <= tol)) return k;
+  return null;
+}
+
+// datos: [{ s, v }] con v en % (modo 'pct') o en gramos (modo 'g'). Devuelve todos los pasos para mostrarlos.
+export function formulaEmpirica(datos, { modo = 'pct' } = {}) {
+  if (!Array.isArray(datos) || datos.length < 2) throw new ErrorQuimico('pocos', 'Hacen falta al menos dos elementos.');
+  const vistos = new Set();
+  for (const { s, v } of datos) {
+    leerFormula(s); // el símbolo existe
+    if (vistos.has(s)) throw new ErrorQuimico('repetido', `${s} está dos veces.`);
+    vistos.add(s);
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) throw new ErrorQuimico('numero', `La cantidad de ${s} debe ser un número mayor que 0.`);
+  }
+  const total = datos.reduce((t, x) => t + x.v, 0);
+  if (modo === 'pct' && Math.abs(total - 100) > TOL_SUMA_PCT) throw new ErrorQuimico('suma', `Los porcentajes suman ${total.toFixed(1)} y deben sumar 100.`);
+  const pasos = datos.map(({ s, v }) => ({ s, v, M: masaMolar(s), mol: v / masaMolar(s) }));
+  const menor = Math.min(...pasos.map((p) => p.mol));
+  pasos.forEach((p) => { p.razon = p.mol / menor; });
+  const k = multiplicador(pasos.map((p) => p.razon));
+  if (k == null) throw new ErrorQuimico('noEntero', 'Los cocientes no se acercan a números enteros: revise los datos.');
+  pasos.forEach((p) => { p.entero = Math.round(p.razon * k); });
+  const g = pasos.reduce((a, p) => mcdEmp(a, p.entero), 0);
+  pasos.forEach((p) => { p.entero /= g; });
+  const conteo = Object.fromEntries(pasos.map((p) => [p.s, p.entero]));
+  const formula = escribirFormula(conteo, datos.map((d) => d.s));
+  return { pasos, menor, k, conteo, formula, M: masaMolar(formula) };
+}
+
+// análisis por combustión de una muestra de C, H y (quizás) O: todo el C termina en CO₂ y todo el H en H₂O
+export function analisisCombustion({ muestra, co2, h2o }) {
+  const mC = (co2 * masaMolar('C')) / masaMolar('CO2');
+  const mH = (h2o * 2 * masaMolar('H')) / masaMolar('H2O');
+  const mO = muestra - mC - mH;
+  if (mO < -0.01 * muestra) throw new ErrorQuimico('masa', 'El C y el H pesan más que la muestra: revise los datos.');
+  const datos = [{ s: 'C', v: mC }, { s: 'H', v: mH }];
+  if (mO > 0.01 * muestra) datos.push({ s: 'O', v: mO });
+  return { mC, mH, mO: Math.max(0, mO), ...formulaEmpirica(datos, { modo: 'g' }) };
+}
+
+// de la empírica a la molecular con la masa molar medida
+export function formulaMolecular(empirica, Mdada) {
+  const Me = masaMolar(empirica);
+  if (typeof Mdada !== 'number' || !(Mdada > 0)) throw new ErrorQuimico('numero', 'La masa molar debe ser un número mayor que 0.');
+  const n = Mdada / Me, ni = Math.round(n);
+  if (ni < 1 || Math.abs(n - ni) > TOL_N * ni) throw new ErrorQuimico('noMultiplo', `La masa molar dada no es múltiplo de la empírica (${n.toFixed(2)} veces).`);
+  const c = leerFormula(empirica);
+  const conteo = Object.fromEntries(Object.entries(c).map(([s, x]) => [s, x * ni]));
+  return { Me, n, ni, conteo, formula: escribirFormula(conteo, Object.keys(c)) };
+}
+
+// qué le pasó a una fórmula empírica escrita (errores típicos)
+export function diagnosticoEmpirica(dada, res) {
+  let c;
+  try { c = leerFormula(dada); } catch { return 'ilegible'; }
+  const ok = res.conteo, els = Object.keys(ok);
+  if (Object.keys(c).sort().join() !== els.sort().join()) return 'elementos';
+  if (els.every((s) => c[s] === ok[s])) return 'bien';
+  const r = c[els[0]] / ok[els[0]];
+  if (Number.isInteger(r) && r > 1 && els.every((s) => c[s] === ok[s] * r)) return 'sinSimplificar';
+  if (res.k > 1 && els.every((s) => c[s] === Math.round(res.pasos.find((p) => p.s === s).razon))) return 'redondeoForzado';
+  if (els.every((s) => c[s] === Math.round(res.pasos.find((p) => p.s === s).v))) return 'usoPorcentajes';
+  return 'lejos';
+}

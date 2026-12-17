@@ -53,16 +53,16 @@ export const OAS = [
     secciones: [['cotidianas', 'evidencias'], ['cotidianas', 'fermentacion'], ['cotidianas', 'combustion'], ['cotidianas', 'oxidacion'], ['cotidianas', 'rapidez'], ['cotidianas', 'tipos'], ['cotidianas', 'neutralizacion'], ['cotidianas', 'atmosfera'], ['reacciones', null]] },
   { id: '1m-18', curso: '1m', num: 18, eje: 'Química', corto: 'Conservación de la materia',
     texto: 'Desarrollar un modelo que describa cómo el número total de átomos no varía en una reacción química y cómo la masa se conserva aplicando la ley de la conservación de la materia.',
-    claves: 'conservacion masa lavoisier balance ecuacion atomos reaccion',
-    secciones: [['reacciones', null]] },
+    claves: 'conservacion masa materia lavoisier balanza balance ecuacion atomos reaccion sistema abierto cerrado globo bicarbonato vinagre gas virutilla acero precipitado asado carbon empuje error fuga laboratorio',
+    secciones: [['conservacion', 'abierto'], ['conservacion', 'asado'], ['conservacion', 'datos'], ['reacciones', null], ['modelos', 'leyes']] },
   { id: '1m-19', curso: '1m', num: 19, eje: 'Química', corto: 'Formación de compuestos',
     texto: 'Compuestos binarios y ternarios, fuerzas eléctricas entre partículas y nomenclatura.',
     claves: 'compuestos binarios ternarios ionico oxidos sales hidroxidos nomenclatura red',
     secciones: [['enlace', 'ionico'], ['enlace', 'redes'], ['libre', null]] },
   { id: '1m-20', curso: '1m', num: 20, eje: 'Química', corto: 'Relaciones cuantitativas (estequiometría)',
     texto: 'Establecer relaciones cuantitativas entre reactantes y productos en reacciones químicas (estequiometría) y explicar la formación de compuestos útiles para los seres vivos, como la formación de la glucosa en la fotosíntesis.',
-    claves: 'mol moles docena quimica avogadro particulas moleculas gramos masa molar composicion porcentual porcentaje coeficientes proporciones definidas multiples proust dalton receta reactivo limitante exceso sobrante sobra rendimiento teorico real amoniaco haber abono lluvia acida cobre sulfato fotosintesis co2 balance',
-    secciones: [['estequiometria', 'mol'], ['estequiometria', 'molar'], ['estequiometria', 'proporciones'], ['estequiometria', 'limitante'], ['estequiometria', 'rendimiento'], ['estequiometria', 'fotosintesis'], ['reacciones', null], ['modelos', 'leyes'], ['modelos', 'dalton']] },
+    claves: 'mol moles docena quimica avogadro particulas moleculas gramos masa molar composicion porcentual porcentaje coeficientes proporciones definidas multiples proust dalton receta reactivo limitante exceso sobrante sobra rendimiento teorico real amoniaco haber abono lluvia acida cobre sulfato fotosintesis co2 balance formula empirica molecular porcentual combustion multiplicador analisis',
+    secciones: [['estequiometria', 'mol'], ['estequiometria', 'molar'], ['estequiometria', 'proporciones'], ['estequiometria', 'limitante'], ['estequiometria', 'rendimiento'], ['estequiometria', 'fotosintesis'], ['estequiometria', 'formula'], ['reacciones', null], ['modelos', 'leyes'], ['modelos', 'dalton']] },
 ];
 
 export const rotuloOA = (o) => (o.num == null ? 'Repaso 7.°' : `OA ${o.num}`);
