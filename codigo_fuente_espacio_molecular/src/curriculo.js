@@ -1,6 +1,6 @@
 // Objetivos de aprendizaje (OA) del currículum chileno y las secciones que trabajan cada uno.
 // Lo usan la pantalla de inicio (filtro por curso, buscador por OA y mapa) y el menú.
-// Los textos son un resumen del objetivo, no la cita literal, salvo el OA 18 de 1.° medio (texto oficial de Currículum Nacional).
+// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 17 y 18 de 1.° medio (texto de Currículum Nacional).
 export const CURSOS = [
   { id: '8', nombre: '8.° básico' },
   { id: '1m', nombre: '1.° medio' },
@@ -44,9 +44,9 @@ export const OAS = [
     secciones: [['entorno', 'universo'], ['entorno', 'cuerpo'], ['entorno', 'aire'], ['entorno', 'corteza'], ['entorno', 'chon'], ['entorno', 'bio'], ['entorno', 'litio']] },
 
   { id: '1m-17', curso: '1m', num: 17, eje: 'Química', corto: 'Reacciones en la vida diaria',
-    texto: 'Reconocer reacciones químicas cotidianas: combustión, oxidación, fermentación.',
-    claves: 'reaccion combustion oxidacion fermentacion evidencias llama',
-    secciones: [['reacciones', null]] },
+    texto: 'Investigar experimentalmente y explicar, usando evidencias, que la fermentación, la combustión provocada por un motor y un calefactor, y la oxidación de metales, entre otras, son reacciones químicas presentes en la vida diaria.',
+    claves: 'reaccion vida diaria cambio fisico quimico evidencias fermentacion levadura globo pan combustion completa incompleta monoxido hollin motor calefactor oxidacion clavo herrumbre corrosion metales rapidez velocidad factores choques colisiones catalizador superficie tipos sintesis descomposicion sustitucion neutralizacion acido base ph repollo indicador efecto invernadero lluvia acida esmog smog ozono contaminacion llama',
+    secciones: [['cotidianas', 'evidencias'], ['cotidianas', 'fermentacion'], ['cotidianas', 'combustion'], ['cotidianas', 'oxidacion'], ['cotidianas', 'rapidez'], ['cotidianas', 'tipos'], ['cotidianas', 'neutralizacion'], ['cotidianas', 'atmosfera'], ['reacciones', null]] },
   { id: '1m-18', curso: '1m', num: 18, eje: 'Química', corto: 'Conservación de la materia',
     texto: 'Desarrollar un modelo que describa cómo el número total de átomos no varía en una reacción química y cómo la masa se conserva aplicando la ley de la conservación de la materia.',
     claves: 'conservacion masa lavoisier balance ecuacion atomos reaccion',

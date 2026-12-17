@@ -11,6 +11,7 @@ import { inicio } from './inicio.js';
 import { materia } from './materia.js';
 import { experimentos } from './experimentos.js';
 import { circuitos } from './circuitos.js';
+import { cotidianas } from './cotidianas.js';
 
 const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 
@@ -54,6 +55,9 @@ export const MODOS = [
   { id: 'circuitos', grupo: 'exp', nombre: 'Circuitos y casa', desc: 'Serie y paralelo, multímetro, tablero de la casa y boleta de la luz (OA 10 Física)', mod: circuitos,
     icono: I('<path d="M4 7h5M15 7h5v10H4V7M4 12H4"/><circle cx="12" cy="7" r="3"/><path d="M8 17v3M16 17v3"/>'),
     subs: [{ id: 'circuito', nombre: 'Circuitos en serie y paralelo' }, { id: 'casa', nombre: 'La electricidad de la casa' }] },
+  { id: 'cotidianas', grupo: 'mas', nombre: 'Reacciones en la vida diaria', desc: 'Fermentación, combustión, oxidación y ácidos (OA 17)', mod: cotidianas,
+    icono: I('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.4-5 .1 2 1 3 2.1 3C12 12 10 8 12 3z"/><circle cx="10.5" cy="16" r="1"/><circle cx="13.8" cy="15" r="1"/>'),
+    subs: [{ id: 'evidencias', nombre: 'Panel de evidencias' }, { id: 'fermentacion', nombre: 'Fermentación' }, { id: 'combustion', nombre: 'Combustión completa e incompleta' }, { id: 'oxidacion', nombre: 'Oxidación: los tres clavos' }, { id: 'rapidez', nombre: 'Rapidez y choques' }, { id: 'tipos', nombre: 'Tipos de reacción' }, { id: 'neutralizacion', nombre: 'Ácidos, bases y neutralización' }, { id: 'atmosfera', nombre: 'Invernadero, lluvia ácida y esmog' }] },
   { id: 'reacciones', grupo: 'mas', nombre: 'Reacciones y ecuaciones', desc: 'Balancear y ver cómo se reordenan los átomos', mod: reacciones,
     icono: I('<path d="M3 12h14M13 8l4 4-4 4"/><circle cx="20" cy="12" r="1.5"/>') },
   { id: 'desafios', grupo: 'mas', nombre: 'Desafíos', desc: 'Retos para practicar con el simulador', mod: desafios,

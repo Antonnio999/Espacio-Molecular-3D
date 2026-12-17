@@ -16,14 +16,16 @@ const dec = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const poco = (x) => dec(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
 
 /* series: [{ nombre, color }] · prediccion: { texto } · diferencia: sombrea entre las dos primeras curvas
+   unidad y decimales: cómo se rotula cada valor (por omisión, °C con un decimal)
    alExplorar(x, valores) al pasar el mouse por un instante ya dibujado; alSalir() al sacarlo;
    puedeExplorar() → false mientras la escena está en marcha */
-export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10], y = [0, 100], series, prediccion = null, diferencia = false, alExplorar = null, alSalir = null, puedeExplorar = () => true }) {
+export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10], y = [0, 100], series, prediccion = null, diferencia = false, unidad = '°C', decimales = 1, alExplorar = null, alSalir = null, puedeExplorar = () => true }) {
   let rx = [...x], ry = [...y];
   let hist = [];           // [{ t, v: [...] }] desde que partió
   let cursor = null;       // { t, v } que se está mostrando
   let mirando = null;      // instante bajo el mouse
   let final = null;        // línea punteada del resultado
+  let ref = null;          // curva fija de comparación: [[t, v], …]
   let pred = prediccion ? { valor: ry[0] + (ry[1] - ry[0]) * 0.92, puesta: false, activa: true } : null;
   let W = 0, H = 0;
 
@@ -44,6 +46,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   const fondo = s('rect', { class: 'gv-fondo', rx: 8 }, lienzo);
   const rejilla = s('g', {}, lienzo);
   const sombra = s('path', { class: 'gv-sombra' }, lienzo);
+  const cRef = s('path', { class: 'gv-curva gv-ref', stroke: '#8A93A3', 'stroke-dasharray': '6 5' }, lienzo);
   const curvas = series.map((q) => s('path', { class: 'gv-curva', stroke: q.color }, lienzo));
   const gFinal = s('g', { display: 'none' }, lienzo);
   const lFinal = s('line', { class: 'gv-final' }, gFinal), tFinal = s('text', { class: 'gv-rot gv-rot-final' }, gFinal);
@@ -93,6 +96,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     if (ancho !== W) { W = ancho; H = Math.round(W * 0.7); marco(); }
     const linea = (j) => hist.map((p, i) => `${i ? 'L' : 'M'}${px(p.t).toFixed(1)} ${py(p.v[j]).toFixed(1)}`).join('');
     curvas.forEach((c, j) => attr(c, { d: hist.length > 1 ? linea(j) : '' }));
+    attr(cRef, { d: ref ? ref.map(([t, v], i) => `${i ? 'L' : 'M'}${px(t).toFixed(1)} ${py(v).toFixed(1)}`).join('') : '' });
     attr(sombra, { d: diferencia && hist.length > 1 ? `${linea(0)}${hist.slice().reverse().map((p) => `L${px(p.t).toFixed(1)} ${py(p.v[1]).toFixed(1)}`).join('')}Z` : '' });
 
     // puntas: el punto y su valor en el instante que se muestra
@@ -111,7 +115,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       orden.forEach(({ j, val, y }) => {
         attr(puntas[j].c, { cx: X, cy: py(val) });
         attr(puntas[j].t, { x: izquierda ? X - 9 : X + 9, y, 'text-anchor': izquierda ? 'end' : 'start' });
-        const txt = `${series[j].nombre} ${dec(val)} °C`;
+        const txt = `${series[j].nombre} ${dec(val, decimales)} ${unidad}`.trim();
         if (puntas[j].t.textContent !== txt) puntas[j].t.textContent = txt;
       });
       if (diferencia) { const txt = `Diferencia: ${dec(Math.abs(v[0] - v[1]))} °C`; if (dif.textContent !== txt) dif.textContent = txt; }
@@ -201,6 +205,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       rx = [...nx]; ry = [...ny]; W = 0; dibujar();
     },
     marcaFinal(v) { if (v === final) return; final = v; dibujar(); },
+    referencia(puntos) { ref = puntos && puntos.length > 1 ? puntos : null; dibujar(); },
     // antes de partir la línea se puede mover; después queda quieta (si la movieron) para comparar
     predecir(activa) { if (pred && pred.activa !== activa) { pred.activa = activa; arrastrando = false; dibujar(); } },
     prediccion: () => (pred && pred.puesta ? pred.valor : null),

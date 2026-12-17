@@ -1,0 +1,122 @@
+// OA 17 · Rapidez de una reacción: teoría de choques. Temperatura, cantidad de partículas, catalizador y superficie de
+// contacto, con gráfico en vivo y la curva de la prueba anterior para comparar.
+import * as THREE from 'three';
+import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
+import { texto, lista } from '../comun.js';
+import { cierre, conPartes, cajaDe, v3 } from './taller.js';
+import { graficoVivo } from './grafico_vivo.js';
+import { simular, productosEn, superficie, CAJA, DURA, PASO, RADIO, LADO, cubos } from './choques_calc.js';
+
+const NOMBRE = { fria: 'fría', templada: 'templada', caliente: 'caliente' };
+
+// una escena de choques: tipo 'gas' (A + B → AB) o 'solido' (A se encuentra con un sólido B)
+function montaje(app, fin, tipo) {
+  return (tl, zona) => {
+    const gas = tipo === 'gas';
+    const st = { temp: 'templada', muchas: false, catalizador: false, trozos: 1 };
+    const marco = tl.mat({ color: '#8A93A3', metalness: 0.4, roughness: 0.4 });
+    const W = CAJA.x1 - CAJA.x0, H = CAJA.y1 - CAJA.y0, cx = (CAJA.x0 + CAJA.x1) / 2, cy = (CAJA.y0 + CAJA.y1) / 2;
+    [[cx, CAJA.y0 - 0.06, W + 0.24, 0.12], [cx, CAJA.y1 + 0.06, W + 0.24, 0.12], [CAJA.x0 - 0.06, cy, 0.12, H], [CAJA.x1 + 0.06, cy, 0.12, H]]
+      .forEach(([x, y, w, al]) => tl.caja(w, al, 0.6, marco, x, y, 0));
+    const fondo = tl.basico({ color: '#FF8A1F', transparent: true, opacity: 0, depthWrite: false });
+    tl.caja(W, H, 0.05, fondo, cx, cy, -0.5);
+    const mA = tl.mat({ color: '#2563D9', roughness: 0.35 }), mB = tl.mat({ color: '#F08A24', roughness: 0.35 }), mP = tl.mat({ color: '#1F8A4C', roughness: 0.3 });
+    const N = 40;
+    const bolas = Array.from({ length: N }, () => tl.bola(RADIO, mA, 0, 0, 0));
+    const socios = Array.from({ length: N }, () => tl.bola(RADIO * 0.82, mP, 0, 0, 0));
+    const geoCubo = tl.guardar(new THREE.BoxGeometry(LADO * 0.92, LADO * 0.92, LADO * 0.92));
+    const piezas = gas ? [] : Array.from({ length: 64 }, () => tl.malla(geoCubo, mB, 0, 0, 0));
+    // leyenda de colores sobre la caja
+    const ley = (x, m, t) => { tl.bola(0.2, m, x, 3.2, 0); tl.cartel(t, 0.5, x + 0.35, 3.2, 0).center.set(0, 0.5); };
+    ley(CAJA.x0 + 0.3, mA, 'A'); ley(CAJA.x0 + 2, mB, gas ? 'B' : 'B (sólido)'); ley(CAJA.x0 + 5.2, mP, gas ? 'producto AB' : 'producto');
+    const contador = tl.cartel(' ', 0.52, 0, -3.55, 0);
+
+    let sim = null, antes = null, t = 0, listo = false, mirando = null;
+    const rep = reproductor({ pasos: [{ t: 'Dejar que choquen', dur: DURA }], accion: { texto: 'Mezclar', icono: IC.play } });
+    const g = graficoVivo(app, {
+      titulo: 'Producto que se forma', ejeX: 'segundos', ejeY: 'productos', x: [0, DURA], y: [0, gas ? 20 : 40], unidad: '', decimales: 0,
+      series: [{ nombre: 'Ahora', color: '#1F8A4C' }],
+      alExplorar: (x) => { if (mirando === null) mirando = rep.estado().t; rep.fijar(Math.max(0.001, x)); },
+      alSalir: () => { if (mirando === null) return; rep.fijar(mirando); mirando = null; },
+      puedeExplorar: () => !rep.estado().andando,
+    });
+    const condiciones = () => (gas ? `temperatura ${NOMBRE[st.temp]}, ${st.muchas ? 'muchas' : 'pocas'} partículas${st.catalizador ? ', con catalizador' : ''}`
+      : `${{ 1: 'un trozo', 4: 'en trozos', 16: 'molido' }[st.trozos]}, temperatura ${NOMBRE[st.temp]}`);
+    let condAnterior = '';
+    function armar() {
+      if (sim && rep.estado().t > 2) { // la prueba que se hizo queda dibujada para comparar
+        const hasta = rep.estado().t;
+        antes = [];
+        for (let x = 0; x <= hasta + 1e-6; x += 0.5) antes.push([x, productosEn(sim, x)]);
+        condAnterior = sim.condiciones;
+      }
+      sim = simular({ tipo, ...st });
+      sim.condiciones = condiciones();
+      rep.reiniciar(); mirando = null; listo = false;
+      g.limpiar(); g.referencia(antes);
+      piezas.forEach((c) => { c.visible = true; });
+      if (!gas) cubos(st.trozos).forEach((c, i) => piezas[i].position.set(c.x, c.y, 0));
+      fin.decir(gas ? 'Apriete <b>Mezclar</b>. Después cambie <b>una sola cosa</b> y compare las curvas.' : 'El sólido tiene la misma cantidad de B en los tres casos. Apriete <b>Mezclar</b> y compare.');
+    }
+    const estado = h('p', { class: 'nota-estado', role: 'status' });
+    const seg = (ops, v, poner) => segmentado(ops, v, (x) => { poner(x); armar(); });
+    const controles = [
+      seccion('Temperatura', seg([['fria', 'Fría'], ['templada', 'Templada'], ['caliente', 'Caliente']], 'templada', (v) => { st.temp = v; })),
+      ...(gas ? [seccion('Partículas', seg([['no', 'Pocas'], ['si', 'Muchas']], 'no', (v) => { st.muchas = v === 'si'; }))] : [seccion('Sólido B', seg([['1', 'Un trozo'], ['4', 'En trozos'], ['16', 'Molido']], '1', (v) => { st.trozos = +v; }))]),
+    ];
+    zona.append(
+      texto(gas ? 'Para reaccionar, las partículas tienen que <b>chocar</b> y hacerlo <b>con suficiente energía</b>. No todos los choques sirven.'
+        : 'A solo puede chocar con los cubitos de B que están <b>por fuera</b>: la <b>superficie de contacto</b>.'),
+      ...controles,
+      h('div', { 'data-dock': '' }, rep, ...(gas ? [interruptor('Catalizador', false, (v) => { st.catalizador = v; armar(); })] : [])),
+      estado,
+      lista(gas ? ['En la casa: el refrigerador hace más lenta la descomposición de la comida.', 'En el cuerpo: las <b>enzimas</b> son catalizadores.']
+        : ['Una pastilla efervescente molida burbujea antes que entera.', 'Se hacen astillas para prender el fuego.']));
+    armar();
+    app.extra.vida = { parte: tipo, productos: () => sim.fotos[Math.round(rep.estado().t / PASO)]?.productos ?? sim.fotos[sim.fotos.length - 1].productos, cond: () => ({ ...st }), anterior: () => (antes ? antes[antes.length - 1][1] : null), superficie: () => superficie(st.trozos), t: () => rep.estado().t };
+    return {
+      caja: () => cajaDe(-6, -4, 6, 3.6, 0.8),
+      actualizar(dt) {
+        dt = Math.min(dt, 1 / 20); t += dt;
+        const e = rep.actualizar(dt);
+        const f = sim.fotos[Math.min(sim.fotos.length - 1, Math.round(e.t / PASO))];
+        bolas.forEach((b, i) => {
+          const est = i < sim.n ? f.est[i] : 3;
+          b.visible = est !== 3; socios[i].visible = gas && est === 2;
+          if (est === 3) return;
+          b.material = est === 0 ? mA : est === 1 ? mB : mP;
+          b.position.set(f.pos[2 * i], f.pos[2 * i + 1], 0);
+          if (socios[i].visible) { b.position.x -= RADIO * 0.55; socios[i].position.set(f.pos[2 * i] + RADIO * 0.75, f.pos[2 * i + 1], 0.05); }
+        });
+        piezas.forEach((c, k) => { c.visible = f.vivos ? f.vivos[k] : true; });
+        fondo.opacity = st.temp === 'caliente' ? 0.12 : 0;
+        if (st.temp === 'fria') { fondo.color.set('#2B6FE0'); fondo.opacity = 0.1; } else fondo.color.set('#FF8A1F');
+        g.poner(e.t, [f.productos]);
+        g.frase(e.nuevo ? (antes ? `Línea punteada: la prueba anterior (${condAnterior}).` : 'La curva sube más rápido cuando la reacción es más rápida.')
+          : antes ? `Punteada: ${condAnterior}. Continua: ${sim.condiciones}.` : `Condiciones: ${sim.condiciones}.`);
+        tl.escribir(contador, `Productos: ${f.productos} · choques entre A y B: ${f.choques}`);
+        ponerTexto(estado, e.fin ? `En ${DURA} segundos se formaron ${f.productos} productos.` : e.nuevo ? 'Todo listo para mezclar.' : 'Cuente cuántos choques dan producto.');
+        estado.hidden = false;
+        if (e.fin && !listo) {
+          listo = true;
+          if (!gas) fin.preguntar('superficie'); else if (st.catalizador) fin.preguntar('cata'); else fin.preguntar('rapidez');
+        }
+      },
+      salir() { g.quitar(); },
+    };
+  };
+}
+
+export function escenaChoques(app, grupo) {
+  app.limitarGiro(v3(0, 0.1, 1), 45);
+  const fin = cierre(app, 'cotidianas/choques', [
+    { id: 'rapidez', q: '¿Cuándo es más rápida una reacción?', op: ['Cuando hay más choques con suficiente energía', 'Cuando las partículas están quietas', 'Cuando hace más frío'], ok: 0,
+      si: 'Más temperatura o más partículas significa más choques útiles cada segundo.', no: 'Compare las curvas al cambiar la temperatura.' },
+    { id: 'cata', q: '¿Qué hace un catalizador?', op: ['Facilita que los choques den producto, sin gastarse', 'Agrega más partículas de A', 'Cambia el producto por otro'], ok: 0,
+      si: 'Baja la energía que necesita el choque. Al final se forma lo mismo, pero antes.', no: 'Mire cuántos choques sirven con y sin catalizador.' },
+    { id: 'superficie', q: '¿Por qué el sólido molido reacciona más rápido?', op: ['Porque tiene más superficie donde chocar', 'Porque hay más cantidad de B', 'Porque pesa menos'], ok: 0,
+      si: 'Es la misma cantidad de B, pero con muchas más caras a la vista.', no: 'Cuente los cubitos: son los mismos en los tres casos.' },
+  ]);
+  const esc = conPartes(app, grupo, [['factores', 'Temperatura y más', montaje(app, fin, 'gas')], ['superficie', 'Superficie', montaje(app, fin, 'solido')]], { titulo: 'Rapidez de reacción' });
+  return { ...esc, salir() { esc.salir(); fin.quitar(); } };
+}
