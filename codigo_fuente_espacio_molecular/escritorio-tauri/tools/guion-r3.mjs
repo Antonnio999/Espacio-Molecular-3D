@@ -14,7 +14,7 @@ export async function correr(h) {
     return { visible:true, tipo:a.dataset.tipo, texto:a.textContent.replace(/\\s+/g,' ') };})()`);
   const grafico = () => js(`(()=>{const g=document.getElementById('graficoVivo'); if (!g) return null; const r=g.getBoundingClientRect(), s=g.querySelector('.gv-svg').getBoundingClientRect();
     const t=(q)=>[...g.querySelectorAll(q)].filter(e=>!e.closest('[display="none"]') && e.getAttribute('display')!=='none').map(e=>e.textContent);
-    const larga=(g.querySelector('.gv-curva').getAttribute('d')||'').length;
+    const larga=(g.querySelector('.gv-curva:not(.gv-ref)').getAttribute('d')||'').length;
     return { x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), visible: r.width>0 && getComputedStyle(g).visibility!=='hidden' && getComputedStyle(g).display!=='none',
       svg:[s.left, s.top, s.width, s.height], puntas:t('text.gv-rot:not(.gv-rot-final):not(.gv-rot-pred)'), pred:t('.gv-rot-pred')[0]||'', final:t('.gv-rot-final')[0]||'',
       dif:g.querySelector('.gv-dif').hidden?'':g.querySelector('.gv-dif').textContent, frase:g.querySelector('.gv-frase').textContent, curva:larga };})()`);

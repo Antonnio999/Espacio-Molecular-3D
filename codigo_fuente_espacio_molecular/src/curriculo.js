@@ -1,6 +1,6 @@
 // Objetivos de aprendizaje (OA) del currículum chileno y las secciones que trabajan cada uno.
 // Lo usan la pantalla de inicio (filtro por curso, buscador por OA y mapa) y el menú.
-// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 17 y 18 de 1.° medio (texto de Currículum Nacional).
+// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 17, 18 y 20 de 1.° medio (texto de Currículum Nacional).
 export const CURSOS = [
   { id: '8', nombre: '8.° básico' },
   { id: '1m', nombre: '1.° medio' },
@@ -56,9 +56,9 @@ export const OAS = [
     claves: 'compuestos binarios ternarios ionico oxidos sales hidroxidos nomenclatura red',
     secciones: [['enlace', 'ionico'], ['enlace', 'redes'], ['libre', null]] },
   { id: '1m-20', curso: '1m', num: 20, eje: 'Química', corto: 'Relaciones cuantitativas (estequiometría)',
-    texto: 'Proporciones entre reactantes y productos, como en la formación de glucosa en la fotosíntesis.',
-    claves: 'estequiometria mol masa molar coeficientes fotosintesis glucosa balance',
-    secciones: [['reacciones', null]] },
+    texto: 'Establecer relaciones cuantitativas entre reactantes y productos en reacciones químicas (estequiometría) y explicar la formación de compuestos útiles para los seres vivos, como la formación de la glucosa en la fotosíntesis.',
+    claves: 'mol moles docena quimica avogadro particulas moleculas gramos masa molar composicion porcentual porcentaje coeficientes proporciones definidas multiples proust dalton receta reactivo limitante exceso sobrante sobra rendimiento teorico real amoniaco haber abono lluvia acida cobre sulfato fotosintesis co2 balance',
+    secciones: [['estequiometria', 'mol'], ['estequiometria', 'molar'], ['estequiometria', 'proporciones'], ['estequiometria', 'limitante'], ['estequiometria', 'rendimiento'], ['estequiometria', 'fotosintesis'], ['reacciones', null], ['modelos', 'leyes'], ['modelos', 'dalton']] },
 ];
 
 export const rotuloOA = (o) => (o.num == null ? 'Repaso 7.°' : `OA ${o.num}`);

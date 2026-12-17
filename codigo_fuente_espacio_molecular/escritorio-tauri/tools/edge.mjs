@@ -17,7 +17,9 @@ export const SECCIONES = [
   'fuerzas-geometria', 'fuerzas-polaridad', 'fuerzas-puentes', 'fuerzas-dipolo',
   'experimentos-electrica', 'experimentos-globo', 'experimentos-llama', 'experimentos-calor', 'experimentos-conveccion', 'experimentos-temperatura', 'circuitos-circuito', 'circuitos-casa',
   'cotidianas-evidencias', 'cotidianas-fermentacion', 'cotidianas-combustion', 'cotidianas-oxidacion', 'cotidianas-rapidez', 'cotidianas-tipos', 'cotidianas-neutralizacion', 'cotidianas-atmosfera',
-  'reacciones', 'desafios',
+  'reacciones',
+  'estequiometria-mol', 'estequiometria-molar', 'estequiometria-proporciones', 'estequiometria-limitante', 'estequiometria-rendimiento', 'estequiometria-fotosintesis',
+  'desafios',
 ];
 
 // cajas de la interfaz que no se deben pisar entre sí

@@ -550,7 +550,7 @@ export function pestanasPlegables(app, linea) {
   const cnt = h('span', { class: 'linea-cnt' });
   const plg = h('button', { class: 'linea-plg' });
   // en Modelos y Experimentos las pestañas son muchas: en pantallas de menos de 1500 px va solo el título
-  const env = h('div', { class: 'linea-env' + (['modelos', 'experimentos', 'cotidianas'].includes(app.modoId) ? ' compacta' : '') });
+  const env = h('div', { class: 'linea-env' + (['modelos', 'experimentos', 'cotidianas', 'estequiometria'].includes(app.modoId) ? ' compacta' : '') });
   // lo que no cabe se anuncia con un degradado y una flecha en el borde por donde sigue
   const mas = (lado, d, texto) => h('button', { class: `linea-mas ${lado}`, hidden: true, title: texto, 'aria-label': texto, html: d > 0 ? IC.der : IC.izq,
     onclick: () => linea.scrollBy({ left: d * linea.clientWidth * 0.7, behavior: 'smooth' }) });

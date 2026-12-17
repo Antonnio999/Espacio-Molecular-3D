@@ -12,6 +12,7 @@ import { materia } from './materia.js';
 import { experimentos } from './experimentos.js';
 import { circuitos } from './circuitos.js';
 import { cotidianas } from './cotidianas.js';
+import { estequiometria } from './estequiometria.js';
 
 const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 
@@ -60,6 +61,9 @@ export const MODOS = [
     subs: [{ id: 'evidencias', nombre: 'Panel de evidencias' }, { id: 'fermentacion', nombre: 'Fermentación' }, { id: 'combustion', nombre: 'Combustión completa e incompleta' }, { id: 'oxidacion', nombre: 'Oxidación: los tres clavos' }, { id: 'rapidez', nombre: 'Rapidez y choques' }, { id: 'tipos', nombre: 'Tipos de reacción' }, { id: 'neutralizacion', nombre: 'Ácidos, bases y neutralización' }, { id: 'atmosfera', nombre: 'Invernadero, lluvia ácida y esmog' }] },
   { id: 'reacciones', grupo: 'mas', nombre: 'Reacciones y ecuaciones', desc: 'Balancear y ver cómo se reordenan los átomos', mod: reacciones,
     icono: I('<path d="M3 12h14M13 8l4 4-4 4"/><circle cx="20" cy="12" r="1.5"/>') },
+  { id: 'estequiometria', grupo: 'mas', nombre: 'Estequiometría', desc: 'Mol, masa molar, reactivo limitante y rendimiento (OA 20)', mod: estequiometria,
+    icono: I('<path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/>'),
+    subs: [{ id: 'mol', nombre: 'El mol: la docena química' }, { id: 'molar', nombre: 'Masa molar' }, { id: 'proporciones', nombre: 'Proporciones en mol y en gramos' }, { id: 'limitante', nombre: 'Reactivo limitante' }, { id: 'rendimiento', nombre: 'Rendimiento' }, { id: 'fotosintesis', nombre: 'Fotosíntesis en gramos' }] },
   { id: 'desafios', grupo: 'mas', nombre: 'Desafíos', desc: 'Retos para practicar con el simulador', mod: desafios,
     icono: I('<path d="M8 4h8v4a4 4 0 0 1-8 0zM6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 1-3 3M12 12v4M8 20h8"/>') },
   { id: 'inicio', grupo: 'oculto', nombre: 'Pantalla de inicio', desc: '', mod: inicio, icono: '' },

@@ -109,7 +109,7 @@ function montaje(app, fin, tipo) {
 
 export function escenaChoques(app, grupo) {
   app.limitarGiro(v3(0, 0.1, 1), 45);
-  const fin = cierre(app, 'cotidianas/choques', [
+  const fin = cierre(app, 'cotidianas/rapidez', [
     { id: 'rapidez', q: '¿Cuándo es más rápida una reacción?', op: ['Cuando hay más choques con suficiente energía', 'Cuando las partículas están quietas', 'Cuando hace más frío'], ok: 0,
       si: 'Más temperatura o más partículas significa más choques útiles cada segundo.', no: 'Compare las curvas al cambiar la temperatura.' },
     { id: 'cata', q: '¿Qué hace un catalizador?', op: ['Facilita que los choques den producto, sin gastarse', 'Agrega más partículas de A', 'Cambia el producto por otro'], ok: 0,
