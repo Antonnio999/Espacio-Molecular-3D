@@ -15,6 +15,8 @@ import { cotidianas } from './cotidianas.js';
 import { estequiometria } from './estequiometria.js';
 import { sustancias } from './sustancias.js';
 import { vida } from './vida.js';
+import { cargas } from './cargas.js';
+import { generacion } from './generacion.js';
 
 const I = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 
@@ -61,9 +63,15 @@ export const MODOS = [
   { id: 'experimentos', grupo: 'exp', nombre: 'Experimentos', desc: 'Fuerzas eléctricas (OA 8), color de las llamas y calor, para explorar con el mouse', mod: experimentos,
     icono: I('<path d="M9 3h6M10 3v5.5L5.2 17.4A2.4 2.4 0 0 0 7.3 21h9.4a2.4 2.4 0 0 0 2.1-3.6L14 8.5V3"/><path d="M7.5 14.5h9"/>'),
     subs: [{ id: 'electrica', nombre: 'Fuerzas eléctricas (OA 8 Física)' }, { id: 'globo', nombre: 'Electricidad estática' }, { id: 'llama', nombre: 'Luz y color: ensayo a la llama' }, { id: 'calor', nombre: 'Transferencia de calor' }, { id: 'conveccion', nombre: 'Convección y radiación', en: 'calor' }, { id: 'temperatura', nombre: 'Temperatura y equilibrio' }] },
+  { id: 'cargas', grupo: 'exp', nombre: 'Electrizar y riesgos', desc: 'Electroscopio por contacto e inducción; rayos, autos y bencineras (OA 8 Física)', mod: cargas,
+    icono: I('<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>'),
+    subs: [{ id: 'electroscopio', nombre: 'El electroscopio' }, { id: 'riesgos', nombre: 'Riesgos eléctricos' }] },
   { id: 'circuitos', grupo: 'exp', nombre: 'Circuitos y casa', desc: 'Serie y paralelo, multímetro, tablero de la casa y boleta de la luz (OA 10 Física)', mod: circuitos,
     icono: I('<path d="M4 7h5M15 7h5v10H4V7M4 12H4"/><circle cx="12" cy="7" r="3"/><path d="M8 17v3M16 17v3"/>'),
     subs: [{ id: 'circuito', nombre: 'Circuitos en serie y paralelo' }, { id: 'casa', nombre: 'La electricidad de la casa' }] },
+  { id: 'generacion', grupo: 'exp', nombre: 'Generar electricidad', desc: 'Pilas, panel solar, generador de las centrales y la matriz de Chile (OA 9 Física)', mod: generacion,
+    icono: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
+    subs: [{ id: 'pila', nombre: 'Pilas y baterías' }, { id: 'panel', nombre: 'Panel fotovoltaico' }, { id: 'generador', nombre: 'Generador y centrales' }, { id: 'matriz', nombre: 'La matriz de Chile' }] },
   { id: 'cotidianas', grupo: 'mas', nombre: 'Reacciones en la vida diaria', desc: 'Fermentación, combustión, oxidación y ácidos (OA 17)', mod: cotidianas,
     icono: I('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.4-5 .1 2 1 3 2.1 3C12 12 10 8 12 3z"/><circle cx="10.5" cy="16" r="1"/><circle cx="13.8" cy="15" r="1"/>'),
     subs: [{ id: 'evidencias', nombre: 'Panel de evidencias' }, { id: 'fermentacion', nombre: 'Fermentación' }, { id: 'combustion', nombre: 'Combustión completa e incompleta' }, { id: 'oxidacion', nombre: 'Oxidación: los tres clavos' }, { id: 'rapidez', nombre: 'Rapidez y choques' }, { id: 'tipos', nombre: 'Tipos de reacción' }, { id: 'neutralizacion', nombre: 'Ácidos, bases y neutralización' }, { id: 'atmosfera', nombre: 'Invernadero, lluvia ácida y esmog' }] },

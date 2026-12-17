@@ -1209,6 +1209,7 @@ img, a { -webkit-user-drag: none; }
   #app:has(#graficoVivo:not(.plegado)) #arribaCentro { right: calc(360px + env(safe-area-inset-right, 0px)); }
 }
 @media (max-width: 1100px) { #arribaCentro { left: calc(380px + env(safe-area-inset-left, 0px)); } }
+
 @media (max-width: 760px) {
   #arribaCentro { left: 8px; right: 8px; top: calc(64px + env(safe-area-inset-top, 0px)); }
   .selector-grande .segb { padding: 6px 8px; font-size: 0.8rem; }
@@ -1294,6 +1295,13 @@ img, a { -webkit-user-drag: none; }
   #app:has(#panel.oculto) #arribaCentro { left: calc(40px + env(safe-area-inset-left, 0px)); }
   #panel.oculto { width: 30px; }
   #app:has(#panel.oculto) .tablero { left: calc(38px + env(safe-area-inset-left, 0px)); }
+}
+/* celular acostado: el gráfico plegado queda como un botón corto y las tarjetas de arriba no lo pisan ni tapan la barra */
+@media (max-height: 520px) {
+  #graficoVivo.plegado .gv-tit { font-size: 0; }
+  #graficoVivo.plegado .gv-tit::after { content: 'Gráfico'; font-size: 0.86rem; }
+  #app:has(#graficoVivo.plegado) #arribaCentro { right: calc(140px + env(safe-area-inset-right, 0px)); }
+  #anuncio { max-height: calc(100vh - 195px); overflow-y: auto; }
 }
 @media (min-width: 1101px) and (max-width: 1420px) { .hotbar { gap: 5px; } .hb-slot { width: 50px; height: 50px; } }
 /* en pantallas angostas de escritorio la barra rápida se centra en el espacio libre, para que no pise el panel (1280×720) */
@@ -1385,6 +1393,8 @@ img, a { -webkit-user-drag: none; }
           <tr><td>Enlace químico</td><td>Tema 4: octeto y dueto, predicción del tipo de enlace (de 2 a 4 elementos), enlace covalente, iónico y metálico, cristales, y propiedades de los compuestos iónicos y covalentes (disolverse, conducir, fundirse)</td><td>OA 13</td></tr>
           <tr><td>Geometría e interacciones</td><td>Tema 4: geometría molecular, polaridad, dipolo-dipolo y puentes de hidrógeno</td><td>OA 13</td></tr>
           <tr><td>Experimentos</td><td>Para explorar con el mouse: fuerzas eléctricas (frotar, cargas que se atraen y se repelen); electricidad estática con globos, lana y papelitos; ensayo a la llama (modelo de Bohr y espectros de emisión); transferencia de calor por conducción con cucharas, reglas, un clip y un alambre de cobre</td><td>Física OA 8 y OA 11; Química OA 12</td></tr>
+          <tr><td>Electrizar y riesgos</td><td>El electroscopio: acercar sin tocar, cargar por contacto y por inducción con el dedo a tierra; riesgos (tormenta y pararrayos, auto como jaula de Faraday, chispa en la bencinera) y cómo evitarlos</td><td>Física OA 8</td></tr>
+          <tr><td>Generar electricidad</td><td>Pilas (zinc y cobre, limones en serie); panel fotovoltaico durante un día; generador con imán y bobinas en centrales hidroeléctricas, eólicas, térmicas, nucleares y geotérmicas; la matriz eléctrica de Chile en 2025 y cómo evaluar cada fuente</td><td>Física OA 9</td></tr>
           <tr><td>Laboratorio libre</td><td>Construir y comparar moléculas con reglas de valencia</td><td>OA 13 y OA 14</td></tr>
           <tr><td>Reacciones en la vida diaria</td><td>Panel de evidencias; fermentación (globo y pan); combustión completa e incompleta (mechero, motor y calefactor); oxidación (tres clavos y cómo protegerlos); rapidez y choques; tipos de reacción; ácidos, bases y neutralización con repollo morado; efecto invernadero, lluvia ácida y esmog</td><td>1.° medio, OA 17</td></tr>
           <tr><td>Reacciones y ecuaciones</td><td>Puente a 1.° medio: conservación de los átomos y balance de ecuaciones</td><td>1.° medio, OA 18</td></tr>

@@ -53,6 +53,15 @@ comprobar(D.co2En(2000) > 365 && D.co2En(2000) < 374, `CO₂ en 2000: ${D.co2En(
 let sube = true; for (let a = 1751; a <= 2024; a++) if (D.co2En(a) < D.co2En(a - 1)) sube = false;
 comprobar(sube, 'CO₂: nunca baja en la serie');
 
+/* cifras cotejadas contra las fuentes anotadas en atomos_datos.js (se toleran las diferencias entre tablas) */
+const cerca = (v, ref, tol) => Math.abs(v - ref) <= tol;
+const MLO = { 1970: 325.68, 1990: 354.45, 2010: 390.10, 2024: 424.61 }, LAW = { 1750: 276.8, 1800: 282.6, 1850: 286.8, 1900: 296.1, 1950: 311.2 };
+comprobar(Object.entries({ ...LAW, ...MLO }).every(([a, v]) => cerca(D.co2En(+a), v, 2)), 'CO₂: a menos de 2 ppm de los hielos de Law Dome y de Mauna Loa');
+const CRC = { O: 46.1, Si: 28.2, Al: 8.23, Fe: 5.63, Ca: 4.15, H: 0.14, C: 0.02, N: 0.0019 };
+comprobar(Object.entries(CRC).every(([e, v]) => cerca(D.COMPOSICION.corteza[e], v, v * 0.06)), 'corteza: como el CRC Handbook');
+const HUHEEY = { 'C–C': 346, 'Si–Si': 222, 'C–H': 411, 'Si–H': 318, 'C–O': 358, 'Si–O': 452 };
+comprobar(Object.entries(HUHEEY).every(([e, v]) => cerca(D.ENERGIA_ENLACE[e], v, 5)), 'energías de enlace: a menos de 5 kJ/mol de la tabla');
+
 /* traza */
 comprobar([0, 20, 50, 75, 100].map(D.zona).join() === 'poco,poco,justo,mucho,mucho', 'zonas de cantidad');
 comprobar(D.salud(50) > 95 && D.salud(0) < 20 && D.salud(100) < 30, 'curva: baja en los dos extremos', `${D.salud(0)} ${D.salud(50)} ${D.salud(100)}`);

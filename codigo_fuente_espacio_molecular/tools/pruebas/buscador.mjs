@@ -21,6 +21,13 @@ incluye('tabal', '8-14');
 incluye('periodika', '8-14');
 incluye('circito', '8-10');
 incluye('electrisidad', '8-8');
+incluye('pararrayos', '8-8');
+incluye('electroscopio', '8-8');
+incluye('fotovoltaico', '8-9');
+incluye('hidroelectrica', '8-9');
+incluye('bateira', '8-9');
+primero('OA 9', '8-9');
+primero('OA 8', '8-8');
 incluye('milikan', '8-12');
 incluye('lavosier', '8-12');
 incluye('combustin', '1m-17');
@@ -38,7 +45,7 @@ comprobar('“oa 1” no inventa parecidos', ids('oa 1').length === 0, ids('oa 1
 comprobar('“calor” bien escrito no trae resultados de más', ids('calor').join() === '8-11', ids('calor').join(' '));
 nada('xyzw');
 nada('pizarron');
-comprobar('sin escribir nada salen todos', ids('').length === 12, String(ids('').length));
+comprobar('sin escribir nada salen todos', ids('').length === 13, String(ids('').length));
 comprobar('respeta el filtro por curso', !ids('clor', '1m').includes('8-11'), ids('clor', '1m').join(' '));
 
 console.log(mal ? `\n${mal} fallas` : '\nTodo bien');

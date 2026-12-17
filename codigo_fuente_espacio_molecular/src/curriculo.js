@@ -1,6 +1,6 @@
 // Objetivos de aprendizaje (OA) del currículum chileno y las secciones que trabajan cada uno.
 // Lo usan la pantalla de inicio (filtro por curso, buscador por OA y mapa) y el menú.
-// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 13 y 15 de 8.° básico y los OA 17, 18 y 20 de 1.° medio (texto de Currículum Nacional).
+// Los textos son un resumen del objetivo, no la cita literal, salvo los OA 8, 9, 13 y 15 de 8.° básico y los OA 17, 18 y 20 de 1.° medio (texto de Currículum Nacional).
 export const CURSOS = [
   { id: '8', nombre: '8.° básico' },
   { id: '1m', nombre: '1.° medio' },
@@ -14,9 +14,13 @@ export const OAS = [
     secciones: [['materia', 'estados'], ['materia', 'mezclas']] },
 
   { id: '8-8', curso: '8', num: 8, eje: 'Física', corto: 'Fuerzas eléctricas',
-    texto: 'Tipos de electricidad, formas de electrizar (fricción, contacto e inducción) y experimentos.',
-    claves: 'electricidad estatica cargas friccion contacto induccion globo electrica fuerzas electricas fisica',
-    secciones: [['experimentos', 'electrica'], ['experimentos', 'globo']] },
+    texto: 'Analizar las fuerzas eléctricas, considerando: los tipos de electricidad; los métodos de electrización (fricción, contacto e inducción); la planificación, conducción y evaluación de experimentos para evidenciar las interacciones eléctricas; y la evaluación de los riesgos en la vida cotidiana y las posibles soluciones.',
+    claves: 'electricidad estatica cargas friccion contacto induccion globo electrica fuerzas electricas fisica electroscopio tierra riesgos rayo tormenta pararrayos faraday auto bencinera chispa seguridad',
+    secciones: [['cargas', 'electroscopio'], ['cargas', 'riesgos'], ['experimentos', 'electrica'], ['experimentos', 'globo']] },
+  { id: '8-9', curso: '8', num: 9, eje: 'Física', corto: 'Generación de electricidad',
+    texto: 'Investigar, explicar y evaluar las tecnologías que permiten la generación de energía eléctrica, como ocurre en pilas o baterías, en paneles fotovoltaicos y en generadores (eólicos, hidroeléctricos o nucleares, entre otros).',
+    claves: 'generacion energia electrica pila pilas bateria baterias zinc cobre limon panel paneles fotovoltaico solar silicio generador iman bobina central centrales hidroelectrica eolica termica nuclear geotermica turbina matriz chile renovable carbon gas fuentes impacto',
+    secciones: [['generacion', 'pila'], ['generacion', 'panel'], ['generacion', 'generador'], ['generacion', 'matriz']] },
   { id: '8-10', curso: '8', num: 10, eje: 'Física', corto: 'Circuitos eléctricos',
     texto: 'Circuitos en serie y en paralelo y el circuito de la casa: energía, voltaje, corriente, potencia, resistencia y eficiencia energética.',
     claves: 'circuito circuitos serie paralelo voltaje corriente resistencia potencia energia kwh boleta automatico diferencial eficiencia ampolleta multimetro casa electricidad fisica',

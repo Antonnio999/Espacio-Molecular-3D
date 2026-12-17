@@ -117,13 +117,18 @@ function anillos(pos, enl) {
 }
 
 /* ---------- OA 15 · composición en masa (%), redondeada ----------
-   Corteza: CRC Handbook; océano y aire: composición por masa; cuerpo humano: valores de referencia escolares. */
+   Cotejado el 17-12-2026:
+   corteza: CRC Handbook of Chemistry and Physics, 97.ª ed., sec. 14 (O 46,1; Si 28,2; Al 8,23; Fe 5,63; Ca 4,15;
+   H 0,14; C 0,02; N 0,0019). Océano: CRC, agua de mar (C 0,0028; Ca 0,04; N 0,00005).
+   Cuerpo humano: valores de textos escolares y universitarios (Campbell, “Biology”: O 65; C 18,5; H 9,5; N 3,3;
+   Ca 1,5); otras tablas (Emsley) dan N 2,6 y Ca 1,3. Aire seco: N₂ 75,5 y O₂ 23,1 en masa; el C es el del CO₂
+   (425 ppm en volumen = 0,065 % de CO₂ en masa = 0,018 % de C). */
 export const ELEMENTOS_BARRA = ['O', 'C', 'H', 'N', 'Si', 'Al', 'Fe', 'Ca', 'otros'];
 export const COMPOSICION = {
   cuerpo: { n: 'Ser humano', O: 65, C: 18.5, H: 9.5, N: 3.2, Si: 0, Al: 0, Fe: 0.006, Ca: 1.5 },
   corteza: { n: 'Corteza terrestre', O: 46, C: 0.02, H: 0.14, N: 0.002, Si: 28, Al: 8.2, Fe: 5.6, Ca: 4.2 },
   oceano: { n: 'Océano', O: 85.8, C: 0.003, H: 10.8, N: 0.00005, Si: 0, Al: 0, Fe: 0, Ca: 0.04 },
-  aire: { n: 'Aire', O: 23.1, C: 0.015, H: 0, N: 75.5, Si: 0, Al: 0, Fe: 0, Ca: 0 },
+  aire: { n: 'Aire', O: 23.1, C: 0.018, H: 0, N: 75.5, Si: 0, Al: 0, Fe: 0, Ca: 0 },
 };
 export const valorBarra = (lugar, el) => {
   const c = COMPOSICION[lugar];
@@ -131,7 +136,9 @@ export const valorBarra = (lugar, el) => {
   return Math.max(0, 100 - ELEMENTOS_BARRA.slice(0, -1).reduce((s, e) => s + c[e], 0));
 };
 
-// CO₂ del aire, en partes por millón: testigos de hielo y observatorio Mauna Loa (NOAA), redondeado
+// CO₂ del aire, en partes por millón, redondeado. Cotejado el 17-12-2026: hasta 1950, testigos de hielo de Law Dome
+// (NOAA NCEI, law2006: 276,8 · 282,6 · 286,8 · 296,1 · 311,2; 1850 se deja en 285, como en CMIP6); desde 1970,
+// promedio anual de Mauna Loa (NOAA GML: 325,68 · 354,45 · 390,10 · 424,61).
 export const CO2_AIRE = [[1750, 277], [1800, 283], [1850, 285], [1900, 296], [1950, 311], [1970, 326], [1990, 354], [2010, 390], [2024, 425]];
 export function co2En(anio) {
   const t = CO2_AIRE;
@@ -140,11 +147,13 @@ export function co2En(anio) {
   return t[t.length - 1][1];
 }
 
-/* ---------- OA 15 · elementos traza (cuerpo de una persona adulta de unos 70 kg) ---------- */
+/* ---------- OA 15 · elementos traza (cuerpo de una persona adulta de unos 70 kg) ----------
+   Cantidades cotejadas el 17-12-2026 (Emsley, “Nature’s Building Blocks”: Fe 4,2 g; I 20 mg; F 2,6 g; Zn 2,3 g;
+   NIH Office of Dietary Supplements: 15 a 20 mg de yodo). */
 export const TRAZA = [
   { id: 'Fe', n: 'Hierro', cuanto: 'unos 4 g', sirve: 'Va en la hemoglobina, que lleva el oxígeno en la sangre.', donde: 'Carnes, legumbres y harina de trigo fortificada.',
     poco: 'Anemia: faltan glóbulos rojos con hemoglobina; da cansancio y palidez.', justo: 'La sangre transporta bien el oxígeno.', mucho: 'El sobrante se acumula y daña órganos como el hígado.' },
-  { id: 'I', n: 'Yodo', cuanto: 'unos 15 mg', sirve: 'La glándula tiroides lo usa para hacer sus hormonas.', donde: 'Sal yodada, pescados y mariscos.',
+  { id: 'I', n: 'Yodo', cuanto: 'unos 15 a 20 mg', sirve: 'La glándula tiroides lo usa para hacer sus hormonas.', donde: 'Sal yodada, pescados y mariscos.',
     poco: 'Bocio: la tiroides crece en el cuello para atrapar más yodo.', justo: 'La tiroides fabrica sus hormonas normalmente.', mucho: 'También puede alterar el funcionamiento de la tiroides.' },
   { id: 'F', n: 'Flúor', cuanto: 'unos 2 a 3 g, casi todo en huesos y dientes', sirve: 'Endurece el esmalte de los dientes.', donde: 'Agua potable fluorada y pasta dental.',
     poco: 'El esmalte resiste menos: más caries.', justo: 'Esmalte firme.', mucho: 'Fluorosis: manchas en el esmalte.' },
@@ -161,9 +170,14 @@ export const salud = (v) => {
 /* ---------- OA 15 · cadenas: alcanos y silanos ---------- */
 const sub = (n) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
 export const formulaCadena = (el, n) => `${el}${n > 1 ? sub(n) : ''}H${sub(2 * n + 2)}`;
+// Energías promedio de enlace (cambian unos pocos kJ/mol entre tablas). Cotejadas el 17-12-2026 con Huheey,
+// “Inorganic Chemistry”, 4.ª ed. (C–C 346, Si–Si 222, C–H 411, Si–H 318, C–O 358, Si–O 452) y con Sanderson
+// (LibreTexts, en kcal/mol: 347, 218, 414, 314, 358 y 460). CRC no publica un promedio propio de Si–Si.
 export const ENERGIA_ENLACE = { 'C–C': 347, 'Si–Si': 226, 'C–H': 413, 'Si–H': 318, 'C–O': 358, 'Si–O': 452 }; // kJ/mol
 
-/* ---------- OA 15 · recursos de Chile (USGS, datos de 2024) ---------- */
+/* ---------- OA 15 · recursos de Chile (USGS, datos de 2024) ----------
+   Cotejado el 17-12-2026: cobre 24 % (USGS, perfil de Chile); litio 49 mil t de 222 mil t = 22 % (cifra mundial
+   de 2024 corregida en Mineral Commodity Summaries 2026); yodo cerca de dos tercios (MCS 2025). */
 export const RECURSOS = [
   { id: 'cobre', n: 'Cobre', tipo: 'Elemento (Cu)', parte: 'cerca de 24 % del cobre del mundo, el primero', donde: 'Antofagasta (Chuquicamata, Escondida) y O’Higgins (El Teniente).',
     pasos: ['Mineral de cobre', 'Concentrado', 'Cobre puro'], uso: 'Cables, motores, cañerías y autos eléctricos.', cuidado: 'Gasta mucha agua y deja relaves (residuos) que hay que guardar con seguridad.',
