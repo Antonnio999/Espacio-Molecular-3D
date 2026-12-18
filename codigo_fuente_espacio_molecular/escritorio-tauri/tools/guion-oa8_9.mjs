@@ -22,7 +22,8 @@ export async function correr(h) {
   const siguiente = async (pausa = 1100) => { await clic('#barra .carrusel .cr-f[aria-label="Siguiente"]', '', { pausa }); await mouseFuera(); };
   const boton = async (texto, pausa = 700) => { await clic('#barra .segb', texto, { pausa }); await mouseFuera(); };
   // salta a un paso y lo deja quieto cerca del final, para revisarlo
-  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[aria-label="Paso ${n}"]`, '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
+  // Fase 10A: elegir un paso deja la animación en pausa; para ver el paso «cerca del final» se la echa a andar un rato y se la detiene
+  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[aria-label="Paso ${n}"]`, '', { pausa: 120 }); await clic('#barra .baccion', '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
   const velocidad = async (v) => { for (let k = 0; k < 6 && (await js(`document.querySelector('#barra .rp-vel').textContent`)) !== v; k++) await rapido(); };
   const alTerminar = async (pausa = 900) => { await velocidad('×2'); await jugar(pausa); await velocidad('×1'); };
   const tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }); };
@@ -97,7 +98,7 @@ export async function correr(h) {
         if (id === 'acercar') comprobar(total === 0 && ang === 0, `acercar (${mat}): vuelve a quedar neutro y cerrado (${total}, ${ang}°)`);
         if (id === 'contacto') comprobar(Math.sign(total) === signo && ang > 15, `contacto (${mat}): queda cargado como la varilla (${total}, hojas ${hojas}, ${ang}°)`);
         if (id === 'induccion') comprobar(Math.sign(total) === -signo && ang > 15, `inducción (${mat}): queda de signo contrario (${total}, hojas ${hojas}, ${ang}°)`);
-        if (mat === 'plastico') { comprobar((await anuncio()).includes('?'), `${id}: al final sale la pregunta`); await revisar(`electro-${id}-final`); await responder(RESP[id]); }
+        if (mat === 'plastico') { comprobar((await ay.hayPregunta()), `${id}: al final sale la pregunta`); await revisar(`electro-${id}-final`); await responder(RESP[id]); }
       }
     }
     await hitos('electroscopio');

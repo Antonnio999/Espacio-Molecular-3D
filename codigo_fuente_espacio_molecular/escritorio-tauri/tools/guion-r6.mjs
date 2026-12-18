@@ -220,7 +220,7 @@ export async function correr(h) {
     await ir('modelos-bohr', 1500); await panel('abierto');
     await captura(`bohr-espectro-${tam[0]}`);
     const tope = await js(`(()=>{const c=__em3d.controls; return [c.minAzimuthAngle, c.maxAzimuthAngle].map(v=>Math.round(v*180/Math.PI));})()`);
-    comprobar(tope[0] === -75 && tope[1] === 75, `Experimento: el giro tiene tope (${tope.join('° a ')}°)`);
+    comprobar(!Number.isFinite(tope[0]) && !Number.isFinite(tope[1]), `Experimento: el giro es libre, sin tope horizontal (Fase 10A) (${tope.join('° a ')}°)`);
     await clic('#barra .segb', 'Modelo', { pausa: 1700 });
     await clic('#barra .segb', 'Salto ×1', { pausa: 300 }); await mouseFuera(); // la velocidad elegida se recuerda
     await captura(`bohr-modelo-${tam[0]}`);
@@ -289,7 +289,7 @@ export async function correr(h) {
     await clic('#barra .interr', 'Mirar por cuál rendija pasa', { pausa: 600 });
     comprobar(await js(`[...document.querySelectorAll('#barra .interr')].some(b=>b.getAttribute('aria-pressed')==='true')`), '“Mirar por cuál rendija pasa” responde');
     const tope = await js(`(()=>{const c=__em3d.controls; return [c.minAzimuthAngle, c.maxAzimuthAngle].map(v=>Math.round(v*180/Math.PI));})()`);
-    comprobar(tope[0] === -75 && tope[1] === 75, `Experimento: tope de giro (${tope.join('° a ')}°)`);
+    comprobar(!Number.isFinite(tope[0]) && !Number.isFinite(tope[1]), `Experimento: giro libre, sin tope horizontal (Fase 10A) (${tope.join('° a ')}°)`);
     await captura(`cuantico-${tam[0]}`);
     await clic('#barra .segb', 'Modelo', { pausa: 1500 });
     const libre = await js(`__em3d.controls.minAzimuthAngle === -Infinity`);

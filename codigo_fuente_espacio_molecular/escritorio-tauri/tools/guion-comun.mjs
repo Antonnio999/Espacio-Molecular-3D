@@ -18,9 +18,17 @@ export function ayudantes(h) {
     await esperar(pausaFinal);
   };
   const rapido = () => clic('#barra .rp-vel', '', { pausa: 150 }); // ×2: la prueba no espera de más
+  // Las preguntas de cierre viven en el botón «Preguntas» (Fase 10A), no en #anuncio: se abre la caja, se responde dentro y se cierra.
+  const hayPregunta = () => js(`__em3d.anuncio.hayPregunta()`);
+  const cajaAbierta = () => js(`!!document.querySelector('.preguntas-caja:not([hidden])')`);
+  const abrirPreguntas = async () => { if (!(await cajaAbierta())) await clic('.preguntas-btn', '', { pausa: 350 }); };
+  const cerrarPreguntas = async () => { if (await cajaAbierta()) await clic('.preguntas-btn', '', { pausa: 300 }); };
+  const textoPregunta = () => js(`(()=>{const e=document.querySelector('.preguntas-caja:not([hidden])'); return e ? e.innerText.replace(/\\s+/g,' ').trim() : '';})()`);
   const responder = async (texto) => {
-    await clic('#anuncio button', texto, { pausa: 500 });
-    comprobar((await anuncio()).includes('✓'), `pregunta respondida: “${texto}”`);
+    await abrirPreguntas();
+    await clic('.preguntas-caja .pq-cuerpo button', texto, { pausa: 500 });
+    comprobar((await textoPregunta()).includes('✓'), `pregunta respondida: “${texto}”`);
+    await cerrarPreguntas();
     await mouseFuera();
   };
   // letreros y símbolos a la vista: tamaño de letra en la pantalla y si quedan dentro de lo que no tapan los recuadros
@@ -59,5 +67,5 @@ export function ayudantes(h) {
     }
     await panel('abierto'); await esperar(500);
   }
-  return { W, foto, enPantalla, tocar, vida, seccion, anuncio, alFinal, jugar, rapido, responder, letreros, revisar };
+  return { W, foto, enPantalla, tocar, vida, seccion, anuncio, alFinal, jugar, rapido, responder, hayPregunta, abrirPreguntas, cerrarPreguntas, textoPregunta, letreros, revisar };
 }

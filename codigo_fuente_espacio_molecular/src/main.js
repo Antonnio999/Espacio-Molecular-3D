@@ -22,6 +22,7 @@ import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plat
 import { rotularAtajos } from './atajos.js';
 import { iniciarGestos } from './gestos.js';
 import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
+import { crearEfimeros } from './efimeros.js';
 
 const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
@@ -137,6 +138,22 @@ app.gpu = NOMBRE_GPU;
 app.sinTarjeta = SIN_TARJETA;
 app.reposo = crearReposo(app);
 app.despertar = (ms) => app.reposo.despertar(ms);
+
+// Nodos sueltos en <body> (clon de arrastre de las fichas, fichita de la tabla): quien los crea los registra aquí y se barren al
+// cambiar de sección, al perder el foco la ventana, al ocultarse la pestaña, al cerrar la página y con Escape (Fase 10A).
+// Red de seguridad: lo que quede en <body> con data-em3d-efimero o .tb-sombra sin registrar también se quita, y se cuenta
+// en app.efimerosHuerfanos (las pruebas exigen 0: significa que alguien no se registró).
+app.efimeros = crearEfimeros();
+app.efimerosHuerfanos = 0;
+app.barrer = (motivo) => {
+  const n = app.efimeros.barrer(motivo);
+  document.querySelectorAll('body > [data-em3d-efimero], body > .tb-sombra').forEach((x) => { app.efimerosHuerfanos++; x.remove(); });
+  return n;
+};
+const barrerSiHay = (motivo) => { if (app.efimeros.cuantos()) app.barrer(motivo); };
+window.addEventListener('blur', () => barrerSiHay('blur'));
+document.addEventListener('visibilitychange', () => { if (document.hidden) barrerSiHay('oculta'); });
+window.addEventListener('pagehide', () => barrerSiHay('pagehide'));
 
 // Calidad automática: si el equipo no alcanza unos 45 cuadros por segundo, la imagen se dibuja con menos
 // píxeles (un poco menos nítida, pero fluida); cuando sobra rendimiento, vuelve a la nitidez completa.
@@ -281,19 +298,21 @@ app.ajustarPiso = () => {
 };
 app.ponerPiso = (v) => {
   piso.visible = v;
+  controls.maxPolarAngle = v ? Math.PI / 2 - 0.04 : Math.PI; // con el piso a la vista no se mira desde abajo de él
   sol.castShadow = v;
   if (v) app.ajustarPiso();
   $('btnPiso').setAttribute('aria-pressed', String(v));
 };
 
-// En las vistas que por detrás no se entienden (textos, fichas, pantallas y planos) el giro horizontal tiene tope:
-// “grados” hacia cada lado de la dirección “frente”. “Centrar vista” vuelve a mirarlas de frente.
+// Las vistas que por detrás no se entendían (textos, fichas, pantallas y planos) dicen su “frente”: la cámara ya NO se detiene
+// ahí (Fase 10A: giro de 360° libre); el frente queda como vista sugerida para el encuadre y para “Centrar vista”.
+// Con { estricto: true } el giro vuelve a tener tope de “grados” hacia cada lado (ninguna escena lo usa hoy).
 app.giro = null;
-app.limitarGiro = (frente, grados = 75) => {
+app.limitarGiro = (frente, grados = 75, opciones = {}) => {
   controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
   if (!frente) { app.giro = null; return; }
   const az = Math.atan2(frente.x, frente.z), tope = THREE.MathUtils.degToRad(grados);
-  app.giro = { dir: frente.clone().normalize(), min: az - tope, max: az + tope };
+  app.giro = { dir: frente.clone().normalize(), min: az - tope, max: az + tope, estricto: !!(opciones && opciones.estricto) };
 };
 
 /* ---------- menú de modos ---------- */
@@ -340,12 +359,14 @@ function cerrarMenu() { menu.hidden = true; btnMenu.setAttribute('aria-expanded'
 btnMenu.addEventListener('click', () => (menu.hidden ? abrirMenu() : cerrarMenu()));
 
 function irModo(id, sub) {
+  app.barrer('irModo'); // lo primero, en los dos caminos (otra pestaña del mismo módulo y otro módulo)
   const def = MODOS.find(m => m.id === id) || MODOS[0];
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();
   app.limitarGiro(null);
   if (app.modoActivo && app.modoId === def.id && app.modoActivo.cambiarSub) {
     app.subId = sub;
+    app.anuncio.reiniciarPreguntas();
     app.modoActivo.cambiarSub(app, sub);
     app.prepararDibujo();
   } else {
@@ -565,6 +586,8 @@ function moverCamara(dt) {
   if (controls.target.length() > 55) { const c = controls.target.clone().setLength(55).sub(controls.target); controls.target.add(c); camera.position.add(c); }
 }
 window.addEventListener('keydown', (e) => {
+  // Escape a mitad de un arrastre solo lo cancela: no abre Ajustes ni cierra el menú en esa misma pulsación
+  if (e.key === 'Escape' && app.efimeros.cuantos()) { app.barrer('escape'); e.preventDefault(); return; }
   if (escribiendo(e)) return;
   const k = e.key.toLowerCase();
   const it = app.interaccion;
@@ -612,6 +635,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'escape') {
     e.preventDefault();
     if (cerrarVentanitas()) return;
+    if (app.anuncio.cerrarPreguntas()) return; // la caja «Preguntas» abierta se cierra primero
     if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
     if (menuAbierto) { cerrarMenu(); return; }
@@ -759,7 +783,7 @@ function cuadro() {
   }
   if (!anim) moverCamara(dt);
   // el tope de giro se pone cuando la cámara ya llegó: así no salta a mitad de camino
-  if (app.giro) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
+  if (app.giro && app.giro.estricto) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
   controls.update();
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();

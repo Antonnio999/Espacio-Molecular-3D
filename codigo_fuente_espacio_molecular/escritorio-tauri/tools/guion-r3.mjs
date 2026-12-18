@@ -10,8 +10,15 @@ export async function correr(h) {
   const dec = (x) => x.toFixed(1).replace('.', ',');
   const letreros = () => js(`(()=>{const o=[]; __em3d.scene.traverseVisible(x=>{ if (x.userData.texto) o.push(x.userData.texto); }); return o;})()`);
   const grados = async () => (await letreros()).filter((t) => /^-?\d+,\d °C$/.test(t)).map((t) => parseFloat(t.replace(',', '.')));
+  // Fase 10A: la pregunta de cierre vive en la caja del botón «Preguntas» (cartelP); el cartel de arriba (cartel) es solo guía o aviso
   const cartel = () => js(`(()=>{const a=document.getElementById('anuncio'); if (!a || a.hidden || !a.getBoundingClientRect().width) return {visible:false, texto:''};
     return { visible:true, tipo:a.dataset.tipo, texto:a.textContent.replace(/\\s+/g,' ') };})()`);
+  const cartelP = () => js(`(()=>{const c=document.getElementById('preguntasCaja'); const abierta=c && !c.hidden && c.getBoundingClientRect().width>0;
+    if (!abierta && !__em3d.anuncio.hayPregunta()) return { visible:false, tipo:null, texto:'' };
+    if (!abierta) __em3d.anuncio.abrirPreguntas(true); const t=c.textContent.replace(/\\s+/g,' '); if (!abierta) __em3d.anuncio.cerrarPreguntas();
+    return { visible:true, tipo:'pregunta', texto:t };})()`);
+  const respCaja = async (texto, sel = '.btn') => { await js(`__em3d.anuncio.abrirPreguntas(true)`); await esperar(300); await clic(`#preguntasCaja ${sel}`, texto, { pausa: 700 }); };
+  const cerrarCaja = () => js(`__em3d.anuncio.cerrarPreguntas()`);
   const grafico = () => js(`(()=>{const g=document.getElementById('graficoVivo'); if (!g) return null; const r=g.getBoundingClientRect(), s=g.querySelector('.gv-svg').getBoundingClientRect();
     const t=(q)=>[...g.querySelectorAll(q)].filter(e=>!e.closest('[display="none"]') && e.getAttribute('display')!=='none').map(e=>e.textContent);
     const larga=(g.querySelector('.gv-curva:not(.gv-ref)').getAttribute('d')||'').length;
@@ -49,7 +56,7 @@ export async function correr(h) {
       t0 = Date.now();
       while ((await js(`document.querySelector('#barra .baccion').dataset.estado`)) !== 'hecho' && Date.now() - t0 < 15000) await esperar(200);
       await esperar(500);
-      const [A, B] = await grados(), q = await cartel(), fin = estado(duracion(mA, mB), mA, TA, mB, TB);
+      const [A, B] = await grados(), q = await cartelP(), fin = estado(duracion(mA, mB), mA, TA, mB, TB);
       const pregunta = mA === mB ? '¿Por qué terminan los dos vasos' : 'Con masas distintas';
       const ok = partida[0] === TA && partida[1] === TB && Math.abs(A - B) < 0.6 && Math.abs(A - fin.A) < 0.11 && q.tipo === 'pregunta' && q.texto.includes(pregunta);
       if (ok) bien++;
@@ -188,19 +195,21 @@ export async function correr(h) {
     await opcion('Convección');
     await esperar(5000);
     await esperar(2000);
-    let q = await cartel();
+    let q = await cartelP();
     comprobar(q.tipo === 'pregunta' && q.texto.includes('sube el agua'), 'Convección: sale su pregunta');
-    await clic('#anuncio .btn', 'Al calentarse se expande', { pausa: 600 });
-    comprobar(/✓/.test((await cartel()).texto), 'Convección: respuesta correcta');
+    await respCaja('Al calentarse se expande');
+    comprobar(/✓/.test((await cartelP()).texto), 'Convección: respuesta correcta');
+    await cerrarCaja();
     await captura('conveccion');
 
     await opcion('Radiación');
     await clic('#barra .interr', 'Lámpara', { pausa: 9500 });
     const dos = await grados();
     comprobar(dos.length === 2 && dos[0] > dos[1] + 10, `Radiación: la negra sube más (${dos.join(' y ')} °C)`);
-    q = await cartel();
+    q = await cartelP();
     comprobar(q.tipo === 'pregunta' && q.texto.includes('campana'), 'Radiación: sale su pregunta');
-    await clic('#anuncio .btn', 'Por radiación', { pausa: 600 });
+    await respCaja('Por radiación');
+    await cerrarCaja();
     await captura('radiacion');
     await clic('#barra .interr', 'Lámpara', { pausa: 500 });
     await clic('#barra button', 'Enfriar y borrar el gráfico', { pausa: 500 });
@@ -214,10 +223,11 @@ export async function correr(h) {
     }
     await clic('#barra button', 'Clasificar 4 casos', { pausa: 900 });
     for (const [n, resp] of [[1, 'Conducción'], [2, 'Convección'], [3, 'Radiación'], [4, 'Convección']]) {
-      q = await cartel();
+      q = await cartelP();
       comprobar(q.tipo === 'pregunta' && q.texto.includes(`${n} de 4`), `Comparar: caso ${n} de 4`);
-      await clic('#anuncio .preg > .btn', resp, { pausa: 700 });
-      comprobar(/✓/.test((await cartel()).texto), `Comparar: caso ${n} → ${resp}`);
+      await respCaja(resp, '.preg > .btn');
+      comprobar(/✓/.test((await cartelP()).texto), `Comparar: caso ${n} → ${resp}`);
+      await cerrarCaja();
       if (n === 2) await captura('comparar-caso');
       await esperar(3600);
     }

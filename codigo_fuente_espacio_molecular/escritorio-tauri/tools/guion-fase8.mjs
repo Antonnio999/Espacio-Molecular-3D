@@ -102,26 +102,22 @@ export async function correr(h) {
     comprobar(await js(`(()=>{const e=document.querySelector('.geo-flotante .interr'); const r=e.getBoundingClientRect(), a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return !!a && (a===e || e.contains(a));})()`), 'con la ficha abierta, «Geometría real» se puede tocar');
     await sinSolapes('laboratorio con ficha');
     await foto('chico-libre-ficha');
-    // la pregunta se pliega a una fila y abierta no pasa del 45 % del alto
-    const alto = () => js(`Math.round(document.getElementById('anuncio').getBoundingClientRect().height)`);
-    // la cámara puede alejarse o solo correr la vista (setViewOffset): se miran las dos cosas
-    const camara = () => js(`(()=>{const a=__em3d, v=a.camera.view; return a.camera.position.distanceTo(a.controls.target).toFixed(1) + ' / ' + (v && v.enabled ? Math.round(v.offsetY) : 0);})()`);
+    // Fase 10A: la pregunta ya no es un cartel que se pliega: vive en el botón «Preguntas». Abierta no pasa del 50 % del alto y no deja cruces
+    const caja = () => js(`(()=>{const e=document.querySelector('.preguntas-caja:not([hidden])'); return e ? Math.round(e.getBoundingClientRect().height) : 0;})()`);
     for (const s of ['sustancias-alotropos', 'conservacion-abierto', 'nomenclatura-formacion']) {
       await ir(s, 2000);
       await jugar(900);
-      if (!(await visible('#anuncio .preg'))) { falla(`${s}: no salió la pregunta`); continue; }
-      await esperar(900);
-      const a1 = await alto(), c1 = await camara();
-      comprobar(a1 <= H * 0.45 + 1, `${s}: la pregunta abierta mide ${a1} px (a lo más ${Math.round(H * 0.45)})`);
+      if (!(await js(`__em3d.anuncio.hayPregunta()`))) { falla(`${s}: no salió la pregunta`); continue; }
+      comprobar(await visible('.preguntas-btn'), `${s}: el botón «Preguntas» está a la vista`);
+      comprobar(!(await visible('#anuncio .preg')), `${s}: la pregunta ya no tapa la escena (está dentro del botón)`);
+      await sinSolapes(`${s} con la pregunta cerrada`);
+      await clic('.preguntas-btn', '', { pausa: 900 });
+      const a1 = await caja();
+      comprobar(a1 > 0 && a1 <= H * 0.5 + 1, `${s}: la caja abierta mide ${a1} px (a lo más ${Math.round(H * 0.5)})`);
+      await sinSolapes(`${s} con la caja de preguntas abierta`);
       await foto(`chico-preg-${s}`);
-      await clic('#anuncio .an-plg', '', { pausa: 1500 });
-      const a2 = await alto(), c2 = await camara();
-      comprobar(a2 <= 44 && (await texto('#anuncio .an-plg')).includes('Pregunta'), `${s}: plegada queda en una fila de ${a2} px`);
-      comprobar(c2 !== c1, `${s}: al plegarla la cámara se reencuadra (distancia / corrimiento: ${c1} → ${c2})`);
-      await sinSolapes(`${s} con la pregunta plegada`);
-      await foto(`chico-preg-${s}-plegada`);
-      await clic('#anuncio .an-plg', '', { pausa: 900 });
-      comprobar((await alto()) > 44 && await visible('#anuncio .preg'), `${s}: se vuelve a abrir`);
+      await clic('.preguntas-btn', '', { pausa: 700 });
+      comprobar((await caja()) === 0, `${s}: se vuelve a cerrar`);
     }
     // la pizarra de nombres también se pliega
     await ir('nomenclatura-formacion', 2500);
@@ -167,6 +163,7 @@ export async function correr(h) {
   // una pregunta de cierre: tocar solo marca, “Mostrar respuesta” la corrige y recién ahí se guarda el avance
   async function preguntaOculta(nombre, caja, correcta, alFinal) {
     const antes = await avance();
+    if (caja === '.preguntas-caja') await clic('.preguntas-btn', '', { pausa: 600 });
     await clic(`${caja} .preg > .btn`, correcta, { pausa: 700 });
     const t = await texto(`${caja} .preg`);
     comprobar(!/[✓✗]|Todavía no/.test(t), `${nombre}: al tocar no dice si está bien`);
@@ -179,18 +176,24 @@ export async function correr(h) {
     comprobar((await texto(`${caja} .preg`)).includes('✓'), `${nombre}: «Mostrar respuesta» la corrige`);
     comprobar((await avance()) !== antes, `${nombre}: el avance se guarda (${antes} → ${await avance()})`);
     await foto(`${alFinal}-revelada`);
+    if (caja === '.preguntas-caja') await clic('.preguntas-btn', '', { pausa: 400 });
     await mouseFuera();
   }
   await ir('sustancias-alotropos', 2000);
   await jugar(900);
-  comprobar(await visible('#anuncio .preg'), 'alótropos: sale la pregunta de cierre');
-  const primera = await js(`document.querySelector('#anuncio .preg > .btn').textContent`);
-  await preguntaOculta('alótropos', '#anuncio', primera, '03-alotropos');
+  comprobar(await js(`__em3d.anuncio.hayPregunta()`), 'alótropos: sale la pregunta de cierre');
+  await clic('.preguntas-btn', '', { pausa: 600 });
+  const primera = await js(`document.querySelector('.preguntas-caja .preg > .btn').textContent`);
+  await clic('.preguntas-btn', '', { pausa: 400 });
+  await preguntaOculta('alótropos', '.preguntas-caja', primera, '03-alotropos');
 
   await ir('conservacion-abierto', 2000);
   await jugar(900);
-  comprobar(await visible('#anuncio .preg'), 'sistema abierto y cerrado: sale la pregunta de cierre');
-  await preguntaOculta('conservación', '#anuncio', await js(`document.querySelector('#anuncio .preg > .btn').textContent`), '04-conservacion');
+  comprobar(await js(`__em3d.anuncio.hayPregunta()`), 'sistema abierto y cerrado: sale la pregunta de cierre');
+  await clic('.preguntas-btn', '', { pausa: 600 });
+  const prim2 = await js(`document.querySelector('.preguntas-caja .preg > .btn').textContent`);
+  await clic('.preguntas-btn', '', { pausa: 400 });
+  await preguntaOculta('conservación', '.preguntas-caja', prim2, '04-conservacion');
 
   await ir('modelos-cuatro', 2500);
   await jugar(1200);

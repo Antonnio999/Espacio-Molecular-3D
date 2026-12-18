@@ -119,11 +119,13 @@ export async function correr(h) {
       const c = await estadoRep();
       comprobar(c.paso === 1 && c.avance < a.avance, `el botón 1 retrocede al primer paso (avance ${c.avance.toFixed(2)})`);
       const medir = async () => { const x = (await estadoRep()).avance; const t0 = Date.now(); await esperar(2000); return ((await estadoRep()).avance - x) / ((Date.now() - t0) / 1000); };
+      await clic('#barra .baccion', boton, { pausa: 200 }); // Fase 10A: elegir un paso deja en pausa; se echa a andar para medir la velocidad
       const v1 = await medir();
       await clic('#barra .rp-vel', '', { pausa: 100 });
       await clic('#barra .rp-vel', '', { pausa: 100 });
       const vel = (await estadoRep()).vel;
       await clic('#barra .rp-paso', '1', { pausa: 300 });
+      await clic('#barra .baccion', boton, { pausa: 200 });
       const v05 = await medir();
       comprobar(vel === '×0,5' && v05 / v1 > 0.35 && v05 / v1 < 0.65, `${vel}: avanza a ${(v05 / v1).toFixed(2)} veces la velocidad normal`);
       await clic('#barra .rp-b', 'Volver al principio', { pausa: 900 });
@@ -209,17 +211,17 @@ export async function correr(h) {
         };
         await ir('enlace-metalico', 2000); await panel(estado);
         await mirar('metalico');
-        await clic('#barra .rp-paso', '3', { pausa: 3300 }); await clic('#barra .baccion', '', { pausa: 300 });
+        await clic('#barra .rp-paso', '3', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 3300 }); await clic('#barra .baccion', '', { pausa: 300 });
         await mirar('metalico-paso3');
-        await clic('#barra .rp-paso', '5', { pausa: 5600 });
+        await clic('#barra .rp-paso', '5', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 5600 }); // Fase 10A: elegir un paso deja en pausa
         await mirar('metalico-comparar');
         await clic('#barra .interr', 'Conectar a una pila', { pausa: 1200 });
         await mirar('metalico-pila');
         await ir('enlace-octeto', 2000); await panel(estado);
         await mirar('octeto');
-        await clic('#barra .rp-paso', '2', { pausa: 1500 }); await clic('#barra .baccion', '', { pausa: 300 });
+        await clic('#barra .rp-paso', '2', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 1500 }); await clic('#barra .baccion', '', { pausa: 300 });
         await mirar('octeto-paso2');
-        await clic('#barra .rp-paso', '4', { pausa: 2500 }); await clic('#barra .baccion', '', { pausa: 300 });
+        await clic('#barra .rp-paso', '4', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 2500 }); await clic('#barra .baccion', '', { pausa: 300 });
         await mirar('octeto-paso4');
       }
     }

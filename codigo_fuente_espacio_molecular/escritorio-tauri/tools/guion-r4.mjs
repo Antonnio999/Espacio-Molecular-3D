@@ -33,8 +33,15 @@ export async function correr(h) {
     const t=p.querySelector('.tb-tarjeta'), dd=[...t.querySelectorAll('dd')].map(e=>e.textContent);
     return { potencia: p.querySelector('.tb-pot b').textContent, filas, titulo: t.querySelector('h3').textContent, que: dd[0], porque: dd[1], como: dd[2], mal: t.classList.contains('mal') };
   })()`);
+  // Fase 10A: la pregunta de cierre vive en la caja del botón «Preguntas» (cartelP); el cartel de arriba (cartel) es solo guía o aviso
   const cartel = () => js(`(()=>{const a=document.getElementById('anuncio'); if (!a || a.hidden || !a.getBoundingClientRect().width) return {visible:false, texto:''};
-    return { visible:true, tipo:a.dataset.tipo, texto:a.textContent.replace(/\\s+/g,' '), visto:a.innerText.replace(/\\s+/g,' ') };})()`);
+    return { visible:true, tipo:a.dataset.tipo, texto:a.textContent.replace(/\\s+/g,' ') };})()`);
+  const cartelP = () => js(`(()=>{const c=document.getElementById('preguntasCaja'); const abierta=c && !c.hidden && c.getBoundingClientRect().width>0;
+    if (!abierta && !__em3d.anuncio.hayPregunta()) return { visible:false, tipo:null, texto:'' };
+    if (!abierta) __em3d.anuncio.abrirPreguntas(true); const t=c.textContent.replace(/\\s+/g,' '); if (!abierta) __em3d.anuncio.cerrarPreguntas();
+    return { visible:true, tipo:'pregunta', texto:t };})()`);
+  const respCaja = async (texto, sel = '.btn') => { await js(`__em3d.anuncio.abrirPreguntas(true)`); await esperar(300); await clic(`#preguntasCaja ${sel}`, texto, { pausa: 700 }); };
+  const cerrarCaja = () => js(`__em3d.anuncio.cerrarPreguntas()`);
   const prendido = async (id) => (await letreros()).includes(`● ${NOMBRE[id]}`);
   const botonVisible = (t) => js(`[...document.querySelectorAll('#barra button, #panel button')].some(b => b.textContent.trim() === ${JSON.stringify(t)} && b.getBoundingClientRect().width > 0)`);
   const abajo = (t) => Object.entries(t.filas).filter(([, f]) => f.abajo).map(([k]) => k).join() || 'ninguna';
@@ -145,10 +152,13 @@ export async function correr(h) {
       comprobar(abajo(t) === 'ninguna' && (await prendido('hervidor')), `apagando la lavadora, la palanca se queda arriba (${t.filas.cocina.valor})`);
       // la pregunta de cierre
       await esperar(3500);
-      q = await cartel();
-      comprobar(q.tipo === 'pregunta' && /saltó el automático/.test(q.texto), 'sale la pregunta “¿Por qué saltó el automático?”');
-      await clic('#anuncio .btn', 'Pasaba demasiada corriente', { pausa: 600 });
-      comprobar(/✓/.test((await cartel()).texto), 'respuesta correcta');
+      // Fase 10A: las preguntas pendientes se juntan en el botón «Preguntas»: se abre la caja y se va a la que corresponde
+      const hayQ = await js(`(()=>{ __em3d.anuncio.abrirPreguntas(true); const c = document.getElementById('preguntasCaja'), t = () => c.querySelector('.pq-cuerpo').textContent;
+        for (const b of [...c.querySelectorAll('.pq-num')]) { if (/saltó el automático/.test(t())) break; b.click(); } return /saltó el automático/.test(t()); })()`);
+      comprobar(hayQ, 'sale la pregunta “¿Por qué saltó el automático?”');
+      await respCaja('Pasaba demasiada corriente');
+      comprobar(/✓/.test((await cartelP()).texto), 'respuesta correcta');
+      await cerrarCaja();
     }
     await panel('abierto');
   }
@@ -235,8 +245,7 @@ export async function correr(h) {
       comprobar(abajo(t) === 'ninguna' && (await prendido('hervidor')), 'reparado, el diferencial se queda arriba');
       // pausa, pasos y volver al principio
       await clic('#barra .segb', 'Fuga a tierra', { pausa: 700 });
-      await clic('#barra .rp-paso', '4', { pausa: 900 });
-      await clic('#barra .baccion', 'Ver la fuga', { pausa: 900 });
+      await clic('#barra .rp-paso', '4', { pausa: 900 }); // Fase 10A: elegir un paso ya deja la escena en pausa (antes había que pulsar «Ver la fuga» para detenerla)
       const a = (await tablero()).titulo;
       await esperar(2500);
       comprobar((await tablero()).titulo === a, `en pausa la escena se queda quieta (“${a}”)`);
@@ -286,13 +295,16 @@ export async function correr(h) {
     log('\n== Giro hasta los topes ==');
     await entrarCasa();
     for (const id of ['led', 'hervidor', 'tv', 'lavadora']) await aparato(id);
+    let previo = 0;
     for (const [nombre, dx] of [['derecha', -1], ['izquierda', 1]]) {
       // se arrastra desde un lugar libre de la escena, sobre el techo
       const [x, y] = await enPantalla(0, 4.6, 0);
       for (let i = 0; i < 3; i++) await arrastrar([x, y - 40], [x + dx * 420, y - 40], { pausa: 300 });
       await esperar(1200);
       const g = await js(`Math.round(Math.atan2(__em3d.camera.position.x - __em3d.controls.target.x, __em3d.camera.position.z - __em3d.controls.target.z) * 180 / Math.PI)`);
-      comprobar(Math.abs(Math.abs(g) - 75) <= 1, `hacia la ${nombre} el giro se detiene en ${g}°`);
+      // Fase 10A: el giro es libre (360°); el tope de ±75° de antes ya no existe
+      comprobar(nombre === 'derecha' ? Math.abs(g) > 76 : Math.abs(g - previo) > 40, `hacia la ${nombre} el giro pasa del tope de antes y llega a ${g}°`);
+      previo = g;
       await mouseFuera(); await esperar(500);
       await captura(`giro-${nombre}`);
     }

@@ -51,7 +51,7 @@ export function iniciarHotbar(a) {
   const limpiar = () => {
     if (!arr) return;
     clearTimeout(arr.t);
-    if (arr.chip) { arr.chip.remove(); suprimirClic = performance.now(); }
+    if (arr.chip) { app.efimeros.soltar(arr.chip); arr.chip.remove(); suprimirClic = performance.now(); }
     // se quita después de que el modo revise dónde se soltó (sus oyentes van después de este)
     setTimeout(() => { if (!arr || !arr.chip) app.raiz.classList.remove('arrastrando-el'); }, 0);
     casillas.forEach(x => x.classList.remove('destino'));
@@ -60,6 +60,7 @@ export function iniciarHotbar(a) {
   const mostrarChip = (x, y) => {
     arr.chip = h('div', { class: 'hb-arrastre' + (arr.tactil ? ' tactil' : ''), html: `<span class="hb-sim" style="background:${colorDe(arr.s)};color:${tintaSobre(colorDe(arr.s))}">${arr.s}</span>` });
     document.body.append(arr.chip);
+    { const chip = arr.chip; app.efimeros.poner(chip, () => { if (arr && arr.chip === chip) limpiar(); }); } // lo barre app.barrer (cambio de sección, blur, Escape)
     // con el dedo, los paneles se vuelven transparentes mientras se arrastra para poder soltar en el espacio que tapan
     if (arr.tactil) app.raiz.classList.add('arrastrando-el');
     moverChip(x, y);

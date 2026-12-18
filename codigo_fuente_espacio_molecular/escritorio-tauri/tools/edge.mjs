@@ -29,7 +29,7 @@ export const SECCIONES = [
 
 // cajas de la interfaz que no se deben pisar entre sí
 export const JS_SOLAPES = `(()=>{
-  const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
+  const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-btn, .preguntas-caja, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
   // La portada de un celular chico se desliza (con-scroll): se mide con ella al final, donde la paleta fija no debe
   // tapar nada; lo que queda más arriba o más abajo se alcanza deslizando, no está “fuera de la pantalla”
   const portada = document.getElementById('portada'), desliza = !!portada && !portada.hidden && portada.classList.contains('con-scroll');

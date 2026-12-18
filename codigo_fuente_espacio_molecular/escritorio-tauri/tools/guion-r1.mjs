@@ -82,7 +82,11 @@ export async function correr(h) {
       await panel(estado);
       await mouseFuera();
       await esperar(500);
-      const s = await solapes(), libre = await menuLibre(), a = await cartel();
+      // Fase 10A: la pregunta ya no es un cartel: se revisa con la caja del botón «Preguntas» abierta
+      if (cual === 'pregunta') { await js(`__em3d.anuncio.abrirPreguntas(true)`); await esperar(400); }
+      const s = await solapes(), libre = await menuLibre();
+      const a = cual === 'pregunta' ? { visible: await js(`!!document.querySelector('#preguntasCaja:not([hidden])')`) } : await cartel();
+      if (cual === 'pregunta') await js(`__em3d.anuncio.cerrarPreguntas()`);
       combos++;
       if (!s.length && libre && a.visible) limpias++;
       comprobar(!s.length && libre && a.visible, `${tam[0]} px · recuadro ${estado} · ${cual}: ${s.length ? s.join(' | ') : '0 solapes'}${libre ? '' : ' · MENÚ TAPADO'}${a.visible ? '' : ' · sin cartel'}`);
@@ -91,8 +95,8 @@ export async function correr(h) {
     await ir('tabla-tabla3d', 400); await ir('circuitos-circuito', 2000);
     comprobar((await cartel()).tipo === 'guia', `${tam[0]} px: al entrar sale la guía`);
     await revisar('abierto', 'guia');
-    for (let i = 0; i < 3 && (await cartel()).tipo !== 'pregunta'; i++) await clic('#barra button', '+ Ampolleta', { pausa: 700 });
-    comprobar((await cartel()).tipo === 'pregunta', `${tam[0]} px: con 3 ampolletas en serie sale la pregunta`);
+    for (let i = 0; i < 3 && !(await js(`__em3d.anuncio.hayPregunta()`)); i++) await clic('#barra button', '+ Ampolleta', { pausa: 700 });
+    comprobar(await js(`__em3d.anuncio.hayPregunta()`), `${tam[0]} px: con 3 ampolletas en serie sale la pregunta`);
     for (const estado of ['abierto', 'plegado', 'oculto']) await revisar(estado, 'pregunta');
     for (let i = 0; i < 3 && (await cartel()).tipo !== 'aviso'; i++) await clic('#barra button', '+ Ampolleta', { pausa: 600 });
     comprobar(/Caben 4/.test((await cartel()).texto || ''), `${tam[0]} px: al pasar de 4 sale el aviso “Caben 4 ampolletas”`);

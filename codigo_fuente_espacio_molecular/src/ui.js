@@ -1,6 +1,7 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
 import { MAC, accionMac } from './plataforma.js';
+import { estado as estadoDe, total as totalDe, irPaso } from './reproductor_calc.js';
 export function h(tag, attrs = {}, ...hijos) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -475,8 +476,7 @@ export function botonAccion({ icono = IC.play, texto = '', alPresionar, titulo }
 const VELOCIDADES = [0.5, 1, 2];
 export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   let lista = pasos, t = 0, vel = 1, andando = false, previo = '';
-  const total = () => lista.reduce((a, p) => a + (p.dur || 3), 0);
-  const inicio = (i) => lista.slice(0, i).reduce((a, p) => a + (p.dur || 3), 0);
+  const total = () => totalDe(lista);
   const principal = botonAccion({ ...accion, alPresionar: () => (andando ? pausar() : reproducir()) });
   const reset = h('button', { class: 'rp-b', title: 'Volver al principio', 'aria-label': 'Volver al principio', html: IC.reiniciar, onclick: () => reiniciar() });
   const bvel = h('button', { class: 'rp-b rp-vel', title: 'Cambiar la velocidad', onclick: () => { vel = VELOCIDADES[(VELOCIDADES.indexOf(vel) + 1) % VELOCIDADES.length]; pintar(true); } });
@@ -486,13 +486,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
     zona.innerHTML = '';
     lista.forEach((p, i) => zona.append(h('button', { class: 'rp-paso', title: `Paso ${i + 1}: ${p.t || ''}`, 'aria-label': `Paso ${i + 1}`, onclick: () => ir(i) }, String(i + 1))));
   }
-  function estado() {
-    const T = total();
-    let i = 0, acum = 0;
-    while (i < lista.length - 1 && t >= acum + (lista[i].dur || 3)) { acum += lista[i].dur || 3; i++; }
-    const d = lista[i] ? lista[i].dur || 3 : 1;
-    return { t, total: T, paso: i, k: Math.min(1, Math.max(0, (t - acum) / d)), andando, fin: T > 0 && t >= T - 1e-4, nuevo: t <= 0 && !andando };
-  }
+  const estado = () => estadoDe(lista, t, andando); // la regla del reproductor vive en reproductor_calc.js (se prueba en Node)
   function pintar(forzar) {
     const e = estado();
     principal.estado(e.andando ? 'corriendo' : e.fin ? 'hecho' : e.nuevo ? 'listo' : 'pausado');
@@ -511,7 +505,8 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   function reproducir() { if (t >= total() - 1e-4) t = 0; andando = true; pintar(); }
   function pausar() { andando = false; pintar(); }
   function reiniciar() { t = 0; andando = false; pintar(true); }
-  function ir(i) { t = inicio(i) + 0.001; andando = true; pintar(true); }
+  // Elegir un paso lo deja en pausa al inicio del paso (Fase 10A); con { seguir: true } sigue reproduciendo, como antes
+  function ir(i, { seguir = false } = {}) { const r = irPaso(lista, i, { seguir }); t = r.t; andando = r.andando; pintar(true); }
   el.estado = estado;
   el.reproducir = reproducir;
   el.pausar = pausar;
@@ -563,61 +558,38 @@ export function franja() {
   return el;
 }
 
-/* ---------- un solo cartel arriba al centro: guía, pregunta o aviso ----------
+/* ---------- un solo cartel arriba al centro: guía o aviso · y el botón «Preguntas» ----------
    guía      una indicación corta: se va sola a los 10 s
-   pregunta  la de cierre: la cámara le deja sitio y se va 8 s después de acertar
    aviso     explica por qué pasó (o no pasó) algo: 5 s; sale aunque las ayudas estén desactivadas
-   Todos tienen ×, el tiempo espera mientras se está leyendo y el botón del globo de diálogo (#btnGuia)
-   esconde o trae de vuelta el último. */
-const DURA = { guia: 10000, aviso: 5000, acierto: 8000 };
+   Los dos tienen ×, el tiempo espera mientras se está leyendo y el botón del globo de diálogo (#btnGuia)
+   esconde o trae de vuelta el último.
+   Las preguntas de cierre (Fase 10A) ya no salen solas arriba ni mueven la cámara: viven en un botón «Preguntas» (a la
+   derecha, bajo los controles de vista) con la cuenta de las que faltan. Cerrado por defecto; la caja se abre y se cierra
+   cuando la persona quiere, con ‹ › y números para saltar de una a otra. No reserva lugar (no usa data-reserva). */
+const DURA = { guia: 10000, aviso: 5000 };
 const TIC = 200;
 export function crearAnuncios(app) {
   const fr = franja();
   fr.id = 'anuncio'; fr.hidden = true;
   const x = h('button', { class: 'an-x', title: 'Cerrar', 'aria-label': 'Cerrar el cartel', html: IC.x });
-  const extra = fr.querySelector('.fr-extra');
-  // celular acostado: la pregunta se puede plegar a una fila para ver la escena (el botón solo aparece ahí, por CSS)
-  const plg = h('button', { class: 'an-plg', 'aria-expanded': 'true' });
-  const bajo = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px)') : null;
-  let plegada = false;
-  const rotular = () => {
-    fr.classList.toggle('plegada', plegada);
-    plg.setAttribute('aria-expanded', String(!plegada));
-    plg.setAttribute('aria-label', plegada ? 'Ver la pregunta' : 'Plegar la pregunta');
-    plg.title = plg.getAttribute('aria-label');
-    plg.innerHTML = plegada ? `<b>❓ Pregunta · Ver</b>${IC.abajo}` : IC.arriba;
-  };
-  rotular();
-  fr.append(plg, x);
-  const cola = { aviso: null, pregunta: null, guia: null };
-  let visible = null, ultimo = null, reloj = 0, reservado = 0;
+  fr.append(x);
+  const cola = { aviso: null, guia: null };
+  let visible = null, ultimo = null, reloj = 0;
   let ayudas = leer('ayudas', true) !== false;
   const sirve = (c) => !!c && !c.cerrado && (c.tipo === 'aviso' || ayudas || !!c.pedido);
 
   function pintar() {
-    visible = [cola.aviso, cola.pregunta, cola.guia].find(sirve) || null; // en orden de prioridad
+    visible = [cola.aviso, cola.guia].find(sirve) || null; // en orden de prioridad
     if (visible) {
       if (fr.parentNode !== app.centro) app.centro.append(fr); // las secciones vacían esa zona al cambiar
       fr.dataset.tipo = visible.tipo;
       fr.dataset.nivel = visible.nivel || '';
-      if (!visible.nodo) fr.poner(visible);
-      else if (extra.hidden || extra.firstChild !== visible.nodo) fr.contenido(visible.nodo);
+      fr.poner(visible);
     }
     fr.hidden = !visible;
-    fr.toggleAttribute('data-reserva', ocupa()); // la cámara deja libre solo el alto de una pregunta abierta
-    const g = cola.pregunta || cola.guia, b = document.getElementById('btnGuia');
-    if (b) b.classList.toggle('guardado', !!g && visible !== g);
+    const b = document.getElementById('btnGuia');
+    if (b) b.classList.toggle('guardado', !!cola.guia && visible !== cola.guia);
     if (visible && visible.queda != null && !reloj) reloj = setInterval(tic, TIC);
-    medir();
-  }
-  const ocupa = () => sirve(cola.pregunta) && !(plegada && bajo && bajo.matches);
-  function medir() {
-    const q = ocupa();
-    if (q && visible !== cola.pregunta) return; // un aviso la tapa un momento: la cámara no se mueve
-    const alto = q ? fr.offsetHeight : 0;
-    if (Math.abs(alto - reservado) < 4) return;
-    reservado = alto;
-    requestAnimationFrame(() => { if (app.reencuadrar) app.reencuadrar(); });
   }
   function cerrar(c) {
     if (c === cola.aviso) cola.aviso = null; else { c.cerrado = true; c.pedido = false; }
@@ -630,10 +602,140 @@ export function crearAnuncios(app) {
     if (visible.queda <= 0) cerrar(visible);
   }
   x.addEventListener('click', () => { x.blur(); if (visible) cerrar(visible); });
-  plg.addEventListener('click', () => { plegada = !plegada; rotular(); pintar(); });
-  if (bajo && bajo.addEventListener) bajo.addEventListener('change', () => pintar());
   fr.addEventListener('keydown', (e) => { if (e.key === 'Escape' && visible) { e.preventDefault(); e.stopPropagation(); cerrar(visible); } });
-  new ResizeObserver(() => medir()).observe(fr);
+
+  /* ----- botón «Preguntas» y su caja ----- */
+  const P = []; // [{ id, nodo, hecha }] en el orden en que la escena las fue pidiendo
+  let sel = null, abierta = false, habilitada = false; // habilitada: la sección tiene preguntas (cierre) aunque todavía no haya pedido ninguna
+  const nPend = () => P.filter((p) => !p.hecha).length;
+  const insignia = h('span', { class: 'preguntas-n', 'aria-hidden': 'true' });
+  const btn = h('button', { class: 'preguntas-btn', id: 'preguntasBtn', 'aria-expanded': 'false', 'aria-controls': 'preguntasCaja', hidden: true },
+    h('span', { class: 'preguntas-ico', 'aria-hidden': 'true' }, '?'), h('span', { class: 'preguntas-txt' }, 'Preguntas'), insignia);
+  const tit = h('h3', { class: 'pq-tit', id: 'preguntasTit', 'aria-live': 'polite' });
+  const ant = h('button', { class: 'pq-nav', title: 'Pregunta anterior', 'aria-label': 'Pregunta anterior', html: IC.izq, onclick: () => moverSel(-1) });
+  const sig = h('button', { class: 'pq-nav', title: 'Pregunta siguiente', 'aria-label': 'Pregunta siguiente', html: IC.der, onclick: () => moverSel(1) });
+  const cierra = h('button', { class: 'an-x pq-x', title: 'Cerrar las preguntas', 'aria-label': 'Cerrar las preguntas', html: IC.x, onclick: () => abrirCaja(false) });
+  const nums = h('div', { class: 'pq-nums', role: 'group', 'aria-label': 'Ir a una pregunta' });
+  const cuerpo = h('div', { class: 'pq-cuerpo' });
+  const caja = h('section', { class: 'preguntas-caja', id: 'preguntasCaja', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'preguntasTit', hidden: true },
+    h('div', { class: 'pq-cab' }, ant, tit, sig, cierra), nums, cuerpo);
+  app.raiz.append(btn, caja);
+  const idx = () => P.findIndex((p) => p.id === sel);
+
+  function pintarCaja() {
+    const i = idx();
+    if (i < 0) {
+      tit.textContent = 'Preguntas'; ant.disabled = sig.disabled = true; nums.replaceChildren();
+      cuerpo.replaceChildren(h('p', { class: 'pq-vacia' }, 'Las preguntas aparecen aquí cuando termina la animación o llega al final.'));
+      return;
+    }
+    const n = P.length, p = P[i];
+    tit.textContent = `Pregunta ${i + 1} de ${n}`;
+    ant.disabled = i === 0; sig.disabled = i === n - 1;
+    nums.replaceChildren(...P.map((q, j) => h('button', {
+      class: 'pq-num' + (q.hecha ? ' hecha' : ''), 'aria-current': j === i ? 'true' : null,
+      'aria-label': `Pregunta ${j + 1}${q.hecha ? ', respondida' : ''}`, onclick: () => { sel = q.id; pintarCaja(); },
+    }, String(j + 1), q.hecha ? h('span', { class: 'pq-ok', 'aria-hidden': 'true' }, '✓') : null)));
+    // cada respuesta rehace el nodo de la pregunta: el foco vuelve al mismo botón para poder seguir con el teclado
+    const aqui = cuerpo.contains(document.activeElement) ? [...cuerpo.querySelectorAll('button')].indexOf(document.activeElement) : -1;
+    cuerpo.replaceChildren(p.nodo);
+    if (aqui >= 0) { const b = cuerpo.querySelectorAll('button')[aqui]; if (b) b.focus({ preventScroll: true }); }
+  }
+  function pintarBoton() {
+    const hay = P.length > 0 || habilitada, pend = nPend();
+    btn.hidden = !hay;
+    insignia.hidden = !P.length;
+    insignia.textContent = pend ? String(pend) : '✓';
+    insignia.classList.toggle('lista', P.length > 0 && !pend);
+    btn.setAttribute('aria-label', P.length ? (pend ? `Preguntas: ${pend} sin responder` : 'Preguntas: todas respondidas') : 'Preguntas');
+    if (!hay && abierta) abrirCaja(false);
+    posicionar();
+  }
+  function abrirCaja(v, id) {
+    if (id !== undefined) sel = id;
+    const estaba = abierta;
+    abierta = !!v && (P.length > 0 || habilitada);
+    // al abrir, la que falta: si la que quedó a la vista ya está contestada y hay otras pendientes, se va a la primera pendiente
+    if (abierta && !estaba && id === undefined && P.length && (idx() < 0 || (P[idx()].hecha && P.some((p) => !p.hecha)))) sel = (P.find((p) => !p.hecha) || P[0]).id;
+    caja.hidden = !abierta;
+    btn.setAttribute('aria-expanded', String(abierta));
+    if (abierta) { pintarCaja(); posicionar(); }
+    app.despertar && app.despertar();
+  }
+  function moverSel(d) { const i = idx(); const j = Math.max(0, Math.min(P.length - 1, i + d)); if (j !== i) { sel = P[j].id; pintarCaja(); } }
+  // Dónde va el botón (Fase 10A), según lo que haya libre:
+  //  · pantalla ancha (más de 1250 px): bajo los controles de vista, a su borde derecho; los recuadros de la derecha bajan
+  //    lo que mide el botón (--preg-desp) para no quedar debajo;
+  //  · pantalla media, baja o angosta: en la fila de arriba, entre el título y los controles de vista, si cabe (entero o solo el «?»
+  //    y la cuenta); entonces nada baja;
+  //  · si no cabe (celular vertical): bajo los controles de vista, y también baja el cartel de arriba (--preg-desp-c).
+  // La caja, en pantallas bajas o angostas, es una hoja sobre la barra.
+  const compacto = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px), (max-height: 520px)') : null;
+  const medio = typeof matchMedia === 'function' ? matchMedia('(max-width: 1250px)') : null;
+  function posicionar() {
+    const vc = document.getElementById('vistaCtl'), A = app.raiz.getBoundingClientRect(), R = app.raiz.style;
+    let fila = false, bajaCentro = false;
+    btn.classList.remove('corto');
+    const bh = btn.offsetHeight || 34, bw = btn.offsetWidth || 112;
+    if (vc && vc.offsetWidth) {
+      const r = vc.getBoundingClientRect();
+      const enMedio = !!(medio && medio.matches) || !!(compacto && compacto.matches);
+      if (enMedio) {
+        const m = document.getElementById('btnMenu'), li = m && m.offsetWidth ? m.getBoundingClientRect().right : 0;
+        const hueco = r.left - li - 16;
+        if (r.height <= bh + 24) {
+          if (hueco >= bw) fila = true;
+          else if (hueco >= 76) { btn.classList.add('corto'); fila = true; }
+        }
+        bajaCentro = !fila;
+      }
+      if (fila) { R.setProperty('--preg-y', `${Math.round(r.top - A.top + (r.height - bh) / 2)}px`); R.setProperty('--preg-x', `${Math.round(A.right - r.left + 8)}px`); }
+      else { R.setProperty('--preg-y', `${Math.round(r.bottom - A.top + 6)}px`); R.removeProperty('--preg-x'); }
+    }
+    // pantalla ancha: si el cartel de arriba (que en Modo docente es más ancho y baja bajo los controles) llega hasta el botón, baja un poco
+    if (!fila && !bajaCentro && !btn.hidden) {
+      const ac = document.getElementById('arribaCentro');
+      R.setProperty('--preg-desp-c', '0px'); // se mide sin desplazamiento
+      if (ac && ac.offsetWidth) {
+        const br = btn.getBoundingClientRect();
+        for (const e of ac.children) {
+          if (e.hidden || !e.offsetWidth) continue;
+          const q = e.getBoundingClientRect();
+          if (q.right > br.left - 6 && q.left < br.right + 6 && q.bottom > br.top - 4 && q.top < br.bottom + 4) { bajaCentro = true; break; }
+        }
+      }
+    }
+    const aqui = !btn.hidden && !fila;
+    // en Modo docente los recuadros de la derecha crecen con zoom (--zd): el corrimiento se divide para que baje lo justo
+    const zd = app.raiz.classList.contains('docente') ? (parseFloat(getComputedStyle(app.raiz).getPropertyValue('--zd')) || 1) : 1;
+    // pantalla ancha: los recuadros de la derecha parten a 70 px; bajan solo lo que falta para quedar 6 px bajo el botón
+    let desp = bh + 8;
+    const ancha = !(medio && medio.matches) && !(compacto && compacto.matches);
+    if (aqui && ancha && vc && vc.offsetWidth) desp = Math.max(0, vc.getBoundingClientRect().bottom - A.top + 6 + bh + 6 - 70 * zd);
+    R.setProperty('--preg-desp', aqui ? `${(desp / zd).toFixed(1)}px` : '0px');
+    R.setProperty('--preg-desp-c', aqui && bajaCentro ? `${bh + 8}px` : '0px');
+    const b = app.barra && app.barra.getBoundingClientRect();
+    // celular vertical: el recuadro baja con el cartel y no debe llegar a la barra de abajo
+    const ai = document.getElementById('arribaIzq');
+    if (aqui && bajaCentro && b && b.height && ai) {
+      const altoC = parseFloat(R.getPropertyValue('--alto-centro')) || 0;
+      R.setProperty('--preg-panel-max', `${Math.max(120, Math.round(b.top - 4 - (ai.getBoundingClientRect().top + altoC + bh + 8)))}px`);
+    } else R.removeProperty('--preg-panel-max');
+    // la hoja de abajo no pisa el panel de la izquierda ni los recuadros de la derecha: ocupa el ancho de la zona libre
+    if (abierta && compacto && compacto.matches && app.areaLibre) {
+      const ar = app.areaLibre();
+      R.setProperty('--preg-izq', `${Math.max(8, Math.round(ar.x0))}px`);
+      R.setProperty('--preg-der', `${Math.max(8, Math.round(A.width - ar.x1))}px`);
+      // y no llega hasta el botón ni los controles de arriba: lo que sobra se desplaza dentro de la hoja
+      const bb = btn.getBoundingClientRect(), vv = vc ? vc.getBoundingClientRect() : bb;
+      const tope = Math.max(bb.bottom, vv.bottom) - A.top + 6, piso = b && b.height ? b.top - A.top - 8 : A.height - 12;
+      R.setProperty('--preg-max', `${Math.max(110, Math.round(piso - tope))}px`);
+    } else { R.removeProperty('--preg-izq'); R.removeProperty('--preg-der'); R.removeProperty('--preg-max'); }
+    R.setProperty('--preg-bajo', `${b && b.height ? Math.round(A.bottom - b.top + 8) : 12}px`);
+  }
+  btn.addEventListener('click', () => abrirCaja(!abierta));
+  caja.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirCaja(false); btn.focus({ preventScroll: true }); } });
+  { const ojo = new ResizeObserver(() => { posicionar(); pintarBoton(); }); const vc = document.getElementById('vistaCtl'); if (vc) ojo.observe(vc); if (app.barra) ojo.observe(app.barra); if (app.centro) ojo.observe(app.centro); ojo.observe(fr); ojo.observe(app.raiz); }
 
   anuncios = {
     guia(html, detalle = '') {
@@ -641,13 +743,20 @@ export function crearAnuncios(app) {
       if (!g || g.html !== html || g.detalle !== detalle) cola.guia = { tipo: 'guia', html, detalle, queda: DURA.guia };
       pintar();
     },
-    pregunta(nodo, { id, hecha = false } = {}) {
-      let p = cola.pregunta;
-      if (!p || p.id !== id || p.cerrado) { p = cola.pregunta = { tipo: 'pregunta', id, queda: null }; cola.guia = null; plegada = false; rotular(); }
-      p.nodo = nodo;
-      if (hecha && !p.hecha) p.queda = DURA.acierto;
-      p.hecha = hecha;
-      pintar();
+    // La escena pide una pregunta (casi siempre al terminar una animación): se agrega a la lista y el botón da un pulso.
+    // Nunca se abre sola, salvo que la persona haya tocado algo como «Ver preguntas» (abrir: true).
+    pregunta(nodo, { id, hecha = false, abrir = false } = {}) {
+      let p = P.find((q) => q.id === id);
+      const nueva = !p;
+      if (!p) { p = { id }; P.push(p); }
+      p.nodo = nodo; p.hecha = hecha;
+      if (sel === null || idx() < 0) sel = id;
+      else if (nueva && !hecha && P[idx()] && P[idx()].hecha) sel = id; // la que se estaba viendo ya está contestada: pasa a la nueva
+      pintarBoton();
+      if (abrir) abrirCaja(true, id);
+      else if (abierta) pintarCaja(); // la lista creció o cambió una marca ✓: la fila de números se rehace
+      if (nueva && !abierta && !menosMovimiento()) { btn.classList.remove('pulso'); void btn.offsetWidth; btn.classList.add('pulso'); }
+      app.despertar && app.despertar();
     },
     aviso(html, nivel = 'info', ms) {
       cola.aviso = { tipo: 'aviso', nivel, html, detalle: '', queda: ms || DURA.aviso };
@@ -655,15 +764,35 @@ export function crearAnuncios(app) {
       pintar();
       fr.classList.remove('nueva'); void fr.offsetWidth; fr.classList.add('nueva'); // si el aviso se repite, también se nota
     },
-    hayPregunta: () => !!cola.pregunta && !cola.pregunta.cerrado,
-    quitarPregunta() { cola.pregunta = null; pintar(); },
+    hayPregunta: () => P.some((p) => !p.hecha), // alguna sin responder
+    // una (por su id) o todas; sin ninguna, el botón desaparece
+    quitarPregunta(id) {
+      if (id === undefined) P.length = 0; else { const i = P.findIndex((q) => q.id === id); if (i >= 0) P.splice(i, 1); }
+      if (idx() < 0) sel = P.length ? P[0].id : null;
+      pintarBoton();
+      if (abierta) pintarCaja();
+    },
+    // cierre() avisa que la sección tiene preguntas: el botón se ve desde el principio (así nada salta cuando llega la primera)
+    habilitarPreguntas() { habilitada = true; pintarBoton(); },
+    // al cambiar de pestaña dentro de un módulo: sin lista ni botón hasta que la nueva parte pida los suyos
+    reiniciarPreguntas() { habilitada = false; anuncios.quitarPregunta(); },
+    abrirPreguntas: (v = true) => abrirCaja(v),
+    // Escape: cierra la caja si estaba abierta (devuelve true si lo hizo)
+    cerrarPreguntas() { if (!abierta) return false; abrirCaja(false); return true; },
+    estadoPreguntas: () => ({ total: P.length, pendientes: nPend(), abierta, sel, hechas: P.filter((p) => p.hecha).map((p) => p.id) }),
+    // rectángulo de la caja abierta, en píxeles del lienzo 3D (los letreros se corren para no quedar debajo); null si está cerrada
+    rectPreguntas() {
+      if (!abierta) return null;
+      const r = caja.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
+      return r.width ? { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height } : null;
+    },
     quitarAviso() { cola.aviso = null; pintar(); }, // cuando lo que decía ya no es lo que se ve
     quitarGuia() { cola.guia = null; pintar(); }, // al volver al principio de una animación contada por pasos
     ocultar(html) { if (cola.guia && cola.guia.html === html) cerrar(cola.guia); },
-    quitar() { cola.aviso = cola.pregunta = cola.guia = null; ultimo = null; pintar(); },
+    quitar() { cola.aviso = cola.guia = null; ultimo = null; habilitada = false; anuncios.quitarPregunta(); pintar(); },
     alternar() {
       if (visible) { cerrar(visible); return; }
-      const g = cola.pregunta || cola.guia;
+      const g = cola.guia;
       if (g) Object.assign(g, { cerrado: false, pedido: true, queda: null }); // pedido a mano: se queda
       else cola.aviso = { tipo: 'aviso', detalle: '', queda: DURA.aviso, nivel: 'info', html: 'En esta sección no hay carteles de ayuda.', ...ultimo };
       pintar();
@@ -672,7 +801,7 @@ export function crearAnuncios(app) {
       if (v === undefined) return ayudas;
       ayudas = !!v;
       escribir('ayudas', ayudas);
-      if (!ayudas) [cola.pregunta, cola.guia].forEach(c => { if (c) c.pedido = false; });
+      if (!ayudas && cola.guia) cola.guia.pedido = false;
       pintar();
       return ayudas;
     },

@@ -309,7 +309,7 @@ export function escenaCasa(app, grupo) {
   /* ---------- controles ---------- */
   const rep = reproductor({ pasos: SITUACIONES.sobrecarga.pasos, accion: { texto: SITUACIONES.sobrecarga.boton, icono: IC.play } });
   const selector = segmentado([['sobrecarga', 'Sobrecarga'], ['corto', 'Cortocircuito'], ['fuga', 'Fuga a tierra']], st.sit, (v) => preparar(v));
-  const swDif = interruptor('¿Y sin diferencial?', false, (v) => { st.sinDif = v; if (!st.guion) rep.ir(3); });
+  const swDif = interruptor('¿Y sin diferencial?', false, (v) => { st.sinDif = v; if (!st.guion) rep.ir(3, { seguir: true }); });
   swDif.hidden = true;
   const bReparar = boton('Reparar la falla', () => reparar());
   bReparar.hidden = true;

@@ -1,0 +1,58 @@
+// Fase 10A · pruebas puras: letreros con tope, reproductor que pausa al elegir paso, registro de efímeros.
+import assert from 'node:assert/strict';
+import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano } from '../../src/letreros_calc.js';
+import { irPaso, estado, avanzar, total } from '../../src/reproductor_calc.js';
+import { crearEfimeros } from '../../src/efimeros.js';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+// letreros
+ok(factorAlto(8) > 1 && factorAlto(8) <= 1.9, 'agranda lo chico, con tope 1,9');
+ok(factorAlto(30) === 1, 'tamaño legible no se toca');
+ok(Math.abs(factorAlto(200) * 200 - 64) < 1e-9, 'lo gigante se achica a 64 px');
+ok(factorAlto(0) === 1 && factorAlto(NaN) === 1, 'sin medida: factor 1');
+const area = { x0: 0, x1: 800, y0: 60, y1: 500 };
+ok(dentro({ x: 10, y: 70, w: 100, h: 20 }, area), 'dentro del área');
+ok(!dentro({ x: 10, y: 490, w: 100, h: 30 }, area), 'bajo la barra queda fuera');
+const a = { x: 100, y: 100, w: 120, h: 24 };
+ok(pisa(a, { x: 110, y: 105, w: 120, h: 24 }) && !pisa(a, { x: 300, y: 100, w: 50, h: 24 }), 'pisa detecta choque real');
+const h = elegirHueco(a, [{ x: 100, y: 100, w: 120, h: 24 }], area);
+ok(h && !pisa(h, { x: 100, y: 100, w: 120, h: 24 }), 'encuentra hueco libre');
+const abajo = elegirHueco({ x: 100, y: 480, w: 120, h: 24 }, [], area);
+ok(abajo && abajo.y + abajo.h <= 504, 'un letrero bajo la barra sube al área libre');
+const b = { x: 300, y: 200, w: 120, h: 24 };
+const bloque = [{ ...b }, { x: 300, y: 200 - 1.08 * 24, w: 120, h: 24 }, { x: 300, y: 200 + 1.08 * 24, w: 120, h: 24 }, { x: 300, y: 200 - 2.16 * 24, w: 120, h: 24 }];
+const lado = elegirHueco(b, bloque, area);
+ok(lado && Math.abs(Math.abs(lado.dx) - 1.08 * 120) < 1e-9 && lado.dy === 0 && !bloque.some((o) => pisa(lado, o)), 'arriba y abajo ocupados: se separa en horizontal sin pisar');
+ok(elegirHueco(b, bloque, area, [[0.6, 0], [-0.6, 0]]) === null, 'con solo ±0,6 dos letreros del mismo ancho se siguen pisando');
+ok(elegirHueco({ x: 0, y: 60, w: 800, h: 440 }, [{ x: 0, y: 60, w: 800, h: 440 }], area) === null, 'sin hueco: null');
+// reproductor
+const P = [{ dur: 2 }, { dur: 3 }, { dur: 1 }];
+ok(total(P) === 6, 'duración total');
+let r = irPaso(P, 1);
+ok(r.andando === false, 'elegir paso pausa');
+ok(estado(P, r.t, r.andando).paso === 1 && estado(P, r.t, r.andando).k < 0.01, 'queda al inicio del paso 2');
+ok(irPaso(P, 1, { seguir: true }).andando === true, 'opción seguir conserva lo antiguo');
+ok(irPaso(P, 99).t > 3 && irPaso(P, -4).t < 0.01, 'índice fuera de rango se acota');
+ok(avanzar(P, r.t, false, 1).t === r.t, 'en pausa el tiempo no avanza');
+let s = { t: 5.5, andando: true }; s = avanzar(P, s.t, s.andando, 1);
+ok(s.t === 6 && s.andando === false, 'al final se detiene');
+ok(estado(P, 6, false).fin === true, 'fin marcado');
+// efímeros
+const e = crearEfimeros(); let quitados = 0, cancel = 0;
+const nodo = () => ({ remove() { quitados++; }, setAttribute() {} });
+const n1 = e.poner(nodo(), () => cancel++); e.poner(nodo());
+ok(e.cuantos() === 2, 'dos registrados');
+e.soltar(n1);
+ok(e.barrer('irModo') === 1 && quitados === 1 && cancel === 0, 'soltar evita doble quitada');
+e.poner(nodo(), () => { throw new Error('x'); }); e.poner(nodo());
+ok(e.barrer('blur') === 2 && e.cuantos() === 0, 'un error no corta el barrido');
+ok(e.barrer() === 0, 'barrer vacío no falla');
+// oclusión de letreros por átomos más cercanos
+const esf = [{ x: 200, y: 200, r: 40, prof: 5 }];
+ok(tapado({ x: 210, y: 195 }, 8, esf), 'átomo delante tapa el rótulo');
+ok(!tapado({ x: 210, y: 195 }, 4, esf), 'átomo detrás no tapa');
+ok(!tapado({ x: 300, y: 195 }, 8, esf), 'fuera del disco no tapa');
+const pts = [{ id: 'O', x: 100, y: 100, r: 30, prof: 5 }, { id: 'H', x: 140, y: 100, r: 8, prof: 6 }];
+ok(masCercano(pts, 150, 104) === 'H', 'un H chico se toca con tolerancia');
+ok(masCercano(pts, 110, 100) === 'O', 'gana el más cercano a la cámara');
+ok(masCercano(pts, 400, 400) === null, 'lejos de todo: nada');
+console.log(`fase10a: ${n} comprobaciones OK`);

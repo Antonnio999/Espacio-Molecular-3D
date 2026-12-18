@@ -12,7 +12,7 @@ const HITOS = { zoom: 4, clasificar: 3, alotropos: 3, tierra: 2, carbono: 2, nit
 
 export async function correr(h) {
   const { c, js, esperar, log, comprobar, clic, mouseFuera, panel, captura, solapes, ir } = h;
-  const { foto, tocar, vida, seccion, anuncio, jugar, rapido, responder, revisar } = ayudantes(h);
+  const { foto, tocar, vida, seccion, anuncio, hayPregunta, jugar, rapido, responder, revisar } = ayudantes(h);
   const dicho = () => js(`(()=>{const l=[]; __em3d.scene.traverseVisible(o=>{ if(o.isSprite && o.userData.dice) l.push(o.userData.dice.replace(/\\n/g,' ')); }); return l.join(' | ');})()`);
   const dice = async (t, nombre) => { const d = await dicho(); comprobar(d.includes(t), `${nombre}: “${t}”${d.includes(t) ? '' : ` (se ve: ${d.slice(0, 400)})`}`); };
   const avance = () => js(`(()=>{const e=document.getElementById('modoAvance'); return e.hidden ? '' : e.textContent;})()`);
@@ -21,7 +21,8 @@ export async function correr(h) {
   const siguiente = async (pausa = 900) => { await clic('#barra .carrusel .cr-f[aria-label="Siguiente"]', '', { pausa }); await mouseFuera(); };
   const parte = async (nombre) => { await clic('#barra .segb', nombre, { pausa: 1800 }); await mouseFuera(); };
   // salta a un paso y lo deja quieto a la mitad, para revisarlo
-  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[aria-label="Paso ${n}"]`, '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
+  // Fase 10A: elegir un paso deja la animación en pausa; para ver el paso «cerca del final» se la echa a andar un rato y se la detiene
+  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[aria-label="Paso ${n}"]`, '', { pausa: 120 }); await clic('#barra .baccion', '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
   const tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }); };
   async function mover(etiqueta, valor) {
     const pasos = await js(`(()=>{const r=document.querySelector('#barra input[type=range][aria-label=${JSON.stringify(etiqueta)}]'); r.focus(); return Math.round((${valor} - +r.min) / +r.step);})()`);
@@ -88,9 +89,9 @@ export async function correr(h) {
         comprobar((await vida('paso()')) === n - 1, `${id}: paso ${n}`);
         await revisar(`zoom-${id}-${n}`);
       }
-      await clic('#barra .rp-paso[aria-label="Paso 5"]', '', { pausa: 100 });
+      await clic('#barra .rp-paso[aria-label="Paso 5"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); // Fase 10A: elegir un paso deja en pausa
       await rapido(); await mouseFuera(); await esperar(2600);
-      comprobar((await anuncio()).includes('?'), `${id}: al final sale la pregunta`);
+      comprobar((await hayPregunta()), `${id}: al final sale la pregunta`);
       await revisar(`zoom-${id}-5`);
       await responder(R[id]);
       // la velocidad vuelve a ×1 para que los saltos de paso caigan a la mitad
@@ -181,7 +182,7 @@ export async function correr(h) {
       comprobar((await vida('paso()')) === n - 1, `paso ${n} del carbono`);
       await revisar(`carbono-paso${n}`);
     }
-    await clic('#barra .rp-paso[aria-label="Paso 6"]', '', { pausa: 100 }); await rapido(); await mouseFuera(); await esperar(2800);
+    await clic('#barra .rp-paso[aria-label="Paso 6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(2800);
     await responder('La fotosíntesis');
     await parte('El aire cambia');
     await revisar('carbono-aire-1750');
@@ -203,7 +204,7 @@ export async function correr(h) {
       comprobar((await vida('paso()')) === n - 1, `paso ${n} del nitrógeno (especie ${await vida('especie()')}${QUIEN[n] ? '' : ''})`);
       await revisar(`nitrogeno-paso${n}`);
     }
-    await clic('#barra .rp-paso[aria-label="Paso 6"]', '', { pausa: 100 }); await rapido(); await mouseFuera(); await esperar(3200);
+    await clic('#barra .rp-paso[aria-label="Paso 6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(3200);
     comprobar((await vida('especie()')) === 'n2', 'al final vuelve a ser N₂');
     await revisar('nitrogeno-final');
     await responder('Sus dos átomos');

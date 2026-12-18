@@ -55,7 +55,8 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
   // las que ninguna escena pide (todas, si se agregan; las que sobran, si se reemplaza) salen con «Pregunta de la clase»
   const pendientes = () => (reemplaza ? extra.slice(preguntas.length) : extra).filter((q) => !vistas.has(q.id));
   const hechas = new Set();
-  let actual = null, elegida = null, revelada = false;
+  let actual = null, elegida = null, revelada = false, abrirAlPintar = false;
+  if (app.anuncio.habilitarPreguntas) app.anuncio.habilitarPreguntas(); // botón «Preguntas» a la vista desde que entra la sección
   const acertar = (p) => { hechas.add(p.id); if (!p.preset) hito(clave, p.id); };
   function pintar() {
     const p = todas.find(x => x.id === actual);
@@ -91,24 +92,28 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
         return b;
       }),
       oculta ? h('div', { class: 'preg-fila' }, botonMostrar(mostrar)) : elegida === null && !revelada ? null : h('div', { class: 'preg-fila' }, respuesta(), masClase)),
-    { id: `${clave}/${actual}`, hecha: bien && !respuestaOculta(app) });
+    { id: `${clave}/${actual}`, hecha: bien && !respuestaOculta(app), abrir: abrirAlPintar });
+    abrirAlPintar = false;
   }
   // la pregunta que se cerró sin contestar vuelve a salir; la que ya se acertó, no
   const acertada = () => elegida !== null && elegida === todas.find(x => x.id === actual).ok && (revelada || !respuestaOculta(app));
+  // la pregunta sin contestar sale de la lista; la contestada se queda, con su ✓
+  const soltarActual = () => { if (actual && !acertada()) app.anuncio.quitarPregunta(`${clave}/${actual}`); actual = null; };
   return {
-    decir(html, detalle = '') { actual = null; app.anuncio.quitarPregunta(); app.anuncio.guia(html, detalle); },
-    preguntar(id) {
+    decir(html, detalle = '') { soltarActual(); app.anuncio.guia(html, detalle); }, // la pregunta sin contestar ya no corresponde
+    // La pregunta se agrega al botón «Preguntas» y lo hace pulsar: no se abre sola (abrir: true solo si la persona pidió verla)
+    preguntar(id, { abrir = false } = {}) {
       // con un preset que reemplaza, la pregunta que pide la escena (la n.º i) es la n.º i del preset; si no hay, no se pregunta
       if (reemplaza) {
         const q = extra[preguntas.findIndex((x) => x.id === id)];
-        if (!q) { actual = null; app.anuncio.quitarPregunta(); return; }
+        if (!q) { actual = null; return; }
         id = q.id; vistas.add(id);
       }
       if ((unaVez && hechas.has(id)) || (actual === id && (acertada() || app.anuncio.hayPregunta()))) return;
-      actual = id; elegida = null; revelada = false; pintar();
+      actual = id; elegida = null; revelada = false; abrirAlPintar = abrir; pintar();
     },
     // la escena dejó de estar en el final (se repite un paso): la pregunta no se queda pegada
-    ocultar() { actual = null; app.anuncio.quitarPregunta(); },
+    ocultar() { soltarActual(); },
     quitar() { actual = null; app.anuncio.quitar(); },
   };
 }

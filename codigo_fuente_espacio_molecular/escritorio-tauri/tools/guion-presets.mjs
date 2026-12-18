@@ -130,27 +130,31 @@ export async function correr(h) {
   await esperar(900);
   await js(`(()=>{ const r = document.querySelector('input[type=range][aria-label="Mol"]'); r.value = '2'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await esperar(700);
-  const original = await anuncio();
+  // Fase 10A: las preguntas de cierre viven en la caja del botón «Preguntas» (no en el cartel #anuncio)
+  const cajaPreg = () => js(`(()=>{const e=document.getElementById('preguntasCaja'); return e ? e.textContent.replace(/\\s+/g,' ').trim() : '';})()`);
+  await js(`__em3d.anuncio.abrirPreguntas(true)`); await esperar(400);
+  const original = await cajaPreg();
   comprobar(original.length > 10 && !original.includes('6,022 × 10²³ partículas?'), 'con «agregar», primero sale la pregunta de la app', original.slice(0, 80));
   // en Modo docente las respuestas se piden: se elige y se muestra
-  const opcionesOriginal = await js(`[...document.querySelectorAll('#anuncio .preg button')].map(b => b.textContent)`);
-  await js(`(()=>{ const b = [...document.querySelectorAll('#anuncio .mostrar-resp')][0]; if (b) b.click(); })()`);
+  const opcionesOriginal = await js(`[...document.querySelectorAll('#preguntasCaja .preg button')].map(b => b.textContent)`);
+  await js(`(()=>{ const b = [...document.querySelectorAll('#preguntasCaja .mostrar-resp')][0]; if (b) b.click(); })()`);
   await esperar(300);
-  await js(`document.querySelector('#anuncio .preg button').click()`); // cualquier alternativa
-  await js(`(()=>{ const b = document.querySelector('#anuncio .mostrar-resp'); if (b) b.click(); })()`);
+  await js(`document.querySelector('#preguntasCaja .preg button').click()`); // cualquier alternativa
+  await js(`(()=>{ const b = document.querySelector('#preguntasCaja .mostrar-resp'); if (b) b.click(); })()`);
   await esperar(400);
-  comprobar(await visible('#anuncio .pre-sigue'), 'tras responder aparece «Pregunta de la clase ›»', opcionesOriginal.join(' / '));
-  await js(`document.querySelector('#anuncio .pre-sigue').click()`);
+  comprobar(await visible('#preguntasCaja .pre-sigue'), 'tras responder aparece «Pregunta de la clase ›»', opcionesOriginal.join(' / '));
+  await js(`document.querySelector('#preguntasCaja .pre-sigue').click()`);
   await esperar(500);
-  comprobar((await anuncio()).includes('6,022 × 10²³ partículas?'), 'la pregunta del preset se muestra en el cartel');
-  await js(`document.querySelector('#anuncio .pre-sigue') && document.querySelector('#anuncio .pre-sigue').click()`);
-  await js(`(()=>{ const b = document.querySelector('#anuncio .mostrar-resp'); if (b) b.click(); })()`);
+  comprobar((await cajaPreg()).includes('6,022 × 10²³ partículas?'), 'la pregunta del preset se muestra en la caja «Preguntas»');
+  await js(`document.querySelector('#preguntasCaja .pre-sigue') && document.querySelector('#preguntasCaja .pre-sigue').click()`);
+  await js(`(()=>{ const b = document.querySelector('#preguntasCaja .mostrar-resp'); if (b) b.click(); })()`);
   await esperar(300);
   // la pregunta con HTML: se pide la siguiente y se escribe tal cual
-  const sig = await js(`(()=>{ const b = [...document.querySelectorAll('#anuncio button')].find(x => x.textContent.includes('Pregunta de la clase')); if (b) b.click(); return !!b; })()`);
+  const sig = await js(`(()=>{ const b = [...document.querySelectorAll('#preguntasCaja button')].find(x => x.textContent.includes('Pregunta de la clase')); if (b) b.click(); return !!b; })()`);
   await esperar(500);
-  const t2 = await anuncio();
-  comprobar(!sig || (t2.includes('<b>negrita</b>') && !(await js('window.__xss')) && (await cuantos('#anuncio img, #anuncio script, #anuncio b i')) === 0), 'el HTML de una pregunta del preset se ve como texto y no se ejecuta', t2.slice(0, 100));
+  const t2 = await cajaPreg();
+  comprobar(!sig || (t2.includes('<b>negrita</b>') && !(await js('window.__xss')) && (await cuantos('#preguntasCaja img, #preguntasCaja script, #preguntasCaja b i')) === 0), 'el HTML de una pregunta del preset se ve como texto y no se ejecuta', t2.slice(0, 100));
+  await js(`__em3d.anuncio.cerrarPreguntas()`);
   comprobar((await hitos()) === hitosAntesCierre || JSON.parse(await hitos())['estequiometria/mol'] !== undefined, 'las preguntas del preset no marcan hitos en el progreso');
   const hMol = JSON.parse(await hitos())['estequiometria/mol'];
   comprobar(hMol && !hMol[1].some((x) => x.startsWith('preset')), 'ningún hito «preset-…» en el progreso', JSON.stringify(hMol));
@@ -162,7 +166,8 @@ export async function correr(h) {
   await clic('[role="tab"], .tabs button, button', 'Convertir'); await esperar(900);
   await js(`(()=>{ const r = document.querySelector('input[type=range][aria-label="Mol"]'); r.value = '1'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await esperar(700);
-  comprobar(/PREGUNTA DEL PROFESOR (UNO|DOS)/.test(await anuncio()) && !/Mol/.test((await anuncio()).split('\n')[0]), 'con «reemplazar», la pregunta de la escena es una del preset');
+  await js(`__em3d.anuncio.abrirPreguntas(true)`); await esperar(300);
+  comprobar(/PREGUNTA DEL PROFESOR (UNO|DOS)/.test(await cajaPreg()), 'con «reemplazar», la pregunta de la escena es una del preset');
 
   /* ---------- 2 · ruta, Laboratorio libre y Nomenclatura ---------- */
   await importar(archivo('ejemplo.json', EJEMPLO)); await cerrar();

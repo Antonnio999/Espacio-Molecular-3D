@@ -31,6 +31,7 @@ export function iniciarGestos(app) {
     sph.theta += dx * RAD_POR_PX;
     sph.phi += dy * RAD_POR_PX;
     sph.phi = Math.max(controls.minPolarAngle + EPS, Math.min(controls.maxPolarAngle - EPS, sph.phi));
+    // el tope horizontal solo existe con limitarGiro(…, { estricto: true }); si no, min y max valen ±Infinity y el giro es libre
     sph.theta = Math.max(controls.minAzimuthAngle, Math.min(controls.maxAzimuthAngle, sph.theta));
     camera.position.copy(controls.target).add(off.setFromSpherical(sph));
     camera.lookAt(controls.target);

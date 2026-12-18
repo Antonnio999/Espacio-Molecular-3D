@@ -108,31 +108,45 @@ export function crearClasificador(app) {
 
   const sobre = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest ? e.closest('.tb-cubo') : null; };
   const marcar = (cubo) => Object.values(cubos).forEach(c => c.cubo.classList.toggle('encima', c.cubo === cubo));
+  // Un solo arrastre a la vez (Fase 10A): el puntero queda capturado por la ficha y todo se escucha ahí, no en window.
+  // El clon es un nodo suelto de <body>: se registra en app.efimeros para que lo barran irModo, blur, Escape y pagehide.
+  const suyo = (e) => !!arrastre && e.pointerId === arrastre.pid;
   function mover(e) {
-    if (!arrastre) return;
+    if (!suyo(e)) return;
     if (!arrastre.sombra) {
       if (Math.hypot(e.clientX - arrastre.x, e.clientY - arrastre.y) < 6) return;
-      arrastre.sombra = arrastre.ficha.cloneNode(true);
-      arrastre.sombra.classList.add('tb-sombra');
-      document.body.append(arrastre.sombra);
-      arrastre.ficha.classList.add('lejos');
+      const { ficha } = arrastre;
+      const sombra = ficha.cloneNode(true);
+      sombra.className = 'tb-sombra'; // sin las clases de la ficha (lejos, no…) ni su animación
+      sombra.removeAttribute('aria-pressed'); sombra.removeAttribute('aria-label');
+      sombra.setAttribute('aria-hidden', 'true'); sombra.tabIndex = -1;
+      sombra.style.width = `${arrastre.w}px`;
+      sombra.style.transform = `translate(${e.clientX - arrastre.dx}px, ${e.clientY - arrastre.dy}px)`; // antes de entrar a la página
+      arrastre.sombra = sombra;
+      document.body.append(sombra);
+      app.efimeros.poner(sombra, () => fin(null, true));
+      ficha.classList.add('lejos');
     }
-    arrastre.sombra.style.transform = `translate(${e.clientX - 60}px, ${e.clientY - 50}px)`;
+    arrastre.sombra.style.transform = `translate(${e.clientX - arrastre.dx}px, ${e.clientY - arrastre.dy}px)`;
     marcar(sobre(e.clientX, e.clientY));
   }
+  // e puede ser null (barrido global, Escape, cambio de sección): se cancela el arrastre y se borra el clon
   function fin(e, cancelado) {
     if (!arrastre) return;
-    const { ficha, sombra } = arrastre;
+    const { ficha, sombra, pid } = arrastre;
     arrastre = null; marcar(null);
-    window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', subir); window.removeEventListener('pointercancel', cortar);
+    for (const [t, f] of [['pointermove', mover], ['pointerup', subir], ['pointercancel', cortar], ['lostpointercapture', cortar]]) ficha.removeEventListener(t, f);
+    try { if (ficha.hasPointerCapture(pid)) ficha.releasePointerCapture(pid); } catch (_) { /* ya se soltó */ }
     ficha.classList.remove('lejos');
     if (!sombra) return; // fue un toque: lo atiende el clic
+    app.efimeros.soltar(sombra);
     sombra.remove();
     ficha.recienArrastrada = true; setTimeout(() => { ficha.recienArrastrada = false; }, 0);
-    const cubo = cancelado ? null : sobre(e.clientX, e.clientY);
+    const cubo = cancelado || !e ? null : sobre(e.clientX, e.clientY);
     if (cubo) soltar(ficha, cubo.dataset.g);
   }
-  const subir = (e) => fin(e, false), cortar = (e) => fin(e, true);
+  const subir = (e) => { if (suyo(e)) fin(e, false); };
+  const cortar = (e) => { if (suyo(e)) fin(e, true); };
 
   function empezar() {
     hechas = 0; elegida = null;
@@ -145,8 +159,12 @@ export function crearClasificador(app) {
         onclick: (e) => { e.stopPropagation(); if (!ficha.recienArrastrada) elegir(ficha); },
         onpointerdown: (e) => {
           if (e.button > 0 || ficha.disabled) return;
-          arrastre = { ficha, x: e.clientX, y: e.clientY, sombra: null };
-          window.addEventListener('pointermove', mover); window.addEventListener('pointerup', subir); window.addEventListener('pointercancel', cortar);
+          if (arrastre) fin(null, true); // un segundo toque cierra el primer arrastre (y borra su clon) antes de empezar
+          const r = ficha.getBoundingClientRect(); // desfase y ancho reales: valen también con el Modo docente
+          arrastre = { ficha, pid: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, sombra: null };
+          try { ficha.setPointerCapture(e.pointerId); } catch (_) { /* sin captura: igual funciona con lo demás */ }
+          ficha.addEventListener('pointermove', mover); ficha.addEventListener('pointerup', subir);
+          ficha.addEventListener('pointercancel', cortar); ficha.addEventListener('lostpointercapture', cortar);
         },
       }, h('span', { class: 'tb-dib', html: dibujo(m) }), h('span', { class: 'tb-nom' }, `Muestra ${i + 1}`), leyenda(m));
       ficha.muestra = m; ficha.dataset.g = m.g;
@@ -166,6 +184,6 @@ export function crearClasificador(app) {
 
   return {
     el,
-    quitar() { fin({ clientX: 0, clientY: 0 }, true); ro.disconnect(); el.remove(); },
+    quitar() { fin(null, true); ro.disconnect(); el.remove(); },
   };
 }

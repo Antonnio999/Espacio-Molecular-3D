@@ -30,7 +30,7 @@ export async function correr(h) {
     const L = await letreros(`t==='Grupo' || t==='Período'`);
     comprobar(L.length === 2 && L.every((x) => x.alto === 0.5), `letreros Grupo y Período de alto 0,5 (${L.map((x) => `${x.t} ${x.alto}`).join(', ')})`);
     await captura('tabla-frente');
-    for (const g of [90, 180]) { await girar(g); const a = await azimut(); comprobar(Math.abs(a) <= 77, `girar ${g}°: la cámara se queda en ${a}° (las casillas no se ven por detrás)`); await captura(`tabla-giro${g}`); await ir('tabla-tabla3d', 1500); }
+    for (const g of [90, 180]) { await girar(g); const a = await azimut(); comprobar(Math.abs(Math.abs(a) - g) <= 8, `girar ${g}°: desde la Fase 10A la cámara gira libre y llega a ${a}° (la tabla se ve también por detrás)`); await captura(`tabla-giro${g}`); await ir('tabla-tabla3d', 1500); }
   }
 
   /* ---------- Historia ---------- */
@@ -43,7 +43,7 @@ export async function correr(h) {
     for (const t of etapas) {
       await clic('#panel .segb', t, { pausa: 1500 }); await mouseFuera();
       await captura(`historia-${++i}`);
-      await girar(180); const a = await azimut(); comprobar(Math.abs(a) <= 77, `“${t}”: al girar, la cámara se queda en ${a}°`);
+      await girar(180); const a = await azimut(); comprobar(Math.abs(Math.abs(a) - 180) <= 8, `“${t}”: al girar, la cámara llega a ${a}° (giro libre de 360°)`);
       await captura(`historia-${i}-giro`);
     }
   }
@@ -84,7 +84,9 @@ export async function correr(h) {
     comprobar((await camara()) === antes, 'tocar al lado del trozo no gira la cámara');
     entre(await cronometro(`${filas} >= 3`), 4, 11, 'Li, Na y K en el agua: las tres filas a los');
     await esperar(600);
-    await clic('#anuncio button', 'violento', { pausa: 3200 });
+    await js(`__em3d.anuncio.abrirPreguntas(true)`); await esperar(300); // Fase 10A: la predicción está en la caja «Preguntas»
+    await clic('#preguntasCaja button', 'violento', { pausa: 600 });
+    await js(`__em3d.anuncio.cerrarPreguntas()`); await esperar(2600);
     for (const [i, nombre, min, max] of [[3, 'Rubidio', 2.7, 3.8], [4, 'Cesio', 2.2, 3.3]]) {
       const n = await js(filas);
       const p = await enPantalla((i - 2) * 4.6 + 0.5, -2.8, 1.4); await partir(); await clicEn(...p);
@@ -265,7 +267,7 @@ export async function correr(h) {
     await cronometro(dice('Vuelve'));
     const a = await cronometro(`!(${dice('Vuelve')})`), b = await cronometro(dice('Vuelve'));
     entre(+(a + b).toFixed(2), 4.6, 5.5, 'ciclo completo del electrón');
-    await girar(180); const g = await azimut(); comprobar(Math.abs(g) <= 77, `al girar, la cámara se queda en ${g}°`);
+    await girar(180); const g = await azimut(); comprobar(Math.abs(Math.abs(g) - 180) <= 8, `al girar, la cámara llega a ${g}° (giro libre de 360°)`);
     await captura('llama-giro');
   }
 
@@ -273,6 +275,7 @@ export async function correr(h) {
   async function reacciones() {
     log('\n== Reacciones ==');
     await ir('reacciones', 2500); await panel('abierto');
+    await esperar(1500); // Fase 10A: al abrirse el panel el motor de letreros reacomoda y el desvanecido tarda unos instantes
     const fant = await letreros(`t.startsWith('1 H₂O') || t==='Agua'`);
     comprobar(fant.length === 2 && fant.every((x) => x.op <= 0.76 && x.op >= 0.5), `letreros del producto que se formará con opacidad 0,75 (${fant.map((x) => x.op).join(', ')})`);
     await clic('.cb[aria-label="Subir coeficiente"]', '', { n: 0, pausa: 600 });

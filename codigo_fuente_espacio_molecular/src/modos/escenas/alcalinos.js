@@ -66,8 +66,9 @@ export function escenaAlcalinos(app, grupo) {
     seccion('Lo observado', h('table', { class: 'tablita compacta' }, filas)),
     texto('<b>Cuidado:</b> estas reacciones son peligrosas. Solo se hacen en laboratorio, con trozos muy pequeños y pantalla protectora; por eso estos metales se guardan en aceite.', 'suave'));
 
+  let salio = false; // si se cambió de sección antes de los 2,6 s, el cartel «Ahora pruebe…» no debe aparecer en la sección nueva
   const decir = () => fin.decir(st.libres ? 'Ahora pruebe el <b>rubidio</b> y el <b>cesio</b>.' : 'Pruebe el <b>litio</b>, el <b>sodio</b> y el <b>potasio</b> y compare.');
-  function liberar() { st.libres = true; bloqueo.forEach(b => { b.visible = false; }); setTimeout(() => { if (tl.raiz.parent && vasos[3].t < 0 && vasos[4].t < 0) decir(); }, 2600); } // no tapa la pregunta siguiente
+  function liberar() { st.libres = true; bloqueo.forEach(b => { b.visible = false; }); setTimeout(() => { if (!salio && tl.raiz.parent && vasos[3].t < 0 && vasos[4].t < 0) decir(); }, 2600); } // no tapa la pregunta siguiente
   const bloqueado = (v) => v.i > 2 && !st.libres;
   function echar(v) {
     if (v.t >= 0 || bloqueado(v)) return;
@@ -159,6 +160,6 @@ export function escenaAlcalinos(app, grupo) {
         if (antes < m.dur && v.t >= m.dur) terminar(v);
       });
     },
-    salir() { tl.salir(); fin.quitar(); },
+    salir() { salio = true; tl.salir(); fin.quitar(); },
   };
 }
