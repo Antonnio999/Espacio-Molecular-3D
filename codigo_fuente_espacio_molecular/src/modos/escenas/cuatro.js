@@ -7,6 +7,7 @@ import { h, seccion, boton, segmentado, interruptor, controlesPantalla, sepDock,
 import { GEO, matColor, matElemento, cambiarTexto, spriteSimbolo, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, crearClickeables } from '../comun.js';
 import { definirHitos, hito, tieneHito } from '../../progreso.js';
+import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { suave, miniMolecula, bolita, vidrio, agua } from './util.js';
 
 const R = 4.2; // distancia del centro a cada elemento del cuadrado
@@ -112,7 +113,7 @@ const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 const tramo = (k, desde, hasta) => suave((k - desde) / (hasta - desde));
 
 export function escenaCuatro(app, grupo) {
-  const st = { sit: null, vista: 'antigua', comparar: false, cual: true, nombres: true, ecuacion: true, resp: {} };
+  const st = { sit: null, vista: 'antigua', comparar: false, cual: true, nombres: true, ecuacion: true, resp: {}, marca: {} };
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
   const propio = (x) => { des.push(x); return x; };
@@ -660,21 +661,29 @@ export function escenaCuatro(app, grupo) {
   let preguntaPuesta = '', par = null;
   function preguntar() {
     const id = st.sit, S = SIT[id], r = st.resp[id];
-    const clave = `${id}|${r || ''}`;
+    // modo docente: tocar solo marca; la respuesta sale con “Mostrar respuesta”
+    const oculta = respuestaOculta(app) && !r;
+    const clave = `${id}|${r || ''}|${oculta ? st.marca[id] : ''}`;
     if (preguntaPuesta === clave && textos.querySelector('.preg')) return;
     preguntaPuesta = clave;
+    const anotar = (ok) => { st.resp[id] = ok ? 'ok' : 'no'; if (ok) { hito(HITOS, id); car.marcar(id, true); } };
     const responder = (si) => {
-      st.resp[id] = si === S.nueva ? 'ok' : 'no';
-      if (st.resp[id] === 'ok') { hito(HITOS, id); car.marcar(id, true); }
+      if (respuestaOculta(app)) { st.marca[id] = si; delete st.resp[id]; } else anotar(si === S.nueva);
       preguntar();
+    };
+    const mostrar = () => { if (st.marca[id] === S.nueva) anotar(true); else st.resp[id] = 'vista'; preguntar(); };
+    const bien = r === 'ok' || r === 'vista';
+    const opcion = (t, valor) => {
+      const b = boton(t, () => responder(valor), bien && S.nueva === valor ? 'primario' : '');
+      if (oculta && st.marca[id] === valor) b.dataset.elegida = '';
+      return b;
     };
     const cont = h('div', { class: 'preg' },
       h('b', {}, 'Con lo que hoy sabemos: ¿apareció una sustancia nueva?'),
-      boton('Sí', () => responder(true), r && S.nueva && r === 'ok' ? 'primario' : ''),
-      boton('No', () => responder(false), r && !S.nueva && r === 'ok' ? 'primario' : ''),
-      r ? h('div', { class: 'preg-fila' },
-        h('p', { class: `preg-res ${r}`, html: r === 'ok' ? `✓ ${S.nueva ? 'Sí' : 'No'}. ${S.si}` : `Todavía no. ${S.pista}` }),
-        r === 'ok' ? boton('Siguiente ▶', () => elegir(IDS[(IDS.indexOf(id) + 1) % IDS.length], false), '', 'Ir a la situación siguiente') : null) : null);
+      opcion('Sí', true), opcion('No', false),
+      oculta ? h('div', { class: 'preg-fila' }, botonMostrar(mostrar)) : r ? h('div', { class: 'preg-fila' },
+        h('p', { class: `preg-res ${bien ? 'ok' : 'no'}`, html: r === 'ok' ? `✓ ${S.nueva ? 'Sí' : 'No'}. ${S.si}` : r === 'vista' ? `Respuesta: <b>${S.nueva ? 'Sí' : 'No'}</b>. ${S.si}` : `Todavía no. ${S.pista}` }),
+        bien ? boton('Siguiente ▶', () => elegir(IDS[(IDS.indexOf(id) + 1) % IDS.length], false), '', 'Ir a la situación siguiente') : null) : null);
     textos.contenido(cont);
   }
 

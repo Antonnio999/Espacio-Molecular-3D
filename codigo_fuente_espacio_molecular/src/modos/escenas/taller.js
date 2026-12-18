@@ -4,6 +4,7 @@ import { h, seccion, segmentado, boton } from '../../ui.js';
 import { GEO, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { letrero, liberarGrupo } from '../comun.js';
 import { definirHitos, hito } from '../../progreso.js';
+import { respuestaOculta, botonMostrar } from '../../docente.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 
@@ -45,20 +46,39 @@ export function taller(grupo) {
 export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
   definirHitos(clave, preguntas.length);
   const hechas = new Set();
-  let actual = null, elegida = null;
+  let actual = null, elegida = null, revelada = false;
+  const acertar = (p) => { hechas.add(p.id); hito(clave, p.id); };
   function pintar() {
     const p = preguntas.find(x => x.id === actual);
-    const bien = elegida === p.ok;
+    // modo docente: tocar solo marca la alternativa; el ✓ o ✗ sale con “Mostrar respuesta”
+    const oculta = respuestaOculta(app) && !revelada;
+    const bien = !oculta && elegida === p.ok;
+    const tocar = (i) => {
+      elegida = i;
+      if (oculta) { pintar(); return; }
+      const nuevo = i === p.ok && !bien; if (i === p.ok) acertar(p); pintar(); if (nuevo && p.alAcertar) p.alAcertar();
+    };
+    const mostrar = () => { revelada = true; if (elegida === p.ok) acertar(p); pintar(); if (p.alAcertar) p.alAcertar(); };
+    const respuesta = () => {
+      if (elegida === p.ok) return h('p', { class: 'preg-res ok', html: `✓ ${p.si}` });
+      if (revelada) return h('p', { class: 'preg-res ok', html: `Respuesta: <b>${p.op[p.ok]}</b>. ${p.si}` });
+      return h('p', { class: 'preg-res no', html: `Todavía no. ${p.no}` });
+    };
     app.anuncio.pregunta(h('div', { class: 'preg' },
       h('b', {}, p.q),
-      ...p.op.map((t, i) => boton(t, () => { elegida = i; const nuevo = i === p.ok && !bien; if (i === p.ok) { hechas.add(p.id); hito(clave, p.id); } pintar(); if (nuevo && p.alAcertar) p.alAcertar(); }, i === elegida && bien ? 'primario' : '')),
-      elegida === null ? null : h('div', { class: 'preg-fila' }, h('p', { class: `preg-res ${bien ? 'ok' : 'no'}`, html: bien ? `✓ ${p.si}` : `Todavía no. ${p.no}` }))), { id: `${clave}/${actual}`, hecha: bien });
+      ...p.op.map((t, i) => {
+        const b = boton(t, () => tocar(i), !oculta && i === p.ok && (bien || revelada) ? 'primario' : '');
+        if (oculta && i === elegida) b.dataset.elegida = '';
+        return b;
+      }),
+      oculta ? h('div', { class: 'preg-fila' }, botonMostrar(mostrar)) : elegida === null && !revelada ? null : h('div', { class: 'preg-fila' }, respuesta())),
+    { id: `${clave}/${actual}`, hecha: bien && !respuestaOculta(app) });
   }
   // la pregunta que se cerró sin contestar vuelve a salir; la que ya se acertó, no
-  const acertada = () => elegida !== null && elegida === preguntas.find(x => x.id === actual).ok;
+  const acertada = () => elegida !== null && elegida === preguntas.find(x => x.id === actual).ok && (revelada || !respuestaOculta(app));
   return {
     decir(html, detalle = '') { actual = null; app.anuncio.quitarPregunta(); app.anuncio.guia(html, detalle); },
-    preguntar(id) { if ((unaVez && hechas.has(id)) || (actual === id && (acertada() || app.anuncio.hayPregunta()))) return; actual = id; elegida = null; pintar(); },
+    preguntar(id) { if ((unaVez && hechas.has(id)) || (actual === id && (acertada() || app.anuncio.hayPregunta()))) return; actual = id; elegida = null; revelada = false; pintar(); },
     // la escena dejó de estar en el final (se repite un paso): la pregunta no se queda pegada
     ocultar() { actual = null; app.anuncio.quitarPregunta(); },
     quitar() { actual = null; app.anuncio.quitar(); },

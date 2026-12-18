@@ -13,6 +13,7 @@ const OPCIONES = [0, 1.08, -1.08]; // cuántas “alturas” se puede correr un 
 const CERCA = 1.45, LEJOS = 2.1;
 // cada línea de un letrero se agranda hasta 15 píxeles de alto, como mucho 1,9 veces su tamaño
 const ALTO_LEGIBLE = 15, AGRANDA = 1.9;
+// (el Modo docente pide letras más grandes: ver legible())
 // y si ni así llega a 12 píxeles, ya no se puede leer: se apaga
 const ALTO_MIN = 12, ALTO_ENTERO = 13;
 const suave = THREE.MathUtils.smoothstep;
@@ -21,6 +22,7 @@ export function crearLetreros(app) {
   let nivel = leer('letreros', 'todos');
   if (!NIVELES.some(([v]) => v === nivel)) nivel = 'todos';
   let lista = [], tBuscar = 0, tCalcular = 0;
+  let altoLegible = ALTO_LEGIBLE, agranda = AGRANDA;
   const puntero = { x: -1e4, y: -1e4 };
   const lienzo = app.renderer.domElement;
   const mover = (e) => { const r = lienzo.getBoundingClientRect(); puntero.x = e.clientX - r.left; puntero.y = e.clientY - r.top; };
@@ -71,7 +73,8 @@ export function crearLetreros(app) {
       const agrandada = lt.escP && Math.abs(s.scale.x - lt.escP.x) < 1e-4 && Math.abs(s.scale.y - lt.escP.y) < 1e-4;
       const k = agrandada ? lt.k : 1;
       const natural = r.h / k; // alto que tendría sin agrandarlo
-      lt.kMeta = THREE.MathUtils.clamp((s.userData.minPx || ALTO_LEGIBLE * lineas) / natural, 1, AGRANDA);
+      const minimo = s.userData.minPx ? s.userData.minPx * altoLegible / ALTO_LEGIBLE : altoLegible * lineas;
+      lt.kMeta = THREE.MathUtils.clamp(minimo / natural, 1, agranda);
       if (!s.userData.letrero) continue; // solo se agranda: no se apaga ni se corre
       r = agrandado(r, lt.centro, lt.kMeta / k); // así queda: con eso se calculan los choques
       const prio = s.userData.prio || 0;
@@ -143,5 +146,7 @@ export function crearLetreros(app) {
     },
     // al entrar a otra sección los letreros nuevos se ven de inmediato como corresponde
     reiniciar() { lista = []; tBuscar = 0; tCalcular = 0; },
+    // cuánto debe medir como mínimo cada línea y cuánto se puede agrandar (sin argumentos: lo normal)
+    legible(alto = ALTO_LEGIBLE, tope = AGRANDA) { altoLegible = alto; agranda = tope; tCalcular = 0; },
   };
 }

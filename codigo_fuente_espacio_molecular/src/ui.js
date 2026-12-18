@@ -253,7 +253,7 @@ export function cerrarVentanitas(salvo) {
   }
   return habia;
 }
-function ventanita(boton_, caja) {
+export function ventanita(boton_, caja) {
   VENTANAS.set(caja, boton_);
   boton_.setAttribute('aria-expanded', 'false');
   boton_.addEventListener('click', () => {
@@ -275,6 +275,61 @@ if (typeof window.addEventListener === 'function') {
     for (const [caja, boton_] of VENTANAS) {
       if (!caja.hidden && !caja.contains(e.target) && !boton_.contains(e.target)) { caja.hidden = true; boton_.setAttribute('aria-expanded', 'false'); }
     }
+  }, true);
+}
+
+/* ---------- teclado y ventanas de la clase (cuaderno, ticket, glosario) ---------- */
+// ¿la tecla se está escribiendo en una casilla? Entonces no es un atajo de la app ni de la sección.
+export function escribiendo(e) {
+  const t = e && e.target;
+  if (!t || !t.tagName) return false;
+  return t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || !!t.isContentEditable;
+}
+let dialogo = null; // la ventana abierta: { el, origen }
+export const hayDialogo = () => !!dialogo;
+const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+export function cerrarDialogo() {
+  if (!dialogo) return false;
+  const { el, origen, alCerrar } = dialogo;
+  dialogo = null;
+  el.hidden = true;
+  if (alCerrar) alCerrar();
+  if (origen && origen.isConnected && origen.offsetParent !== null) origen.focus({ preventScroll: true });
+  return true;
+}
+// Ventana que tapa la pantalla: Esc la cierra, Tab no sale de ella y al cerrar el foco vuelve a donde estaba.
+export function abrirDialogo(el, { origen = document.activeElement, alCerrar, foco } = {}) {
+  if (dialogo && dialogo.el !== el) cerrarDialogo();
+  dialogo = { el, origen: dialogo ? dialogo.origen : origen, alCerrar };
+  el.hidden = false;
+  el.querySelectorAll('.dlg-cuerpo').forEach((c) => { c.scrollTop = 0; });
+  const primero = foco || el.querySelector('[data-foco]') || el.querySelector(ENFOCABLES);
+  if (primero) primero.focus({ preventScroll: true });
+}
+export function crearDialogo(id, titulo, clase = '') {
+  const cuerpo = h('div', { class: 'dlg-cuerpo' });
+  const pie = h('div', { class: 'acciones dlg-pie' });
+  const x = h('button', { class: 'dlg-x', title: 'Cerrar (Esc)', 'aria-label': 'Cerrar', html: IC.x, onclick: () => cerrarDialogo() });
+  const caja = h('div', { class: `ayuda-caja dlg-caja ${clase}` }, h('div', { class: 'dlg-cab' }, h('h2', {}, titulo), x), cuerpo, pie);
+  const el = h('div', { id, class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo, hidden: true }, caja);
+  el.addEventListener('pointerdown', (e) => { if (e.target === el) cerrarDialogo(); });
+  document.getElementById('app').append(el);
+  return { el, caja, cuerpo, pie };
+}
+// este oyente se registra antes que los de las secciones: con una ventana abierta, las teclas no llegan a la escena
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('keydown', (e) => {
+    if (!dialogo) return;
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') { e.preventDefault(); cerrarDialogo(); return; }
+    if (e.key === 'Tab') {
+      const l = [...dialogo.el.querySelectorAll(ENFOCABLES)].filter((b) => b.getClientRects().length);
+      if (!l.length) return;
+      const i = l.indexOf(document.activeElement);
+      if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === l.length - 1)) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
+      return;
+    }
+    if (['F1', 'F2', 'F3', 'F4', 'F8'].includes(e.key)) e.preventDefault();
   }, true);
 }
 

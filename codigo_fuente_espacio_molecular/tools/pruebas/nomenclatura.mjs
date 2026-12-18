@@ -378,6 +378,29 @@ caso('geometría', 'dobles enlaces del sulfato, nitrato y perclorato', ['SO4', '
   caso('geometría', 'el O del OH⁻ mira al catión', [...new Set(alReves)], []);
 }
 
+/* ---------- el Laboratorio libre nombra lo armado (composición + cómo está unido) ---------- */
+{
+  const armado = (simbolos, enlaces, extra = {}) => N.compuestoArmado({ simbolos, enlaces, ...extra });
+  const nombre = (r) => (r ? r.nombres.tradicional || r.nombres.stock || r.nombres.sistematica : null);
+  // H₂SO₄ armado en orden de Hill (H H O O O O S): S al centro, dos O–H
+  const sulf = armado(['H', 'H', 'O', 'O', 'O', 'O', 'S'], [[0, 2], [1, 3], [2, 6], [3, 6], [4, 6], [5, 6]]);
+  caso('laboratorio', 'H2O4S es ácido sulfúrico', [sulf?.formula, nombre(sulf)], ['H2SO4', 'ácido sulfúrico']);
+  caso('laboratorio', 'CO2 unido O–C–O', armado(['C', 'O', 'O'], [[0, 1], [0, 2]])?.formula, 'CO2');
+  caso('laboratorio', 'CO2 unido C–O–O no se nombra', armado(['C', 'O', 'O'], [[0, 1], [1, 2]]), null);
+  caso('laboratorio', 'NaCl iónico', armado(['Cl', 'Na'], [[0, 1]], { ionica: true })?.formula, 'NaCl');
+  caso('laboratorio', 'un trozo Na₂Cl₂ de la red sigue siendo NaCl', armado(['Cl', 'Cl', 'Na', 'Na'], [[0, 2], [0, 3], [1, 2], [1, 3]], { ionica: true })?.formula, 'NaCl');
+  caso('laboratorio', 'agua', armado(['H', 'H', 'O'], [[0, 2], [1, 2]])?.formula, 'H2O');
+  caso('laboratorio', 'agua oxigenada H–O–O–H', armado(['H', 'H', 'O', 'O'], [[0, 2], [2, 3], [3, 1]])?.formula, 'H2O2');
+  caso('laboratorio', 'amoníaco', armado(['H', 'H', 'H', 'N'], [[0, 3], [1, 3], [2, 3]])?.formula, 'NH3');
+  // isómeros que no son el compuesto: el ácido carbónico lleva los dos H sobre O
+  caso('laboratorio', 'H–C(=O)–O–O–H no es ácido carbónico', armado(['C', 'H', 'H', 'O', 'O', 'O'], [[0, 1], [0, 3], [0, 4], [4, 5], [5, 2]]), null);
+  caso('laboratorio', 'ácido nítrico bien unido', armado(['H', 'N', 'O', 'O', 'O'], [[0, 2], [2, 1], [1, 3], [1, 4]])?.formula, 'HNO3');
+  caso('laboratorio', 'etanol (orgánico) no se nombra', armado(['C', 'C', 'H', 'H', 'H', 'H', 'H', 'H', 'O'], [[0, 1], [0, 2], [0, 3], [0, 4], [1, 5], [1, 6], [1, 8], [8, 7]]), null);
+  caso('laboratorio', 'Cl–Cl–O no es el óxido Cl₂O', armado(['Cl', 'Cl', 'O'], [[0, 1], [1, 2]]), null);
+  caso('laboratorio', 'un elemento (O₂) no se nombra', armado(['O', 'O'], [[0, 1]]), null);
+  caso('laboratorio', 'con carga no se nombra', armado(['O', 'H'], [[0, 1]], { carga: -1 }), null);
+}
+
 /* ---------- resumen ---------- */
 console.log('\nCasos por grupo:');
 for (const [g, n] of Object.entries(grupos)) console.log(`  ${g.padEnd(28)} ${n}`);

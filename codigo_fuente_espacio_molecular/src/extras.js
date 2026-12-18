@@ -159,23 +159,32 @@ export function aplicarAjustes(app) {
 }
 
 /* ---------- captura de imagen ---------- */
-export async function capturar(app, nombre) {
+// La vista 3D como está, sobre el color de fondo. Se dibuja y se copia en el mismo instante (sin esperar nada):
+// la tarjeta de video borra la imagen apenas la muestra. anchoMax: achica la copia (para guardarla en el cuaderno).
+export function imagenDeVista(app, { anchoMax = 0 } = {}) {
   const r = app.renderer;
   const fondo = getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim() || '#FFFFFF';
   r.setClearColor(fondo, 1);
   r.render(app.scene, app.camera);
+  const k = anchoMax && r.domElement.width > anchoMax ? anchoMax / r.domElement.width : 1;
   const lienzo = document.createElement('canvas');
-  lienzo.width = r.domElement.width; lienzo.height = r.domElement.height;
-  const cx = lienzo.getContext('2d');
-  cx.drawImage(r.domElement, 0, 0);
+  lienzo.width = Math.round(r.domElement.width * k); lienzo.height = Math.round(r.domElement.height * k);
+  lienzo.getContext('2d').drawImage(r.domElement, 0, 0, lienzo.width, lienzo.height);
   r.setClearColor(0x000000, 0);
   app.despertar(); // la captura dejó el fondo pintado en la pantalla
+  return lienzo;
+}
+export function firmar(lienzo) {
+  const cx = lienzo.getContext('2d');
   const t = Math.max(11, Math.round(lienzo.height * 0.014));
   cx.font = `700 ${t}px Nunito, sans-serif`; cx.textAlign = 'right'; cx.textBaseline = 'bottom';
   cx.fillStyle = 'rgba(23, 32, 46, 0.45)';
   cx.fillText(AUTORIA, lienzo.width - t, lienzo.height - t * 0.8);
-  const pedido = new Promise((ok) => lienzo.toBlob(ok, 'image/png'));
-  const blob = await pedido;
+  return lienzo;
+}
+export async function capturar(app, nombre) {
+  const lienzo = firmar(imagenDeVista(app));
+  const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/png'));
   if (!blob) { aviso('No se pudo crear la imagen.', 'alerta'); return; }
   const res = await guardarComo(`${nombre || 'Espacio Molecular 3D'} ${fechaArchivo()}.png`, blob, 'image/png', '.png', 'Imagen PNG');
   if (res === 'dialogo') aviso('Imagen guardada.', 'ok', 2400);
@@ -249,7 +258,13 @@ export function abrirAjustes(app) {
     h('div', { class: 'acciones' },
       boton('Borrar lo construido en el laboratorio', function () { borrar('lab'); app.extra.labBorrado = true; this.textContent = '✓ Se borró lo construido en el laboratorio'; }),
       boton('Borrar el progreso de los desafíos', function () { borrar('desafios'); this.textContent = '✓ Se borró el progreso de los desafíos'; }),
-      boton('Borrar el avance de las secciones', function () { borrarProgreso(); this.textContent = '✓ Se borró el avance'; })),
+      boton('Borrar el avance de las secciones', function () { borrarProgreso(); if (app.borrarTickets) app.borrarTickets(); this.textContent = '✓ Se borró el avance'; }),
+      boton('Borrar el cuaderno', function () {
+        // pide un segundo toque: las notas y las imágenes no se pueden recuperar
+        if (this.dataset.seguro !== '1') { this.dataset.seguro = '1'; this.textContent = '¿Seguro? Toque otra vez para borrar notas e imágenes'; this.classList.add('peligro'); return; }
+        if (app.borrarCuaderno) app.borrarCuaderno();
+        this.textContent = '✓ Se borró el cuaderno'; this.classList.remove('peligro'); this.disabled = true;
+      })),
     h('p', { class: 'ptxt suave' }, `Espacio Molecular 3D · versión ${VERSION}. Funciona sin internet. Lo construido y los ajustes se guardan solo en este computador.`),
     h('p', { class: 'ptxt suave' }, '© 2026 Sebastián Ramírez. Todos los derechos reservados. Prohibida su reproducción, distribución o modificación sin autorización del autor.'),
   );
@@ -288,6 +303,8 @@ export function construirPortada(app, MODOS, GRUPOS) {
       acciones, cur.barra, cur.res, cont, cur.mapa,
       h('div', { class: 'pt-pie' },
         boton('Guía para el docente', () => { document.getElementById('guia').hidden = false; }),
+        boton('Glosario', () => app.abrirGlosario()),
+        h('button', { class: 'btn pt-docente', 'aria-pressed': String(!!app.ajustes.docente), title: 'Letra más grande, preguntas sin respuesta a la vista y ruta por objetivo (F4)', onclick: () => app.ponerDocente(!app.ajustes.docente) }, app.ajustes.docente ? 'Modo docente: activado' : 'Modo docente'),
         boton('Cómo se usa', () => { document.getElementById('ayuda').hidden = false; }),
         boton('Ajustes', () => abrirAjustes(app)),
         botonInstalar('primario'),

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { h, seccion, segmentado, boton } from '../../ui.js';
 import { EL, porZ, configuracion, porNivel, configTexto } from '../../quimica.js';
 import { definirHitos, hito } from '../../progreso.js';
+import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { texto, pegarSobreBarra } from '../comun.js';
 
 const CLAVE = 'tabla/armar';
@@ -116,18 +117,28 @@ function comoMendeleiev() {
   function preguntar() {
     [2, 3].forEach(i => huecos[i].classList.add('hueco'));
     const res = h('p', { class: 'preg-res' });
-    const responder = (bien) => {
-      res.className = `preg-res ${bien ? 'ok' : 'no'}`;
-      res.innerHTML = bien ? '✓ Así fue: se descubrieron el <b>galio</b> (1875) y el <b>germanio</b> (1886), con propiedades muy parecidas a las que predijo.' : 'Todavía no. Si se corre el arsénico, ¿su óxido sigue calzando con la columna?';
+    let marcada = null;
+    const contestar = (bien, vista = false) => {
+      res.className = `preg-res ${bien || vista ? 'ok' : 'no'}`;
+      const hallazgo = 'se descubrieron el <b>galio</b> (1875) y el <b>germanio</b> (1886), con propiedades muy parecidas a las que predijo.';
+      res.innerHTML = bien ? `✓ Así fue: ${hallazgo}` : vista ? `Respuesta: que faltaban elementos por descubrir. Después ${hallazgo}` : 'Todavía no. Si se corre el arsénico, ¿su óxido sigue calzando con la columna?';
       if (bien && !respondida) {
         respondida = true; hito(CLAVE, 'mendeleiev');
         huecos[2].innerHTML = '<b>Ga</b><small>69,7 · Ga₂O₃</small>'; huecos[3].innerHTML = '<b>Ge</b><small>72,6 · GeO₂</small>';
       }
     };
+    // modo docente: tocar solo marca; la respuesta sale con “Mostrar respuesta”
+    const responder = (i) => {
+      marcada = i;
+      if (!respuestaOculta(app)) { contestar(i === 0); return; }
+      botones.forEach((b, k) => b.toggleAttribute('data-elegida', k === i));
+      res.className = 'preg-res'; res.textContent = ''; ver.hidden = false;
+    };
+    const botones = ['Que faltaban elementos por descubrir', 'Que había que correr el As', 'Que la tabla estaba mal'].map((t, i) => boton(t, () => responder(i)));
+    const ver = botonMostrar(() => { ver.hidden = true; botones.forEach((b) => b.removeAttribute('data-elegida')); botones[0].classList.add('primario'); contestar(marcada === 0, true); });
+    ver.hidden = !respuestaOculta(app);
     pregunta.innerHTML = '';
-    pregunta.append(h('b', {}, '¿Qué propuso Mendeléiev para esos huecos?'),
-      boton('Que faltaban elementos por descubrir', () => responder(true)), boton('Que había que correr el As', () => responder(false)), boton('Que la tabla estaba mal', () => responder(false)),
-      h('div', { class: 'preg-fila' }, res));
+    pregunta.append(h('b', {}, '¿Qué propuso Mendeléiev para esos huecos?'), ...botones, h('div', { class: 'preg-fila' }, ver, res));
   }
   empezar();
   return { el, empezar };

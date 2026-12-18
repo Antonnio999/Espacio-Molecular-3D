@@ -4,6 +4,7 @@ import { h, seccion, aviso, segmentado, controlesPantalla, botonAccion, franja, 
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
 import { definirHitos, hito } from '../../progreso.js';
+import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { suave, texturaSuave } from './util.js';
 
 // elec y term de 0 a 1; mal: true si se deforma sin romperse
@@ -43,7 +44,7 @@ const DUR = 3; // segundos que dura cada prueba (brillo, electricidad y golpe)
 export function escenaMetales(app, grupo) {
   const st = { sel: 'Cu', prueba: null, k: 0, t: 0, modo: 'explorar', pausa: false, res: null, clase: {}, preds: {}, ok: 0, total: 0, listo: false };
   // st.escrito: lo que se vio en la última prueba de cada muestra, que queda escrito sobre ella hasta la prueba siguiente
-  const limpiarResultados = () => { st.res = {}; st.escrito = {}; Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; }); st.clase = {}; st.preds = {}; st.ok = st.total = 0; };
+  const limpiarResultados = () => { st.res = {}; st.escrito = {}; Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; }); st.clase = {}; st.preds = {}; st.vistas = {}; st.ok = st.total = 0; };
   limpiarResultados();
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
@@ -164,18 +165,20 @@ export function escenaMetales(app, grupo) {
     tablaRes.innerHTML = '';
     Object.entries(MUESTRAS).forEach(([s, d]) => {
       const r = st.res[s];
-      const completo = tieneTodas(s) && (!predecir() || st.clase[s] != null);
+      // en modo docente, el ✓/✗ y el tipo esperan a “Mostrar respuesta”
+      const vista = (k) => !respuestaOculta(app) || st.vistas[`${s}-${k}`];
+      const completo = tieneTodas(s) && (!predecir() || (st.clase[s] != null && vista('tipo')));
       const celda = (k) => {
         if (!r[k]) return '·';
         if (k === 'brillo') return d.brillo.split(',')[0];
         if (k === 'mal') return d.mal ? 'Se aplana' : 'Se quiebra';
         const v = d[k]; return v >= 0.5 ? 'Conduce' : v >= 0.15 ? 'A medias' : 'No conduce';
       };
-      const marcaPred = (k) => { const p = st.preds[`${s}-${k}`]; return !predecir() || p == null || !r[k] ? '' : p ? ' ✓' : ' ✗'; };
+      const marcaPred = (k) => { const p = st.preds[`${s}-${k}`]; return !predecir() || p == null || !r[k] || !vista(k) ? '' : p ? ' ✓' : ' ✗'; };
       tablaRes.append(h('tr', { class: (completo ? 'ok' : '') + (s === st.sel ? ' sel' : '') }, h('td', { html: `<b>${s}</b>` }), ...PRUEBAS.map(([k]) => h('td', {}, celda(k) + marcaPred(k))), h('td', {}, completo ? TIPO[d.tipo] : '¿?')));
     });
     marcador.hidden = !predecir();
-    marcador.innerHTML = `Predicciones acertadas: <b>${st.ok} de ${st.total}</b>`;
+    marcador.innerHTML = respuestaOculta(app) ? `Predicciones anotadas: <b>${st.total}</b>` : `Predicciones acertadas: <b>${st.ok} de ${st.total}</b>`;
   }
 
   function estadoBotones() {
@@ -219,7 +222,9 @@ export function escenaMetales(app, grupo) {
       const bien = CLASES[i] === d.tipo;
       st.clase[s] = i; st.total++; if (bien) st.ok++;
       pintarTabla();
-      preg.contenido(h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Correcto' : '✗ No'}: es ${TIPO[d.tipo].toLowerCase()}. ${d.nota}`));
+      const respuesta = () => preg.contenido(h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Correcto' : '✗ No'}: es ${TIPO[d.tipo].toLowerCase()}. ${d.nota}`));
+      if (!respuestaOculta(app)) { respuesta(); return; }
+      preg.contenido(h('div', { class: 'preg' }, `Respondiste: “${TIPO[CLASES[i]]}”.`, botonMostrar(() => { st.vistas[`${s}-tipo`] = true; pintarTabla(); respuesta(); })));
     })));
   }
   function cambiarModo(v) {
@@ -250,8 +255,12 @@ export function escenaMetales(app, grupo) {
     st.escrito[s] = txt; escribir();
     notaEl.innerHTML = '';
     notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` }), h('p', { class: 'suave', html: d.nota })));
-    if (e) preg.contenido(h('div', { class: 'preg' }, h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Acertaste' : '✗ No fue así'}: ${txt}`),
-      tieneTodas(s) ? h('button', { class: 'btn primario', onclick: preguntarTipo }, '¿Qué es entonces?') : null));
+    if (e) {
+      const entonces = () => (tieneTodas(s) ? h('button', { class: 'btn primario', onclick: preguntarTipo }, '¿Qué es entonces?') : null);
+      const respuesta = () => preg.contenido(h('div', { class: 'preg' }, h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Acertaste' : '✗ No fue así'}: ${txt}`), entonces()));
+      if (!respuestaOculta(app)) respuesta();
+      else preg.contenido(h('div', { class: 'preg' }, `Predijiste: “${PREGUNTAS[k].op[e.i]}”.`, botonMostrar(() => { st.vistas[`${s}-${k}`] = true; pintarTabla(); respuesta(); })));
+    }
     if (tieneTodas(s)) {
       hito(PROGRESO, s);
       if (!predecir()) aviso(`Con las cuatro pruebas: el ${d.n.toLowerCase()} es ${TIPO[d.tipo].toLowerCase()}.`, 'ok', 4500);

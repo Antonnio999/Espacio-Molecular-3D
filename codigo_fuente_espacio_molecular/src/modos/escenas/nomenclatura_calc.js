@@ -366,6 +366,49 @@ export function revisarNombre(dado, c, sistema) {
   return 'lejos';
 }
 
+/* ---------- Laboratorio libre: ¿lo que se armó es un compuesto de los que la app sabe nombrar? ----------
+   Se compara la composición (no el texto: el laboratorio escribe en orden de Hill, H₂SO₄ sería H₂O₄S) y además
+   cómo están unidos los átomos, para no ponerle nombre a un isómero. */
+let porComposicion = null;
+const claveComposicion = (c) => Object.keys(c).sort().map((s) => `${s}${c[s]}`).join('.');
+function indiceComposicion() {
+  porComposicion = new Map();
+  for (const c of todos()) {
+    if (c.estado === 'ac') continue; // el nombre de la sustancia pura, no el de su disolución
+    const k = claveComposicion(leerFormula(c.formula));
+    if (!porComposicion.has(k)) porComposicion.set(k, []);
+    porComposicion.get(k).push(c);
+  }
+  return porComposicion;
+}
+// ¿los enlaces armados calzan con la familia del compuesto?
+function calzaEstructura(c, simbolos, enlaces) {
+  const es = (i, j, a, b) => (simbolos[i] === a && simbolos[j] === b) || (simbolos[i] === b && simbolos[j] === a);
+  const hay = (a, b) => enlaces.some(([i, j]) => es(i, j, a, b));
+  const peroxido_ = c.familia.startsWith('peróxido');
+  if (peroxido_ !== hay('O', 'O')) return false; // O–O solo (y siempre) en los peróxidos
+  if (hay('H', 'H')) return false;
+  const els = Object.keys(leerFormula(c.formula));
+  const conHidroxilo = peroxido_ ? els.includes('H') : els.includes('H') && els.includes('O') && !els.includes('N') ? true : c.familia === 'oxoácido' || c.familia.startsWith('hidróxido');
+  if (conHidroxilo && !simbolos.every((s, i) => s !== 'H' || enlaces.some(([a, b]) => (a === i && simbolos[b] === 'O') || (b === i && simbolos[a] === 'O')))) return false;
+  // en un óxido u otro binario los átomos del mismo elemento no van unidos entre sí (salvo N₂O, N₂O₃… y Hg₂²⁺)
+  if (els.length === 2 && enlaces.some(([i, j]) => simbolos[i] === simbolos[j] && !['N', 'Hg', 'O'].includes(simbolos[i]))) return false;
+  return true;
+}
+export function compuestoArmado({ simbolos, enlaces, ionica = false, carga = 0 }) {
+  if (carga !== 0 || simbolos.length < 2 || new Set(simbolos).size < 2) return null;
+  const ind = porComposicion || indiceComposicion();
+  const cuenta = {};
+  for (const s of simbolos) cuenta[s] = (cuenta[s] || 0) + 1;
+  let candidatos = ind.get(claveComposicion(cuenta)) || [];
+  // un trozo de red iónica (Na₄Cl₄) es la misma sal
+  if (!candidatos.length && ionica) {
+    const d = Object.values(cuenta).reduce(mcd);
+    if (d > 1) candidatos = ind.get(claveComposicion(Object.fromEntries(Object.entries(cuenta).map(([s, n]) => [s, n / d])))) || [];
+  }
+  return candidatos.find((c) => calzaEstructura(c, simbolos, enlaces)) || null;
+}
+
 /* ---------- balancear una ecuación: los coeficientes enteros más chicos, de 1 a 12 ---------- */
 // reactantes y productos: listas de fórmulas. Devuelve { r: [[fórmula, coef]], p: [[fórmula, coef]] }
 export function balancear(reactantes, productos, max = 12) {

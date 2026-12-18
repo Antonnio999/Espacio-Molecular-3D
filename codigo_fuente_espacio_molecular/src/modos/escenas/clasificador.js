@@ -3,6 +3,7 @@ import { h, boton } from '../../ui.js';
 import { colorDe, radioCov } from '../../quimica.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { rnd } from '../comun.js';
+import { sinPista } from '../../docente.js';
 
 const GRUPOS = [
   { id: 'elemento', t: 'Elemento', d: 'Un solo tipo de átomo', clase: 'pura' },
@@ -93,7 +94,7 @@ export function crearClasificador(app) {
     elegida = null; ficha.setAttribute('aria-pressed', 'false');
     if (m.g !== grupo) {
       ficha.classList.remove('no'); void ficha.offsetWidth; ficha.classList.add('no');
-      decir(`Todavía no. Pista: ${m.p}`, 'mal');
+      decir(sinPista(app, `Todavía no. Pista: ${m.p}`), 'mal');
       return;
     }
     hechas++;

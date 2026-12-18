@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo } from './ui.js';
+import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
 import { marcaAvance } from './portada_curriculo.js';
@@ -365,8 +366,15 @@ function irModo(id, sub) {
   app.despertar();
   try { history.replaceState(null, '', '#' + def.id + (sub ? '-' + sub : '')); } catch (_) {}
   if (piso.visible) setTimeout(app.ajustarPiso, 50);
+  for (const f of app.alEntrar || []) f();
 }
 app.irModo = irModo;
+app.nombreSeccion = (id, sub) => {
+  const def = MODOS.find((m) => m.id === id);
+  if (!def) return id;
+  const parte = def.subs && def.subs.find((s) => s.id === sub);
+  return parte ? parte.nombre : def.nombre;
+};
 let pendienteDock = false;
 new MutationObserver(() => {
   if (pendienteDock) return;
@@ -536,8 +544,7 @@ function moverCamara(dt) {
   if (controls.target.length() > 55) { const c = controls.target.clone().setLength(55).sub(controls.target); controls.target.add(c); camera.position.add(c); }
 }
 window.addEventListener('keydown', (e) => {
-  const tag = (e.target.tagName || '').toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if (escribiendo(e)) return;
   const k = e.key.toLowerCase();
   const it = app.interaccion;
   const mundo = it.mundo;
@@ -554,6 +561,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault(); return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (atajoClase(app, e)) { e.preventDefault(); return; }
   if (k === 'f1') { e.preventDefault(); ayuda.hidden = !ayuda.hidden; return; }
   if (k === 'f2') { e.preventDefault(); if (app.modoId !== 'inicio') presentar(app); return; }
   if (k === 'f11') { e.preventDefault(); app.pantallaCompleta(); return; }
@@ -747,6 +755,7 @@ function inicio() {
   if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) $('panel').classList.add('plegado');
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
+  iniciarClase(app).aplicar();
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Ajustes (engranaje de arriba a la derecha) están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);

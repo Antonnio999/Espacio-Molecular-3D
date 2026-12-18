@@ -2,7 +2,7 @@
 // Fuerzas con flechas, electrones de valencia siempre visibles (la capa mira a la cámara) y enlaces que se forman y se rompen.
 // En vez de avisos flotantes hay una ficha fija con los datos del par que se está moviendo (precalculados) y un historial corto.
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion } from '../ui.js';
+import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, radioCov, colorDe, tintaSobre, contar, formulaTexto, nombreDe, mcd, infoMol } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
 import { paletaElementos, SIMBOLOS_PALETA } from '../panel_lab.js';
@@ -513,7 +513,7 @@ function alSoltar(e) {
 }
 function alTecla(e) {
   if (!app) return;
-  const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'select') return;
+  if (escribiendo(e)) return;
   if (e.key === 'Escape' && colocando) { terminarColocar(); e.stopPropagation(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { deshacer(); e.preventDefault(); e.stopPropagation(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && hover) { guardar(); const s = hover.s; borrarAtomo(hover); anotar(`Se quitó un átomo de ${nombre(s)}`); refrescar(); e.preventDefault(); e.stopPropagation(); }

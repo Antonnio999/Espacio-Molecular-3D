@@ -1,6 +1,6 @@
 // Barra rápida: 10 casillas abajo de la pantalla con elementos para colocar con las teclas 1 a 0.
 // Los elementos se arrastran desde la tabla periódica a una casilla (la tabla sigue funcionando igual).
-import { h, aviso } from './ui.js';
+import { h, aviso, escribiendo } from './ui.js';
 import { EL, colorDe, tintaSobre } from './quimica.js';
 import { leer, escribir } from './almacen.js';
 import { accionDe, teclas, nombreTecla } from './controles.js';
@@ -138,8 +138,7 @@ export function iniciarHotbar(a) {
   // números y tecla para ocultar
   window.addEventListener('keydown', (e) => {
     if (!activa) return;
-    const tag = (e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (escribiendo(e)) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (accionDe(app, e) === 'barra') { e.preventDefault(); e.stopPropagation(); mostrar(!visible); return; }
     const m = /^(Digit|Numpad)(\d)$/.exec(e.code);

@@ -8,6 +8,7 @@ import { tabla } from './tabla.js';
 import { reacciones } from './reacciones.js';
 import { texto, vista } from './comun.js';
 import { CURSOS, OAS } from '../curriculo.js';
+import { sinPista } from '../docente.js';
 
 const CLAVE = 'em3d-desafios';
 function leer() { try { return JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (_) { return {}; } }
@@ -119,7 +120,7 @@ export function iniciarDesafio(app, d) {
       boton('Comprobar', () => {
         const r = d.check(app);
         if (r.ok) { marcar(d.id); decir('¡Logrado! Elija el siguiente en la lista de la derecha.', 'ok'); b.classList.add('logrado'); mostrarLista(app, d); }
-        else decir(r.msg, 'alerta');
+        else decir(sinPista(app, r.msg), 'alerta');
       }, 'primario'),
       boton('Otros desafíos', () => { if (lista && !lista.hidden) cerrarLista(); else mostrarLista(app, d); }, '', 'Mostrar u ocultar la lista de desafíos'),
       boton('Salir', () => {

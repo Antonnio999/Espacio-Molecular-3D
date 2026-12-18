@@ -2,6 +2,7 @@
 // no desaparece ni queda de lado al girar. Las curvas crecen con poner(t, valores); al pasar el mouse por encima se lee
 // cualquier instante ya dibujado (y la sección puede mostrar ese instante en la escena).
 import { h } from '../../ui.js';
+import { tablaDeGrafico } from '../../cuaderno_calc.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const M = { izq: 36, der: 10, arr: 20, aba: 36 }; // márgenes del área de dibujo, en píxeles
@@ -186,6 +187,29 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   ojo.observe(el);
   dibujar();
 
+  // el cuaderno puede llevarse los datos y el dibujo de este gráfico (si está plegado, se abre un instante)
+  const fuente = {
+    el, titulo,
+    tabla: () => (hist.length > 1 ? tablaDeGrafico({ titulo, ejeX, unidad, decimales, series, hist }) : null),
+    dibujo() {
+      if (hist.length < 2) return null;
+      const plegado = el.classList.contains('plegado');
+      if (plegado) el.classList.remove('plegado');
+      dibujar();
+      const copia = lienzo.cloneNode(true);
+      // los colores vienen de la hoja de estilos: se escriben en cada pieza para que la copia se vea igual
+      const de = [lienzo, ...lienzo.querySelectorAll('*')], a = [copia, ...copia.querySelectorAll('*')];
+      de.forEach((n, i) => {
+        const cs = getComputedStyle(n);
+        for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'stroke-linecap', 'font-size', 'font-weight', 'font-family', 'paint-order', 'display']) a[i].style.setProperty(p, cs.getPropertyValue(p));
+      });
+      if (plegado) el.classList.add('plegado');
+      copia.setAttribute('xmlns', NS); copia.setAttribute('width', W); copia.setAttribute('height', H);
+      return { titulo, ancho: W, alto: H, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copia))}` };
+    },
+  };
+  (app.fuentes || (app.fuentes = new Set())).add(fuente);
+
   return {
     el,
     /* agrega el instante t (o, si ya estaba dibujado, solo lleva el cursor ahí) */
@@ -211,6 +235,6 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     predecir(activa) { if (pred && pred.activa !== activa) { pred.activa = activa; arrastrando = false; dibujar(); } },
     prediccion: () => (pred && pred.puesta ? pred.valor : null),
     frase(t) { frase.hidden = !t; if (frase.textContent !== t) frase.textContent = t; },
-    quitar() { ojo.disconnect(); el.remove(); },
+    quitar() { ojo.disconnect(); app.fuentes.delete(fuente); el.remove(); },
   };
 }

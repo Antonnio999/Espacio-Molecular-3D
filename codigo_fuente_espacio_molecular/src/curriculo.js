@@ -68,6 +68,7 @@ export const OAS = [
 export const rotuloOA = (o) => (o.num == null ? 'Repaso 7.°' : `OA ${o.num}`);
 
 const sin = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+export const sinTildes = sin;
 
 // OA que trabaja un modo (según las secciones declaradas arriba)
 export const oasDeModo = (id) => OAS.filter(o => o.secciones.some(s => s[0] === id));
@@ -108,13 +109,16 @@ function palabrasDe(o) {
 let todas = null;
 const vocabulario = () => todas || (todas = new Set(OAS.flatMap(palabrasDe)));
 
-// 0: la palabra empieza igual; 1 o 2: se parece (letras de diferencia); null: no tiene que ver
-function nota(p, lista) {
+const nota = (p, lista) => notaPalabra(p, lista, vocabulario());
+
+// Las mismas reglas las usa el glosario. 0: la palabra empieza igual; 1 o 2: se parece (letras de diferencia);
+// null: no tiene que ver. vocab: todas las palabras bien escritas del texto en que se busca.
+export function notaPalabra(p, lista, vocab) {
   if (lista.some(w => w === p || (p.length !== 4 && w.startsWith(p)))) return 0;
   // cuatro letras que empiezan una palabra pesan igual que un error de tecleo: “clor” puede ser cloro o calor
   if (p.length === 4 && lista.some(w => w.startsWith(p))) return 1;
   // no se adivina con números, con palabras muy cortas ni con palabras que ya están bien escritas
-  if (p.length < 4 || /\d/.test(p) || vocabulario().has(p)) return null;
+  if (p.length < 4 || /\d/.test(p) || vocab.has(p)) return null;
   const max = p.length >= 7 ? 2 : 1;
   let mejor = null;
   for (const w of lista) {

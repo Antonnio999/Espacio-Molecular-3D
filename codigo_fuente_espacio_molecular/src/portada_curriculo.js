@@ -79,7 +79,7 @@ export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alE
       izq.append(h('div', { class: 'mp-curso' }, c.nombre));
       for (const o of deCurso) {
         izq.append(h('button', { class: 'mp-oa', role: 'tab', 'aria-selected': String(o.id === estado.oa), onclick: () => { estado.oa = o.id; pintarMapa(L); } },
-          h('b', {}, rotuloOA(o)), h('span', {}, o.corto)));
+          h('b', {}, rotuloOA(o)), h('span', {}, o.corto), leer(`ticket:${o.id}`) ? h('small', { class: 'mp-ticket', title: 'Ya guardó un ticket de salida de este objetivo' }, '✓ ticket') : null));
       }
     }
     const o = OAS.find(x => x.id === estado.oa);

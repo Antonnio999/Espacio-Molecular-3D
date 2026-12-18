@@ -48,5 +48,11 @@ nada('pizarron');
 comprobar('sin escribir nada salen todos', ids('').length === 13, String(ids('').length));
 comprobar('respeta el filtro por curso', !ids('clor', '1m').includes('8-11'), ids('clor', '1m').join(' '));
 
+// los casos acordados de “clor” (Fase 8): no cambiar sin pedirlo
+comprobar('“clor”: Calor primero y OA 19 segundo', ids('clor').slice(0, 2).join() === '8-11,1m-19', ids('clor').join(' '));
+comprobar('“cloro” trae solo OA 19', ids('cloro').join() === '1m-19', ids('cloro').join(' '));
+incluye('clro', '1m-19');
+incluye('calr', '8-11');
+
 console.log(mal ? `\n${mal} fallas` : '\nTodo bien');
 process.exit(mal ? 1 : 0);

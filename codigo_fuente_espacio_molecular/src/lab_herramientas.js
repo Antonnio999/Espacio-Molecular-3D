@@ -2,6 +2,7 @@
 import { h, aviso, formulaHTML } from './ui.js';
 import { EL, MOLECULAS, contar, formulaTexto, formulaVis, esMetal } from './quimica.js';
 import { filas } from './fichas.js';
+import { compuestoArmado } from './modos/escenas/nomenclatura_calc.js';
 
 const sin = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const plano = (f) => f.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, '');
@@ -122,15 +123,22 @@ export function queConstrui(app, mundo) {
   }
   const c = elegido, nom = nombrar(c), tipo = tipoPredominante(c), info = mundo.infoComp(c);
   const lista = Object.entries(info.enlaces).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} × ${k}`).join('<br>');
+  // los nombres según los tres sistemas (OA 19), si lo armado es un compuesto de los que la app sabe nombrar
+  const idx = new Map(c.atomos.map((a, i) => [a, i]));
+  const comp = nom.nota ? null : compuestoArmado({ simbolos: c.atomos.map(a => a.s), enlaces: c.enlaces.map(e => [idx.get(e.a), idx.get(e.b)]), ionica: c.ionica, carga: c.carga });
+  const sistemas = comp ? [['Tradicional', comp.nombres.tradicional], ['Stock', comp.nombres.stock], ['Sistemática', comp.nombres.sistematica]].filter(([, n]) => n) : [];
+  const nombre = nom.nombre || (comp && (comp.comun || (sistemas[0] && sistemas[0][1])));
   app.ficha.mostrar({
     titulo: '¿Qué construí?',
     html: filas([
-      ['Nombre', nom.nombre ? `<b>${nom.nombre}</b>` : 'No está en la biblioteca de la app'],
+      ['Nombre', nombre ? `<b>${nombre}</b>` : 'No está en la biblioteca de la app'],
+      sistemas.length ? ['Nombres (OA 19)', sistemas.map(([s, n]) => `<small>${s}:</small> ${n}`).join('<br>')] : null,
       ['Fórmula', formulaHTML(info.formulaVis)],
       ['Enlace predominante', `<b>${tipo.corto}</b>`],
       info.polar != null ? ['Molécula', info.polar ? 'Polar' : 'Apolar'] : null,
       lista ? ['Enlaces', lista] : null,
     ]) + `<p class="nota">${tipo.detalle}</p>` + (nom.nota ? `<p class="nota">${nom.nota}</p>` : '')
       + (c.atomos.length > 1 && !c.ionica && !sinLibres(mundo, c) ? '<p class="nota alerta">Quedan electrones sin compartir: todavía no es una molécula estable.</p>' : ''),
+    acciones: sistemas.length ? [['Practicar en Compuestos y nomenclatura', () => app.irModo('nomenclatura', 'nombres'), 'mini']] : [],
   });
 }
