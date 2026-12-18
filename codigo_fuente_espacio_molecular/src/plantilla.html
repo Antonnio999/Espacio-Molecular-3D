@@ -1518,12 +1518,23 @@ img, a { -webkit-user-drag: none; }
 .nm-frac { display: inline-flex; flex-direction: column; vertical-align: middle; align-items: center; text-align: center; margin: 0 0.15em; line-height: 1.25; }
 .nm-num, .nm-den { display: block; padding: 0 0.3em; }
 .nm-den { border-top: 1px solid currentColor; }
+/* fracción dentro de otra (por ejemplo g/mol dentro de una fracción vertical): más liviana y compacta */
+.nm-frac .nm-frac { font-size: 0.85em; line-height: 1.1; margin: 0 0.08em; }
+.nm-frac .nm-frac .nm-num, .nm-frac .nm-frac .nm-den { padding: 0 0.2em; }
+/* rótulos de las 5 opciones de «Notación de los cálculos» en Ajustes: con más peso, a la par de los títulos */
+#ajustesCuerpo .nm-rotulo { font-weight: 800; font-size: 0.94rem; margin-top: 2px; }
 .nm-exp { font-size: 0.75em; line-height: 0; vertical-align: super; margin-left: 0.05em; }
 .nm-u, .nm-de { color: inherit; }
 .nm-aviso, .nm-unidad, .nm-error { display: block; margin-top: 2px; font-size: 0.8rem; font-weight: 700; color: var(--suave); }
 .nm-pasos { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.82rem; line-height: 1.45; font-weight: 600; }
 .nm-paso-t { font-weight: 800; }
 .nm-neutro .nm-paso-t { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* ---------- «Límites del modelo» y modelos macroscópicos (Fase 9B): solo colores de la paleta activa ---------- */
+.limites-modelo { margin-top: 12px; display: flex; }
+.limites-modelo .baccion { min-width: 0; height: 32px; padding: 0 12px 0 9px; font-size: 0.82rem; font-weight: 800; background: var(--sup); color: var(--tinta); border-style: dashed; }
+.limites-modelo .ba-ico, .limites-modelo .ba-ico svg { width: 18px; height: 18px; }
+.limites-modelo .ba-ico svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dlg-limites .plista li { font-size: 0.94rem; }
 </style>
 
 <div id="app">

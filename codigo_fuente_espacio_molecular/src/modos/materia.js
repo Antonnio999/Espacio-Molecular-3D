@@ -7,6 +7,8 @@ import { crearClasificador } from './escenas/clasificador.js';
 import { GEO, matElemento, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../graficos.js';
 import { radioCov } from '../quimica.js';
 import { crearLotes, molde } from '../lotes.js';
+import { crearMacroMezcla } from '../macro_mezcla.js';
+import { ponerAvisoModelo } from '../avisos_modelo.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, encuadrar, letrero } from './comun.js';
 
 let grupo = null, sub = null, est = {}, lotes = null;
@@ -393,11 +395,20 @@ function mezclas(app) {
     const s = spriteTexto(t, 0.5, { color: col, tam: 50, peso: 900, contorno: '#FFFFFF' });
     s.position.set(0, y, 0); grupo.add(s);
   });
-  controlesPantalla(app, segmentado([['cajas', 'Ver las cajas'], ['clasificar', 'Clasificar (arrastrar)']], 'cajas', (v) => {
+  const originales = [...app.panel.children]; // lo que explica las cajas: se oculta mientras se disuelve el soluto
+  controlesPantalla(app, segmentado([['cajas', 'Ver las cajas'], ['clasificar', 'Clasificar (arrastrar)'], ['agua', 'Disolver en agua']], 'cajas', (v) => {
     app.ficha.ocultar();
     if (est.clas) { est.clas.quitar(); est.clas = null; }
+    if (est.agua) { est.agua.quitar(); est.agua = null; }
     if (v === 'clasificar') est.clas = crearClasificador(app);
-    grupo.visible = !est.clas;
+    if (v === 'agua') est.agua = crearMacroMezcla(app);
+    grupo.visible = !est.clas && !est.agua;
+    originales.forEach((el) => { el.style.display = v === 'agua' ? 'none' : ''; }); // style y no hidden: las secciones fijan su display
+    // el vaso mide centímetros y las cajas decenas de unidades: cada vista se encuadra por su cuenta
+    if (est.agua) app.encuadrarLibre(est.agua.caja(), est.agua.dir);
+    else if (v === 'cajas') encuadrar(app, [-7.8, -8.3, -2.6], [7.8, 7.6, 2.3], [0, 0.12, 1]);
+    ponerAvisoModelo(app, est.agua ? 'materia/mezclas#agua' : 'materia/mezclas');
+    app.despertar();
   }));
   encuadrar(app, [-7.8, -8.3, -2.6], [7.8, 7.6, 2.3], [0, 0.12, 1]);
 }
@@ -428,18 +439,21 @@ function entrarSub(app, s) {
 export const materia = {
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
-  salir(app) { if (est.macro) est.macro.des.forEach(x => x.dispose()); if (est.clas) est.clas.quitar(); if (lotes) { lotes.quitar(); lotes = null; } liberarGrupo(app, grupo); grupo = null; est = {}; },
+  salir(app) { if (est.macro) est.macro.des.forEach(x => x.dispose()); if (est.clas) est.clas.quitar(); if (est.agua) est.agua.quitar(); if (lotes) { lotes.quitar(); lotes = null; } liberarGrupo(app, grupo); grupo = null; est = {}; },
   actualizar(app, dt) {
     if (!grupo) return;
+    if (est.agua) { est.agua.actualizar(dt); return; }
     if (sub !== 'estados') { actMezclas(dt); return; }
     actMacro(dt);
     // pasos cortos: la simulación queda estable aunque el computador sea lento
     let r = dt;
     while (r > 1e-6) { const h = Math.min(r, 1 / 60); actEstados(h); r -= h; }
   },
-  caja() { return grupo ? new THREE.Box3().setFromObject(grupo) : null; },
+  caja() { return est.agua ? est.agua.caja() : grupo ? new THREE.Box3().setFromObject(grupo) : null; },
+  alPasar(app, ray) { return sub === 'mezclas' && est.agua ? est.agua.alPasar(ray) : false; },
   alTocar(app, ray) {
     if (sub !== 'mezclas' || est.clas) return;
+    if (est.agua) { est.agua.alTocar(ray); return; }
     const hit = ray.intersectObjects(est.cajas.map(c => c.vid), false)[0];
     if (!hit) { app.ficha.ocultar(); return; }
     const c = hit.object.userData.caja;

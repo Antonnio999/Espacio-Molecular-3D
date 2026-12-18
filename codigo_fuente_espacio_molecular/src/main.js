@@ -18,6 +18,7 @@ import { iniciarComoApp } from './comoapp.js';
 import { buscarNovedades } from './novedad.js';
 import { prepararLotes } from './lotes.js';
 import { crearReposo } from './reposo.js';
+import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
 
 const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
@@ -365,6 +366,7 @@ function irModo(id, sub) {
   $('modoTitulo').textContent = subNom || def.nombre;
   $('modoSub').textContent = subNom ? def.nombre : grupoNom.replace(/^Tema (\d) · .*/, 'Tema $1');
   pintarAvance();
+  ponerAvisoModelo(app, claveAviso(def.id, sub)); // «Límites del modelo»: solo en las secciones que tienen aviso
   app.despertar();
   try { history.replaceState(null, '', '#' + def.id + (sub ? '-' + sub : '')); } catch (_) {}
   if (piso.visible) setTimeout(app.ajustarPiso, 50);
