@@ -44,12 +44,21 @@ export function taller(grupo) {
    preguntas: [{ id, q, op: [textos], ok: índice correcto, si: explicación, no: pista }] */
 // unaVez: la pregunta ya acertada no vuelve a salir, aunque la escena pase por el final otra vez
 export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
-  definirHitos(clave, preguntas.length);
+  definirHitos(clave, preguntas.length); // siempre las de la app: el «2 de 4» de la sección no cambia con un preset (D18)
+  // Preset de clase (capa no destructiva): sus preguntas se agregan a las de la sección o las reemplazan, pero nunca
+  // marcan hitos. app.presetCierre(clave) → { preguntas: [{ id, q, op, ok, si, no, preset: true }], modo } o null.
+  const pre = app.presetCierre ? app.presetCierre(clave) : null;
+  const extra = pre ? pre.preguntas : [];
+  const reemplaza = !!pre && pre.modo === 'reemplazar' && extra.length > 0;
+  const todas = [...preguntas, ...extra];
+  const vistas = new Set();
+  // las que ninguna escena pide (todas, si se agregan; las que sobran, si se reemplaza) salen con «Pregunta de la clase»
+  const pendientes = () => (reemplaza ? extra.slice(preguntas.length) : extra).filter((q) => !vistas.has(q.id));
   const hechas = new Set();
   let actual = null, elegida = null, revelada = false;
-  const acertar = (p) => { hechas.add(p.id); hito(clave, p.id); };
+  const acertar = (p) => { hechas.add(p.id); if (!p.preset) hito(clave, p.id); };
   function pintar() {
-    const p = preguntas.find(x => x.id === actual);
+    const p = todas.find(x => x.id === actual);
     // modo docente: tocar solo marca la alternativa; el ✓ o ✗ sale con “Mostrar respuesta”
     const oculta = respuestaOculta(app) && !revelada;
     const bien = !oculta && elegida === p.ok;
@@ -59,26 +68,45 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
       const nuevo = i === p.ok && !bien; if (i === p.ok) acertar(p); pintar(); if (nuevo && p.alAcertar) p.alAcertar();
     };
     const mostrar = () => { revelada = true; if (elegida === p.ok) acertar(p); pintar(); if (p.alAcertar) p.alAcertar(); };
+    // lo que escribió el profesor en un preset va siempre como texto plano (nunca como HTML)
     const respuesta = () => {
+      if (p.preset) {
+        if (elegida === p.ok) return h('p', { class: 'preg-res ok' }, `✓ ${p.si}`);
+        if (revelada) return h('p', { class: 'preg-res ok' }, 'Respuesta: ', h('b', {}, p.op[p.ok]), `. ${p.si}`);
+        return h('p', { class: 'preg-res no' }, p.no);
+      }
       if (elegida === p.ok) return h('p', { class: 'preg-res ok', html: `✓ ${p.si}` });
       if (revelada) return h('p', { class: 'preg-res ok', html: `Respuesta: <b>${p.op[p.ok]}</b>. ${p.si}` });
       return h('p', { class: 'preg-res no', html: `Todavía no. ${p.no}` });
     };
+    const sigue = pendientes()[0];
+    const contestada = (!oculta && elegida === p.ok) || revelada;
+    const masClase = sigue && contestada ? h('button', { class: 'btn pre-sigue', onclick: () => { vistas.add(sigue.id); actual = sigue.id; elegida = null; revelada = false; pintar(); } }, 'Pregunta de la clase ›') : null;
     app.anuncio.pregunta(h('div', { class: 'preg' },
       h('b', {}, p.q),
       ...p.op.map((t, i) => {
-        const b = boton(t, () => tocar(i), !oculta && i === p.ok && (bien || revelada) ? 'primario' : '');
+        const clase = !oculta && i === p.ok && (bien || revelada) ? 'primario' : '';
+        const b = p.preset ? h('button', { class: `btn ${clase}`.trim(), onclick: () => tocar(i) }, t) : boton(t, () => tocar(i), clase); // el texto de un preset nunca es HTML
         if (oculta && i === elegida) b.dataset.elegida = '';
         return b;
       }),
-      oculta ? h('div', { class: 'preg-fila' }, botonMostrar(mostrar)) : elegida === null && !revelada ? null : h('div', { class: 'preg-fila' }, respuesta())),
+      oculta ? h('div', { class: 'preg-fila' }, botonMostrar(mostrar)) : elegida === null && !revelada ? null : h('div', { class: 'preg-fila' }, respuesta(), masClase)),
     { id: `${clave}/${actual}`, hecha: bien && !respuestaOculta(app) });
   }
   // la pregunta que se cerró sin contestar vuelve a salir; la que ya se acertó, no
-  const acertada = () => elegida !== null && elegida === preguntas.find(x => x.id === actual).ok && (revelada || !respuestaOculta(app));
+  const acertada = () => elegida !== null && elegida === todas.find(x => x.id === actual).ok && (revelada || !respuestaOculta(app));
   return {
     decir(html, detalle = '') { actual = null; app.anuncio.quitarPregunta(); app.anuncio.guia(html, detalle); },
-    preguntar(id) { if ((unaVez && hechas.has(id)) || (actual === id && (acertada() || app.anuncio.hayPregunta()))) return; actual = id; elegida = null; revelada = false; pintar(); },
+    preguntar(id) {
+      // con un preset que reemplaza, la pregunta que pide la escena (la n.º i) es la n.º i del preset; si no hay, no se pregunta
+      if (reemplaza) {
+        const q = extra[preguntas.findIndex((x) => x.id === id)];
+        if (!q) { actual = null; app.anuncio.quitarPregunta(); return; }
+        id = q.id; vistas.add(id);
+      }
+      if ((unaVez && hechas.has(id)) || (actual === id && (acertada() || app.anuncio.hayPregunta()))) return;
+      actual = id; elegida = null; revelada = false; pintar();
+    },
     // la escena dejó de estar en el final (se repite un paso): la pregunta no se queda pegada
     ocultar() { actual = null; app.anuncio.quitarPregunta(); },
     quitar() { actual = null; app.anuncio.quitar(); },

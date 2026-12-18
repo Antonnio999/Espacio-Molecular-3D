@@ -4,7 +4,7 @@ import { h, boton, crearDialogo, abrirDialogo, cerrarDialogo } from './ui.js';
 import { escribir, borrar } from './almacen.js';
 import { OAS, rotuloOA } from './curriculo.js';
 import { respuestaOculta, botonMostrar } from './docente.js';
-import { oasDeSeccion, elegirPreguntas, claveTicket, textoTicket, SEMAFORO, REFLEXIONES, MAX_REFLEXION } from './ticket_datos.js';
+import { oasDeSeccion, elegirPreguntas, claveTicket, claveTicketPreset, textoTicket, SEMAFORO, REFLEXIONES, MAX_REFLEXION } from './ticket_datos.js';
 import { fechaCorta } from './cuaderno_calc.js';
 
 export function iniciarTicket(app) {
@@ -26,7 +26,7 @@ export function iniciarTicket(app) {
   texto.addEventListener('input', contar);
 
   function nuevo(lugar, oas, oa) {
-    st = { lugar, oas, oa, preguntas: oa ? elegirPreguntas(oa, 2) : [], respuestas: [null, null], vistas: [false, false], semaforo: null };
+    st = { lugar, oas, oa, preguntas: oa ? elegirPreguntas(oa, 2, Date.now(), app.presetTicket ? app.presetTicket(oa) : null) : [], respuestas: [null, null], vistas: [false, false], semaforo: null };
   }
   // ¿se puede mostrar si la respuesta está bien?
   const visible = (i) => !respuestaOculta(app) || st.vistas[i];
@@ -69,7 +69,11 @@ export function iniciarTicket(app) {
   }
   function anotar() {
     if (!st.oa) return;
-    escribir(claveTicket(st.oa), { fecha: Date.now(), buenas: st.preguntas.filter((p, i) => st.respuestas[i] === p.ok).length, total: st.preguntas.length, semaforo: st.semaforo });
+    // lo que se respondió del banco de la app y lo que viene de un preset de clase se guardan por separado (D18)
+    const grupo = (delPreset) => { const l = st.preguntas.map((p, i) => [p, st.respuestas[i]]).filter(([p]) => !!p.preset === delPreset); return { buenas: l.filter(([p, r]) => r === p.ok).length, total: l.length }; };
+    const propias = grupo(false), delPreset = grupo(true);
+    if (propias.total) escribir(claveTicket(st.oa), { fecha: Date.now(), ...propias, semaforo: st.semaforo });
+    if (delPreset.total) escribir(claveTicketPreset(st.oa), { fecha: Date.now(), ...delPreset, semaforo: st.semaforo, preset: app.huellaPreset ? app.huellaPreset() : null });
   }
   function copiar() {
     const t = armarTexto();
@@ -111,5 +115,7 @@ export function iniciarTicket(app) {
     decir(''); pintar();
     abrirDialogo(d.el, { origen: origen || document.activeElement });
   };
-  app.borrarTickets = () => { OAS.forEach((o) => borrar(claveTicket(o.id))); st = null; };
+  app.borrarTickets = () => { OAS.forEach((o) => { borrar(claveTicket(o.id)); borrar(claveTicketPreset(o.id)); }); st = null; };
+  // al activar o quitar un preset, el siguiente ticket se arma de nuevo con el banco que corresponda
+  app.reiniciarTicket = () => { st = null; };
 }

@@ -1,7 +1,7 @@
 // Laboratorio libre: el espacio vacío para construir y estudiar
 import * as THREE from 'three';
 import { Mundo } from '../mundo.js';
-import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interruptor, pestanasTeclado, escribiendo } from '../ui.js';
+import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interruptor, pestanasTeclado, escribiendo, formulaHTML } from '../ui.js';
 import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, agregarElemento, agregarMoleculaEnVista, lugarLibre, mostrarAgregados } from '../panel_lab.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
@@ -12,6 +12,7 @@ import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { TACTIL } from '../dispositivo.js';
 import { spriteTexto } from '../graficos.js';
 import { leer, escribir, guardarComo, fechaArchivo } from '../almacen.js';
+import { MOLECULAS } from '../data/moleculas.js';
 
 // Valida una construcción guardada (del autoguardado o de un archivo)
 function valida(d) {
@@ -36,6 +37,15 @@ function autoguardar() {
 }
 window.addEventListener('pagehide', autoguardar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoguardar(); });
+
+// Las moléculas que eligió el profesor en un preset de clase: botones aparte, arriba de la biblioteca (que sigue completa)
+function moleculasDeLaClase(app, mundo, alSel) {
+  const ids = app.presetContenido ? app.presetContenido('libre') : [];
+  const ms = ids.map((k) => MOLECULAS.find((m) => m.k === k)).filter(Boolean);
+  if (!ms.length) return null;
+  return seccion('Moléculas de la clase', h('div', { class: 'bib-grid pr-clase' }, ...ms.map((m) =>
+    h('button', { class: 'bib-it', title: m.d, onclick: () => agregarMoleculaEnVista(app, mundo, m.k, alSel) }, h('b', { html: formulaHTML(m.f) }), h('span', {}, m.n)))));
+}
 
 function seccionArchivo(app, alSel) {
   const entrada = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
@@ -224,7 +234,7 @@ export const libre = {
         paletaElementos((s) => agregarElemento(app, mundo, s, alSel)),
         parrafo('Consejo: toque un carbono y luego cuatro veces el H para armar metano.', 'suave'),
       ],
-      moleculas: () => [parrafo('Moléculas listas para estudiar. Aparecen cerca del centro de la vista.'), bibliotecaMoleculas((k) => agregarMoleculaEnVista(app, mundo, k, alSel), undefined, redes)],
+      moleculas: () => [parrafo('Moléculas listas para estudiar. Aparecen cerca del centro de la vista.'), moleculasDeLaClase(app, mundo, alSel), bibliotecaMoleculas((k) => agregarMoleculaEnVista(app, mundo, k, alSel), undefined, redes)].filter(Boolean),
       vista: () => [controlesVista(app, mundo, { auto: false })],
       acciones: () => [accionesMundo(app, mundo, alSel), seccionArchivo(app, alSel)],
     };

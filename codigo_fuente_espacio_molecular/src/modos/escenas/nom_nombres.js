@@ -8,7 +8,7 @@ import { taller, cajaDe } from './taller.js';
 import { montar } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
 import { txFormula, leerFormula } from './estequio_calc.js';
-import { combinarIones, revisarNombre } from './nomenclatura_calc.js';
+import { combinarIones, revisarNombre, paresDe } from './nomenclatura_calc.js';
 import { modelo } from './nom_geometria.js';
 import { dibujarModelo, tablonNombres, lineaMeta, nombreElemento, SISTEMAS } from './nom_comun.js';
 
@@ -56,6 +56,9 @@ export function escenaNombres(app, grupo) {
   const tl = montar(app, grupo, caja, [0, 0.1, 1], 35);
   definirHitos('nomenclatura/nombres', 3);
   const tablon = tablonNombres(app);
+  // un preset de clase puede sumar un nivel con los compuestos que eligió el profesor (los que se arman con los iones de la Fábrica)
+  const deClase = paresDe(app.presetContenido ? app.presetContenido('nomenclatura') : []);
+  const niveles = deClase.length ? [...NIVELES, { t: '4 · De la clase', pares: deClase }] : NIVELES;
   let nivel = 0, sentido = 'nombre', ronda = [], i = 0, intentos = 0, resuelto = false, aciertos = 0, marcas = [], sis = 'stock', terminada = false;
   let sub = null, tls = null;
 
@@ -67,14 +70,14 @@ export function escenaNombres(app, grupo) {
   const ver = boton('Ver respuesta', () => mostrar());
   const sigue = boton('Siguiente ›', () => avanzar());
   const aviso = h('p', { class: 'nota-estado', role: 'status' });
-  const segNivel = segmentado(NIVELES.map((n, k) => [String(k), n.t]), '0', (v) => { nivel = +v; empezar(); });
+  const segNivel = segmentado(niveles.map((n, k) => [String(k), n.t]), '0', (v) => { nivel = +v; empezar(); });
   const segSentido = segmentado([['nombre', 'Fórmula → nombre'], ['formula', 'Nombre → fórmula']], sentido, (v) => { sentido = v; empezar(); });
   entrada.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { if (resuelto) avanzar(); else revisar(); } });
   app.panel.append(
     h('div', { 'data-quedar': '' }, h('p', { class: 'nom-rot' }, 'Nivel'), segNivel, h('p', { class: 'nom-rot' }, 'Sentido'), segSentido),
     h('div', { 'data-dock': '' }, entrada, comprobar, ver, sigue),
     aviso,
-    texto('Nivel 1: metales de un solo estado. Nivel 2: con números romanos o prefijos. Nivel 3: hidróxidos, oxoácidos y sales.', 'suave'),
+    texto(`Nivel 1: metales de un solo estado. Nivel 2: con números romanos o prefijos. Nivel 3: hidróxidos, oxoácidos y sales.${deClase.length ? ' Nivel 4: los compuestos que eligió su profesor.' : ''}`, 'suave'),
     texto('Los tildes y las mayúsculas de los nombres no cuentan; en las fórmulas, sí: <b>Co</b> no es <b>CO</b>.', 'suave'),
     h('div', { 'data-quedar': '' }, boton('Ver la anatomía en la Fábrica ›', () => app.irModo('nomenclatura', 'fabrica'))));
 
@@ -86,7 +89,8 @@ export function escenaNombres(app, grupo) {
     return hay[(k + nivel) % hay.length];
   }
   function empezar() {
-    ronda = barajar(NIVELES[nivel].pares).slice(0, 10).map(ejercicio);
+    const base = barajar(niveles[nivel].pares); // un nivel de la clase con menos de 10 compuestos repite algunos
+    ronda = Array.from({ length: 10 }, (_, k) => base[k % base.length]).map(ejercicio);
     i = 0; aciertos = 0; marcas = []; terminada = false;
     poner();
   }

@@ -18,6 +18,9 @@ const ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10
 export function iniciarDocente(app) {
   const $ = (id) => document.getElementById(id);
   let oa = leer('ruta-oa', null), pos = -1;
+  // ruta de un preset de clase (app.rutaAula): se elige como una parada más de la lista y nunca pisa la ruta guardada del profesor (H14)
+  const aula = () => (app.rutaAula ? app.rutaAula() : null);
+  const rotulo = (o) => (o.id === 'preset' ? 'Ruta del preset' : rotuloOA(o));
 
   const chip = h('button', { id: 'chipDocente', class: 'chip-docente', hidden: true, title: 'Modo docente activado: toque para salir (F4)', 'aria-label': 'Salir del modo docente',
     onclick: () => poner(false), html: `${ICONO}<span>Docente</span>` });
@@ -29,9 +32,9 @@ export function iniciarDocente(app) {
   const cnt = h('span', { class: 'go-cnt', role: 'status' });
   const tira = h('div', { id: 'guionOA', class: 'guion-oa', hidden: true, role: 'group', 'aria-label': 'Ruta por objetivo de aprendizaje' }, sel, h('div', { class: 'go-fila' }, ant, cnt, sig));
   $('panel').querySelector('.panel-cab').after(tira);
-  sel.addEventListener('change', () => { oa = sel.value; escribir('ruta-oa', oa); sel.blur(); ubicar(true); });
+  sel.addEventListener('change', () => { oa = sel.value; if (oa !== 'preset') escribir('ruta-oa', oa); sel.blur(); ubicar(true); });
 
-  const ruta = () => OAS.find((o) => o.id === oa) || OAS.find((o) => o.id === '8-12') || OAS[0];
+  const ruta = () => (oa === 'preset' && aula()) || OAS.find((o) => o.id === oa) || OAS.find((o) => o.id === '8-12') || OAS[0];
   function pintar() {
     const o = ruta(), n = o.secciones.length;
     sel.value = o.id;
@@ -43,7 +46,7 @@ export function iniciarDocente(app) {
   function ubicar(elegida = false) {
     const modo = app.modoId, sub = app.subId;
     let i = ruta().secciones.findIndex((x) => calza(x, modo, sub));
-    const otras = i < 0 && !elegida ? oasDe(modo, sub) : [];
+    const otras = i < 0 && !elegida && oa !== 'preset' ? oasDe(modo, sub) : [];
     if (otras.length) { oa = otras[0].id; i = otras[0].secciones.findIndex((x) => calza(x, modo, sub)); }
     pos = i;
     pintar();
@@ -52,11 +55,11 @@ export function iniciarDocente(app) {
     const o = ruta(), n = o.secciones.length;
     const i = pos < 0 ? (d > 0 ? 0 : n - 1) : pos + d;
     if (i < 0 || i >= n) { aviso(i < 0 ? 'Es la primera parada de la ruta.' : 'Es la última parada de la ruta.', 'info', 2500); return; }
-    oa = o.id; escribir('ruta-oa', oa);
+    oa = o.id; if (oa !== 'preset') escribir('ruta-oa', oa);
     const [m, s] = o.secciones[i];
     app.irModo(m, s);
     // sin el panel a la vista, se anuncia dónde va la clase
-    if ($('panel').classList.contains('oculto') || app.raiz.classList.contains('presentar')) aviso(`${rotuloOA(o)} · ${i + 1} de ${n}: ${$('modoTitulo').textContent}`, 'info', 3000);
+    if ($('panel').classList.contains('oculto') || app.raiz.classList.contains('presentar')) aviso(`${rotulo(o)} · ${i + 1} de ${n}: ${$('modoTitulo').textContent}`, 'info', 3000);
   }
 
   function aplicar() {
@@ -76,6 +79,15 @@ export function iniciarDocente(app) {
     aviso(v ? 'Modo docente: letra grande, respuestas ocultas y ruta por objetivo (Re Pág y Av Pág).' : 'Modo docente desactivado.', 'info', 3500);
   }
 
+  // el preset de clase puede traer su propia ruta: aparece primera en la lista y, al activarlo, queda elegida
+  app.refrescarRutaAula = (activando = false) => {
+    sel.querySelector('option[value="preset"]')?.remove();
+    const r = aula();
+    if (r) sel.prepend(h('option', { value: 'preset' }, `Ruta del preset · ${r.corto}`));
+    if (r && activando) oa = 'preset';
+    else if (!r && oa === 'preset') oa = leer('ruta-oa', null);
+    if (app.ajustes.docente) ubicar(true); else pintar();
+  };
   app.ponerDocente = poner;
   app.pasoRuta = paso;
   app.alEntrar.push(() => { if (app.ajustes.docente && app.modoId !== 'inicio') ubicar(); });

@@ -559,3 +559,19 @@ export function combinarIones(idCat, idAn, estado = 'g') {
   const m = mcm(cat.carga, -an.carga);
   return { c, nC: m / cat.carga, nA: m / -an.carga, cat, an };
 }
+
+/* ---------- de una fórmula a la pareja «catión anión» de Practicar nombres (presets de clase, Fase 9C) ---------- */
+let indicePares = null;
+function crearIndicePares() {
+  const cats = [...CATIONES_FIJOS,
+    ...[CATIONES_VARIABLES, CATIONES_AVANZADOS, NO_METALES_POSITIVOS].flatMap((t) => Object.entries(t).flatMap(([s, l]) => l.map((e) => `${s}${e}`))),
+    'H1', 'NH4'];
+  indicePares = new Map();
+  for (const c of cats) for (const a of [...ANIONES_SIMPLES, ...ANIONES_OXO]) {
+    try { const f = combinarIones(c, a).c.formula; if (!indicePares.has(f)) indicePares.set(f, `${c} ${a}`); } catch (e) { if (!(e instanceof ErrorNomenclatura)) throw e; }
+  }
+  return indicePares;
+}
+// Las fórmulas que se pueden armar con los iones de la Fábrica, como las parejas «Na1 Cl» de Practicar nombres.
+// Una fórmula con iones fuera de esas listas (por ejemplo, selenatos) no tiene pareja y se omite.
+export const paresDe = (formulas) => [...new Set(formulas)].map((f) => (indicePares || crearIndicePares()).get(f)).filter(Boolean);

@@ -9,6 +9,8 @@ import { graficoVivo } from './grafico_vivo.js';
 import { cifra, masaMolar, molDeMasa, limitante, limitanteEnteros, txFormula } from './estequio_calc.js';
 import { ECS } from './estequio_datos.js';
 import { macroLimitante } from '../../macro_limitante.js';
+import { edicionLibre } from '../../edicion_libre.js';
+import { D, cociente } from '../../notacion_vista.js';
 import { rotulo, escribir, deslizador, tablaMasas, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 
 const AMONIACO = ECS.amoniaco;
@@ -215,6 +217,17 @@ function enGramos(app, fin) {
       return `Se forman ${cifra(c.forma[0].g)} g de NH₃ · sobran ${cifra(s.g)} g de ${txFormula(s.f)}`;
     }
     tabular();
+    // «Editar datos»: los gramos exactos de N₂ y de H₂, con las mismas cuentas de la tabla y la misma frase de la escena
+    estado.after(edicionLibre(app, {
+      clave: 'estequiometria/limitante', titulo: 'Editar datos: los gramos',
+      campos: [{ id: 'N2', etiqueta: 'N₂', unidad: 'g', min: 0, max: 56, decimales: 2 }, { id: 'H2', etiqueta: 'H₂', unidad: 'g', min: 0, max: 12, decimales: 2 }],
+      valores: () => ({ N2: g.N2, H2: g.H2 }),
+      aplicar: (v) => { g.N2 = v.N2; g.H2 = v.H2; dN.poner(g.N2); dH.poner(g.H2); cambiar(); },
+      resultados: (v) => ({
+        bloques: ['N2', 'H2'].map((f) => ({ expr: cociente(D(v[f], 'g'), D(masaMolar(f), 'g/mol')), d: 3, titulo: `Mol de ${txFormula(f)}` })),
+        texto: frase(limitante(AMONIACO, { N2: v.N2, H2: v.H2 })),
+      }),
+    }));
     fin.decir('Cambie los gramos y apriete <b>Reaccionar</b>. ¿Cuál alcanza para menos veces?');
     app.extra.vida = {
       parte: 'gramos', entrada: () => ({ ...g }), estado: () => cuentas().estado, limita: () => cuentas().limitante,

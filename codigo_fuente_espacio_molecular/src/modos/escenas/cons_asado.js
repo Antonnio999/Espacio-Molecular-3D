@@ -9,6 +9,7 @@ import { cifra, masaMolar, txFormula } from './estequio_calc.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE } from './estequio_comun.js';
 import { ASADO, asado, EC_CARBON } from './conservacion_calc.js';
 import { COLOR_OK } from './cons_comun.js';
+import { edicionLibre } from '../../edicion_libre.js';
 
 const PISO = -2.6, ALTO = 4.6, X_PAR = -3.3, X_ANTES = 2.0, X_AHORA = 4.6;
 const corto = (x) => cifra(x, 1).replace(/,0$/, '');
@@ -84,6 +85,18 @@ export function escenaAsado(app, grupo) {
   let listo = false;
   fin.decir('Apriete <b>Encender</b> y mire las dos columnas.');
   pintarPanel();
+  // «Editar datos»: gramos de carbón y porcentaje de ceniza exactos, con el mismo motor del asado
+  estado.after(edicionLibre(app, {
+    clave: 'conservacion/asado', titulo: 'Editar datos: el asado',
+    campos: [{ id: 'carbon', etiqueta: 'Carbón', unidad: 'g', min: 50, max: 500, decimales: 1 }, { id: 'ceniza', etiqueta: 'Ceniza', unidad: '%', min: 1, max: 5, decimales: 1 }],
+    valores: () => ({ carbon: op.carbon, ceniza: op.ceniza }),
+    aplicar: (v) => { op.carbon = v.carbon; op.ceniza = v.ceniza; dC.poner(op.carbon); dZ.poner(op.ceniza); cambiar(); },
+    resultados: (v) => {
+      const a = asado({ carbon: v.carbon, ceniza: v.ceniza });
+      return { bloques: [{ expr: cociente(D(a.c, 'g'), D(masaMolar('C'), 'g/mol')), d: 2, titulo: 'Carbono que arde' }],
+        texto: `Toma ${corto(a.o2)} g de O₂ y forma ${corto(a.co2)} g de CO₂. Ceniza: ${corto(a.queda)} g.` };
+    },
+  }));
 
   let kVisto = 0;
   app.extra.vida = {

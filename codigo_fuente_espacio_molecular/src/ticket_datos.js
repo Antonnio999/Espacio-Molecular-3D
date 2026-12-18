@@ -1,6 +1,7 @@
 // Ticket de salida: banco de preguntas por objetivo de aprendizaje (redacción propia) y funciones puras.
 // Sin página: lo revisa tools/pruebas/ticket.mjs.
 import { OAS } from './curriculo.js';
+import { bancoConPreset } from './preset_calc.js';
 
 // [pregunta, [alternativas], índice de la correcta, explicación de una línea]
 const P = {
@@ -107,6 +108,8 @@ export const MAX_REFLEXION = 280;
 export const oasDeSeccion = (modo, sub) => OAS.filter((o) => o.secciones.some(([m, s]) => m === modo && (s === null || s === sub))).map((o) => o.id);
 // clave aparte del progreso de las secciones: así un ticket no cambia el “2 de 4” de ninguna
 export const claveTicket = (oa) => `ticket:${oa}`;
+// las respuestas a preguntas de un preset de clase van en otra clave (D18): no se mezclan con las del banco de la app
+export const claveTicketPreset = (oa) => `ticket-preset:${oa}`;
 
 // generador de números al azar repetible (para elegir preguntas y ordenar alternativas)
 export function azarDe(semilla) {
@@ -121,10 +124,12 @@ export function azarDe(semilla) {
 }
 const mezclar = (l, azar) => { const c = [...l]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
 
-// n preguntas distintas del OA, cada una con sus alternativas en otro orden
-export function elegirPreguntas(oa, n = 2, semilla = Date.now()) {
+// n preguntas distintas del OA, cada una con sus alternativas en otro orden.
+// preset (opcional): { preguntas, modo } de un preset de clase; se suma al banco o lo reemplaza sin tocarlo (D18).
+export function elegirPreguntas(oa, n = 2, semilla = Date.now(), preset = null) {
   const azar = azarDe(semilla);
-  return mezclar(BANCO.filter((p) => p.oa === oa), azar).slice(0, n).map((p) => {
+  const banco = preset ? bancoConPreset(BANCO.filter((p) => p.oa === oa), preset.preguntas, preset.modo) : BANCO.filter((p) => p.oa === oa);
+  return mezclar(banco, azar).slice(0, n).map((p) => {
     const orden = mezclar(p.op.map((_, i) => i), azar);
     return { ...p, op: orden.map((i) => p.op[i]), ok: orden.indexOf(p.ok) };
   });

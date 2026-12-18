@@ -1,11 +1,13 @@
 // El botón “Clase” (arriba a la derecha) reúne las herramientas que sirven en cualquier sección: cuaderno de
-// laboratorio, ticket de salida, glosario y modo docente. Ninguna necesita cambiar las secciones una por una.
+// laboratorio, ticket de salida, glosario, preset de clase y modo docente. Ninguna necesita cambiar las secciones una por una.
 import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
 import { iniciarDocente } from './docente.js';
 import { iniciarCuaderno } from './cuaderno.js';
 import { iniciarTicket } from './ticket.js';
 import { iniciarGlosario } from './glosario.js';
+import { iniciarPresets } from './presets.js';
+import { conectarEdicionLibre } from './edicion_libre.js';
 
 export function iniciarClase(app) {
   const $ = (id) => document.getElementById(id);
@@ -17,14 +19,17 @@ export function iniciarClase(app) {
     $('menu').hidden = true;
     $('btnMenu').setAttribute('aria-expanded', 'false');
   };
+  conectarEdicionLibre(app); // «Editar datos» de algunas secciones y su vuelta a los valores por defecto
   const docente = iniciarDocente(app);
   iniciarCuaderno(app);
   iniciarTicket(app);
   iniciarGlosario(app);
+  const presets = iniciarPresets(app); // define app.abrirPreset y los ganchos que usan el ticket, el cierre y la ruta
 
   const btn = $('btnClase');
   const fila = (texto, detalle, tecla, accion) => h('button', { class: 'cl-op', onclick: () => { cerrarVentanitas(); accion(); } },
-    h('span', {}, h('b', {}, texto), h('small', {}, detalle)), h('kbd', {}, tecla));
+    h('span', {}, h('b', {}, texto), h('small', {}, detalle)), tecla ? h('kbd', {}, tecla) : null);
+  const preset = fila('Preset de clase', presets.detalle(), '', () => app.abrirPreset(btn)); // sin tecla propia (D25)
   const modo = fila('Modo docente', 'Letra grande y respuestas ocultas', 'F4', () => app.ponerDocente(!app.ajustes.docente));
   modo.classList.add('cl-docente');
   const ocultar = interruptor('Ocultar las respuestas', app.ajustes.ocultarRespuestas !== false, (v) => { app.ajustes.ocultarRespuestas = v; escribir('ajustes', app.ajustes); });
@@ -32,10 +37,12 @@ export function iniciarClase(app) {
     fila('Cuaderno de laboratorio', 'Notas, imágenes y datos', 'N', () => app.abrirCuaderno(btn)),
     fila('Ticket de salida', 'Dos preguntas para cerrar', 'T', () => app.abrirTicket(btn)),
     fila('Glosario', 'Conceptos y habilidades', 'G', () => app.abrirGlosario(btn)),
-    modo, ocultar);
+    preset, modo, ocultar);
   $('vistaCtl').append(caja);
   ventanita(btn, caja);
   btn.addEventListener('click', () => {
+    preset.querySelector('small').textContent = presets.detalle();
+    preset.setAttribute('aria-pressed', String(presets.activo()));
     modo.setAttribute('aria-pressed', String(!!app.ajustes.docente));
     modo.querySelector('small').textContent = app.ajustes.docente ? 'Activado: toque para salir' : 'Letra grande y respuestas ocultas';
     ocultar.hidden = !app.ajustes.docente;

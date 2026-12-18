@@ -9,12 +9,16 @@ import { nube, azar, vaso, enTramo } from './reac_comun.js';
 import { cifra, cientifica, masaMolar, leerFormula, contarAtomos, masaDeMol, particulasDeMol, atomosDeMol, txFormula } from './estequio_calc.js';
 import { MUESTRAS, volumenMolar } from './estequio_datos.js';
 import { rotulo, escribir, estacion, flecha, deslizador, corto, COLOR_FUERTE } from './estequio_comun.js';
+import { edicionLibre } from '../../edicion_libre.js';
 
 const ESCALA = 0.62;       // lado en la escena = lado real en cm × 0,62 (para comparar los 6 cubos)
 const ESCALA_BALANZA = 0.3; // en “Convertir” el cubo llega a 3 mol: se dibuja más chico
 const CORTOS = { C: 'Carbono', H2O: 'Agua', NaCl: 'Sal', C12H22O11: 'Azúcar', Al: 'Aluminio', Cu: 'Cobre' };
 const mayus = (t) => t[0].toUpperCase() + t.slice(1);
-const atomosTexto = (f, n) => Object.entries(leerFormula(f)).map(([s, c]) => `${corto(c * n)} de ${s}`);
+// los mol con los decimales que tienen: lo del deslizador (de 0,1 en 0,1) como siempre y, si se escribieron en «Editar datos», hasta 3
+const molTxt = (x) => (Math.abs(x * 10 - Math.round(x * 10)) < 1e-9 ? x.toFixed(1) : String(+x.toFixed(3))).replace('.', ',');
+const molCorto = (x) => molTxt(x).replace(/,0$/, '');
+const atomosTexto = (f, n) => Object.entries(leerFormula(f)).map(([s, c]) => `${molCorto(c * n)} de ${s}`);
 const unir = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
 // cubo de una muestra: lado en unidades de la escena. El agua va dentro de un envase transparente
@@ -154,15 +158,27 @@ function convertir(app, fin) {
       etiqueta: 'Sustancia', valor: m.f, unidad: 'muestras', alCambiar: (id) => { m = MUESTRAS.find((x) => x.f === id); pintar(); },
       items: MUESTRAS.map((x) => ({ id: x.f, t: CORTOS[x.f], sub: `${cifra(masaMolar(x.f))} g/mol`, mini: miniAtomos(Object.entries(leerFormula(x.f)).flatMap(([s, c]) => Array(Math.min(2, c)).fill(s)).slice(0, 5)) })),
     });
-    const desliza = deslizador({ etiqueta: 'Mol', min: 0, max: 3, paso: 0.1, valor: n, texto: (v) => cifra(v, 1), alCambiar: (v) => { n = v; pintar(); },
+    const desliza = deslizador({ etiqueta: 'Mol', min: 0, max: 3, paso: 0.1, valor: n, texto: (v) => (Math.abs(v * 10 - Math.round(v * 10)) < 1e-9 ? cifra(v, 1) : molTxt(v)), alCambiar: (v) => { n = v; pintar(); },
       alSoltar: () => { if (!yaSolto) { yaSolto = true; fin.preguntar('gramos'); } } });
     const sw = interruptor('Contar átomos', false, (v) => { contar = v; pintar(); if (v) fin.preguntar('atomos'); });
     const estado = h('p', { class: 'nota-estado', role: 'status' });
     // los dos cálculos de las flechas de la balanza, escritos con la notación que eligió el profesor (Ajustes)
     const bGramos = bloqueCalculo(null), bMol = bloqueCalculo(null);
+    // «Editar datos»: los mol exactos (hasta 3 decimales) con el mismo cálculo de masa molar de la escena
+    const editar = edicionLibre(app, {
+      clave: 'estequiometria/mol', titulo: 'Editar datos: los mol',
+      campos: [{ id: 'mol', etiqueta: 'Cantidad de sustancia', unidad: 'mol', min: 0, max: 3, decimales: 3 }],
+      valores: () => ({ mol: n }),
+      aplicar: (v) => { n = v.mol; desliza.poner(n); pintar(); },
+      resultados: (v) => {
+        const M = masaMolar(m.f), g = masaDeMol(v.mol, m.f);
+        return { bloques: [{ expr: producto(D(molTxt(v.mol), 'mol'), D(M, 'g/mol')), d: 2, titulo: 'De mol a gramos' }, { expr: cociente(D(g, 'g'), D(M, 'g/mol')), d: 2, titulo: 'De gramos a mol' }],
+          texto: `${molCorto(v.mol)} mol de ${m.n.toLowerCase()} (${txFormula(m.f)}) son ${cifra(g)} g.` };
+      },
+    });
     zona.append(
       texto('Para pasar de <b>mol</b> a <b>gramos</b> se multiplica por la <b>masa molar</b>; a <b>partículas</b>, por el número de Avogadro (<b>N<sub>A</sub> = 6,022 × 10²³</b>).'),
-      h('div', { 'data-dock': '' }, car), desliza, h('div', { 'data-dock': '' }, sw), estado,
+      h('div', { 'data-dock': '' }, car), desliza, h('div', { 'data-dock': '' }, sw), editar, estado,
       seccion('El cálculo', bGramos, bMol),
       h('details', { class: 'fe-mas', 'data-quedar': '' }, h('summary', {}, 'Saber más'), texto('El valor exacto de Avogadro es 6,02214076 × 10²³. Aquí se usa 6,022 × 10²³, como en el colegio.', 'suave')));
 
@@ -182,11 +198,11 @@ function convertir(app, fin) {
       part.poner(contar ? cientifica(atomosDeMol(n, m.f)) : cientifica(N), contar ? 'Átomos' : mayus(m.que));
       escribir(tl, titulo, `${m.n}: ${cifra(masaMolar(m.f))} g por cada mol`);
       frase.visible = contar;
-      escribir(tl, frase, `${corto(n)} mol de ${m.que} = ${corto(n * total)} mol de átomos${total > 1 ? ` (${unir(atomosTexto(m.f, n))})` : ''}`);
-      const M = masaMolar(m.f), molTxt = n.toFixed(1).replace('.', ',');
-      ponerCalculo(bGramos, producto(D(molTxt, 'mol'), D(M, 'g/mol')), { d: 2, titulo: 'De mol a gramos' });
+      escribir(tl, frase, `${molCorto(n)} mol de ${m.que} = ${molCorto(n * total)} mol de átomos${total > 1 ? ` (${unir(atomosTexto(m.f, n))})` : ''}`);
+      const M = masaMolar(m.f);
+      ponerCalculo(bGramos, producto(D(molTxt(n), 'mol'), D(M, 'g/mol')), { d: 2, titulo: 'De mol a gramos' });
       ponerCalculo(bMol, cociente(D(g, 'g'), D(M, 'g/mol')), { d: 2, titulo: 'De gramos a mol' });
-      ponerTexto(estado, `${corto(n)} mol de ${m.n.toLowerCase()} (${txFormula(m.f)}) son ${cifra(g)} g y ${cientifica(N)} ${m.que}.`);
+      ponerTexto(estado, `${molCorto(n)} mol de ${m.n.toLowerCase()} (${txFormula(m.f)}) son ${cifra(g)} g y ${cientifica(N)} ${m.que}.`);
       estado.hidden = false;
     }
     pintar();
