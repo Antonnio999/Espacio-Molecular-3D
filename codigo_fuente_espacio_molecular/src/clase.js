@@ -2,6 +2,7 @@
 // laboratorio, ticket de salida, glosario, preset de clase y modo docente. Ninguna necesita cambiar las secciones una por una.
 import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
+import { rotulo } from './plataforma.js';
 import { iniciarDocente } from './docente.js';
 import { iniciarCuaderno } from './cuaderno.js';
 import { iniciarTicket } from './ticket.js';
@@ -30,7 +31,7 @@ export function iniciarClase(app) {
   const fila = (texto, detalle, tecla, accion) => h('button', { class: 'cl-op', onclick: () => { cerrarVentanitas(); accion(); } },
     h('span', {}, h('b', {}, texto), h('small', {}, detalle)), tecla ? h('kbd', {}, tecla) : null);
   const preset = fila('Preset de clase', presets.detalle(), '', () => app.abrirPreset(btn)); // sin tecla propia (D25)
-  const modo = fila('Modo docente', 'Letra grande y respuestas ocultas', 'F4', () => app.ponerDocente(!app.ajustes.docente));
+  const modo = fila('Modo docente', 'Letra grande y respuestas ocultas', rotulo('docente'), () => app.ponerDocente(!app.ajustes.docente));
   modo.classList.add('cl-docente');
   const ocultar = interruptor('Ocultar las respuestas', app.ajustes.ocultarRespuestas !== false, (v) => { app.ajustes.ocultarRespuestas = v; escribir('ajustes', app.ajustes); });
   const caja = h('div', { id: 'claseCaja', class: 'clase-caja', role: 'group', 'aria-label': 'Herramientas de la clase', hidden: true },

@@ -1,6 +1,7 @@
 // Modo docente (F4): letra más grande en los paneles y en el espacio, respuestas ocultas hasta que se pidan y una
 // ruta por objetivo de aprendizaje que se avanza con Re Pág y Av Pág (como un puntero para presentaciones).
 import { h, aviso, boton } from './ui.js';
+import { rotulo as rotuloTecla } from './plataforma.js';
 import { escribir, leer } from './almacen.js';
 import { OAS, rotuloOA } from './curriculo.js';
 
@@ -22,13 +23,13 @@ export function iniciarDocente(app) {
   const aula = () => (app.rutaAula ? app.rutaAula() : null);
   const rotulo = (o) => (o.id === 'preset' ? 'Ruta del preset' : rotuloOA(o));
 
-  const chip = h('button', { id: 'chipDocente', class: 'chip-docente', hidden: true, title: 'Modo docente activado: toque para salir (F4)', 'aria-label': 'Salir del modo docente',
+  const chip = h('button', { id: 'chipDocente', class: 'chip-docente', hidden: true, title: `Modo docente activado: toque para salir (${rotuloTecla('docente')})`, 'aria-label': 'Salir del modo docente',
     onclick: () => poner(false), html: `${ICONO}<span>Docente</span>` });
   $('vistaCtl').prepend(chip);
 
   const sel = h('select', { class: 'go-oa', 'aria-label': 'Objetivo de aprendizaje de la ruta' }, ...OAS.map((o) => h('option', { value: o.id }, `${rotuloOA(o)} · ${o.corto}`)));
-  const ant = h('button', { class: 'btn go-ant', title: 'Parada anterior de la ruta (Re Pág)', 'aria-label': 'Parada anterior de la ruta', onclick: () => paso(-1) }, '◀', h('span', {}, ' Anterior'));
-  const sig = h('button', { class: 'btn go-sig', title: 'Parada siguiente de la ruta (Av Pág)', 'aria-label': 'Parada siguiente de la ruta', onclick: () => paso(1) }, h('span', {}, 'Siguiente '), '▶');
+  const ant = h('button', { class: 'btn go-ant', title: `Parada anterior de la ruta (${rotuloTecla('anterior')})`, 'aria-label': 'Parada anterior de la ruta', onclick: () => paso(-1) }, '◀', h('span', {}, ' Anterior'));
+  const sig = h('button', { class: 'btn go-sig', title: `Parada siguiente de la ruta (${rotuloTecla('siguiente')})`, 'aria-label': 'Parada siguiente de la ruta', onclick: () => paso(1) }, h('span', {}, 'Siguiente '), '▶');
   const cnt = h('span', { class: 'go-cnt', role: 'status' });
   const tira = h('div', { id: 'guionOA', class: 'guion-oa', hidden: true, role: 'group', 'aria-label': 'Ruta por objetivo de aprendizaje' }, sel, h('div', { class: 'go-fila' }, ant, cnt, sig));
   $('panel').querySelector('.panel-cab').after(tira);

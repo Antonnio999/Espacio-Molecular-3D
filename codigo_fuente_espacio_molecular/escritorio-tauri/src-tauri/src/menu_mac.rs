@@ -4,7 +4,9 @@
 //! podría copiar ni pegar en los buscadores. Tauri trae un menú por defecto en inglés cuyo "Quit" cierra la app
 //! de inmediato, sin dejar que la página guarde lo construido; este menú, en español, lo reemplaza:
 //!   · Espacio Molecular 3D: Ocultar (⌘H), Ocultar otras (⌥⌘H), Mostrar todo y Salir (⌘Q)
-//!   · Edición: Deshacer, Rehacer, Cortar, Copiar, Pegar y Seleccionar todo
+//!   · Edición: Deshacer, Rehacer, Cortar, Copiar, Pegar y Seleccionar todo (en un campo de texto, ⌘Z lo atiende macOS; fuera de
+//!     los campos la página lo toma y llama a `preventDefault`, así que el menú no deshace una segunda vez)
+//!   · Ver: Pantalla completa (⌃⌘F, el atajo estándar de macOS; F11 allí muestra el escritorio)
 //!   · Ventana: Minimizar (⌘M)
 //! "Salir" cierra la ventana igual que su botón rojo: la página guarda y después la app se cierra
 //! (ver `ventana::al_evento`).
@@ -48,13 +50,24 @@ pub fn crear<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &PredefinedMenuItem::select_all(app, Some("Seleccionar todo"))?,
         ],
     )?;
+    // El atajo de pantalla completa (⌃⌘F) lo pone macOS al elemento predefinido. No se declara aquí ningún otro acelerador:
+    // ⌥R, ⌥T, ⌥I, ⌥←, ⌥→ y ⌘S los maneja la página (src/main.js) y un acelerador del menú se los quitaría.
+    let ver = Submenu::with_items(
+        app,
+        "Ver",
+        true,
+        &[&PredefinedMenuItem::fullscreen(
+            app,
+            Some("Pantalla completa"),
+        )?],
+    )?;
     let ventana_menu = Submenu::with_items(
         app,
         "Ventana",
         true,
         &[&PredefinedMenuItem::minimize(app, Some("Minimizar"))?],
     )?;
-    Menu::with_items(app, &[&aplicacion, &edicion, &ventana_menu])
+    Menu::with_items(app, &[&aplicacion, &edicion, &ver, &ventana_menu])
 }
 
 /// Al elegir un elemento propio del menú (los predefinidos los atiende macOS).

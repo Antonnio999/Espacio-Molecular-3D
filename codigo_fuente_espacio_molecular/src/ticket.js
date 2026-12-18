@@ -1,6 +1,7 @@
 // Ticket de salida (T): dos preguntas del objetivo de la sección, cuánto se entendió y una reflexión corta.
 // Se guarda aparte del avance de las secciones.
-import { h, boton, crearDialogo, abrirDialogo, cerrarDialogo } from './ui.js';
+import { h, boton, crearDialogo, abrirDialogo, cerrarDialogo, copiarTexto } from './ui.js';
+import { atajo } from './plataforma.js';
 import { escribir, borrar } from './almacen.js';
 import { OAS, rotuloOA } from './curriculo.js';
 import { respuestaOculta, botonMostrar } from './docente.js';
@@ -75,17 +76,13 @@ export function iniciarTicket(app) {
     if (propias.total) escribir(claveTicket(st.oa), { fecha: Date.now(), ...propias, semaforo: st.semaforo });
     if (delPreset.total) escribir(claveTicketPreset(st.oa), { fecha: Date.now(), ...delPreset, semaforo: st.semaforo, preset: app.huellaPreset ? app.huellaPreset() : null });
   }
-  function copiar() {
+  async function copiar() {
     const t = armarTexto();
     anotar();
-    const amano = () => {
-      // sin permiso para el portapapeles: el texto queda seleccionado para copiarlo con Ctrl+C
-      copia.value = t; copia.hidden = false; copia.focus(); copia.select();
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch (_) {}
-      if (ok) { copia.hidden = true; decir('Ticket copiado.'); } else decir('El texto quedó seleccionado: cópielo con Ctrl + C.', 'alerta');
-    };
-    try { navigator.clipboard.writeText(t).then(() => decir('Ticket copiado.'), amano); } catch (_) { amano(); }
+    // copiarTexto prueba el portapapeles y, si no hay permiso, un textarea escondido; si tampoco, queda el texto seleccionado
+    if (await copiarTexto(t)) { copia.hidden = true; decir('Ticket copiado.'); return; }
+    copia.value = t; copia.hidden = false; copia.focus(); copia.select();
+    decir(`El texto quedó seleccionado: cópielo con ${atajo(['mod', 'C'])}.`, 'alerta');
   }
 
   const guardar = boton('Guardar en el cuaderno', () => {

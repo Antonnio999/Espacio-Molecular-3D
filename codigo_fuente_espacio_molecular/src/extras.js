@@ -1,5 +1,7 @@
 // Pantalla de inicio, ajustes, modo presentación y capturas
-import { h, aviso, segmentado, interruptor, boton, abrirDialogo, cerrarDialogo } from './ui.js';
+import { h, aviso, segmentado, interruptor, boton, abrirDialogo, cerrarDialogo, copiarTexto } from './ui.js';
+import { MAC, rotulo } from './plataforma.js';
+import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
 import { ajustesTeclas } from './controles.js';
 import { TEMAS, TEMA3D } from './temas.js';
@@ -21,7 +23,7 @@ export const EN_EXE = /[?&]exe=1/.test(location.search);
 export function cerrarApp() {
   if (window.escritorio && window.escritorio.cerrar) { window.escritorio.cerrar(); return; }
   window.close();
-  setTimeout(() => aviso('Para cerrar la aplicación, apriete <b>Alt + F4</b>.', 'info', 4000), 400);
+  setTimeout(() => aviso(`Para cerrar la aplicación, apriete <b>${MAC ? '⌘ Q' : 'Alt + F4'}</b>.`, 'info', 4000), 400);
 }
 /* ---------- app instalable (solo en la versión publicada en internet) ---------- */
 export const ES_WEB = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !!document.querySelector('link[rel="manifest"]');
@@ -65,7 +67,7 @@ export function ayudaSinTarjeta() {
     const b = h('button', { class: 'btn mini' }, 'Copiar');
     b.addEventListener('click', () => {
       const ok = () => { b.textContent = '✓ Copiada'; setTimeout(() => { b.textContent = 'Copiar'; }, 1800); };
-      try { navigator.clipboard.writeText(t).then(ok, () => aviso(`Escriba la dirección a mano: ${t}`, 'info')); } catch (_) { aviso(`Escriba la dirección a mano: ${t}`, 'info'); }
+      copiarTexto(t).then((copiado) => { if (copiado) ok(); else aviso(`Escriba la dirección a mano: ${t}`, 'info'); });
     });
     return b;
   };
@@ -244,13 +246,13 @@ export function abrirAjustes(app, origen) {
   caja.append(
     h('p', { class: 'ptxt suave' }, 'La tecla Esc abre y cierra esta pantalla.'),
     h('div', { class: 'acciones aj-acciones' },
-      boton(app.enPantallaCompleta && app.enPantallaCompleta() ? 'Salir de pantalla completa (F11)' : 'Pantalla completa (F11)', () => { cerrarAj(); app.pantallaCompleta(); }),
-      enInicio ? null : boton('Volver al inicio (F8)', () => { cerrarAj(); app.irModo('inicio'); }),
+      boton(`${app.enPantallaCompleta && app.enPantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'} (${rotulo('completa')})`, () => { cerrarAj(); app.pantallaCompleta(); }),
+      enInicio ? null : boton(`Volver al inicio (${rotulo('inicio')})`, () => { cerrarAj(); app.irModo('inicio'); }),
       enInicio ? null : boton('Centrar la vista (C)', tocar('btnCentrar')),
       enInicio ? null : boton('Ocultar la interfaz (H)', () => { cerrarAj(); app.verInterfaz(false); }),
       enInicio ? null : boton('Guardar una imagen', tocar('btnCaptura')),
-      enInicio ? null : boton(presentando ? 'Salir del modo presentación (F2)' : 'Modo presentación (F2)', () => { cerrarAj(); presentar(app, !presentando); }),
-      boton('Cómo se usa (F1)', tocar('btnAyuda')),
+      enInicio ? null : boton(`${presentando ? 'Salir del modo presentación' : 'Modo presentación'} (${rotulo('presentar')})`, () => { cerrarAj(); presentar(app, !presentando); }),
+      boton(`Cómo se usa (${rotulo('ayuda')})`, tocar('btnAyuda')),
       EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null),
     h('h3', {}, 'Paleta de colores'),
     h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
@@ -271,6 +273,9 @@ export function abrirAjustes(app, origen) {
     h('p', { class: 'ptxt suave' }, 'Son las indicaciones y preguntas de arriba al centro. Los avisos que explican un botón se muestran igual. También se muestran u ocultan con el botón del globo de diálogo, arriba a la derecha.'),
     h('h3', {}, 'Tamaño de los menús'),
     segmentado([['normal', 'Normal'], ['grande', 'Grande (para proyectar)']], a.escala, (v) => cambiar('escala', v)),
+    h('h3', {}, 'Dos dedos en el trackpad'),
+    segmentado([['orbitar', 'Orbitar (girar la vista)'], ['zoom', 'Hacer zoom']], dosDedos(app), (v) => { a.dosDedos = v; guardarAjustes(app); }),
+    h('p', { class: 'ptxt suave' }, `Pellizcar siempre hace zoom. Con “Orbitar”, deslizar dos dedos en el trackpad (o un dedo sobre el Magic Mouse) gira la vista; con “Hacer zoom”, los acerca o los aleja. ${MAC ? 'Para desplazar la vista, mantenga ⌥ Opción y arrastre.' : 'Para desplazar la vista, arrastre con el botón derecho. Si no usa trackpad, no cambia nada.'}`),
     ...ajustesNotacion(app),
     h('h3', {}, 'Al abrir la aplicación'),
     h('div', { class: 'interrs' },
@@ -337,7 +342,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
       h('div', { class: 'pt-pie' },
         boton('Guía para el docente', () => abrirDialogo(document.getElementById('guia'))),
         boton('Glosario', () => app.abrirGlosario()),
-        h('button', { class: 'btn pt-docente', 'aria-pressed': String(!!app.ajustes.docente), title: 'Letra más grande, preguntas sin respuesta a la vista y ruta por objetivo (F4)', onclick: () => app.ponerDocente(!app.ajustes.docente) }, app.ajustes.docente ? 'Modo docente: activado' : 'Modo docente'),
+        h('button', { class: 'btn pt-docente', 'aria-pressed': String(!!app.ajustes.docente), title: `Letra más grande, preguntas sin respuesta a la vista y ruta por objetivo (${rotulo('docente')})`, onclick: () => app.ponerDocente(!app.ajustes.docente) }, app.ajustes.docente ? 'Modo docente: activado' : 'Modo docente'),
         boton('Cómo se usa', () => abrirDialogo(document.getElementById('ayuda'), { tecla: 'F1' })),
         boton('Ajustes', () => abrirAjustes(app)),
         botonInstalar('primario'),

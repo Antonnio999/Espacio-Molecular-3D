@@ -1,5 +1,6 @@
 // Teclas configurables: movimiento inmersivo (laboratorio y formación de enlaces) y barra rápida.
 import { h, boton } from './ui.js';
+import { MAC } from './plataforma.js';
 
 export const ACCIONES = [
   ['adelante', 'Avanzar', 'KeyW'], ['atras', 'Retroceder', 'KeyS'], ['izquierda', 'Izquierda', 'KeyA'], ['derecha', 'Derecha', 'KeyD'],
@@ -12,6 +13,8 @@ export function normal(code) { return String(code || '').replace(/(Shift|Control
 export function nombreTecla(code) {
   const c = normal(code);
   const esp = { Space: 'Espacio', Control: 'Ctrl', Shift: 'Shift', Alt: 'Alt', Meta: 'Windows', Enter: 'Enter', Tab: 'Tab', Backquote: 'º', Minus: '−', Equal: '+', Comma: ',', Period: '.', Semicolon: 'Ñ', Quote: '´', BracketLeft: '`', BracketRight: '+', Backslash: 'Ç', IntlBackslash: '<', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  // en Mac, las teclas modificadoras tienen otro nombre y su símbolo; el código guardado (Control, Meta…) no cambia
+  if (MAC) { const mac = { Meta: '⌘', Control: '⌃ Control', Alt: '⌥ Opción', Shift: '⇧ Mayús' }; if (mac[c]) return mac[c]; }
   if (esp[c]) return esp[c];
   if (/^Key[A-Z]$/.test(c)) return c.slice(3);
   if (/^Digit\d$/.test(c)) return c.slice(5);

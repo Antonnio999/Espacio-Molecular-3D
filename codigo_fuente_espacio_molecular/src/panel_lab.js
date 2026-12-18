@@ -1,6 +1,7 @@
 // Piezas de panel compartidas por los modos que usan el mundo molecular
 import * as THREE from 'three';
 import { h, aviso, segmentado, interruptor, seccion, boton, formulaHTML } from './ui.js';
+import { rotulo } from './plataforma.js';
 import { EL, MOL, MOLECULAS, CATEGORIAS_MOL, colorDe, tintaSobre, esMetal } from './quimica.js';
 import { mostrarFichaMundo } from './fichas.js';
 import { leer, escribir } from './almacen.js';
@@ -271,7 +272,8 @@ export function agregarMoleculaEnVista(app, mundo, clave, alSel) {
 
 export function accionesMundo(app, mundo, alSel) {
   return seccion('Acciones', h('div', { class: 'acciones' },
-    boton('Deshacer<kbd class="tecla-esq">Ctrl Z</kbd>', () => { if (mundo.deshacer()) { aviso('Se deshizo el último cambio.', 'info', 1800); app.ficha.ocultar(); } else aviso('No hay cambios para deshacer.', 'info', 1800); }, '', 'Ctrl + Z'),
+    boton(`Deshacer<kbd class="tecla-esq">${rotulo('deshacer')}</kbd>`, () => { if (mundo.deshacer()) { aviso('Se deshizo el último cambio.', 'info', 1800); app.ficha.ocultar(); } else aviso('No hay cambios para deshacer.', 'info', 1800); }, '', rotulo('deshacer')),
+    boton(`Rehacer<kbd class="tecla-esq">${rotulo('rehacer')}</kbd>`, () => { if (mundo.rehacer()) { aviso('Se rehizo el cambio.', 'info', 1800); app.ficha.ocultar(); } else aviso('No hay cambios para rehacer.', 'info', 1800); }, '', `${rotulo('rehacer')}${rotulo('rehacer') === 'Ctrl+Mayús+Z' ? ' o Ctrl+Y' : ''}`),
     boton('Completar con H', () => {
       const a = mundo.sel;
       if (!a) { aviso('Primero toque un átomo de la molécula que quiere completar.', 'alerta'); return; }
@@ -297,7 +299,7 @@ export function accionesMundo(app, mundo, alSel) {
       [...mundo.compDe(a).atomos].forEach(x => mundo.quitarAtomo(x));
       app.ficha.ocultar();
     }),
-    boton('Limpiar todo', () => { if (!mundo.atomos.length) return; mundo.guardar(); mundo.limpiar(); app.ficha.ocultar(); aviso('Espacio vacío. Puede deshacer con Ctrl + Z.', 'info'); }, 'peligro'),
+    boton('Limpiar todo', () => { if (!mundo.atomos.length) return; mundo.guardar(); mundo.limpiar(); app.ficha.ocultar(); aviso(`Espacio vacío. Puede deshacer con ${rotulo('deshacer')}.`, 'info'); }, 'peligro'),
   ));
 }
 

@@ -8,6 +8,7 @@ import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFle
 import { paletaElementos, SIMBOLOS_PALETA } from '../panel_lab.js';
 import { vista } from './comun.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
+import { rotulo, esDeshacer, esRehacer } from '../plataforma.js';
 
 const MAX_ATOMOS = 24;
 const C_PROPIO = '#1B2333', C_GANADO = '#E0A200', C_COMP = '#18B4D8', C_ATRAE = '#1F9E4D', C_REPELE = '#D64545';
@@ -59,7 +60,7 @@ const ELEM = new Map(SIMB.map(s => {
 }));
 
 let ultimoPtr = null, ptrLienzo = null; // último puntero, y el último que estuvo sobre el espacio 3D
-let app = null, grupo = null, atomos = [], enlaces = [], vuelosE = [], flechas = [], ui = {}, opc = {}, fantasma = null, colocando = null, arrastre = null, foco = null, hover = null, historial = [], pila = [], refrescoT = 0;
+let app = null, grupo = null, atomos = [], enlaces = [], vuelosE = [], flechas = [], ui = {}, opc = {}, fantasma = null, colocando = null, arrastre = null, foco = null, hover = null, historial = [], pila = [], futuro = [], refrescoT = 0;
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 
 /* ---------- datos de cada átomo ---------- */
@@ -98,14 +99,28 @@ function foto(sep) {
   if (sep) { const [x, y, d0] = sep; const u = y.p.clone().sub(x.p).normalize(), m = x.p.clone().add(y.p).multiplyScalar(0.5); pos.set(x, m.clone().addScaledVector(u, -d0)); pos.set(y, m.clone().addScaledVector(u, d0)); }
   return { at: atomos.map(a => ({ s: a.s, p: pos.get(a).toArray(), dio: a.dio, gano: a.gano })), en: enlaces.filter(e => e.listo).map(e => ({ i: atomos.indexOf(e.a), j: atomos.indexOf(e.b), t: e.t, o: e.o, n: e.n, d0: e.d0, m: e.m ? atomos.indexOf(e.m) : -1, nm: e.nm ? atomos.indexOf(e.nm) : -1 })) };
 }
-function guardar(sep) { pila.push(foto(sep)); if (pila.length > 40) pila.shift(); }
-function deshacer() {
-  const f = pila.pop();
-  if (!f) { anotar('No hay nada que deshacer.'); return; }
+const PASOS = 50; // deshacer y rehacer: hasta 50 pasos (se vacían al salir de la sección)
+function guardar(sep) { pila.push(foto(sep)); if (pila.length > PASOS) pila.shift(); futuro = []; } // un cambio nuevo cierra el camino de “rehacer”
+function restaurar(f) {
   limpiarTodo();
   f.at.forEach(x => { const a = crearAtomo(x.s, new THREE.Vector3().fromArray(x.p)); a.dio = x.dio; a.gano = x.gano; });
   f.en.forEach(x => { const a = atomos[x.i], b = atomos[x.j]; const e = { a, b, t: x.t, o: x.o, n: x.n, d0: x.d0, prog: 1, listo: true, m: atomos[x.m], nm: atomos[x.nm], pend: 0 }; enlaces.push(e); a.enl.push(e); b.enl.push(e); });
-  foco = null; anotar('Se deshizo el último cambio.');
+  foco = null; hover = null;
+}
+function deshacer() {
+  const f = pila.pop();
+  if (!f) { anotar('No hay nada que deshacer.'); return; }
+  futuro.push(foto()); if (futuro.length > PASOS) futuro.shift();
+  restaurar(f);
+  anotar('Se deshizo el último cambio.');
+  refrescar();
+}
+function rehacer() {
+  const f = futuro.pop();
+  if (!f) { anotar('No hay nada que rehacer.'); return; }
+  pila.push(foto()); if (pila.length > PASOS) pila.shift();
+  restaurar(f);
+  anotar('Se rehizo el cambio.');
   refrescar();
 }
 
@@ -515,7 +530,8 @@ function alTecla(e) {
   if (!app) return;
   if (escribiendo(e)) return;
   if (e.key === 'Escape' && colocando) { terminarColocar(); e.stopPropagation(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { deshacer(); e.preventDefault(); e.stopPropagation(); return; }
+  if (esDeshacer(e)) { deshacer(); e.preventDefault(); e.stopPropagation(); return; }
+  if (esRehacer(e)) { rehacer(); e.preventDefault(); e.stopPropagation(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && hover) { guardar(); const s = hover.s; borrarAtomo(hover); anotar(`Se quitó un átomo de ${nombre(s)}`); refrescar(); e.preventDefault(); e.stopPropagation(); }
 }
 
@@ -533,7 +549,7 @@ export const formacion = {
   entrar(a) {
     app = a;
     grupo = new THREE.Group(); app.scene.add(grupo);
-    atomos = []; enlaces = []; vuelosE = []; flechas = []; historial = []; pila = []; foco = null; hover = null; colocando = null; arrastre = null;
+    atomos = []; enlaces = []; vuelosE = []; flechas = []; historial = []; pila = []; futuro = []; foco = null; hover = null; colocando = null; arrastre = null;
     opc = { tipo: false, flechas: true, electrones: true, herr: 'uno' };
     app.extra.formacion = { atomos: () => atomos, enlaces: () => enlaces, cuentas, pares: PARES };
     ui.lienzo = app.renderer.domElement;
@@ -553,7 +569,7 @@ export const formacion = {
     app.panel.append(
       h('p', { class: 'ptxt' }, 'Arrastre elementos al espacio y acérquelos. La ficha de la derecha explica qué pasa entre ellos. También puede guardar elementos en la barra rápida (abajo) y colocarlos con las teclas 1 a 0.'),
       seccion('Elementos', ui.paleta, ui.estado),
-      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', 'Ctrl + Z'), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => { if (atomos.length) app.encuadrar(new THREE.Box3().setFromObject(grupo), null, 1.6); }))),
+      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => { if (atomos.length) app.encuadrar(new THREE.Box3().setFromObject(grupo), null, 1.6); }))),
       seccion('Ver', h('div', { class: 'fe-ver' }, interruptor('Tipo de enlace', false, (v) => { opc.tipo = v; tarjeta(); }), interruptor('Flechas de fuerza', true, (v) => { opc.flechas = v; }), interruptor('Electrones', true, (v) => { opc.electrones = v; }))),
       seccion('Moléculas formadas', ui.cuenta, ui.mol),
       seccion('Últimos cambios', ui.log),

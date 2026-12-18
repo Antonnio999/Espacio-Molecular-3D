@@ -251,6 +251,19 @@ mod pruebas {
     }
 
     #[test]
+    fn la_extension_vale_con_punto_o_sin_punto() {
+        // la página manda ".png", ".csv" y ".json" (src/almacen.js → guardarComo): el punto inicial se quita aquí
+        for ext in [".json", "json", ".JSON", ".csv", ".png", " .png "] {
+            let p = Pedido::nuevo("Preset de clase 2026-12-18 10.00", "Preset de clase", ext);
+            assert!(p.is_ok(), "{ext:?} debería aceptarse");
+        }
+        let con_punto = Pedido::nuevo("Preset", "Preset de clase", ".json").map(|p| p.extension);
+        let sin_punto = Pedido::nuevo("Preset", "Preset de clase", "json").map(|p| p.extension);
+        assert_eq!(con_punto.ok(), Some("json".to_owned()));
+        assert_eq!(sin_punto.ok(), Some("json".to_owned()));
+    }
+
+    #[test]
     fn limpia_nombres_peligrosos_o_vacios() {
         let p = Pedido::nuevo("..\\..\\Windows\\a<b>:c|d?*.png", "", "png");
         assert_eq!(

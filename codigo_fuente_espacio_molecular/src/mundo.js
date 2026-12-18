@@ -13,6 +13,7 @@ import { crearLotes, molde } from './lotes.js';
 
 export const LIMITE = 45;
 const FACT_ORDEN = [1, 0.89, 0.8];
+const PASOS_HISTORIAL = 50; // deshacer y rehacer: hasta 50 pasos por sección (se vacían al cambiar de sección)
 const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3();
 // signos de carga parcial (δ+ y δ−): grandes, siempre encima y con 14 píxeles como mínimo
 const estiloDelta = (positivo) => ({ color: positivo ? '#1E5AA8' : '#C8323C', tam: 64, peso: 900, contorno: '#FFFFFF', depthTest: false, orden: 16 });
@@ -66,6 +67,7 @@ export class Mundo {
     this.editable = opt.editable !== false;
     this.nombresAbajo = !!opt.nombresAbajo; // el nombre de cada molécula va debajo y centrado, siempre a la vista
     this.historial = [];
+    this.futuro = []; // lo deshecho, para rehacer (se vacía con cualquier cambio nuevo)
     this.sel = null;
     this.sucio = true;
     this.efectos = [];
@@ -919,11 +921,22 @@ export class Mundo {
   }
   guardar() {
     this.historial.push(this.serializar());
-    if (this.historial.length > 40) this.historial.shift();
+    if (this.historial.length > PASOS_HISTORIAL) this.historial.shift();
+    this.futuro = []; // un cambio nuevo cierra el camino de “rehacer”
   }
   deshacer() {
     const d = this.historial.pop();
     if (!d) return false;
+    this.futuro.push(this.serializar());
+    if (this.futuro.length > PASOS_HISTORIAL) this.futuro.shift();
+    this.cargar(d);
+    return true;
+  }
+  rehacer() {
+    const d = this.futuro.pop();
+    if (!d) return false;
+    this.historial.push(this.serializar());
+    if (this.historial.length > PASOS_HISTORIAL) this.historial.shift();
     this.cargar(d);
     return true;
   }

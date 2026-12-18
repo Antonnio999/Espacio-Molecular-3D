@@ -12,6 +12,7 @@ import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { TACTIL } from '../dispositivo.js';
 import { spriteTexto } from '../graficos.js';
 import { leer, escribir, guardarComo, fechaArchivo } from '../almacen.js';
+import { rotulo } from '../plataforma.js';
 import { MOLECULAS } from '../data/moleculas.js';
 
 // Valida una construcción guardada (del autoguardado o de un archivo)
@@ -47,6 +48,16 @@ function moleculasDeLaClase(app, mundo, alSel) {
     h('button', { class: 'bib-it', title: m.d, onclick: () => agregarMoleculaEnVista(app, mundo, m.k, alSel) }, h('b', { html: formulaHTML(m.f) }), h('span', {}, m.n)))));
 }
 
+// Guardar la construcción en un archivo .json (el botón de “Archivo” y el atajo ⌘S o Ctrl+S)
+async function guardarConstruccion() {
+  if (!mundo) return;
+  if (!mundo.atomos.length) { aviso('El espacio está vacío: no hay nada que guardar.', 'info'); return; }
+  const d = { app: 'Espacio Molecular 3D', formato: 1, ...mundo.serializar() };
+  const r = await guardarComo(`Construcción ${fechaArchivo()}.em3d.json`, JSON.stringify(d), 'application/json', '.json', 'Construcción de Espacio Molecular 3D');
+  if (r === 'dialogo') aviso('Construcción guardada.', 'ok', 2400);
+  else if (r === 'descarga') aviso('Construcción guardada en la carpeta Descargas.', 'ok', 2600);
+}
+
 function seccionArchivo(app, alSel) {
   const entrada = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
   entrada.addEventListener('change', () => {
@@ -62,19 +73,13 @@ function seccionArchivo(app, alSel) {
       mundo.cargar(d);
       app.ficha.ocultar();
       app.encuadrar(mundo.caja());
-      aviso(`Se abrió “${f.name.replace(/\.json$/i, '').replace(/\.em3d$/i, '')}”. Puede deshacer con Ctrl + Z.`, 'ok');
+      aviso(`Se abrió “${f.name.replace(/\.json$/i, '').replace(/\.em3d$/i, '')}”. Puede deshacer con ${rotulo('deshacer')}.`, 'ok');
     };
     lector.readAsText(f);
   });
   return seccion('Archivo',
     h('div', { class: 'acciones' },
-      boton('Guardar construcción…', async () => {
-        if (!mundo.atomos.length) { aviso('El espacio está vacío: no hay nada que guardar.', 'info'); return; }
-        const d = { app: 'Espacio Molecular 3D', formato: 1, ...mundo.serializar() };
-        const r = await guardarComo(`Construcción ${fechaArchivo()}.em3d.json`, JSON.stringify(d), 'application/json', '.json', 'Construcción de Espacio Molecular 3D');
-        if (r === 'dialogo') aviso('Construcción guardada.', 'ok', 2400);
-        else if (r === 'descarga') aviso('Construcción guardada en la carpeta Descargas.', 'ok', 2600);
-      }, 'primario', 'Guarda lo que hay en el espacio en un archivo para abrirlo después o en otro computador'),
+      boton('Guardar construcción…', guardarConstruccion, 'primario', `Guarda lo que hay en el espacio en un archivo para abrirlo después o en otro computador (${rotulo('guardar')})`),
       boton('Abrir construcción…', () => entrada.click(), '', 'Abre un archivo guardado antes'),
       boton('Guardar imagen', () => app.capturar('Laboratorio libre'), '', 'Guarda una imagen PNG de la vista actual'),
       entrada),
@@ -213,7 +218,8 @@ export const libre = {
       mundo.agregarAtomo('O', new THREE.Vector3(-4.6, -2.6, 0.5));
       mundo.agregarAtomo('C', new THREE.Vector3(2.4, -3.2, 0.2));
     }
-    mundo.historial = [];
+    mundo.historial = []; mundo.futuro = [];
+    app.alGuardar = guardarConstruccion; // ⌘S o Ctrl+S
     app.interaccion.activar(mundo, { alSeleccionar: alSel });
     const irA = app.extra.irA;
     if (irA) { app.extra.irA = null; setTimeout(() => irA(mundo, alSel), 30); }
@@ -282,6 +288,7 @@ export const libre = {
     window.removeEventListener('pointerdown', bajarL, true);
     window.removeEventListener('pointerup', soltarL, true);
     window.removeEventListener('keydown', teclaL, true);
+    app.alGuardar = null;
     if (filaCentro) { filaCentro.remove(); filaCentro = null; }
     if (enDesafio) guardadoDesafio = mundo.serializar(); // solo en memoria: no se guarda al cerrar
     else { autoguardar(); guardado = mundo.serializar(); }

@@ -1,5 +1,6 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
+import { MAC, accionMac } from './plataforma.js';
 export function h(tag, attrs = {}, ...hijos) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -282,6 +283,22 @@ if (typeof window.addEventListener === 'function') {
 // la persona pidió menos movimiento en su sistema: sin giros solos ni latidos en el 3D
 export const menosMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ¿la tecla se está escribiendo en una casilla? Entonces no es un atajo de la app ni de la sección.
+// Copia texto al portapapeles. navigator.clipboard falla sin permiso o sin un gesto reciente de la persona (WKWebView en
+// macOS): entonces se usa un textarea escondido con document.execCommand('copy'). Devuelve true si se copió.
+export async function copiarTexto(texto) {
+  const t = String(texto == null ? '' : texto);
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (_) { /* sigue con el respaldo */ }
+  const previo = document.activeElement;
+  const caja = document.createElement('textarea');
+  caja.value = t; caja.setAttribute('readonly', ''); caja.setAttribute('aria-hidden', 'true');
+  caja.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+  document.body.append(caja);
+  let ok = false;
+  try { caja.select(); caja.setSelectionRange(0, t.length); ok = document.execCommand('copy'); } catch (_) { ok = false; }
+  caja.remove();
+  if (previo && previo.focus) { try { previo.focus({ preventScroll: true }); } catch (_) { /* nada */ } }
+  return ok;
+}
 export function escribiendo(e) {
   const t = e && e.target;
   if (!t || !t.tagName) return false;
@@ -379,7 +396,8 @@ if (typeof window.addEventListener === 'function') {
     // en Ajustes, mientras se elige la tecla de una acción, la tecla es para esa casilla
     if (dialogo.el.querySelector('.esperando')) return;
     e.stopImmediatePropagation();
-    if (e.key === 'Escape' || (dialogo.tecla && e.key === dialogo.tecla)) { e.preventDefault(); cerrarDialogo(); return; }
+    // la ayuda se cierra con la misma tecla que la abre: F1 y, en Mac, también ⌘?
+    if (e.key === 'Escape' || (dialogo.tecla && e.key === dialogo.tecla) || (dialogo.tecla === 'F1' && MAC && accionMac(e) === 'ayuda')) { e.preventDefault(); cerrarDialogo(); return; }
     if (e.key === 'Tab') {
       const l = [...dialogo.el.querySelectorAll(ENFOCABLES)].filter((b) => b.getClientRects().length);
       if (!l.length) return;

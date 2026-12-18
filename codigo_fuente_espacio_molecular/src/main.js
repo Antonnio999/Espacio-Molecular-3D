@@ -18,6 +18,9 @@ import { iniciarComoApp } from './comoapp.js';
 import { buscarNovedades } from './novedad.js';
 import { prepararLotes } from './lotes.js';
 import { crearReposo } from './reposo.js';
+import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plataforma.js';
+import { rotularAtajos } from './atajos.js';
+import { iniciarGestos } from './gestos.js';
 import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
 
 const raiz = document.getElementById('app');
@@ -27,7 +30,9 @@ const lienzo = document.getElementById('lienzo');
 // en celulares y pantallas de alta densidad el suavizado de bordes cuesta mucho y casi no se nota
 const DPR = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ antialias: !LIVIANO && DPR < 2, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(SOFTWARE ? 0.75 : Math.min(DPR, MOVIL ? 1.5 : 1.75));
+// Pantalla Retina de un Mac: hasta 2. Si caen los cuadros por segundo, el detector de calidad (app.calidad) baja la nitidez de a poco (pasa por 1,5)
+const TOPE_DPR = MOVIL ? 1.5 : MAC ? 2 : 1.75;
+renderer.setPixelRatio(SOFTWARE ? 0.75 : Math.min(DPR, TOPE_DPR));
 if (TACTIL) document.documentElement.classList.add('tactil');
 const SIN_TARJETA = SOFTWARE;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -41,6 +46,17 @@ lienzo.append(renderer.domElement);
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+// Si el sistema le quita la tarjeta de video a la página (tapa cerrada, controlador reiniciado, WKWebView en segundo plano) el lienzo
+// queda en negro. three.js reconstruye lo suyo al volver el contexto; aquí se vuelve a generar el ambiente (vivía en la tarjeta),
+// se preparan los programas otra vez y se redibuja, sin recargar la página.
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  nProgramas = 0;
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  if (app.piezas) app.piezas.refrescar();
+  app.prepararDibujo();
+  app.despertar();
+});
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 600);
 camera.position.set(4, 4, 15);
@@ -129,7 +145,7 @@ app.calidad = {
   poner(m) {
     this.modo = m;
     const tope = MOVIL ? 1.5 : 2;
-    this.max = m === 'alta' ? Math.min(DPR, tope) : m === 'media' ? Math.min(DPR, 1.25) : m === 'baja' ? Math.min(DPR, 1) * 0.75 : SOFTWARE ? Math.min(DPR, 1) * 0.85 : Math.min(DPR, MOVIL ? 1.5 : 1.75);
+    this.max = m === 'alta' ? Math.min(DPR, tope) : m === 'media' ? Math.min(DPR, 1.25) : m === 'baja' ? Math.min(DPR, 1) * 0.75 : SOFTWARE ? Math.min(DPR, 1) * 0.85 : Math.min(DPR, TOPE_DPR);
     // en automático nunca baja tanto que se vea borroso (salvo sin tarjeta de video, donde la fluidez manda)
     this.min = m === 'auto' ? Math.min(this.max, SOFTWARE ? 0.5 : MOVIL ? 0.65 : 0.8) : this.max;
     this.sinMejora = false;
@@ -387,7 +403,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', 'F8'], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', 'F2'], ['btnCompleta', 'F11'], ['btnAyuda', 'F1']].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -553,17 +569,37 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   const it = app.interaccion;
   const mundo = it.mundo;
-  if (app.inmersiva && !(e.ctrlKey && e.code === 'KeyZ')) {
+  // Guardar (⌘S en Mac, Ctrl+S en los demás): solo donde hay algo que guardar (Laboratorio libre). Va antes de WASD, que también usa la S
+  if (esGuardar(e)) { e.preventDefault(); if (e.repeat) return; if (app.alGuardar) app.alGuardar(); return; }
+  // Deshacer y rehacer (⌘Z y ⇧⌘Z en Mac; Ctrl+Z, Ctrl+Mayús+Z y Ctrl+Y en los demás)
+  if (esDeshacer(e)) {
+    if (mundo && mundo.deshacer()) { aviso('Se deshizo el último cambio.', 'info', 1800); app.ficha.ocultar(); }
+    e.preventDefault(); return;
+  }
+  if (esRehacer(e)) {
+    if (mundo && mundo.rehacer()) { aviso('Se rehizo el cambio.', 'info', 1800); app.ficha.ocultar(); }
+    e.preventDefault(); return;
+  }
+  // Alternativas de Mac a las teclas F (que allí manejan brillo, volumen y Launchpad). Van antes del filtro de modificadores de más abajo
+  const mac = MAC && accionMac(e);
+  if (mac) {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (mac === 'presentar') { if (app.modoId !== 'inicio') presentar(app); }
+    else if (mac === 'docente') { if (app.ponerDocente) app.ponerDocente(!app.ajustes.docente); }
+    else if (mac === 'inicio') irModo('inicio');
+    else if (mac === 'completa') app.pantallaCompleta();
+    else if (mac === 'ayuda') abrirAyuda();
+    else if ((mac === 'anterior' || mac === 'siguiente') && app.ajustes.docente) app.pasoRuta(mac === 'siguiente' ? 1 : -1);
+    return;
+  }
+  if (app.inmersiva && !e.metaKey) {
     const acc = accionDe(app, e);
     if (MOV_INM.includes(acc)) {
       teclasInm.add(acc); e.preventDefault();
       if (acc === 'subir' && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
       return;
     }
-  }
-  if ((e.ctrlKey || e.metaKey) && k === 'z') {
-    if (mundo && mundo.deshacer()) { aviso('Se deshizo el último cambio.', 'info', 1800); app.ficha.ocultar(); }
-    e.preventDefault(); return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (atajoClase(app, e)) { e.preventDefault(); return; }
@@ -745,6 +781,8 @@ function cuadro() {
 
 /* ---------- inicio ---------- */
 function inicio() {
+  rotularAtajos(); // Ayuda y botones: en Mac, ⌘ ⌥ ⌃ ⇧ en vez de Ctrl, Alt y F1 a F11
+  iniciarGestos(app); // pellizco, dos dedos, ⌥ + arrastrar y gestos de Safari
   iniciarComoApp();
   prepararInstalacion();
   iniciarHotbar(app);
