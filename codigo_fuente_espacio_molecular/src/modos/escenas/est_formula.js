@@ -2,6 +2,7 @@
 // gramos → mol → dividir por el menor → multiplicar hasta que todos sean enteros → comparar con la masa molar.
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
+import { bloqueCalculo, D, cociente } from '../../notacion_vista.js';
 import { texto, miniAtomos } from '../comun.js';
 import { colorDe } from '../../quimica.js';
 import { cierre, cajaDe, v3 } from './taller.js';
@@ -143,6 +144,8 @@ export function escenaFormula(app, grupo) {
   const estado = h('p', { class: 'nota-estado', role: 'status' });
   const cabeza = h('tr');
   const cuerpo = h('tbody');
+  const ejemplos = h('div', {});
+  let claveEjemplos = '';
   const enunciado = h('p', { class: 'ptxt' });
   const entrada = h('input', { type: 'text', class: 'buscar', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'por ejemplo, C2H6O', 'aria-label': 'Fórmula empírica' });
   const respuesta = h('p', { class: 'nota-estado', role: 'status', hidden: true });
@@ -160,7 +163,7 @@ export function escenaFormula(app, grupo) {
     texto('La <b>fórmula empírica</b> da la proporción más simple entre los átomos. La <b>molecular</b> dice cuántos hay de verdad en la molécula.'),
     h('div', { 'data-dock': '' }, segModo), h('div', { 'data-dock': '' }, car), h('div', { 'data-dock': '' }, rep), dockMult, desl,
     enunciado, estado,
-    seccion('Las cuentas', h('div', { 'data-quedar': '' }, h('table', { class: 'tablita compacta' }, h('thead', {}, cabeza), cuerpo))),
+    seccion('Las cuentas', h('div', { 'data-quedar': '' }, h('table', { class: 'tablita compacta' }, h('thead', {}, cabeza), cuerpo)), ejemplos),
     h('div', { 'data-quedar': '', class: 'psec est-resp' }, h('h3', { class: 'ptit' }, 'Calcule usted'),
       texto('Escriba la fórmula empírica de la muestra:'), entrada, boton('Comprobar', revisar, 'primario'), respuesta),
     h('details', { class: 'fe-mas', 'data-quedar': '' }, h('summary', {}, 'Ver más'),
@@ -171,8 +174,17 @@ export function escenaFormula(app, grupo) {
   const hayMolecular = () => correcto() && !!caso.M;
   const molecularLista = () => { if (!hayMolecular()) return null; const m = formulaMolecular(res.formula, caso.M); return m.ni === unidades ? m : null; };
 
+  // gramos ÷ masa molar de cada elemento, con la notación elegida en Ajustes (solo se rehace si cambian los datos)
+  function pintarEjemplos(conMol) {
+    const clave = conMol ? res.pasos.map((p) => `${p.s}|${p.v}`).join(',') : '';
+    if (clave === claveEjemplos) return;
+    claveEjemplos = clave;
+    ejemplos.replaceChildren(...(conMol ? res.pasos.map((p) => bloqueCalculo(cociente(D(p.v, 'g'), D(p.M, 'g/mol')), { d: 3, titulo: p.s })) : []));
+  }
+
   function pintarTabla(e) {
     const conMol = !e.nuevo && (e.paso >= 1 || e.fin), conRazon = !e.nuevo && (e.paso >= 2 || e.fin);
+    pintarEjemplos(conMol);
     cabeza.innerHTML = '';
     for (const t of ['', 'gramos', 'mol', '÷ menor', mult ? `× ${mult}` : '× ?']) cabeza.append(h('th', {}, t));
     cuerpo.innerHTML = '';

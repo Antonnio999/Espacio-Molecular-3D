@@ -10,6 +10,8 @@ import { VERSION, botonesNovedad } from './novedad.js';
 import { NIVELES } from './letreros.js';
 import { borrarProgreso } from './progreso.js';
 import { armarCurriculo, barraAvance, chipsOA } from './portada_curriculo.js';
+import { ponerOpciones, redibujarTodo, bloqueCalculo, dato, cociente } from './notacion_vista.js';
+import { opciones as opcionesNotacion } from './notacion_mat.js';
 
 // versión instalada: la pone tools/build.mjs al armar (la de tauri.conf.json); en Tauri, la del ejecutable
 export { VERSION };
@@ -99,6 +101,7 @@ export function cargarAjustes() {
   const g = leer('ajustes', {}) || {};
   // versiones anteriores guardaban 'alta' por defecto: ahora la calidad se ajusta sola según la fluidez
   if (g.v !== 2) { if (!g.calidad || g.calidad === 'alta') g.calidad = 'auto'; g.v = 2; }
+  ponerOpciones(g.notacion); // la notación de los cálculos (si lo guardado no vale, queda la de base)
   return { ...AJ_DEF, ...g };
 }
 export function guardarAjustes(app) { escribir('ajustes', app.ajustes); }
@@ -199,6 +202,35 @@ export function presentar(app, v) {
   setTimeout(() => app.ajustar(), 30);
 }
 
+/* ---------- notación de los cálculos (Fase 9A) ---------- */
+// Se guarda todo en app.ajustes.notacion = { numero, cifras, division, resta, unidades }. Al cambiar una opción solo se
+// vuelve a escribir el texto de los cálculos (redibujarTodo): la escena, el reproductor y lo escrito no se tocan.
+function ajustesNotacion(app) {
+  const o = opcionesNotacion(app.ajustes.notacion);
+  const poner = (clave, valor) => {
+    app.ajustes.notacion = { ...opcionesNotacion(app.ajustes.notacion), [clave]: valor };
+    ponerOpciones(app.ajustes.notacion);
+    guardarAjustes(app);
+    redibujarTodo();
+  };
+  const ejemplo = bloqueCalculo(cociente(dato('36,04', 'g'), dato('18,02', 'g/mol')), { d: 2, titulo: 'Ejemplo: 36,04 g de agua' });
+  return [
+    h('h3', {}, 'Notación de los cálculos'),
+    h('p', { class: 'ptxt suave' }, 'Elija cómo se escriben los cálculos que ve el estudiante. Solo cambia la forma de escribir: los resultados valen lo mismo y lo que ya escribió no se borra.'),
+    h('p', { class: 'ptxt' }, 'Número del resultado'),
+    segmentado([['decimal', 'Decimal'], ['irreducible', 'Fracción irreducible'], ['equivalente', 'Fracción equivalente']], o.numero, (v) => poner('numero', v)),
+    h('p', { class: 'ptxt' }, 'Cifras significativas'),
+    segmentado([['estandar', 'Estándar'], ['2', '2'], ['3', '3'], ['4', '4']], o.cifras ? String(o.cifras) : 'estandar', (v) => poner('cifras', v === 'estandar' ? null : +v)),
+    h('p', { class: 'ptxt' }, 'División'),
+    segmentado([['fraccion', 'Fracción vertical'], ['barra', 'Barra (a/b)'], ['dospuntos', 'Dos puntos (a : b)'], ['obelo', 'Óbelo (a ÷ b)'], ['inverso', 'Inverso multiplicativo (a · b⁻¹)']], o.division, (v) => poner('division', v)),
+    h('p', { class: 'ptxt' }, 'Resta'),
+    segmentado([['clasica', 'Clásica (a − b)'], ['opuesto', 'Suma del inverso aditivo (a + (−b))']], o.resta, (v) => poner('resta', v)),
+    h('p', { class: 'ptxt' }, 'Análisis dimensional'),
+    segmentado([['integrada', 'Integrado'], ['separada', 'Separado']], o.unidades, (v) => poner('unidades', v)),
+    ejemplo,
+  ];
+}
+
 /* ---------- ajustes ---------- */
 export function abrirAjustes(app, origen) {
   const caja = document.getElementById('ajustesCuerpo');
@@ -239,6 +271,7 @@ export function abrirAjustes(app, origen) {
     h('p', { class: 'ptxt suave' }, 'Son las indicaciones y preguntas de arriba al centro. Los avisos que explican un botón se muestran igual. También se muestran u ocultan con el botón del globo de diálogo, arriba a la derecha.'),
     h('h3', {}, 'Tamaño de los menús'),
     segmentado([['normal', 'Normal'], ['grande', 'Grande (para proyectar)']], a.escala, (v) => cambiar('escala', v)),
+    ...ajustesNotacion(app),
     h('h3', {}, 'Al abrir la aplicación'),
     h('div', { class: 'interrs' },
       interruptor('Entrar directo al último modo usado', a.directo, (v) => cambiar('directo', v)),

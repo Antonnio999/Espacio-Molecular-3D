@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, interruptor, reproductor, panelDerecho, quitarPanelDer, ponerTexto, aviso, IC } from '../../ui.js';
 import { texto } from '../comun.js';
+import { bloqueCalculo, ponerCalculo, D, cociente, producto } from '../../notacion_vista.js';
 import { texturaSuave, vidrio } from './util.js';
 import { taller, cierre, cajaDe, v3, dec } from './taller.js';
 import {
@@ -315,7 +316,7 @@ export function escenaCasa(app, grupo) {
 
   /* ---------- la boleta (plegable) ---------- */
   const lista = h('div', { class: 'bo-lista' });
-  const formula = h('p', { class: 'bo-formula' });
+  const formula = bloqueCalculo(null, { clase: 'bo-formula' });
   const total = h('div', { class: 'leyenda' });
   const frase = h('p', { class: 'ptxt bo-frase' });
   const compara = h('p', { class: 'ptxt suave' });
@@ -370,7 +371,8 @@ export function escenaCasa(app, grupo) {
         h('b', { class: 'bo-kwh' }, `${dec(a.kwh, a.kwh % 1 ? 1 : 0)} kWh`)));
     });
     const k = sel.w * sel.horas * 30 / 1000;
-    formula.textContent = `${sel.n}: ${sel.w} W × ${dec(sel.horas, sel.horas % 1 ? 1 : 0)} h × 30 días ÷ 1000 = ${dec(k, k % 1 ? (k * 10 % 1 ? 2 : 1) : 0)} kWh`;
+    ponerCalculo(formula, cociente(producto(D(sel.w, 'W'), D(dec(sel.horas, sel.horas % 1 ? 1 : 0), 'h'), D(30, 'días')), D(1000)),
+      { d: k % 1 ? (k * 10 % 1 ? 2 : 1) : 0, titulo: sel.n, unidadFinal: 'kWh' });
     total.textContent = '';
     total.append(h('div', { class: 'ley' }, 'Energía del mes', h('b', {}, `${dec(suma, 1)} kWh`)), h('div', { class: 'ley' }, 'Total aproximado', h('b', {}, pesos(costo(suma, st.precio)))));
     frase.textContent = fraseBoleta(ap);

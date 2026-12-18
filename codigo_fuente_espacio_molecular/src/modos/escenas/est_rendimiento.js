@@ -2,6 +2,7 @@
 // zinc. Lo que se pesa casi nunca es lo que dice el cálculo; sobre 100 % el cobre está húmedo.
 import * as THREE from 'three';
 import { h, seccion, segmentado, reproductor, ponerTexto, IC } from '../../ui.js';
+import { bloqueCalculo, D, cociente, producto } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe } from './taller.js';
 import { montar, enTramo, vaso, nube, azar } from './reac_comun.js';
@@ -78,7 +79,9 @@ export function escenaRendimiento(app, grupo) {
     h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Secado'), segS),
     h('div', { 'data-dock': '' }, rep), estado,
     seccion('El cálculo teórico',
-      texto(`10,0 g ÷ ${cifra(masaMolar(SAL.f))} g/mol = ${cifra(SAL.g / masaMolar(SAL.f), 5)} mol de sal.<br>${cifra(SAL.g / masaMolar(SAL.f), 5)} mol × ${cifra(masaMolar('Cu'), 3)} g/mol = <b>${cifra(teorico, 4)} g de cobre</b>.<br>Para eso bastan ${cifra((SAL.g / masaMolar(SAL.f)) * masaMolar('Zn'))} g de zinc: se ponen 3,0 g, así que limita el sulfato de cobre.`)),
+      bloqueCalculo(cociente(D('10,0', 'g'), D(masaMolar(SAL.f), 'g/mol')), { d: 5, titulo: 'Mol de sulfato de cobre' }),
+      bloqueCalculo(producto(cociente(D('10,0', 'g'), D(masaMolar(SAL.f), 'g/mol')), D(masaMolar('Cu'), 'g/mol')), { d: 4, titulo: 'Gramos de cobre que deberían salir' }),
+      texto(`Para eso bastan ${cifra((SAL.g / masaMolar(SAL.f)) * masaMolar('Zn'))} g de zinc: se ponen 3,0 g, así que limita el sulfato de cobre.`)),
     texto(`El sulfato de cobre azul trae agua en sus cristales: <b>CuSO₄·5H₂O</b>. Esa agua también se pesa, por eso se usa ${cifra(masaMolar(SAL.f))} g/mol y no ${cifra(masaMolar(ECS.cobre.r[1][0]))}.`),
     texto('Las masas pesadas son de un <b>ejemplo</b>, no de una medición.', 'suave'),
     texto('<b>Seguridad:</b> el zinc sobrante se elimina con ácido clorhídrico, paso que hace solo el o la docente. Los restos no se botan al desagüe.', 'suave'));

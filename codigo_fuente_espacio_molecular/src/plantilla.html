@@ -1509,6 +1509,21 @@ img, a { -webkit-user-drag: none; }
 .mp-oa[aria-selected="true"] .mp-ticket { color: inherit; }
 .pt-pie .pt-docente[aria-pressed="true"] { background: var(--vivo); border-color: var(--vivo); color: var(--sobre-vivo); }
 @media (max-width: 420px) { #btnAyuda { display: none; } } /* celular angosto: la ayuda sigue en Ajustes */
+/* ---------- notación matemática de los cálculos (Fase 9A): solo colores heredados de la paleta activa ---------- */
+.nm-bloque { max-width: 100%; overflow-x: auto; margin: 2px 0; padding: 2px 0; font-size: 0.92rem; font-weight: 700; line-height: 1.6; color: inherit; font-variant-numeric: tabular-nums; }
+.nm-tit { display: block; font-size: 0.8rem; font-weight: 800; color: var(--suave); }
+.nm-eq { display: block; white-space: nowrap; padding: 2px 0; }
+.nm-fila, .nm-par, .nm-pot { white-space: nowrap; }
+.nm-o { margin: 0 0.1em; }
+.nm-frac { display: inline-flex; flex-direction: column; vertical-align: middle; align-items: center; text-align: center; margin: 0 0.15em; line-height: 1.25; }
+.nm-num, .nm-den { display: block; padding: 0 0.3em; }
+.nm-den { border-top: 1px solid currentColor; }
+.nm-exp { font-size: 0.75em; line-height: 0; vertical-align: super; margin-left: 0.05em; }
+.nm-u, .nm-de { color: inherit; }
+.nm-aviso, .nm-unidad, .nm-error { display: block; margin-top: 2px; font-size: 0.8rem; font-weight: 700; color: var(--suave); }
+.nm-pasos { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.82rem; line-height: 1.45; font-weight: 600; }
+.nm-paso-t { font-weight: 800; }
+.nm-neutro .nm-paso-t { text-decoration: underline dotted; text-underline-offset: 3px; }
 </style>
 
 <div id="app">

@@ -1,6 +1,7 @@
 // OA 18 · ¿Adónde fue la masa?: el carbón de un asado. En la parrilla queda la ceniza; el resto se fue como CO₂.
 import * as THREE from 'three';
 import { h, seccion, boton, reproductor, ponerTexto, IC } from '../../ui.js';
+import { bloqueCalculo, ponerCalculo, D, cociente } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe, v3 } from './taller.js';
 import { montar, nube, azar, molecula, enTramo, fuego } from './reac_comun.js';
@@ -65,7 +66,8 @@ export function escenaAsado(app, grupo) {
   const dC = deslizador({ etiqueta: 'Carbón', min: 50, max: 500, paso: 10, valor: op.carbon, texto: (v) => `${v} g`, alCambiar: (v) => { op.carbon = v; cambiar(); } });
   const dZ = deslizador({ etiqueta: 'Ceniza', min: 1, max: 5, paso: 0.5, valor: op.ceniza, texto: (v) => `${corto(v)} %`, alCambiar: (v) => { op.ceniza = v; cambiar(); } });
   const estado = h('p', { class: 'nota-estado', role: 'status' });
-  const cuentas = h('p', { class: 'ptxt' });
+  const bCarbono = bloqueCalculo(null), resto = h('p', { class: 'ptxt' });
+  const cuentas = h('div', {}, bCarbono, resto);
   app.panel.append(
     texto('Se enciende el carbón de un asado. Al final en la parrilla queda muy poca ceniza. <b>¿Se perdió la masa?</b>'),
     dC, dZ, h('div', { 'data-dock': '' }, rep), estado,
@@ -76,8 +78,8 @@ export function escenaAsado(app, grupo) {
 
   function pintarPanel() {
     const a = asado(op);
-    cuentas.innerHTML = `Carbono que arde: ${corto(a.c)} g ÷ ${cifra(masaMolar('C'), 3)} g/mol = <b>${cifra(a.c / masaMolar('C'), 2)} mol</b>.<br>`
-      + `Toma ${corto(a.o2)} g de O₂ y forma <b>${corto(a.co2)} g de CO₂</b>.<br>Ceniza: ${corto(a.queda)} g.`;
+    ponerCalculo(bCarbono, cociente(D(a.c, 'g'), D(masaMolar('C'), 'g/mol')), { d: 2, titulo: 'Carbono que arde' });
+    resto.innerHTML = `Toma ${corto(a.o2)} g de O₂ y forma <b>${corto(a.co2)} g de CO₂</b>.<br>Ceniza: ${corto(a.queda)} g.`;
   }
   let listo = false;
   fin.decir('Apriete <b>Encender</b> y mire las dos columnas.');

@@ -1,6 +1,7 @@
 // Circuitos en serie y en paralelo, con multímetro (Física OA 10)
 import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, boton, aviso } from '../../ui.js';
+import { bloqueCalculo, ponerCalculo, ponerAviso, D, cociente } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { texturaSuave, vidrio } from './util.js';
 import { taller, cierre, cajaDe, v3, dec } from './taller.js';
@@ -148,6 +149,7 @@ export function escenaCircuito(app, grupo) {
   }
 
   const resumen = h('div', { class: 'leyenda' });
+  const bCorriente = bloqueCalculo(null); // I = V ÷ R, con la notación elegida en Ajustes
   const lectura = h('p', { class: 'ptxt' });
   const swInt = interruptor('Interruptor', true, (v) => { st.cerrado = v; cambio(); });
   app.panel.append(
@@ -156,7 +158,7 @@ export function escenaCircuito(app, grupo) {
     seccion('Montaje', segmentado([['6', '6 V'], ['12', '12 V']], '6', (v) => { st.V = +v; cambio(); }),
       h('div', { class: 'acciones' }, boton('+ Ampolleta', () => agregar()), boton('− Ampolleta', () => sacar())), swInt),
     seccion('Al tocar una ampolleta', segmentado([['quitar', 'Desatornillar'], ['V', 'V'], ['A', 'A'], ['O', 'Ω'], ['W', 'W']], st.medir, (v) => { st.medir = v; st.medido = null; pintar(); })),
-    seccion('Todo el circuito', resumen),
+    seccion('Todo el circuito', resumen, bCorriente),
     lectura,
     texto(`Cada ampolleta tiene ${R_AMPOLLETA} Ω (se supone constante). Los puntos azules son electrones: van desde el polo − al +.`, 'suave'));
 
@@ -167,6 +169,8 @@ export function escenaCircuito(app, grupo) {
     [['Resistencia total', `${num(r.Req, 1)} Ω`], ['Corriente total', `${num(r.I)} A`], ['Potencia total', `${num(r.P)} W`], ['Energía en 1 hora', `${num(r.P)} Wh`]]
       .forEach(([a, b]) => resumen.append(h('div', { class: 'ley' }, a, h('b', {}, b))));
     resumen.append(h('p', { class: 'ptxt' }, fraseBrillo(r)));
+    if (r.I > 0 && Number.isFinite(r.Req)) ponerCalculo(bCorriente, cociente(D(st.V, 'V'), D(r.Req, 'Ω')), { d: 2, titulo: 'Corriente total: voltaje ÷ resistencia', unidadFinal: 'A' });
+    else ponerAviso(bCorriente, 'Sin corriente: el camino está cortado.');
     const m = st.medido;
     let t = 'Multímetro: —';
     if (m !== null && st.medir !== 'quitar') {

@@ -1,7 +1,8 @@
 // OA 20 · El mol, la docena química: una docena, una resma y un mol (con 6 muestras a escala entre sí), y el
 // camino gramos ↔ mol ↔ partículas.
 import * as THREE from 'three';
-import { h, reproductor, carrusel, interruptor, ponerTexto, IC } from '../../ui.js';
+import { h, seccion, reproductor, carrusel, interruptor, ponerTexto, IC } from '../../ui.js';
+import { bloqueCalculo, ponerCalculo, D, cociente, producto } from '../../notacion_vista.js';
 import { texto, miniAtomos, crearClickeables } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { nube, azar, vaso, enTramo } from './reac_comun.js';
@@ -157,9 +158,12 @@ function convertir(app, fin) {
       alSoltar: () => { if (!yaSolto) { yaSolto = true; fin.preguntar('gramos'); } } });
     const sw = interruptor('Contar átomos', false, (v) => { contar = v; pintar(); if (v) fin.preguntar('atomos'); });
     const estado = h('p', { class: 'nota-estado', role: 'status' });
+    // los dos cálculos de las flechas de la balanza, escritos con la notación que eligió el profesor (Ajustes)
+    const bGramos = bloqueCalculo(null), bMol = bloqueCalculo(null);
     zona.append(
       texto('Para pasar de <b>mol</b> a <b>gramos</b> se multiplica por la <b>masa molar</b>; a <b>partículas</b>, por el número de Avogadro (<b>N<sub>A</sub> = 6,022 × 10²³</b>).'),
       h('div', { 'data-dock': '' }, car), desliza, h('div', { 'data-dock': '' }, sw), estado,
+      seccion('El cálculo', bGramos, bMol),
       h('details', { class: 'fe-mas', 'data-quedar': '' }, h('summary', {}, 'Saber más'), texto('El valor exacto de Avogadro es 6,02214076 × 10²³. Aquí se usa 6,022 × 10²³, como en el colegio.', 'suave')));
 
     function pintar() {
@@ -179,6 +183,9 @@ function convertir(app, fin) {
       escribir(tl, titulo, `${m.n}: ${cifra(masaMolar(m.f))} g por cada mol`);
       frase.visible = contar;
       escribir(tl, frase, `${corto(n)} mol de ${m.que} = ${corto(n * total)} mol de átomos${total > 1 ? ` (${unir(atomosTexto(m.f, n))})` : ''}`);
+      const M = masaMolar(m.f), molTxt = n.toFixed(1).replace('.', ',');
+      ponerCalculo(bGramos, producto(D(molTxt, 'mol'), D(M, 'g/mol')), { d: 2, titulo: 'De mol a gramos' });
+      ponerCalculo(bMol, cociente(D(g, 'g'), D(M, 'g/mol')), { d: 2, titulo: 'De gramos a mol' });
       ponerTexto(estado, `${corto(n)} mol de ${m.n.toLowerCase()} (${txFormula(m.f)}) son ${cifra(g)} g y ${cientifica(N)} ${m.que}.`);
       estado.hidden = false;
     }

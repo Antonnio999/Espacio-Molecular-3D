@@ -7,7 +7,8 @@ import { cierre, taller, cajaDe, dec, v3 } from './taller.js';
 import { montar, atomo, vaso, enTramo, azar } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
-import { PILAS, V_LED, enciende, masas, MOL_EJEMPLO } from './energia_calc.js';
+import { PILAS, V_LED, V_LIMON, enciende, masas, MOL_EJEMPLO } from './energia_calc.js';
+import { bloqueCalculo, ponerCalculo, D, producto } from '../../notacion_vista.js';
 
 const PASOS = [{ t: 'Se conecta', dur: 3 }, { t: 'Corren los electrones', dur: 4 }, { t: 'Pasa el tiempo', dur: 5 }];
 
@@ -146,9 +147,10 @@ export function escenaPila(app, grupo) {
   const car = carrusel(app, { etiqueta: 'Pila', valor: actual.id, unidad: 'pilas', alCambiar: (id) => poner(id), items: PILAS.map((p) => ({ id: p.id, t: p.corto, sub: `${dec(p.voltaje)} V`, mini: miniAtomos(['Zn', 'Cu']) })) });
   const estadoTxt = h('p', { class: 'nota-estado', role: 'status' });
   const nota = h('p', { class: 'ptxt suave' });
+  const bSerie = bloqueCalculo(null); // voltaje de los limones en serie, con la notación de Ajustes
   app.panel.append(
     texto('Una <b>pila</b> transforma energía química en eléctrica: un metal entrega electrones y otro los recibe.'),
-    h('div', { 'data-dock': '' }, car), h('div', { 'data-dock': '' }, rep), estadoTxt, nota,
+    h('div', { 'data-dock': '' }, car), h('div', { 'data-dock': '' }, rep), estadoTxt, nota, bSerie,
     h('table', { class: 'tablita compacta', 'data-quedar': '' }, h('thead', {}, h('tr', {}, h('th', {}, 'Pila de uso diario'), h('th', {}, 'Voltaje'))),
       h('tbody', {}, h('tr', {}, h('td', {}, 'Alcalina (AA, AAA)'), h('td', {}, '1,5 V')), h('tr', {}, h('td', {}, 'Batería de litio (celular)'), h('td', {}, 'cerca de 3,7 V')))),
     texto('Una <b>batería</b> recargable es una pila cuya reacción se puede devolver conectándola a la corriente.', 'suave'));
@@ -173,6 +175,8 @@ export function escenaPila(app, grupo) {
     armarGrafico();
     nota.textContent = id === 'daniell' ? `Gráfico de ejemplo: cuando reaccionan ${dec(MOL_EJEMPLO, 2)} mol, el zinc pierde masa y el cobre la gana. Voltaje en condiciones estándar.` : 'El voltaje del limón es un valor típico: cambia con el limón y con los metales.';
     car.poner(id);
+    if (actual.celdas > 1) ponerCalculo(bSerie, producto(D(actual.celdas), D(V_LIMON, 'V')), { d: 1, titulo: 'Voltaje total: en serie se suman' });
+    else ponerCalculo(bSerie, null);
     fin.decir(`<b>${actual.n}.</b> Apriete <b>Conectar la pila</b>: ¿hacia dónde van los electrones?`);
     requestAnimationFrame(() => { if (grupo.parent) app.encuadrarLibre(obj.caja, v3(0, 0.08, 1)); });
     if (app.despertar) app.despertar(600);

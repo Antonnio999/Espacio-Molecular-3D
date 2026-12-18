@@ -1,6 +1,7 @@
 // Temperatura y calor: equilibrio térmico con gráfico en vivo, escalas °C · K · °F y aislantes
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, reproductor, ponerTexto, IC } from '../../ui.js';
+import { bloqueCalculo, ponerCalculo, D, cociente, producto, suma } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { vidrio, agua } from './util.js';
 import { graficoVivo } from './grafico_vivo.js';
@@ -80,6 +81,13 @@ function equilibrio(app, fin) {
     });
     const calor = h('b', {}, '0,0 kJ');
     const total = h('b', {}, '—');
+    const bTf = bloqueCalculo(null);
+    // temperatura final del equilibrio (sin pérdidas): (mA·TA + mB·TB) ÷ (mA + mB), con la notación de Ajustes
+    function calcularTf() {
+      const [mA, mB] = masas();
+      ponerCalculo(bTf, cociente(suma(producto(D(mA, 'g'), D(st.T0[0], '°C')), producto(D(mB, 'g'), D(st.T0[1], '°C'))), suma(D(mA, 'g'), D(mB, 'g'))),
+        { d: 1, titulo: 'Temperatura final (sin pérdidas)' });
+    }
 
     function armar() {
       const ancho = st.m.map(m => (m > 1 ? 4.4 : 2.4));
@@ -96,7 +104,7 @@ function equilibrio(app, fin) {
       });
     }
     function limpiar() {
-      st.T = [...st.T0]; st.listo = false; reloj.olvidar();
+      st.T = [...st.T0]; st.listo = false; reloj.olvidar(); calcularTf();
       g.limpiar(); g.fijarRango([0, largo()]); g.predecir(true);
       fin.decir('Elija masas y temperaturas, <b>prediga</b> en el gráfico y apriete <b>Juntar</b>.');
     }
@@ -107,6 +115,7 @@ function equilibrio(app, fin) {
       seccion('Vaso B', sel([['100', '100 g'], ['300', '300 g']], '100', (v) => { st.m[1] = v / 100; }), sel([['20', '20 °C'], ['5', '5 °C']], '20', (v) => { st.T0[1] = v; })),
       h('div', { 'data-dock': '' }, rep),
       h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Calor que pasó de A a B', calor), h('div', { class: 'ley' }, 'Calor total al equilibrarse', total)),
+      bTf,
       texto('Se supone que nada de calor se va al aire. El tiempo va acelerado.', 'suave'));
     zona.querySelectorAll('.psec').forEach(s => { s.dataset.rotulo = ''; }); // “Vaso A” y “Vaso B” también en la barra de abajo
     armar(); limpiar();
