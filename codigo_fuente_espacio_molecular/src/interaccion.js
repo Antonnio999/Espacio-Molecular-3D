@@ -4,6 +4,7 @@ import { aviso, h } from './ui.js';
 import { lineaPuntos, ponerLineaPuntos, spriteTexto, cambiarTexto, MAT } from './graficos.js';
 import { EL } from './quimica.js';
 import { CAPA_MOLDE } from './lotes.js';
+import { masCercano } from './letreros_calc.js';
 
 const ICONOS = {
   mover: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
@@ -56,6 +57,7 @@ export class Interaccion {
     this.herrs = opt.herramientas || ['mover', 'girar', 'enlazar', 'medir', 'borrar'];
     this.herr = this.herrs[0];
     this.alSeleccionar = opt.alSeleccionar || null;
+    this.tolPx = opt.tolerancia || 0; // Fase 10B: toque tolerante (px) para átomos chicos como el H; 0 = sin tolerancia
     this.limpiarMedida();
   }
   desactivar() {
@@ -117,7 +119,22 @@ export class Interaccion {
       }
       return false;
     });
+    if (!res && this.tolPx) res = this.tocarCerca(e);
     return res;
+  }
+  // Átomo cuyo centro, proyectado en pantalla, queda a menos de tolPx (o de su radio + 8 px) del puntero; gana el más cercano a la cámara.
+  tocarCerca(e) {
+    const cam = this.app.camera, r = this.app.renderer.domElement.getBoundingClientRect(), k = Math.tan(cam.fov * Math.PI / 360);
+    cam.updateMatrixWorld();
+    const v = new THREE.Vector3(), puntos = [];
+    for (const a of this.mundo.atomos) {
+      v.copy(a.p).applyMatrix4(cam.matrixWorldInverse);
+      const prof = -v.z; if (prof <= 0) continue;
+      v.copy(a.p).project(cam);
+      puntos.push({ id: a, x: (v.x + 1) / 2 * r.width, y: (1 - v.y) / 2 * r.height, r: this.mundo.radio(a) * r.height / (2 * prof * k), prof });
+    }
+    const a = masCercano(puntos, e.clientX - r.left, e.clientY - r.top, this.tolPx);
+    return a ? { atomo: a, punto: a.p.clone() } : null;
   }
   puntoEnPlano(e, plano) {
     this.rayo(e);
@@ -266,7 +283,7 @@ export class Interaccion {
     if (!st) {
       if (this.mundo && corto && e.type === 'pointerup') {
         const t = this.tocar(e);
-        if (!t) { this.mundo.seleccionar(null); this.alSeleccionar && this.alSeleccionar(null); }
+        if (!t) { this.mundo.seleccionar(null); this.alSeleccionar && this.alSeleccionar(null, e); }
       }
       this.inicio = null;
       return;

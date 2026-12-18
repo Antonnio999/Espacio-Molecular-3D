@@ -139,6 +139,10 @@ svg text { stroke: none; }
 .psec { display: flex; flex-direction: column; gap: 8px; }
 .ptit { margin: 0; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); }
 .plista { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; line-height: 1.45; font-weight: 600; }
+.plista .paso-ir { background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.plista .paso-ir:hover { color: var(--vivo); }
+.plista li[aria-current="step"] .paso-ir { color: var(--vivo); font-weight: 900; }
+.plista li.ok .paso-ir { color: var(--ok); }
 
 .tabs { display: flex; gap: 4px; background: var(--gris); border-radius: 12px; padding: 4px; }
 .tabs button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 7px 6px; font-weight: 800; font-size: 0.86rem; color: var(--suave); }
@@ -515,9 +519,14 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .den { width: 100%; height: auto; }
 .tabla-env { overflow-x: auto; }
 .barras-mini { display: flex; flex-direction: column; gap: 5px; }
-.bm-fila { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; }
-.bm-b { height: 12px; border-radius: 6px; display: block; }
-.bm-v { font-size: 0.78rem; }
+.bm-fila { display: grid; grid-template-columns: 74px 1fr 52px; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; }
+.bm-pista { position: relative; display: block; height: 12px; border-left: 1px solid var(--linea); }
+.bm-b { height: 12px; border-radius: 0 6px 6px 0; display: block; }
+.bm-v { font-size: 0.78rem; text-align: right; }
+.bm-eje .bm-pista { height: 16px; border-left: 0; border-top: 1px solid var(--linea); }
+.bm-eje i { position: absolute; top: 2px; transform: translateX(-50%); font-style: normal; font-size: 0.68rem; font-weight: 700; color: var(--suave); white-space: nowrap; }
+.bm-eje i:first-child { transform: none; }
+.bm-unidad { color: var(--suave); font-size: 0.72rem; font-weight: 700; }
 .tablita { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
 .tablita th, .tablita td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--linea); font-weight: 700; }
 .tablita th { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); font-weight: 900; }
@@ -765,6 +774,20 @@ kbd { font-family: inherit; font-weight: 900; font-size: 0.8rem; background: var
 .at-carta small { font-weight: 800; color: var(--suave); }
 .at-carta b { font-size: 1.15rem; font-weight: 900; }
 .at-carta span { font-weight: 700; font-size: 0.9rem; }
+.at-scroll { overflow-x: auto; }
+.at-tabla { display: grid; grid-template-columns: 38px repeat(18, minmax(36px, 1fr)); gap: 3px; min-width: 740px; }
+.at-tabla .at-celda { min-height: 34px; padding: 1px; border-radius: 6px; background: var(--fam); border: 1px solid transparent; color: #17202E; }
+.at-tabla .at-celda:not(.ok):not(.fuera) { opacity: 0.55; border: 1px dashed #17202E; }
+.at-tabla .at-celda.ok { border: 1px solid #17202E; opacity: 1; }
+.at-tabla .at-celda.fuera { opacity: 0.22; }
+.at-tabla .at-celda b { font-size: 0.95rem; color: #17202E; }
+.at-tabla .at-celda small { font-size: 0.62rem; color: #17202E; }
+.at-tabla .at-marca { min-height: 34px; opacity: 0.7; border-style: dotted; cursor: default; }
+.at-cab-f { grid-column: 1; font-size: 0.6rem; align-self: center; }
+.at-capas { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.at-capa { display: inline-flex; flex-direction: column; align-items: center; min-width: 44px; padding: 2px 8px; border-radius: 8px; background: var(--sup); border: 1px solid var(--linea); font-style: normal; font-weight: 900; }
+.at-capa small { font-size: 0.6rem; }
+.at-chk { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; }
 .at-rejilla { display: grid; grid-template-columns: 72px repeat(8, minmax(0, 1fr)); gap: 5px; }
 .at-rejilla.mend { grid-template-columns: 56px repeat(7, minmax(0, 1fr)); }
 .at-cab { align-self: center; text-align: center; font-size: 0.7rem; font-weight: 900; color: var(--suave); }

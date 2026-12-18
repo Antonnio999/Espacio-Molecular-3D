@@ -31,7 +31,7 @@ for (const [f, m] of Object.entries({ H2: 2.016, N2: 28.014, O2: 31.998, H2O: 18
   CaCO3: 100.086, 'Ca(OH)2': 74.092, 'Mg(OH)2': 58.319, 'Al2(SO4)3': 342.132, CuSO4: 159.602, 'CuSO4·5H2O': 249.677, ZnSO4: 161.436, Cu: 63.546, Zn: 65.38, C12H22O11: 342.297, 'CO(NH2)2': 60.056 })) cerca(`M(${f})`, masaMolar(f), m, 1e-9);
 const Q = Object.fromEntries(ELEMENTOS.map((e) => [e.s, e.m]));
 const neutras = MOLECULAS.filter((m) => !/[⁺⁻]/.test(m.f));
-comprobar(`las ${neutras.length} moléculas neutras de la biblioteca dan la misma masa que sus átomos`, neutras.length === 107 && neutras.every((m) => Math.abs(masaMolar(m.f) - m.at.reduce((a, [s]) => a + Q[s], 0)) < 1e-9));
+comprobar(`las ${neutras.length} moléculas neutras de la biblioteca dan la misma masa que sus átomos`, neutras.length === 108 && neutras.every((m) => Math.abs(masaMolar(m.f) - m.at.reduce((a, [s]) => a + Q[s], 0)) < 1e-9));
 for (const [f, p] of [['H2O', 'H 11,2 O 88,8'], ['CO2', 'C 27,3 O 72,7'], ['NH3', 'N 82,2 H 17,8'], ['NaCl', 'Na 39,3 Cl 60,7'], ['CaCO3', 'Ca 40,0 C 12,0 O 48,0'], ['Ca(OH)2', 'Ca 54,1 O 43,2 H 2,7'], ['C6H12O6', 'C 40,0 H 6,7 O 53,3'], ['Al2(SO4)3', 'Al 15,8 S 28,1 O 56,1']]) {
   igual(`composición de ${f}`, E.desglose(f).map((x) => `${x.s} ${cifra(x.pct, 1)}`).join(' '), p);
   igual(`composición de ${f}: suma`, cifra(E.desglose(f).reduce((a, x) => a + E.redondear(x.pct, 1), 0), 1), '100,0');

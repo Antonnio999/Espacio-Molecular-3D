@@ -296,7 +296,7 @@ export function abrirAjustes(app, origen) {
     h('div', { class: 'acciones' },
       boton('Borrar lo construido en el laboratorio', function () { borrar('lab'); app.extra.labBorrado = true; this.textContent = '✓ Se borró lo construido en el laboratorio'; }),
       boton('Borrar el progreso de los desafíos', function () { borrar('desafios'); this.textContent = '✓ Se borró el progreso de los desafíos'; }),
-      boton('Borrar el avance de las secciones', function () { borrarProgreso(); if (app.borrarTickets) app.borrarTickets(); this.textContent = '✓ Se borró el avance'; }),
+      boton('Borrar el avance de las secciones', function () { borrarProgreso(); if (app.sesion) app.sesion.borrarTodo(); if (app.borrarTickets) app.borrarTickets(); this.textContent = '✓ Se borró el avance'; }),
       boton('Borrar el cuaderno', function () {
         // pide un segundo toque: las notas y las imágenes no se pueden recuperar
         if (this.dataset.seguro !== '1') { this.dataset.seguro = '1'; this.textContent = '¿Seguro? Toque otra vez para borrar notas e imágenes'; this.classList.add('peligro'); return; }

@@ -1,15 +1,23 @@
-// OA 15 · Recursos de Chile: cobre, litio, salitre y yodo. Un mapa del norte con dónde está cada uno y
-// tres pasos del mineral al uso.
+// OA 15 · Recursos de Chile: cobre, litio, salitre y yodo. Un mapa de todo Chile (silueta y 16 regiones reales de la BCN) con dónde
+// está cada recurso y tres pasos del mineral al uso. Fase 10B: mapa completo, rótulo de la región al pasar o tocar y gráfico del litio.
 import * as THREE from 'three';
 import { h, boton, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
 import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, enTramo, azar } from './reac_comun.js';
 import { rotulo, escribir, flecha, COLOR_FUERTE } from './estequio_comun.js';
-import { RECURSOS, CHILE_NORTE } from './atomos_datos.js';
+import { RECURSOS } from './atomos_datos.js';
+import { graficoProduccionLitio } from './litio.js';
+import MAPA from '../../data/mapa_chile_datos.js';
+import { ubicar, proyector, CAJA } from '../../mapa_chile_calc.js';
 
-const MX = -3.6, S = 0.4; // dónde está el mapa y unidades por grado de latitud
-const enMapa = (lon, lat) => v3(MX + (lon + 69.6) * 0.891 * S, (lat + 26.35) * S, 0);
+const MX = -3.6, ALTO_MAPA = 7.3, LON0 = -71; // dónde está el mapa y cuánto mide de alto (el proyector lo hace llenar ese alto)
+const proy = proyector(ALTO_MAPA, LON0);
+const enMapa = (lon, lat) => { const [x, y] = proy(lon, lat); return v3(MX + x, y, 0); };
+// el camino de vuelta: punto del plano del mapa → [lon, lat]
+const desdeMapa = (x, y) => { const k = ALTO_MAPA / (CAJA.lat1 - CAJA.lat0); return [(x - MX) / (k * Math.cos(30 * Math.PI / 180)) + LON0, y / k + (CAJA.lat0 + CAJA.lat1) / 2]; };
+const CORTO = { 15: 'Arica y Parinacota', 1: 'Tarapacá', 2: 'Antofagasta', 3: 'Atacama', 4: 'Coquimbo', 5: 'Valparaíso', 13: 'Metropolitana', 6: 'O’Higgins', 7: 'Maule', 16: 'Ñuble', 8: 'Biobío', 9: 'La Araucanía', 14: 'Los Ríos', 10: 'Los Lagos', 11: 'Aysén', 12: 'Magallanes' };
+const TINTAS = ['#E3C89A', '#D9BC86', '#EAD3AB', '#D2B478']; // vecinas con tinta distinta
 const COLOR = { cobre: '#C87A4A', litio: '#4FA9C9', salitre: '#D9D3C4', yodo: '#5B3A7A' };
 const ELEM = { cobre: ['Cu', 'Cu'], litio: ['Li', 'Li'], salitre: ['N', 'O', 'Na'], yodo: ['I', 'I'] };
 const X = [-0.9, 2.15, 5.2]; // las tres estaciones
@@ -87,25 +95,54 @@ export function escenaRecursos(app, grupo) {
   ], { unaVez: true });
   const rep = reproductor({ pasos: [{ t: 'Mineral', dur: 2.6 }, { t: 'Producto', dur: 2.6 }, { t: 'Uso', dur: 2.6 }], accion: { texto: 'Del mineral al uso', icono: IC.play } });
 
-  // mar y mapa
-  tl.caja(3.4, 7.5, 0.1, tl.mat({ color: '#CFE4F6' }), MX - 0.55, 0, -0.45);
-  const forma = new THREE.Shape(CHILE_NORTE.map(([lon, lat]) => { const p = enMapa(lon, lat); return new THREE.Vector2(p.x, p.y); }));
-  tl.malla(tl.guardar(new THREE.ExtrudeGeometry(forma, { depth: 0.3, bevelEnabled: false })), tl.mat({ color: '#E3C89A', roughness: 0.9 }), 0, 0, -0.3);
+  // mar, silueta de Chile (extruida) y las 16 regiones encima, cada una con su contorno y una línea fina en relieve
+  tl.caja(3.9, 7.7, 0.1, tl.mat({ color: '#CFE4F6' }), MX - 0.25, 0, -0.45);
+  const aShape = (anillo) => new THREE.Shape(anillo.map(([lon, lat]) => { const p = enMapa(lon, lat); return new THREE.Vector2(p.x, p.y); }));
+  tl.malla(tl.guardar(new THREE.ExtrudeGeometry(MAPA.silueta.map(aShape), { depth: 0.3, bevelEnabled: false })), tl.mat({ color: '#CDB083', roughness: 0.9 }), 0, 0, -0.3);
+  const matLinea = tl.guardar(new THREE.LineBasicMaterial({ color: '#7A6745' }));
+  const regiones = MAPA.regiones.map((r, i) => {
+    const mat = tl.mat({ color: TINTAS[i % TINTAS.length], roughness: 0.9, emissive: new THREE.Color('#F59E0B'), emissiveIntensity: 0 });
+    const malla = tl.malla(tl.guardar(new THREE.ExtrudeGeometry(r.anillos.map(aShape), { depth: 0.05, bevelEnabled: false })), mat, 0, 0, 0);
+    malla.userData.region = r.codigo;
+    r.anillos.forEach((an) => {
+      const pts = an.map(([lon, lat]) => { const p = enMapa(lon, lat); return new THREE.Vector3(p.x, p.y, 0.058); });
+      const lin = new THREE.LineLoop(tl.guardar(new THREE.BufferGeometry().setFromPoints(pts)), matLinea); lin.raycast = () => {}; tl.raiz.add(lin);
+    });
+    return { codigo: r.codigo, mat, malla };
+  });
   const ref = tl.mat({ color: '#5B667A' });
   [['Arica', -70.3, -18.5], ['Santiago', -70.65, -33.45]].forEach(([n, lon, lat]) => {
     const p = enMapa(lon, lat); tl.bola(0.07, ref, p.x, p.y, 0.1);
-    rotulo(tl, n, p.x + 1.15, p.y, { prio: 1 });
+    rotulo(tl, n, p.x - 0.3, p.y, { prio: 1, lado: 'der' });
   });
+  // rótulo de la región: uno solo, que aparece al pasar o tocar (no todos a la vez); queda arriba del punto para no tapar la marca
+  const rotRegion = rotulo(tl, ' ', MX, 0, { prio: 4, z: 0.7, extra: { color: '#FFFFFF', fondo: '#8A5A2E', borde: '#8A5A2E' } });
+  rotRegion.visible = false;
+  let sobre = null, fijo = null;
+  const plano = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.05), _p = new THREE.Vector3();
+  const regionBajo = (ray) => {
+    if (!ray.ray.intersectPlane(plano, _p)) return null;
+    const [lon, lat] = desdeMapa(_p.x, _p.y), cod = ubicar(MAPA, lon, lat, 0.04);
+    return cod == null ? null : { cod, x: _p.x, y: _p.y };
+  };
+  function marcar(hit) {
+    const cod = hit ? hit.cod : null;
+    regiones.forEach((r) => { r.mat.emissiveIntensity = r.codigo === cod ? 0.45 : 0; });
+    rotRegion.visible = !!hit;
+    if (hit) { escribir(tl, rotRegion, CORTO[cod] || ''); rotRegion.userData.minPx = 20; rotRegion.position.set(hit.x - 0.1, hit.y + 0.62, 0.7); }
+    if (app.despertar) app.despertar(400);
+  }
 
   let actual = RECURSOS[0], sub = null, tls = null, obj = null, listo = false;
   const car = carrusel(app, { etiqueta: 'Recurso', valor: actual.id, unidad: 'recursos', alCambiar: (id) => poner(id), items: RECURSOS.map((r) => ({ id: r.id, t: r.n, mini: miniAtomos(ELEM[r.id]) })) });
   const datos = h('p', { class: 'ptxt' });
   const estado = h('p', { class: 'nota-estado', role: 'status' });
   const verLitio = h('div', { class: 'acciones', 'data-quedar': '' }, boton('Ver litio: del salar a la batería ›', () => app.irModo('entorno', 'litio')));
+  const grafLitio = h('div', { class: 'psec' }, h('h3', { class: 'ptit' }, 'Producción de litio 2022'), graficoProduccionLitio());
   app.panel.append(
     texto('Chile es un gran productor mundial de varios elementos y compuestos. ¿Dónde están y para qué sirven?'),
-    h('div', { 'data-dock': '' }, car, rep), estado, datos, verLitio,
-    texto('Participación mundial según el Servicio Geológico de EE. UU. (USGS), datos de 2024. Mapa simplificado.', 'suave'));
+    h('div', { 'data-dock': '' }, car, rep), estado, datos, grafLitio, verLitio,
+    texto('Participación mundial según el Servicio Geológico de EE. UU. (USGS), datos de 2024. Mapa simplificado de la capa oficial de regiones de la BCN. Toque una región para ver su nombre.', 'suave'));
 
   function poner(id) {
     actual = RECURSOS.find((r) => r.id === id);
@@ -138,7 +175,7 @@ export function escenaRecursos(app, grupo) {
     rotulo(tls, `${actual.n} · ${actual.tipo}`, X[1], 2.75, { prio: 3, extra: COLOR_FUERTE });
     obj = { pines, est, flechas };
     datos.innerHTML = `<b>${actual.n}.</b> Chile: ${actual.parte}.<br><b>Dónde:</b> ${actual.donde}<br><b>Para qué:</b> ${actual.uso}<br><b>Cuidado:</b> ${actual.cuidado}`;
-    verLitio.hidden = id !== 'litio';
+    verLitio.hidden = id !== 'litio'; grafLitio.style.display = id === 'litio' ? '' : 'none';
     rep.reiniciar(); listo = false;
     car.poner(id);
     fin.decir(`<b>${actual.n}.</b> Busque los puntos en el mapa y apriete <b>Del mineral al uso</b>.`);
@@ -146,6 +183,8 @@ export function escenaRecursos(app, grupo) {
   }
   poner(actual.id);
   app.extra.vida = { recurso: () => actual.id, paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso), pines: () => obj.pines.length };
+  // para las pruebas: regiones dibujadas, qué región hay bajo un punto y dónde cae un punto en el espacio
+  app.extra.recursos = { regiones: () => regiones.length, ubicar: (lon, lat) => ubicar(MAPA, lon, lat, 0.04), punto: (lon, lat) => enMapa(lon, lat).toArray(), fijo: () => fijo, rotulo: () => (rotRegion.visible ? rotRegion.userData.dice : ''), fuente: () => MAPA.fuente };
   let reloj = 0;
   return {
     actualizar(dt) {
@@ -164,6 +203,9 @@ export function escenaRecursos(app, grupo) {
       if (e.fin && !listo) { listo = true; if (actual.id === 'salitre' || actual.id === 'yodo') fin.preguntar(actual.id); }
       if (!e.fin && listo) { listo = false; fin.ocultar(); }
     },
+    // al pasar el mouse: la región se ilumina y muestra su nombre; al tocar, se queda hasta tocar otra cosa
+    alPasar(ray) { const hit = regionBajo(ray); sobre = hit; marcar(hit || (fijo && fijo.cod != null ? fijo : null)); return hit ? 'pointer' : false; },
+    alTocar(ray) { const hit = regionBajo(ray); fijo = hit; marcar(hit); return !!hit; },
     caja: () => caja,
     salir() { if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); fin.quitar(); },
   };

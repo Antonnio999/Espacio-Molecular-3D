@@ -10,6 +10,15 @@ const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5
 const CONC = [0.2, 0.6, 1.5, 3.0, 4.5, 6.0]; // % de litio al comenzar cada etapa (y al final)
 const COL_CONC = [[0.2, '#3F9BE0'], [1.0, '#3FB7C9'], [2.5, '#5CC79A'], [4.0, '#A9D35E'], [6.0, '#E3C93F']];
 const PRODUCCION = [['Australia', 61000], ['Chile', 39000], ['China', 19000], ['Argentina', 6200], ['Brasil', 2200]];
+// Gráfico de barras de la producción mundial de litio: eje en toneladas (marcas cada 20 000) y la unidad escrita.
+const TOPE_PROD = 70000, MARCAS_PROD = [0, 20000, 40000, 60000];
+export function graficoProduccionLitio() {
+  const miles = (v) => v.toLocaleString('es-CL');
+  return h('div', { class: 'barras-mini', role: 'img', 'aria-label': 'Producción de litio por país en toneladas, 2022: ' + PRODUCCION.map(([p, v]) => `${p} ${miles(v)}`).join(', ') },
+    ...PRODUCCION.map(([p, v]) => h('div', { class: 'bm-fila' }, h('span', { class: 'bm-n' }, p), h('span', { class: 'bm-pista' }, h('span', { class: 'bm-b', style: { width: `${(100 * v / TOPE_PROD).toFixed(1)}%`, background: p === 'Chile' ? 'var(--vivo)' : 'var(--suave)' } })), h('b', { class: 'bm-v' }, miles(v)))),
+    h('div', { class: 'bm-fila bm-eje', 'aria-hidden': 'true' }, h('span'), h('span', { class: 'bm-pista' }, ...MARCAS_PROD.map((m) => h('i', { style: { left: `${(100 * m / TOPE_PROD).toFixed(1)}%` } }, miles(m)))), h('span')),
+    h('small', { class: 'bm-unidad' }, 'Eje: toneladas de litio por año'));
+}
 const MESES = 18;
 const num = (x, d = 1) => x.toFixed(d).replace('.', ',');
 
@@ -173,10 +182,6 @@ export function escenaLitio(app, grupo) {
     texto('El <b>litio</b> es el metal más liviano (grupo 1). En 1969 se descubrió en el <b>salar de Atacama</b>, que hoy aporta cerca del 29 % de la producción mundial.'),
     cuerpo,
   );
-  const barras = () => {
-    const max = PRODUCCION[0][1];
-    return h('div', { class: 'barras-mini' }, ...PRODUCCION.map(([p, v]) => h('div', { class: 'bm-fila' }, h('span', { class: 'bm-n' }, p), h('span', { class: 'bm-b', style: { width: `${Math.round(100 * v / max)}%`, background: p === 'Chile' ? 'var(--vivo)' : 'var(--suave)' } }), h('b', { class: 'bm-v' }, v.toLocaleString('es-CL')))));
-  };
   // controles en pantalla
   const deslizador = h('input', { type: 'range', min: '0', max: String(MESES), step: '0.1', value: '0', 'aria-label': 'Mes', style: { width: '180px', accentColor: 'var(--vivo)' } });
   deslizador.addEventListener('input', () => { st.mes = +deslizador.value; st.play = false; });
@@ -203,7 +208,7 @@ export function escenaLitio(app, grupo) {
     ctrlSalar.hidden = st.paso !== 'salar'; ctrlPlanta.hidden = st.paso !== 'planta'; ctrlBat.hidden = st.paso !== 'bateria';
     if (st.paso === 'salar') cuerpo.append(
       texto('Bajo el salar hay <b>salmuera</b>: agua con sales disueltas. En las piscinas, el sol evapora el agua; primero cristaliza la sal común y el litio se va concentrando, de 0,2 % a cerca de 6 %.'),
-      seccion('Producción de litio 2022 (toneladas)', barras()),
+      seccion('Producción de litio 2022', graficoProduccionLitio()),
       seccion('Impactos', lista([
         'Se evapora mucha agua en uno de los lugares más secos del mundo; se ha visto más calor en el suelo y menos vegetación en la cuenca.',
         'En la U. de Chile, el Dr. Humberto Estay propuso un método con <b>membranas</b> que obtiene el litio y recupera el agua.',

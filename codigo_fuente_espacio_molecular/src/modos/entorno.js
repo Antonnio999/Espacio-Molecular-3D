@@ -85,6 +85,10 @@ const CHON = {
   N: { pos: [6.2, -4, 0], mol: 'n2', texto: 'Es parte de las proteínas y del ADN. Aunque forma el 78 % del aire, las plantas no pueden usar el N₂ directamente: bacterias del suelo lo transforman en compuestos que sí pueden absorber (fijación del nitrógeno).' },
 };
 
+// Fase 10B · la molécula del centro se elige con un carrusel (la glucosa y cinco más); las cuatro de los lados quedan fijas.
+const CENTRO = ['glucosa', 'ch4', 'nh3', 'etanol', 'urea', 'paracetamol'];
+const POS_CENTRO = new THREE.Vector3(0, -0.8, 0);
+let centroClave = 'glucosa', atomosCentro = [], fraseCentro = null;
 let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);
 let PX = 1.5, PY = 1.5; // separación en la tabla de 10 × 10
 const Q_TABLA = new THREE.Quaternion(); // en la tabla, cada molécula queda horizontal
@@ -180,6 +184,7 @@ function barras(app, d) {
 }
 
 function chon(app) {
+  centroClave = 'glucosa'; atomosCentro = []; fraseCentro = null;
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true } });
   grandes = [];
   for (const [s, d] of Object.entries(CHON)) {
@@ -197,10 +202,41 @@ function chon(app) {
     g.add(m, et);
     grupo.add(g);
     grandes.push(m);
+  }
+  poblarChon();
+  // mismo modo que Biomoléculas: arrastrar traslada, Mayús + arrastrar gira; el toque de los H es tolerante (Fase 10B)
+  app.interaccion.activar(mundo, { herramientas: ['mover', 'girar', 'medir'], alSeleccionar: (a, e) => alElegirChon(app, a, e), tolerancia: 18 });
+  app.barra.append(app.interaccion.barraHerramientas());
+  // para las pruebas: posiciones de los H y de las esferas grandes, y la molécula del centro
+  app.extra.chon = { hidrogenos: () => mundo.atomos.filter((a) => a.s === 'H').map((a) => a.p.toArray()), centro: () => centroClave, moleculas: () => mundo.comps.length };
+}
+// las cuatro moléculas de los lados y la del centro, en su lugar de origen
+function poblarChon() {
+  mundo.limpiar();
+  for (const d of Object.values(CHON)) {
     const lado = d.pos[0] < 0 ? -1 : 1;
     mundo.agregarMolecula(d.mol, new THREE.Vector3(d.pos[0] + lado * 5.2, d.pos[1], 0.5));
   }
-  mundo.agregarMolecula('glucosa', new THREE.Vector3(0, -0.8, 0));
+  atomosCentro = mundo.agregarMolecula(centroClave, POS_CENTRO.clone());
+}
+function cambiarCentro(clave) {
+  atomosCentro.forEach((a) => { if (mundo.atomos.includes(a)) mundo.quitarAtomo(a); });
+  centroClave = clave;
+  atomosCentro = mundo.agregarMolecula(clave, POS_CENTRO.clone());
+  if (fraseCentro) fraseCentro.innerHTML = `<b>${MOL[clave].n}</b> (${formulaHTML(MOL[clave].f)}): ${MOL[clave].v}`;
+}
+// un átomo (toque directo o tolerante) abre su ficha; un toque en el vacío puede ser una de las cuatro esferas grandes
+function alElegirChon(app, a, e) {
+  if (a) { mostrarFichaMundo(app, mundo, a); return; }
+  if (e) {
+    const hit = app.interaccion.rayo(e).intersectObjects(grandes, false)[0];
+    if (hit) {
+      const s = hit.object.userData.chon;
+      app.ficha.mostrar({ titulo: `${EL[s].n} <span class="sim">${s}</span>`, html: `<p>${CHON[s].texto}</p>` });
+      return;
+    }
+  }
+  app.ficha.ocultar();
 }
 
 function panel(app, d) {
@@ -242,7 +278,13 @@ function entrarSub(app, s) {
     chon(app);
     app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'),
       seccion('Enlaces que forma cada uno', h('div', { class: 'enl-chon', html: Object.entries({ C: 4, N: 3, O: 2, H: 1 }).map(([k, n]) => `<span><i style="background:${colorDe(k)}"></i><b>${k}: ${n}</b></span>`).join('') })),
-      texto('Los “brazos” de cada esfera son los enlaces que puede formar. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'), texto('Al centro está la glucosa (C₆H₁₂O₆), que reúne tres de ellos.', 'suave'));
+      texto('Los “brazos” de cada esfera son los enlaces que puede formar. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'),
+      seccion('Molécula del centro',
+        carrusel(app, { items: CENTRO.map((k) => ({ id: k, t: MOL[k].n, sub: MOL[k].f })), valor: centroClave, etiqueta: 'Molécula del centro', unidad: 'moléculas', alCambiar: (k) => { cambiarCentro(k); app.despertar(); } }),
+        (fraseCentro = h('p', { class: 'ptxt', html: `<b>${MOL[centroClave].n}</b> (${formulaHTML(MOL[centroClave].f)}): ${MOL[centroClave].v}` }))),
+      seccion('Mover y girar',
+        texto('Arrastre una molécula para moverla. Con Mayús + arrastrar (o la herramienta Girar) la gira. También se pueden tocar los átomos de hidrógeno, aunque sean chicos.', 'suave'),
+        boton('Volver a ordenar', () => { poblarChon(); app.interaccion.limpiarMedida(); app.ficha.ocultar(); app.despertar(); }, '', 'Devuelve todas las moléculas a su lugar')));
     encuadrar(app, [-13.6, -6.3, -2.3], [13, 4.2, 2.2], [0, 0.1, 1]);
   } else if (s === 'litio') {
     esc = escenaLitio(app, grupo);
@@ -306,7 +348,8 @@ export const entorno = {
     if (esc) { esc.salir(); esc = null; }
     if (lotes) { lotes.quitar(); lotes = null; }
     liberarGrupo(app, grupo); grupo = null; parts = [];
-    if (mundo) { mundo.destruir(); mundo = null; }
+    if (mundo) { app.interaccion.desactivar(); mundo.destruir(); mundo = null; }
+    atomosCentro = []; fraseCentro = null;
   },
   actualizar(app, dt, t) {
     if (esc) { esc.actualizar(dt, t); return; }
@@ -334,20 +377,5 @@ export const entorno = {
   caja() {
     if (mundo && mundo.atomos.length) return mundo.caja().union(grupo ? new THREE.Box3().setFromObject(grupo) : new THREE.Box3());
     return grupo ? new THREE.Box3().setFromObject(grupo) : null;
-  },
-  alTocar(app, ray) {
-    if (sub !== 'chon') return;
-    const hit = ray.intersectObjects(grandes, false)[0];
-    if (hit) {
-      const s = hit.object.userData.chon;
-      app.ficha.mostrar({ titulo: `${EL[s].n} <span class="sim">${s}</span>`, html: `<p>${CHON[s].texto}</p>` });
-      return;
-    }
-    if (mundo) {
-      const h2 = ray.intersectObjects(mundo.mallas(), false).find(x => x.object.userData.atomo);
-      if (h2) { mundo.seleccionar(h2.object.userData.atomo); mostrarFichaMundo(app, mundo, h2.object.userData.atomo); return; }
-      mundo.seleccionar(null);
-    }
-    app.ficha.ocultar();
   },
 };

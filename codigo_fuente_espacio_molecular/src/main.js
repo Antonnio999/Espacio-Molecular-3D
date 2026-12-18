@@ -23,6 +23,7 @@ import { rotularAtajos } from './atajos.js';
 import { iniciarGestos } from './gestos.js';
 import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
 import { crearEfimeros } from './efimeros.js';
+import { sesion } from './sesion.js';
 
 const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
@@ -143,6 +144,8 @@ app.despertar = (ms) => app.reposo.despertar(ms);
 // cambiar de sección, al perder el foco la ventana, al ocultarse la pestaña, al cerrar la página y con Escape (Fase 10A).
 // Red de seguridad: lo que quede en <body> con data-em3d-efimero o .tb-sombra sin registrar también se quita, y se cuenta
 // en app.efimerosHuerfanos (las pruebas exigen 0: significa que alguien no se registró).
+// Memoria de la sesión (Fase 10B): dura mientras la app está abierta; no usa localStorage. “Borrar progreso” de Ajustes la vacía.
+app.sesion = sesion;
 app.efimeros = crearEfimeros();
 app.efimerosHuerfanos = 0;
 app.barrer = (motivo) => {

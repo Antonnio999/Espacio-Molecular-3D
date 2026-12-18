@@ -42,7 +42,9 @@ const NSEG = 14;
 const DUR = 3; // segundos que dura cada prueba (brillo, electricidad y golpe)
 
 export function escenaMetales(app, grupo) {
-  const st = { sel: 'Cu', prueba: null, k: 0, t: 0, modo: 'explorar', pausa: false, res: null, clase: {}, preds: {}, ok: 0, total: 0, listo: false };
+  // Fase 10B · activa = la prueba elegida: sigue al cambiar de muestra y vive en la memoria de la sesión (metales/prueba); prueba = la que corre ahora
+  const claveSesion = 'metales/prueba', sesion = app.sesion;
+  const st = { sel: 'Cu', activa: sesion ? sesion.leer(claveSesion, null) : null, prueba: null, k: 0, t: 0, modo: 'explorar', pausa: false, res: null, clase: {}, preds: {}, ok: 0, total: 0, listo: false };
   // st.escrito: lo que se vio en la última prueba de cada muestra, que queda escrito sobre ella hasta la prueba siguiente
   const limpiarResultados = () => { st.res = {}; st.escrito = {}; Object.keys(MUESTRAS).forEach(s => { st.res[s] = {}; }); st.clase = {}; st.preds = {}; st.vistas = {}; st.ok = st.total = 0; };
   limpiarResultados();
@@ -193,17 +195,26 @@ export function escenaMetales(app, grupo) {
     marca.position.set(enBandeja[s].position.x, -1.9, -2.6);
     cambiarTexto(etqMuestra, `${d.n} (${s})`, OPT);
   }
+  // el resultado escrito sobre la muestra solo se muestra si es de la prueba activa; sin prueba elegida, un texto neutro
   function escribir() {
-    const txt = st.escrito[st.sel];
+    const e = st.escrito[st.sel];
+    const txt = e && e.k === st.activa ? e.txt : !st.activa ? 'Elija una prueba' : '';
     etqRes.visible = !!txt;
-    if (txt) cambiarTexto(etqRes, txt, { ...OPT, color: '#1F4FA8', borde: '#C9D8F2' });
+    if (txt) cambiarTexto(etqRes, txt, e && e.k === st.activa ? { ...OPT, color: '#1F4FA8', borde: '#C9D8F2' } : { ...OPT, color: '#5B667A' });
   }
   function elegir(s) {
     st.sel = s; st.prueba = null; st.pausa = false; colocar(s); escribir();
     notaEl.innerHTML = ''; mostrarEquipo(null); estadoBotones(); pintarTabla(); preg.hidden = true;
     if (predecir() && tieneTodas(s) && st.clase[s] == null) preguntarTipo();
+    else if (st.activa) {
+      // la prueba elegida sigue: en explorar corre sola sobre la muestra nueva; en predecir primero se pide la predicción
+      if (!predecir()) probar(st.activa);
+      else if (!st.res[s][st.activa]) preguntar(st.activa);
+      else mostrarEquipo(st.activa);
+    }
   }
   function pulsar(k) {
+    st.activa = k; if (sesion) sesion.guardar(claveSesion, k);
     if (st.prueba === k && !st.listo) { st.pausa = !st.pausa; estadoBotones(); return; }
     if (predecir() && !st.res[st.sel][k]) { preguntar(k); return; }
     probar(k);
@@ -252,7 +263,7 @@ export function escenaMetales(app, grupo) {
       term: d.term >= 0.5 ? 'El calor llegó rápido al otro extremo.' : d.term >= 0.2 ? 'El calor avanza lento.' : 'El calor casi no avanza: es un aislante.',
       mal: d.mal ? 'Se aplanó sin romperse: es maleable.' : 'Se quebró en pedazos: es frágil.',
     }[k];
-    st.escrito[s] = txt; escribir();
+    st.escrito[s] = { k, txt }; escribir();
     notaEl.innerHTML = '';
     notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` }), h('p', { class: 'suave', html: d.nota })));
     if (e) {
@@ -269,6 +280,8 @@ export function escenaMetales(app, grupo) {
 
   definirHitos(PROGRESO, Object.keys(MUESTRAS).length);
   elegir('Cu');
+  // para las pruebas: qué muestra y qué prueba hay, y si hay texto escrito sobre la muestra
+  app.extra.metales = { muestra: () => st.sel, activa: () => st.activa, corriendo: () => st.prueba, modo: () => st.modo, escrito: () => (etqRes.visible ? etqRes.userData.dice : ''), elegir, pulsar, sesion: () => (sesion ? sesion.leer(claveSesion, null) : null) };
   app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-8, -2.4, -3.4), new THREE.Vector3(8, 2.8, 2.8)), new THREE.Vector3(0, 0.85, 1), 1); // mirando más desde arriba: entre la bandeja y la muestra queda lugar para lo escrito
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(0.08, 0.08, 0.08);
