@@ -1,5 +1,5 @@
 // Pantalla de inicio: filtro por curso, buscador por OA, avance de cada tarjeta y "Mapa del currículum"
-import { h } from './ui.js';
+import { h, pestanasTeclado } from './ui.js';
 import { leer, escribir } from './almacen.js';
 import { estadoProgreso, claveProgreso } from './progreso.js';
 import { CURSOS, OAS, rotuloOA, oasDeModo, buscarOA } from './curriculo.js';
@@ -72,7 +72,8 @@ export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alE
     mapa.innerHTML = '';
     if (!L.length) { mapa.append(h('p', { class: 'pt-vacio' }, 'Ningún objetivo coincide. Pruebe con un número (OA 8 a OA 20) o con un tema, por ejemplo “tabla”.')); return; }
     if (!L.some(o => o.id === estado.oa)) estado.oa = L[0].id;
-    const izq = h('div', { class: 'mp-oas', role: 'tablist', 'aria-label': 'Objetivos de aprendizaje' });
+    const izq = h('div', { class: 'mp-oas', role: 'tablist', 'aria-label': 'Objetivos de aprendizaje', 'aria-orientation': 'vertical' });
+    pestanasTeclado(izq, 'mp-secs');
     for (const c of CURSOS) {
       const deCurso = L.filter(o => o.curso === c.id);
       if (!deCurso.length) continue;
@@ -84,7 +85,7 @@ export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alE
     }
     const o = OAS.find(x => x.id === estado.oa);
     const secs = o.secciones.map(nombreSeccion).filter(Boolean);
-    const der = h('div', { class: 'mp-secs', role: 'tabpanel' },
+    const der = h('div', { class: 'mp-secs', id: 'mp-secs', role: 'tabpanel' },
       h('div', { class: 'mp-cab' },
         h('small', {}, o.num == null ? '8.° básico · Para empezar la unidad' : `${CURSOS.find(c => c.id === o.curso).nombre} · ${o.eje} · ${rotuloOA(o)}`),
         h('b', {}, o.corto), h('p', {}, o.texto)),

@@ -165,11 +165,17 @@ export async function correr(h) {
     await jugar(900);
     await responder('un hidróxido');
     await dice('2 Na₂SO₄'.slice(2)); await dice('→');
-    await tocar(-1.9, 0.55, 0.3, 700); await enTablon('Na₂O');
-    await tocar(1.9, 0.55, 0.3, 700); await enTablon('hidróxido de sodio');
+    // tocar un compuesto lo agranda al centro; tocándolo otra vez se vuelve al árbol
+    await tocar(-1.9, 0.55, 0.3, 700); await enTablon('Na₂O'); await es('grande()', true, 'modelo grande');
+    await tocar(0, -0.15, 0.3, 700); await es('grande()', false, 'vuelve al árbol');
+    await tocar(1.9, 0.55, 0.3, 700); await enTablon('hidróxido de sodio'); await revisar('arbol-grande');
+    await tocar(0, -0.15, 0.3, 700); await es('grande()', false, 'vuelve al árbol');
     await revisar('arbol-sodio');
     const irA = async (el) => { for (let i = 0; i < 10 && (await vida('elemento()')) !== el; i++) await siguiente(); await es('elemento()', el, 'elemento'); };
     await irA('Fe'); await jugar(900); await dice('Fe(OH)₃'); await revisar('arbol-hierro');
+    // la sal de hierro, en grande, con sus iones escritos
+    await tocar(5.7, 0.55, 0.3, 900); await es('grande()', true, 'Fe₂(SO₄)₃ en grande'); await enTablon('2 Fe³⁺ + 3 SO₄²⁻'); await revisar('arbol-hierro-grande');
+    await tocar(0, -0.15, 0.3, 700); await es('grande()', false, 'vuelve al árbol');
     await irA('C'); await revisar('arbol-carbono-inicio'); await jugar(900);
     await responder('un oxoácido'); await dice('H₂CO₃'); await revisar('arbol-carbono');
     await irA('P'); await jugar(900); await dice('Na₃PO₄'); await revisar('arbol-fosforo');
@@ -207,7 +213,7 @@ export async function correr(h) {
   async function clasificar() {
     log('\n== ¿Binario o ternario? ==');
     await abrir('clasificar');
-    await es('total()', 16, 'modelos');
+    await es('total()', 17, 'modelos');
     await revisar('clasificar-inicio');
     // primero un error
     const amonio = (await vida('pendientes()')).find((q) => q.id === 'NH4Cl');
@@ -216,14 +222,14 @@ export async function correr(h) {
     await es('malos()', 1, 'un intento fallido');
     comprobar((await nota()).includes('3 elementos'), `mensaje: ${await nota()}`);
     await clasificarRonda('clasificar-1', true);
-    await es('buenos()', 16, 'ronda 1 completa');
+    await es('buenos()', 17, 'ronda 1 completa');
     await responder('Cuántos elementos distintos');
     await revisar('clasificar-1-fin');
     await boton('Segunda ronda', 1200);
-    await es('ronda()', 1, 'ronda'); await es('total()', 14, 'modelos de la ronda 2');
+    await es('ronda()', 1, 'ronda'); await es('total()', 15, 'modelos de la ronda 2');
     await revisar('clasificar-2-inicio');
     await clasificarRonda('clasificar-2', false);
-    await es('buenos()', 14, 'ronda 2 completa');
+    await es('buenos()', 15, 'ronda 2 completa');
     await responder('Un metal unido al grupo OH');
     await revisar('clasificar-2-fin');
     await hitos('clasificar');

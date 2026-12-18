@@ -10,7 +10,7 @@ const CONCEPTOS = [
   ['materia', 'Materia', '7r', ['materia/estados'], 'Todo lo que tiene masa y ocupa un lugar en el espacio. Está formada por partículas muy pequeñas, en constante movimiento.', { ver: ['particula', 'atomo'] }],
   ['particula', 'Partícula', '7r', ['materia/estados'], 'Porción muy pequeña de materia que se usa en el modelo de partículas; puede ser un átomo, una molécula o un ion.', { ver: ['materia', 'molecula', 'ion'], curso: ['8', '1m'] }],
   ['estados', 'Estados de la materia', '7r', ['materia/estados'], 'Formas en que se presenta una sustancia (sólido, líquido o gas) según cuánto se mueven sus partículas y cuánto se atraen.', { ver: ['cambio-fisico', 'temperatura'], claves: 'solido liquido gas plasma' }],
-  ['sustancia-pura', 'Sustancia pura', '7r', ['materia/mezclas', 'sustancias/clasificar'], 'Materia de composición fija y propiedades propias: está hecha de un solo tipo de sustancia, que puede ser un elemento o un compuesto.', { ver: ['mezcla', 'elemento', 'compuesto'] }],
+  ['sustancia-pura', 'Sustancia pura', '7r', ['materia/mezclas', 'sustancias/clasificar'], 'Materia de composición fija y propiedades propias: no es una mezcla, y puede ser un elemento o un compuesto.', { ver: ['mezcla', 'elemento', 'compuesto'] }],
   ['mezcla', 'Mezcla', '8-13', ['materia/mezclas', 'sustancias/clasificar'], 'Unión de dos o más sustancias que conservan su identidad y se pueden separar por métodos físicos, en proporciones variables.', { ver: ['sustancia-pura', 'mezcla-homogenea'] }],
   ['mezcla-homogenea', 'Mezcla homogénea y heterogénea', '7r', ['materia/mezclas'], 'En la homogénea no se distinguen las partes (como el agua con sal); en la heterogénea sí (como la arena en agua).', { ver: ['mezcla'], claves: 'solucion disolucion homogenea heterogenea' }],
 
@@ -95,9 +95,9 @@ const CONCEPTOS = [
   ['octeto', 'Regla del octeto', '8-13', ['enlace/octeto'], 'Muchos átomos se unen de modo que quedan con ocho electrones en su último nivel (dos en el hidrógeno), como los gases nobles.', { ver: ['valencia', 'gas-noble'], claves: 'dueto estabilidad' }],
   ['valencia', 'Electrones de valencia', '8-13', ['enlace/formacion', 'atomo/armar'], 'Electrones del último nivel de un átomo: son los que participan en los enlaces.', { ver: ['lewis', 'octeto'] }],
   ['lewis', 'Estructura de Lewis', '8-13', ['enlace/covalente', 'enlace/prediccion'], 'Dibujo que muestra el símbolo de cada átomo y sus electrones de valencia como puntos o rayas.', { ver: ['valencia'] }],
-  ['electronegatividad', 'Electronegatividad', '8-13', ['enlace/prediccion', 'tabla/propiedades'], 'Fuerza con que un átomo atrae hacia sí los electrones de un enlace. El flúor es el más electronegativo.', { ver: ['polaridad'], curso: ['8', '1m'] }],
+  ['electronegatividad', 'Electronegatividad', '8-13', ['enlace/prediccion', 'tabla/propiedades'], 'Qué tanto un átomo atrae hacia sí los electrones que comparte en un enlace. El flúor es el más electronegativo.', { ver: ['polaridad'], curso: ['8', '1m'] }],
   ['polaridad', 'Polaridad', '8-13', ['fuerzas/polaridad'], 'Reparto desigual de la carga: una molécula polar tiene un extremo parcialmente positivo y otro negativo.', { ver: ['electronegatividad', 'dipolo'], claves: 'molecula polar apolar' }],
-  ['geometria', 'Geometría molecular', '8-13', ['fuerzas/geometria'], 'Forma en el espacio que toman los átomos de una molécula porque los pares de electrones se ubican lo más lejos posible.', { claves: 'lineal angular trigonal tetraedrica repulsion' }],
+  ['geometria', 'Geometría molecular', '8-13', ['fuerzas/geometria'], 'Forma en el espacio que toman los átomos de una molécula porque los pares de electrones se ubican lo más lejos posible unos de otros.', { claves: 'lineal angular trigonal tetraedrica repulsion' }],
   ['dipolo', 'Fuerzas dipolo-dipolo', '8-13', ['fuerzas/dipolo'], 'Atracción entre moléculas polares: el extremo positivo de una se orienta hacia el negativo de otra.', { ver: ['puente-h', 'polaridad'] }],
   ['puente-h', 'Puente de hidrógeno', '8-13', ['fuerzas/puentes'], 'Atracción intensa entre moléculas donde el H, unido a O, N o F, se acerca a un átomo electronegativo de otra. Explica rarezas del agua.', { ver: ['dipolo'], claves: 'agua hielo' }],
   ['red-cristalina', 'Red cristalina', '8-13', ['enlace/redes'], 'Ordenamiento repetido de partículas en un sólido; en la sal, cada ion está rodeado de iones de carga opuesta.', { ver: ['enlace-ionico'], claves: 'cristal' }],
@@ -113,7 +113,7 @@ const CONCEPTOS = [
   ['gas-noble', 'Gas noble', '8-14', ['tabla/tabla3d'], 'Elementos del grupo 18: tienen el último nivel completo y casi no forman enlaces.', { ver: ['octeto'], claves: 'helio neon argon inerte' }],
   ['alcalinos', 'Metales alcalinos', '8-14', ['tabla/alcalinos'], 'Elementos del grupo 1 (Li, Na, K…): ceden con facilidad su único electrón de valencia y reaccionan con el agua.', { claves: 'litio sodio potasio grupo 1' }],
   ['radio-atomico', 'Radio atómico', '8-14', ['tabla/propiedades'], 'Tamaño aproximado de un átomo. Disminuye de izquierda a derecha en un período y aumenta al bajar en un grupo.', { claves: 'tamano' }],
-  ['energia-ionizacion', 'Energía de ionización', '8-14', ['tabla/propiedades'], 'Energía necesaria para quitar un electrón a un átomo en estado gaseoso.', { ver: ['cation'] }],
+  ['energia-ionizacion', 'Energía de ionización', '8-14', ['tabla/propiedades'], 'Energía necesaria para quitar un electrón a un átomo aislado (en estado gaseoso).', { ver: ['cation'] }],
   ['configuracion', 'Configuración electrónica', '8-14', ['atomo/armar', 'tabla/armar'], 'Forma en que se reparten los electrones de un átomo en sus niveles y orbitales.', { ver: ['nivel', 'valencia'] }],
 
   /* ---------- OA 15: elementos en el entorno y los seres vivos ---------- */
@@ -135,7 +135,7 @@ const CONCEPTOS = [
   ['fermentacion', 'Fermentación', '1m-17', ['cotidianas/fermentacion'], 'Proceso en que microorganismos como la levadura transforman azúcar sin oxígeno, en alcohol y CO₂.', { claves: 'levadura pan globo' }],
   ['combustion-completa', 'Combustión completa', '1m-17', ['cotidianas/combustion'], 'Un combustible reacciona con suficiente oxígeno y da CO₂ y agua, liberando calor y luz.', { ver: ['combustion-incompleta'], claves: 'calefactor motor mechero' }],
   ['combustion-incompleta', 'Combustión incompleta', '1m-17', ['cotidianas/combustion'], 'Ocurre con poco oxígeno: además de agua se forma monóxido de carbono (tóxico) u hollín.', { ver: ['combustion-completa'], claves: 'monoxido hollin' }],
-  ['oxidacion', 'Oxidación y corrosión', '1m-17', ['cotidianas/oxidacion'], 'Reacción en que un metal se combina con oxígeno, como el hierro que se herrumbra con agua y aire.', { ver: ['estado-oxidacion'], claves: 'corrosion herrumbre clavo' }],
+  ['oxidacion', 'Oxidación y corrosión', '1m-17', ['cotidianas/oxidacion'], 'Reacción en que un metal se combina con oxígeno, como el hierro, que se oxida (herrumbre) cuando tiene agua y aire.', { ver: ['estado-oxidacion'], claves: 'corrosion herrumbre clavo' }],
   ['rapidez', 'Rapidez de reacción', '1m-17', ['cotidianas/rapidez'], 'Cuán pronto se consumen los reactantes. Aumenta con la temperatura, la concentración, la superficie de contacto y los catalizadores.', { ver: ['catalizador', 'choques'] }],
   ['choques', 'Teoría de las colisiones', '1m-17', ['cotidianas/rapidez'], 'Las partículas reaccionan cuando chocan con energía suficiente y en una posición favorable.', { ver: ['rapidez'], claves: 'choques colisiones' }],
   ['catalizador', 'Catalizador', '1m-17', ['cotidianas/rapidez'], 'Sustancia que acelera una reacción sin consumirse, porque ofrece un camino que necesita menos energía.', { ver: ['rapidez'] }],
@@ -156,7 +156,7 @@ const CONCEPTOS = [
   ['balance', 'Balancear una ecuación', '1m-18', ['reacciones'], 'Ajustar los coeficientes para que haya los mismos átomos de cada elemento a ambos lados.', { ver: ['ecuacion', 'coeficiente'] }],
   ['coeficiente', 'Coeficiente estequiométrico', '1m-18', ['reacciones', 'estequiometria/proporciones'], 'Número delante de una fórmula que indica cuántas partículas (o moles) participan. No cambia la fórmula.', { ver: ['mol'] }],
   ['sistema-cerrado', 'Sistema abierto y cerrado', '1m-18', ['conservacion/abierto'], 'En el cerrado no entra ni sale materia y la balanza marca lo mismo; en el abierto un gas puede escapar o entrar.', { ver: ['conservacion'] }],
-  ['precipitado', 'Precipitado', '1m-18', ['conservacion/abierto', 'cotidianas/evidencias'], 'Sólido que aparece al mezclar disoluciones porque se forma un compuesto poco soluble.', { claves: 'sedimento turbio' }],
+  ['precipitado', 'Precipitado', '1m-18', ['conservacion/abierto', 'cotidianas/evidencias'], 'Sólido que aparece al mezclar disoluciones porque se forma un compuesto que casi no se disuelve.', { claves: 'sedimento turbio' }],
 
   /* ---------- OA 19: compuestos y nomenclatura ---------- */
   ['binario', 'Compuesto binario y ternario', '1m-19', ['nomenclatura/clasificar'], 'Binario si tiene dos elementos distintos (NaCl, CO₂); ternario si tiene tres (NaOH, H₂SO₄).', { claves: 'ternario binarios ternarios', ver: ['compuesto'] }],

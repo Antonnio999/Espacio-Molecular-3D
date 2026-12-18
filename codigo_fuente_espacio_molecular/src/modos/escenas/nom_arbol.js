@@ -24,7 +24,12 @@ const carbon = () => ({
   at: Array.from({ length: 6 }, (_, i) => ['C', 1.4 * Math.cos((i * Math.PI) / 3), 1.4 * Math.sin((i * Math.PI) / 3), 0]),
   b: Array.from({ length: 6 }, (_, i) => [i, (i + 1) % 6, 1]),
 });
-const deIones = (cat, an) => () => modelo(combinarIones(cat, an));
+// los compuestos iónicos recuerdan sus iones, para escribirlos: 2 Fe³⁺ + 3 SO₄²⁻
+const deIones = (cat, an) => Object.assign(() => modelo(combinarIones(cat, an)), { iones: [cat, an] });
+const textoIones = ([cat, an]) => {
+  const r = combinarIones(cat, an);
+  return `${r.nC > 1 ? `${r.nC} ` : ''}${r.cat.tx} + ${r.nA > 1 ? `${r.nA} ` : ''}${r.an.tx}`;
+};
 const deMol = (f, familia) => () => ({ tipo: 'molecula', ...geoDe(f, familia) });
 
 const ELEMENTO = (s, f, nombre, geo, radio) => ({ f, tx: txFormula(f), familia: nombre, geo, radio });
@@ -100,7 +105,8 @@ const ELEMENTOS = {
   Cl: { t: 'Cloro', rutas: { o: NOMETAL({ X: 'Cl', f: 'Cl2', nombre: 'cloro', eo: 1, sal: 'ClO', phAc: 4.5, phSal: 10.5, nota: 'El HClO y el NaClO además destiñen el repollo (blanquean).' }), h: HIDRACIDO({ X: 'Cl', f: 'Cl2', nombre: 'cloro', phAc: 1, phSal: 7 }) } },
 };
 export function escenaArbol(app, grupo) {
-  const caja = cajaDe(-7.3, -3.35, 7.3, 3.3);
+  // caja justa: con el botón del cuaderno la pregunta quedó más angosta (y más alta), y los letreros se achicaban
+  const caja = cajaDe(-7.3, -3.35, 7.3, 2.9);
   const tl = montar(app, grupo, caja, [0, 0.1, 1], 35);
   const fin = cierre(app, 'nomenclatura/formacion', [
     { id: 'metal', q: 'Un óxido básico (de un metal) más agua forma…', op: ['un hidróxido', 'un oxoácido', 'un hidrácido'], ok: 0, si: 'Metal + oxígeno → óxido básico; con agua, hidróxido.', no: 'Mire la flecha «+ agua» del árbol.' },
@@ -119,9 +125,12 @@ export function escenaArbol(app, grupo) {
   const seg = segmentado([['o', 'Con oxígeno'], ['h', 'Con hidrógeno']], via, (v) => { via = v; poner(); });
   const cajaSeg = h('div', { 'data-dock': '' }, seg);
   const nota = h('p', { class: 'ptxt suave', 'data-quedar': '' });
+  // al tocar un compuesto, su modelo pasa grande al centro; se vuelve al árbol tocándolo otra vez
+  let grande = null, tg = null, figura = null;
+  const volver = h('div', { 'data-dock': '', hidden: true }, h('button', { class: 'btn', onclick: () => soltar() }, '‹ Volver al árbol'));
   app.panel.append(
-    texto('Elija un elemento y forme sus compuestos, flecha por flecha. <b>Toque un compuesto</b> para ver sus nombres.'),
-    h('div', { 'data-dock': '' }, car), cajaSeg, h('div', { 'data-dock': '' }, rep),
+    texto('Elija un elemento y forme sus compuestos, flecha por flecha. <b>Toque un compuesto</b> para verlo en grande con sus nombres.'),
+    h('div', { 'data-dock': '' }, car), cajaSeg, h('div', { 'data-dock': '' }, rep), volver,
     nota,
     h('div', { 'data-quedar': '' }, leyendaCPK(['H', 'O', 'C', 'N', 'S', 'P', 'Cl', 'Na', 'Ca', 'Fe', 'Cu'])),
     h('div', { class: 'ptxt', 'data-quedar': '' },
@@ -143,10 +152,43 @@ export function escenaArbol(app, grupo) {
     // en los modelos chicos el símbolo no se alcanzaría a leer: quedan los colores CPK (leyenda en el recuadro)
     const escala = Math.min(0.7, 2.3 / w, 1.9 / alto);
     dibujarModelo(tls, g, m, { escala, simbolos: false });
+    // placa invisible: se puede tocar el compuesto aunque el dedo caiga entre sus átomos
+    tls.caja(2.3, 1.9, 0.1, tls.basico({ visible: false }), 0, 0, 0, g);
     return g;
   };
 
+  function enfocar(i) {
+    const q = nodos[i];
+    if (!q || !q.g.visible) return;
+    soltar();
+    ver(i);
+    grande = new THREE.Group(); tl.raiz.add(grande);
+    tg = taller(grande);
+    figura = new THREE.Group(); figura.position.set(0, -0.15, 0); grande.add(figura);
+    const m = q.d.geo();
+    const puntos = m.tipo === 'molecula' ? m.at.map((a) => [a[1], a[2], 0.5]) : m.iones.flatMap((x) => [[x.x, x.y, x.geo.R]]);
+    const medida = (k) => Math.max(...puntos.map((p) => p[k] + p[2])) - Math.min(...puntos.map((p) => p[k] - p[2]));
+    dibujarModelo(tg, figura, m, { escala: Math.min(1.5, 8 / medida(0), 3.6 / medida(1)), simbolos: true, cargas: true });
+    rotulo(tg, q.d.tx, 0, 2.6, { prio: 3, alto: 1.05, extra: COLOR_FUERTE });
+    rotulo(tg, q.d.geo.iones ? textoIones(q.d.geo.iones) : q.d.familia, 0, -2.85, { prio: 2, alto: 0.66 });
+    capa.visible = false;
+    tg.caja(9, 4.2, 0.1, tg.basico({ visible: false }), 0, 0, 0, figura);
+    clic.agregar(figura, { nombre: 'Volver al árbol', alClic: () => soltar(), punto: null });
+    volver.hidden = false;
+    app.despertar(600);
+  }
+  function soltar() {
+    if (!grande) return;
+    clic.quitar(figura);
+    liberarGrupo(app, grande); tg.salir();
+    grande = tg = figura = null;
+    volver.hidden = true;
+    if (capa) capa.visible = true;
+    app.despertar(600);
+  }
+
   function quitarCapa() {
+    soltar();
     if (!capa) return;
     for (const n of nodos) clic.quitar(n.g);
     liberarGrupo(app, capa); tls.salir();
@@ -176,17 +218,17 @@ export function escenaArbol(app, grupo) {
         v = vaso(tls, x, -3.3, 0.45, 1.25);
         v.liquido(0.7, colorRepollo(d.ph).color, 0.9);
       }
-      clic.agregar(g, { nombre: d.tx, alClic: () => ver(i), punto: null });
+      clic.agregar(g, { nombre: d.tx, alClic: () => enfocar(i), punto: null });
       return { g, incognita, nombre, familia, vaso: v, d };
     });
     flechas = arbol.pasos.map((p, i) => {
       const x = (xDe(i, n) + xDe(i + 1, n)) / 2;
       const f = flecha3d('#5B667A', 0.07); capa.add(f);
       ponerFlecha(f, v3(x - 0.55, 0.55, 0), v3(x + 0.55, 0.55, 0));
-      const t = rotulo(tls, p.mas, x, 1.75, { prio: 2, alto: 0.48 });
+      const t = rotulo(tls, p.mas, x, 1.65, { prio: 2, alto: 0.48 });
       return { f, t };
     });
-    ecuacion = rotulo(tls, ' ', 0, 2.75, { prio: 3, alto: 0.62 });
+    ecuacion = rotulo(tls, ' ', 0, 2.5, { prio: 3, alto: 0.62 });
     rep.configurar(arbol.pasos.map((p, i) => ({ t: p.mas, dur: 1.8 })), { texto: 'Formar', icono: IC.play });
     nota.textContent = arbol.nota || '';
     nota.hidden = !arbol.nota;
@@ -218,13 +260,16 @@ export function escenaArbol(app, grupo) {
     if (!d.c) tablon.poner({ titulo: `<b>${d.tx}</b>`, nombres: null, meta: `${d.familia}: un elemento, todavía no es un compuesto.` });
     else {
       const enAgua = d.ph == null ? '' : d.seco ? 'no se disuelve: el repollo sigue morado' : `repollo morado: <b>${colorRepollo(d.ph).nombre}</b> (${d.ph < 6.5 ? 'ácido' : d.ph > 7.5 ? 'básico' : 'neutro'})`;
-      tablon.poner({ titulo: `<b>${d.tx}</b>`, nombres: d.c.nombres, meta: lineaMeta(d.c, null, enAgua) });
+      // los iones van junto a la fórmula: en la línea de abajo la pizarra crecería y taparía el árbol
+      const iones = d.geo.iones ? ` <span class="nom-cta">= ${textoIones(d.geo.iones)}</span>` : '';
+      tablon.poner({ titulo: `<b>${d.tx}</b>${iones}`, nombres: d.c.nombres, meta: lineaMeta(d.c, null, enAgua) });
     }
   }
   poner();
   app.extra.vida = {
     elemento: () => el, via: () => via, ruta: () => arbol.ruta, pasos: () => arbol.pasos.length, sel: () => sel,
     formulas: () => arbol.nodos.map((x) => x.f), ecuaciones: () => ecuaciones,
+    grande: () => !!grande, enfocar: (i) => enfocar(i), soltar: () => soltar(),
     t: () => rep.estado().t, fin: () => rep.estado().fin,
   };
   return {
@@ -232,6 +277,7 @@ export function escenaArbol(app, grupo) {
     actualizar(dt, t) {
       clic.actualizar(dt, t);
       const e = rep.actualizar(dt);
+      if (e.andando) soltar(); // al formar, se vuelve a ver el árbol
       mostrar(e.fin ? arbol.pasos.length : e.paso, e.fin || e.nuevo ? 0 : e.k);
       if (e.fin) fin.preguntar(arbol.ruta === 'metal' ? 'metal' : arbol.ruta === 'nometal' ? 'nometal' : 'hidrogeno');
       if (e.andando) app.despertar(200);

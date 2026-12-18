@@ -1,6 +1,6 @@
 // El botón “Clase” (arriba a la derecha) reúne las herramientas que sirven en cualquier sección: cuaderno de
 // laboratorio, ticket de salida, glosario y modo docente. Ninguna necesita cambiar las secciones una por una.
-import { h, ventanita, cerrarVentanitas, interruptor } from './ui.js';
+import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
 import { iniciarDocente } from './docente.js';
 import { iniciarCuaderno } from './cuaderno.js';
@@ -13,7 +13,8 @@ export function iniciarClase(app) {
   // antes de abrir una ventana se cierra lo que hubiera encima
   app.antesDeVentana = () => {
     cerrarVentanitas();
-    for (const id of ['ayuda', 'guia', 'ajustes', 'menu']) $(id).hidden = true;
+    cerrarDialogo();
+    $('menu').hidden = true;
     $('btnMenu').setAttribute('aria-expanded', 'false');
   };
   const docente = iniciarDocente(app);

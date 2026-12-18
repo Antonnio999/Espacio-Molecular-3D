@@ -279,6 +279,8 @@ if (typeof window.addEventListener === 'function') {
 }
 
 /* ---------- teclado y ventanas de la clase (cuaderno, ticket, glosario) ---------- */
+// la persona pidió menos movimiento en su sistema: sin giros solos ni latidos en el 3D
+export const menosMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ¿la tecla se está escribiendo en una casilla? Entonces no es un atajo de la app ni de la sección.
 export function escribiendo(e) {
   const t = e && e.target;
@@ -288,21 +290,37 @@ export function escribiendo(e) {
 let dialogo = null; // la ventana abierta: { el, origen }
 export const hayDialogo = () => !!dialogo;
 const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+// lo que queda detrás de una ventana no se puede tocar, enfocar ni leer (inert); los avisos siguen hablando
+let inertes = [];
+function aislar(el) {
+  soltarFondo();
+  for (let n = el; n && n.parentElement && n !== document.body; n = n.parentElement) {
+    for (const x of n.parentElement.children) {
+      if (x === n || x.inert || x.matches('script, style, [aria-live], [role="status"]')) continue;
+      x.inert = true; inertes.push(x);
+    }
+  }
+}
+function soltarFondo() { for (const x of inertes) x.inert = false; inertes = []; }
 export function cerrarDialogo() {
   if (!dialogo) return false;
   const { el, origen, alCerrar } = dialogo;
   dialogo = null;
   el.hidden = true;
+  soltarFondo();
   if (alCerrar) alCerrar();
-  if (origen && origen.isConnected && origen.offsetParent !== null) origen.focus({ preventScroll: true });
+  if (origen && origen.isConnected && origen.getClientRects().length) origen.focus({ preventScroll: true });
   return true;
 }
 // Ventana que tapa la pantalla: Esc la cierra, Tab no sale de ella y al cerrar el foco vuelve a donde estaba.
-export function abrirDialogo(el, { origen = document.activeElement, alCerrar, foco } = {}) {
+export function abrirDialogo(el, { origen = document.activeElement, alCerrar, foco, tecla } = {}) {
+  // de una ventana a otra (Cómo se usa → Guía) se conserva el lugar al que hay que volver
+  const previo = dialogo ? dialogo.origen : null;
   if (dialogo && dialogo.el !== el) cerrarDialogo();
-  dialogo = { el, origen: dialogo ? dialogo.origen : origen, alCerrar };
+  dialogo = { el, origen: previo || origen, alCerrar, tecla };
   el.hidden = false;
-  el.querySelectorAll('.dlg-cuerpo').forEach((c) => { c.scrollTop = 0; });
+  aislar(el);
+  el.querySelectorAll('.dlg-cuerpo, .ayuda-caja').forEach((c) => { c.scrollTop = 0; });
   const primero = foco || el.querySelector('[data-foco]') || el.querySelector(ENFOCABLES);
   if (primero) primero.focus({ preventScroll: true });
 }
@@ -316,12 +334,52 @@ export function crearDialogo(id, titulo, clase = '') {
   document.getElementById('app').append(el);
   return { el, caja, cuerpo, pie };
 }
-// este oyente se registra antes que los de las secciones: con una ventana abierta, las teclas no llegan a la escena
+/* ---------- barras de pestañas: ←/→ (o ↑/↓), Inicio y Fin; con Tab se entra a una sola pestaña ---------- */
+export function pestanasTeclado(lista, controla) {
+  const repartir = () => {
+    const l = [...lista.querySelectorAll('[role="tab"]')];
+    const sel = l.find((t) => t.getAttribute('aria-selected') === 'true') || l[0];
+    for (const t of l) {
+      t.tabIndex = t === sel ? 0 : -1;
+      if (controla && !t.hasAttribute('aria-controls')) t.setAttribute('aria-controls', controla);
+    }
+  };
+  repartir();
+  if (typeof MutationObserver === 'function') new MutationObserver(repartir).observe(lista, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected'] });
+  return lista;
+}
+function teclaPestana(e) {
+  const t = e.target;
+  if (e.ctrlKey || e.metaKey || e.altKey || !t || !t.getAttribute || t.getAttribute('role') !== 'tab') return;
+  const lista = t.closest('[role="tablist"]');
+  if (!lista) return;
+  const l = [...lista.querySelectorAll('[role="tab"]')];
+  const i = l.indexOf(t), n = l.length;
+  const a = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+  if (a === undefined) return;
+  e.preventDefault(); e.stopImmediatePropagation(); // las flechas no mueven además la vista 3D
+  const nueva = l[(a + n) % n];
+  if (nueva === t) return;
+  const nombre = lista.getAttribute('aria-label');
+  nueva.focus(); nueva.click();
+  // si al cambiar de pestaña se redibuja toda la barra, el foco sigue en la elegida
+  setTimeout(() => {
+    if (nueva.isConnected) { if (document.activeElement !== nueva) nueva.focus({ preventScroll: true }); return; }
+    const otra = [...document.querySelectorAll('[role="tablist"]')].find((x) => x.getAttribute('aria-label') === nombre);
+    const sel = otra && otra.querySelector('[role="tab"][aria-selected="true"]');
+    if (sel) sel.focus({ preventScroll: true });
+  }, 30);
+}
+
+// estos oyentes se registran antes que los de las secciones: con una ventana abierta, las teclas no llegan a la escena
 if (typeof window.addEventListener === 'function') {
+  window.addEventListener('keydown', teclaPestana, true);
   window.addEventListener('keydown', (e) => {
     if (!dialogo) return;
+    // en Ajustes, mientras se elige la tecla de una acción, la tecla es para esa casilla
+    if (dialogo.el.querySelector('.esperando')) return;
     e.stopImmediatePropagation();
-    if (e.key === 'Escape') { e.preventDefault(); cerrarDialogo(); return; }
+    if (e.key === 'Escape' || (dialogo.tecla && e.key === dialogo.tecla)) { e.preventDefault(); cerrarDialogo(); return; }
     if (e.key === 'Tab') {
       const l = [...dialogo.el.querySelectorAll(ENFOCABLES)].filter((b) => b.getClientRects().length);
       if (!l.length) return;
@@ -500,7 +558,19 @@ export function crearAnuncios(app) {
   fr.id = 'anuncio'; fr.hidden = true;
   const x = h('button', { class: 'an-x', title: 'Cerrar', 'aria-label': 'Cerrar el cartel', html: IC.x });
   const extra = fr.querySelector('.fr-extra');
-  fr.append(x);
+  // celular acostado: la pregunta se puede plegar a una fila para ver la escena (el botón solo aparece ahí, por CSS)
+  const plg = h('button', { class: 'an-plg', 'aria-expanded': 'true' });
+  const bajo = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px)') : null;
+  let plegada = false;
+  const rotular = () => {
+    fr.classList.toggle('plegada', plegada);
+    plg.setAttribute('aria-expanded', String(!plegada));
+    plg.setAttribute('aria-label', plegada ? 'Ver la pregunta' : 'Plegar la pregunta');
+    plg.title = plg.getAttribute('aria-label');
+    plg.innerHTML = plegada ? `<b>❓ Pregunta · Ver</b>${IC.abajo}` : IC.arriba;
+  };
+  rotular();
+  fr.append(plg, x);
   const cola = { aviso: null, pregunta: null, guia: null };
   let visible = null, ultimo = null, reloj = 0, reservado = 0;
   let ayudas = leer('ayudas', true) !== false;
@@ -516,14 +586,15 @@ export function crearAnuncios(app) {
       else if (extra.hidden || extra.firstChild !== visible.nodo) fr.contenido(visible.nodo);
     }
     fr.hidden = !visible;
-    fr.toggleAttribute('data-reserva', sirve(cola.pregunta)); // la cámara deja libre solo el alto de una pregunta
+    fr.toggleAttribute('data-reserva', ocupa()); // la cámara deja libre solo el alto de una pregunta abierta
     const g = cola.pregunta || cola.guia, b = document.getElementById('btnGuia');
     if (b) b.classList.toggle('guardado', !!g && visible !== g);
     if (visible && visible.queda != null && !reloj) reloj = setInterval(tic, TIC);
     medir();
   }
+  const ocupa = () => sirve(cola.pregunta) && !(plegada && bajo && bajo.matches);
   function medir() {
-    const q = sirve(cola.pregunta);
+    const q = ocupa();
     if (q && visible !== cola.pregunta) return; // un aviso la tapa un momento: la cámara no se mueve
     const alto = q ? fr.offsetHeight : 0;
     if (Math.abs(alto - reservado) < 4) return;
@@ -541,6 +612,8 @@ export function crearAnuncios(app) {
     if (visible.queda <= 0) cerrar(visible);
   }
   x.addEventListener('click', () => { x.blur(); if (visible) cerrar(visible); });
+  plg.addEventListener('click', () => { plegada = !plegada; rotular(); pintar(); });
+  if (bajo && bajo.addEventListener) bajo.addEventListener('change', () => pintar());
   fr.addEventListener('keydown', (e) => { if (e.key === 'Escape' && visible) { e.preventDefault(); e.stopPropagation(); cerrar(visible); } });
   new ResizeObserver(() => medir()).observe(fr);
 
@@ -552,7 +625,7 @@ export function crearAnuncios(app) {
     },
     pregunta(nodo, { id, hecha = false } = {}) {
       let p = cola.pregunta;
-      if (!p || p.id !== id || p.cerrado) { p = cola.pregunta = { tipo: 'pregunta', id, queda: null }; cola.guia = null; }
+      if (!p || p.id !== id || p.cerrado) { p = cola.pregunta = { tipo: 'pregunta', id, queda: null }; cola.guia = null; plegada = false; rotular(); }
       p.nodo = nodo;
       if (hecha && !p.hecha) p.queda = DURA.acierto;
       p.hecha = hecha;

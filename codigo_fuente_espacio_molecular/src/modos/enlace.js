@@ -1,6 +1,6 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
-import { h, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, IC } from '../ui.js';
+import { h, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
 import { GEO, matColor, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
 import { Mundo, matFuerza } from '../mundo.js';
@@ -809,14 +809,15 @@ function actGolpeRed(dt) {
 }
 function redes(app) {
   mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, auto: false } });
-  app.controls.autoRotate = true; app.controls.autoRotateSpeed = 0.8;
+  const girar = !menosMovimiento();
+  app.controls.autoRotate = girar; app.controls.autoRotateSpeed = 0.8;
   const nota = h('div', { class: 'resultado' });
   const res = h('div', { class: 'resultado t-ionico', hidden: true });
   const golpe = botonAccion({ icono: MAZO, texto: 'Golpear', alPresionar: golpearRed });
   const capas = menuCapas(app, [
     { id: 'compacto', t: 'Vista compacta', v: true, alCambiar: (v) => mundo.setRep(v ? 'compacto' : 'kit') },
     { id: 'simbolos', t: 'Símbolos', v: false, alCambiar: (v) => mundo.setVer('simbolos', v) },
-    { id: 'girar', t: 'Girar sola', v: true, alCambiar: (v) => { app.controls.autoRotate = v; } },
+    { id: 'girar', t: 'Girar sola', v: girar, alCambiar: (v) => { app.controls.autoRotate = v; } },
     { id: 'medir', t: 'Medir distancias (toque 2 partículas)', v: false, alCambiar: (v) => app.interaccion.poner(v ? 'medir' : 'girar') },
   ]);
   const ir = (k) => {

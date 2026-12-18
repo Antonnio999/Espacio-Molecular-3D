@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo } from './ui.js';
 import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
@@ -212,6 +212,8 @@ app.anuncio = crearAnuncios(app);
     const vista = $('vistaCtl').offsetWidth, menu_ = $('btnMenu').offsetWidth;
     if (vista) raiz.style.setProperty('--ancho-vista', `${vista}px`);
     if (menu_) raiz.style.setProperty('--fin-menu', `${menu_ + 12}px`);
+    // alto que ocupa el botón ☰: en el celular acostado las láminas empiezan más abajo
+    if (menu_) raiz.style.setProperty('--fin-menu-y', `${Math.round($('btnMenu').getBoundingClientRect().bottom - raiz.getBoundingClientRect().top) + 6}px`);
   };
   const ojo = new ResizeObserver(medirTope);
   ojo.observe($('vistaCtl')); ojo.observe($('btnMenu'));
@@ -310,10 +312,10 @@ function construirMenu() {
   menu.append(h('div', { class: 'mpie' },
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'tarjetas'); } }, 'Pantalla de inicio'),
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'mapa'); } }, 'Mapa del currículum'),
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirAjustes(app); } }, 'Ajustes'),
+    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirAjustes(app, btnMenu); } }, 'Ajustes'),
   ), h('div', { class: 'mpie' },
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); $('guia').hidden = false; } }, 'Guía para el docente'),
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); ayuda.hidden = false; } }, 'Cómo se usa')),
+    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirDialogo($('guia'), { origen: btnMenu }); } }, 'Guía para el docente'),
+    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirAyuda(btnMenu); } }, 'Cómo se usa')),
     ...(EN_EXE ? [h('div', { class: 'mpie' }, h('button', { class: 'btn peligro', onclick: cerrarApp }, 'Cerrar la aplicación'))] : []));
 }
 function abrirMenu() { construirMenu(); menu.hidden = false; btnMenu.setAttribute('aria-expanded', 'true'); }
@@ -417,20 +419,21 @@ app.pantallaCompleta = () => {
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard.unlock(); } catch (_) {} } });
 $('btnCompleta').addEventListener('click', () => app.pantallaCompleta());
 const ayuda = $('ayuda');
-$('btnAyuda').addEventListener('click', () => { ayuda.hidden = false; });
-$('cerrarAyuda').addEventListener('click', () => { ayuda.hidden = true; });
+function abrirAyuda(origen) { abrirDialogo(ayuda, { origen: origen || document.activeElement, tecla: 'F1' }); }
+$('btnAyuda').addEventListener('click', () => abrirAyuda($('btnAyuda')));
+$('cerrarAyuda').addEventListener('click', () => cerrarDialogo());
 $('btnAjustes').addEventListener('click', () => abrirAjustes(app));
 $('btnInicio').addEventListener('click', () => irModo('inicio'));
-$('cerrarAjustes').addEventListener('click', () => { $('ajustes').hidden = true; });
-$('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') e.target.hidden = true; });
+$('cerrarAjustes').addEventListener('click', () => cerrarDialogo());
+$('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') cerrarDialogo(); });
 $('btnPresentar').addEventListener('click', () => presentar(app, true));
 $('salirPres').addEventListener('click', () => presentar(app, false));
 $('btnCaptura').addEventListener('click', () => capturar(app, $('modoTitulo').textContent));
 app.capturar = (n) => capturar(app, n);
-$('abrirGuia').addEventListener('click', () => { ayuda.hidden = true; $('guia').hidden = false; });
-$('cerrarGuia').addEventListener('click', () => { $('guia').hidden = true; });
-$('guia').addEventListener('click', (e) => { if (e.target.id === 'guia') e.target.hidden = true; });
-ayuda.addEventListener('click', (e) => { if (e.target === ayuda) ayuda.hidden = true; });
+$('abrirGuia').addEventListener('click', () => abrirDialogo($('guia')));
+$('cerrarGuia').addEventListener('click', () => cerrarDialogo());
+$('guia').addEventListener('click', (e) => { if (e.target.id === 'guia') cerrarDialogo(); });
+ayuda.addEventListener('click', (e) => { if (e.target === ayuda) cerrarDialogo(); });
 $('btnPanel').addEventListener('click', () => {
   const p = $('panel');
   const col = p.classList.toggle('plegado');
@@ -562,7 +565,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (atajoClase(app, e)) { e.preventDefault(); return; }
-  if (k === 'f1') { e.preventDefault(); ayuda.hidden = !ayuda.hidden; return; }
+  if (k === 'f1') { e.preventDefault(); abrirAyuda(); return; }
   if (k === 'f2') { e.preventDefault(); if (app.modoId !== 'inicio') presentar(app); return; }
   if (k === 'f11') { e.preventDefault(); app.pantallaCompleta(); return; }
   if (k === 'f8') { e.preventDefault(); irModo('inicio'); return; }
@@ -573,8 +576,7 @@ window.addEventListener('keydown', (e) => {
     if (cerrarVentanitas()) return;
     if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
-    if (menuAbierto || !ayuda.hidden || !$('guia').hidden) { cerrarMenu(); ayuda.hidden = true; $('guia').hidden = true; return; }
-    if (!$('ajustes').hidden) { $('ajustes').hidden = true; return; }
+    if (menuAbierto) { cerrarMenu(); return; }
     abrirAjustes(app);
     return;
   }

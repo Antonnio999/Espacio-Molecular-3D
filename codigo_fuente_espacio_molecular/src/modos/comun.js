@@ -1,6 +1,6 @@
 // Ayudas comunes para los modos
 import * as THREE from 'three';
-import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasPlegables } from '../ui.js';
+import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasPlegables, pestanasTeclado, menosMovimiento } from '../ui.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { colorDe } from '../quimica.js';
 
@@ -154,6 +154,7 @@ export function barraSubs(app, modoId, lista, actual) {
   lista.forEach(([id, nombre, peq]) => cont.append(h('button', { class: 'hito', role: 'tab', 'aria-selected': String(id === actual), onclick: () => { if (id !== actual) app.irModo(modoId, id); } }, h('small', {}, peq), h('b', {}, nombre))));
   app.barra.append(cont);
   pestanasPlegables(app, cont);
+  pestanasTeclado(cont, 'panel');
   if (app.refrescarBarra) app.refrescarBarra();
   return cont;
 }
@@ -252,10 +253,11 @@ export function crearClickeables(app) {
     alPasar(ray) { const it = buscar(ray); marcar(it); return it ? 'pointer' : false; },
     alTocar(ray) { const it = buscar(ray); if (!it) return false; marcar(null); it.alClic(); return true; },
     actualizar(dt, t) {
+      const latido = menosMovimiento() ? 0 : 0.14 * Math.sin(t * 3.2);
       for (const it of lista) {
         it.k += ((it === sobre ? 1 : 0) - it.k) * Math.min(1, dt * 12);
         it.obj.scale.copy(it.base).multiplyScalar(1 + 0.12 * it.k);
-        if (it.punto) it.punto.scale.setScalar(it.punto.userData.tam * (1 + 0.14 * Math.sin(t * 3.2)) / Math.max(0.01, it.obj.scale.x));
+        if (it.punto) it.punto.scale.setScalar(it.punto.userData.tam * (1 + latido) / Math.max(0.01, it.obj.scale.x));
       }
     },
     limpiar() {

@@ -1,7 +1,7 @@
 // Laboratorio libre: el espacio vacío para construir y estudiar
 import * as THREE from 'three';
 import { Mundo } from '../mundo.js';
-import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interruptor } from '../ui.js';
+import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interruptor, pestanasTeclado, escribiendo } from '../ui.js';
 import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, agregarElemento, agregarMoleculaEnVista, lugarLibre, mostrarAgregados } from '../panel_lab.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
@@ -161,6 +161,7 @@ function cancelL() {
   aviso(`Toque el espacio donde quiera dejar el ${EL[coloc.s].n.toLowerCase()}.`, 'info');
 }
 function teclaL(e) {
+  if (escribiendo(e)) return;
   if (e.key === 'Escape' && coloc) { terminarColocarLab(); aviso('Se canceló la colocación.', 'info'); e.stopPropagation(); }
 }
 
@@ -215,8 +216,8 @@ export const libre = {
       ['Cobre', () => { mundo.guardar(); const i0 = mundo.atomos.length; redMetal(mundo, lugarLibre(app, mundo, 4, 4), 'Cu', 'fcc', 2); mostrarAgregados(app, mundo, i0); aviso('Red metálica de cobre (cúbica centrada en las caras).', 'ok'); }, 'Red metálica'],
     ];
 
-    const tabs = h('div', { class: 'tabs', role: 'tablist' });
-    const cuerpo = h('div', { class: 'tab-cuerpo' });
+    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Herramientas del laboratorio' });
+    const cuerpo = h('div', { class: 'tab-cuerpo', id: 'lib-cuerpo', role: 'tabpanel' });
     const vistas = {
       elementos: () => [
         parrafo('Toque un elemento para dejarlo en el espacio. Si antes tocó un átomo con electrones libres, el nuevo se une a él.'),
@@ -235,6 +236,7 @@ export const libre = {
       const b = h('button', { role: 'tab', 'aria-selected': 'false', onclick: () => poner(k) }, t);
       b.dataset.k = k; tabs.append(b);
     });
+    pestanasTeclado(tabs, 'lib-cuerpo');
     const nota = notaEstado();
     app.panel.append(nota, tabs, cuerpo);
     // interruptor de geometría a la vista (no escondido en un panel): activo cada vez que se entra

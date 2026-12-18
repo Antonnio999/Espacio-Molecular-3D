@@ -1,6 +1,6 @@
 // Tema 2 · Los modelos atómicos, con sus experimentos
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, ponerTexto } from '../ui.js';
+import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, pestanasTeclado, ponerTexto } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
@@ -965,9 +965,10 @@ function comparar(app) {
 /* ---------- control del modo ---------- */
 function linea(app) {
   const cont = h('div', { class: 'linea', role: 'tablist', 'aria-label': 'Línea de tiempo' });
-  LINEA.forEach(([id, n, a]) => cont.append(h('button', { class: 'hito', 'aria-selected': String(id === sub), onclick: () => app.irModo('modelos', id) }, h('small', {}, a), h('b', {}, n))));
+  LINEA.forEach(([id, n, a]) => cont.append(h('button', { class: 'hito', role: 'tab', 'aria-selected': String(id === sub), onclick: () => app.irModo('modelos', id) }, h('small', {}, a), h('b', {}, n))));
   app.barra.append(cont);
   pestanasPlegables(app, cont);
+  pestanasTeclado(cont, 'panel');
   requestAnimationFrame(() => { const sel = cont.querySelector('[aria-selected="true"]'); if (sel) cont.scrollLeft = Math.max(0, sel.offsetLeft - (cont.clientWidth - sel.offsetWidth) / 2); });
 }
 

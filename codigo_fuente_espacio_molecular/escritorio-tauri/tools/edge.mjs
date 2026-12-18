@@ -30,6 +30,12 @@ export const SECCIONES = [
 // cajas de la interfaz que no se deben pisar entre sí
 export const JS_SOLAPES = `(()=>{
   const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
+  // La portada de un celular chico se desliza (con-scroll): se mide con ella al final, donde la paleta fija no debe
+  // tapar nada; lo que queda más arriba o más abajo se alcanza deslizando, no está “fuera de la pantalla”
+  const portada = document.getElementById('portada'), desliza = !!portada && !portada.hidden && portada.classList.contains('con-scroll');
+  const antes = desliza ? portada.scrollTop : 0;
+  if (desliza) portada.scrollTop = portada.scrollHeight;
+  const alcanzable = (e) => desliza && portada.contains(e) && !e.closest('.pt-temas');
   const cajas = [...new Set(document.querySelectorAll(sel))].filter(e => !e.hidden && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden')
     .map(e => ({ n: (e.id || e.className || e.tagName).toString().split(' ')[0], r: e.getBoundingClientRect(), e }));
   const out = [];
@@ -40,7 +46,8 @@ export const JS_SOLAPES = `(()=>{
     if (ix > 2 && iy > 2) out.push(a.n + ' ∩ ' + b.n + ' (' + Math.round(ix) + '×' + Math.round(iy) + ')');
   }
   const W = innerWidth, H = innerHeight;
-  for (const a of cajas) if (a.r.left < -1 || a.r.top < -1 || a.r.right > W + 1 || a.r.bottom > H + 1) out.push(a.n + ' se sale de la pantalla');
+  for (const a of cajas) if (a.r.left < -1 || a.r.right > W + 1 || (!alcanzable(a.e) && (a.r.top < -1 || a.r.bottom > H + 1))) out.push(a.n + ' se sale de la pantalla');
+  if (desliza) portada.scrollTop = antes;
   return out;
 })()`;
 

@@ -22,7 +22,7 @@
   --tinta: #E8EEF8; --suave: #A3B2C9; --linea: #2E3C55; --panel: rgba(22, 31, 48, 0.94); --fondo: #0E1522;
   --azul: #8DB6FF; --vivo: #4C8DFF; --vivo-suave: #1D2C4A; --gris: #1C2639; --ok: #4CC488; --ok-suave: #173A2B;
   --alerta: #FF6B73; --alerta-suave: #3E1D22; --ambar: #FFC04D; --naranjo: #FF8A4D;
-  --sup: #182235; --sup2: #1E2A40; --sobre-vivo: #FFFFFF; --solido: #E8EEF8; --sobre-solido: #0E1522; --solido-suave: #3A4A66; --solido-hover: #C9D6EA;
+  --sup: #182235; --sup2: #1E2A40; --sobre-vivo: #0E1522; --solido: #E8EEF8; --sobre-solido: #0E1522; --solido-suave: #3A4A66; --solido-hover: #C9D6EA;
   --llave: #3A4A66; --marca: #1E5AA8;
   --fondo-app: radial-gradient(ellipse at 50% 42%, #1E2A40 0%, #131C2D 50%, #0A101B 100%);
   --sombra: 0 10px 30px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -321,6 +321,22 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .nom-resp.largo { width: min(330px, 62vw); }
 .nom-resp:focus { border-color: var(--vivo); }
 .nom-seguridad { margin-top: 2px; }
+.nom-plg, .an-plg { display: none; }
+@media (max-height: 520px) {
+  .nom-tablon { position: relative; padding-right: 40px; }
+  .nom-plg { display: grid; place-items: center; position: absolute; right: 4px; bottom: 2px; width: 32px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: var(--gris); }
+  .nom-plg svg, .an-plg svg { width: 16px; height: 16px; }
+  .nom-tablon.plegada { flex-direction: row; align-items: center; justify-content: center; gap: 12px; min-height: 30px; }
+  .nom-tablon.plegada .nom-pest, .nom-tablon.plegada .nom-meta, .nom-tablon.plegada .nom-col { display: none; }
+  .nom-tablon.plegada .nom-col.visto { display: flex; }
+  .nom-tablon.plegada .nom-col small { display: none; }
+  /* la pregunta: abierta, a lo más 45 % del alto y se desliza por dentro; plegada, una sola fila */
+  #anuncio[data-tipo="pregunta"] { max-height: 43vh; overflow-y: auto; padding-right: 68px; }
+  #anuncio[data-tipo="pregunta"] .an-plg { display: grid; place-items: center; position: absolute; top: 3px; right: 32px; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: var(--gris); }
+  #anuncio[data-tipo="pregunta"].plegada { padding: 4px 6px; overflow: hidden; }
+  #anuncio[data-tipo="pregunta"].plegada > :not(.an-plg) { display: none; }
+  #anuncio[data-tipo="pregunta"].plegada .an-plg { display: flex; position: static; width: auto; height: 32px; gap: 8px; padding: 0 12px; margin: 0 auto; background: none; font: inherit; font-size: 0.86rem; color: var(--tinta); }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .nom-tablon { padding: 2px 8px 3px; gap: 1px; }
   .nom-tit { font-size: 0.9rem; }
@@ -839,9 +855,11 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 }
 @media (max-width: 640px) {
   /* encajarPortada pone "con-scroll" cuando la portada no cabe entera */
-  #portada.con-scroll { overflow-y: auto; align-items: flex-start; }
-  #portada.con-scroll .pt-esquina { left: 16px; max-width: none; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }
-  #portada.con-scroll .pt-autor { background: var(--panel); border-radius: 8px; padding: 3px 6px; opacity: 0.95; }
+  #portada.con-scroll { overflow-y: auto; align-items: flex-start; flex-direction: column; justify-content: flex-start; }
+  #portada.con-scroll .pt-caja { flex: none; }
+  /* al deslizar, la firma y la versión van al final de la portada: así no cruzan las tarjetas */
+  #portada.con-scroll .pt-esquina { position: static; flex: none; align-self: stretch; max-width: none; margin-top: 14px; justify-content: space-between; }
+  #portada.con-scroll .pt-autor { text-align: left; opacity: 0.95; }
   .tj-txt > span:not(.tj-av) { display: none; }
   .tj-txt .tj-oas { display: none; }
   .pt-mapa { grid-template-columns: 1fr; height: auto; }
@@ -1347,6 +1365,23 @@ img, a { -webkit-user-drag: none; }
   #app:has(#graficoVivo.plegado) #arribaCentro { right: calc(140px + env(safe-area-inset-right, 0px)); }
   #anuncio { max-height: calc(100vh - 195px); overflow-y: auto; }
 }
+/* celular acostado: nada queda encima de nada (barra rápida, láminas, tarjetas y ficha) */
+@media (max-height: 520px) and (orientation: landscape) {
+  /* con el panel izquierdo abierto, la barra rápida va a su derecha y sus casillas se achican si hace falta */
+  #app:has(#panel:not(.plegado):not(.oculto)) .hotbar { left: calc(min(300px, 42vw) + 16px + env(safe-area-inset-left, 0px)); right: 8px; width: max-content; max-width: calc(100% - min(300px, 42vw) - 24px); margin: 0 auto; transform: none; }
+  #app:has(#panel:not(.plegado):not(.oculto)) .hb-slot { flex: 1 1 40px; min-width: 0; }
+  /* las láminas empiezan bajo el botón del menú */
+  #app:has(#panel.plegado) .tablero, #app:has(#panel.oculto) .tablero { top: max(calc(52px + env(safe-area-inset-top, 0px)), var(--fin-menu-y, 66px)); }
+  /* La casa: las tarjetas de arriba terminan antes del tablero de la derecha */
+  .panel-der.pd-casa.plegado:not(.oculto) { width: 176px; }
+  #app:has(#panel):has(> .panel-der.pd-casa:not(.plegado):not(.oculto)) #arribaCentro { right: calc(min(300px, 44vw) + 20px + env(safe-area-inset-right, 0px)); }
+  #app:has(#panel):has(> .panel-der.pd-casa.plegado:not(.oculto)) #arribaCentro { right: calc(196px + env(safe-area-inset-right, 0px)); }
+  #app:has(#panel):has(> .panel-der.pd-casa.oculto) #arribaCentro { right: calc(44px + env(safe-area-inset-right, 0px)); }
+  /* con la ficha de una pieza abierta, arriba queda solo “Geometría real”, a su izquierda */
+  #app:has(#ficha:not([hidden])) #arribaCentro { right: calc(min(300px, 44vw) + 20px + env(safe-area-inset-right, 0px)); }
+  #app:has(#ficha:not([hidden])) .lab-fila > :not(.geo-flotante) { display: none; }
+  #app:has(#ficha:not([hidden])) .geo-flotante { flex-wrap: wrap; width: auto; max-width: 100%; }
+}
 @media (min-width: 1101px) and (max-width: 1420px) { .hotbar { gap: 5px; } .hb-slot { width: 50px; height: 50px; } }
 /* en pantallas angostas de escritorio la barra rápida se centra en el espacio libre, para que no pise el panel (1280×720) */
 @media (min-width: 1101px) and (max-width: 1340px) {
@@ -1522,7 +1557,7 @@ img, a { -webkit-user-drag: none; }
   <div id="avisos" aria-live="polite"></div>
 
   <div id="ayuda" hidden role="dialog" aria-modal="true" aria-label="Cómo se usa">
-    <div class="ayuda-caja">
+    <div class="ayuda-caja" tabindex="-1" data-foco>
       <h2>Cómo se usa Espacio Molecular 3D</h2>
       <p class="ptxt">Es un espacio blanco y flotante. Puede recorrerlo libremente, dejar átomos y moléculas donde quiera y estudiarlos desde cualquier ángulo. Use el botón <b>☰</b> de arriba a la izquierda para cambiar de modo.</p>
       <h3>Con el mouse</h3>
@@ -1540,7 +1575,7 @@ img, a { -webkit-user-drag: none; }
 
 
   <div id="guia" hidden role="dialog" aria-modal="true" aria-label="Guía para el docente">
-    <div class="ayuda-caja">
+    <div class="ayuda-caja" tabindex="-1" data-foco>
       <h2>Guía para el docente</h2>
       <p class="ptxt">Espacio Molecular 3D es un <b>simulador de química</b> para las clases de Ciencias Naturales. Cada modo se puede proyectar para todo el curso o usar en parejas. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes: solo recuerda, en el mismo computador, lo construido en el laboratorio y los ajustes.</p>
       <h3>Modos y objetivos de aprendizaje</h3>
@@ -1589,7 +1624,7 @@ img, a { -webkit-user-drag: none; }
   </div>
 
   <div id="ajustes" hidden role="dialog" aria-modal="true" aria-label="Ajustes">
-    <div class="ayuda-caja">
+    <div class="ayuda-caja" tabindex="-1" data-foco>
       <h2>Ajustes</h2>
       <div id="ajustesCuerpo"></div>
       <div class="acciones"><button class="btn primario" id="cerrarAjustes">Listo</button></div>

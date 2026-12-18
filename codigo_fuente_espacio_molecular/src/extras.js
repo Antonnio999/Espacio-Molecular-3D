@@ -1,5 +1,5 @@
 // Pantalla de inicio, ajustes, modo presentación y capturas
-import { h, aviso, segmentado, interruptor, boton } from './ui.js';
+import { h, aviso, segmentado, interruptor, boton, abrirDialogo, cerrarDialogo } from './ui.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
 import { ajustesTeclas } from './controles.js';
 import { TEMAS, TEMA3D } from './temas.js';
@@ -200,12 +200,12 @@ export function presentar(app, v) {
 }
 
 /* ---------- ajustes ---------- */
-export function abrirAjustes(app) {
+export function abrirAjustes(app, origen) {
   const caja = document.getElementById('ajustesCuerpo');
   caja.innerHTML = '';
   const a = app.ajustes;
   const cambiar = (k, v) => { a[k] = v; guardarAjustes(app); aplicarAjustes(app); };
-  const cerrarAj = () => { document.getElementById('ajustes').hidden = true; };
+  const cerrarAj = () => cerrarDialogo();
   const tocar = (id) => () => { cerrarAj(); const b = document.getElementById(id); if (b) b.click(); };
   const enInicio = app.modoId === 'inicio';
   const presentando = document.getElementById('app').classList.contains('presentar');
@@ -268,7 +268,7 @@ export function abrirAjustes(app) {
     h('p', { class: 'ptxt suave' }, `Espacio Molecular 3D · versión ${VERSION}. Funciona sin internet. Lo construido y los ajustes se guardan solo en este computador.`),
     h('p', { class: 'ptxt suave' }, '© 2026 Sebastián Ramírez. Todos los derechos reservados. Prohibida su reproducción, distribución o modificación sin autorización del autor.'),
   );
-  document.getElementById('ajustes').hidden = false;
+  abrirDialogo(document.getElementById('ajustes'), { origen: origen || document.activeElement });
 }
 
 /* ---------- pantalla de inicio ---------- */
@@ -302,10 +302,10 @@ export function construirPortada(app, MODOS, GRUPOS) {
       ayudaSinTarjeta(),
       acciones, cur.barra, cur.res, cont, cur.mapa,
       h('div', { class: 'pt-pie' },
-        boton('Guía para el docente', () => { document.getElementById('guia').hidden = false; }),
+        boton('Guía para el docente', () => abrirDialogo(document.getElementById('guia'))),
         boton('Glosario', () => app.abrirGlosario()),
         h('button', { class: 'btn pt-docente', 'aria-pressed': String(!!app.ajustes.docente), title: 'Letra más grande, preguntas sin respuesta a la vista y ruta por objetivo (F4)', onclick: () => app.ponerDocente(!app.ajustes.docente) }, app.ajustes.docente ? 'Modo docente: activado' : 'Modo docente'),
-        boton('Cómo se usa', () => { document.getElementById('ayuda').hidden = false; }),
+        boton('Cómo se usa', () => abrirDialogo(document.getElementById('ayuda'), { tecla: 'F1' })),
         boton('Ajustes', () => abrirAjustes(app)),
         botonInstalar('primario'),
         ...botonesNovedad(), // "Actualizar a vX.Y.Z": solo aquí y solo si hay una versión oficial más nueva
@@ -381,8 +381,9 @@ export function encajarPortada(app) {
   // celular muy chico: si ni con la letra más pequeña cabe, la portada se desliza en vez de cortar los botones
   if (angosto && caja.getBoundingClientRect().height > ah + 2) {
     p.classList.add('con-scroll');
-    // al deslizar, los derechos pasan a ir sobre la paleta: se vuelve a medir cuánto hay que dejar abajo
-    if (esq) p.style.paddingBottom = Math.ceil(p.getBoundingClientRect().bottom - esq.getBoundingClientRect().top + 24) + 'px';
+    // al deslizar, los derechos van al final: abajo solo hay que dejar libre la paleta, que sigue fija
+    const temas = p.querySelector('.pt-temas');
+    if (temas) p.style.paddingBottom = Math.ceil(temas.offsetHeight + 24) + 'px';
   }
   // el fondo se aclara justo detrás de las tarjetas y deja ver las moléculas a la derecha
   const cubre = Math.min(1, (pl + mejor.ancho * mejor.s) / p.clientWidth);

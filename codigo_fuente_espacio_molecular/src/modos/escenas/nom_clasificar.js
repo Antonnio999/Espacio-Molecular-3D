@@ -1,4 +1,4 @@
-// OA 19 · ¿Binario o ternario?: 16 modelos CPK que se llevan a su canasto (arrastrando, o tocando el modelo y después
+// OA 19 · ¿Binario o ternario?: 17 modelos CPK que se llevan a su canasto (arrastrando, o tocando el modelo y después
 // el canasto). Primero por cuántos elementos distintos tienen; en la segunda ronda, por familia.
 import * as THREE from 'three';
 import { h, boton } from '../../ui.js';
@@ -28,7 +28,7 @@ export const MUESTRAS = [
   { id: 'KOH', geo: ion('K1', 'OH'), fam: 'base' }, { id: 'Fe(OH)2', geo: ion('Fe2', 'OH'), fam: 'base' }, { id: 'HNO2', geo: mol('HNO2', 'oxoácido'), fam: 'acido' },
   { id: 'NaClO', geo: ion('Na1', 'ClO'), fam: 'sal' }, { id: 'CaSO4', geo: ion('Ca2', 'SO4'), fam: 'sal' }, { id: 'CuCl', geo: ion('Cu1', 'Cl'), fam: 'sal' },
   { id: 'NH4Cl', geo: ion('NH4', 'Cl'), fam: 'sal' }, { id: 'NaHSO4', geo: bisulfato, fam: null }, { id: 'C2H5OH', geo: etanol, fam: null, organico: true },
-  { id: 'Na2O2', geo: ion('Na1', 'O2'), fam: 'oxido' },
+  { id: 'Na2O2', geo: ion('Na1', 'O2'), fam: 'oxido' }, { id: 'SnO2', geo: ion('Sn4', 'O'), fam: 'oxido' },
 ];
 export function claseDe(m) {
   if (m.organico) return 'otro';
@@ -68,7 +68,7 @@ export function escenaClasificar(app, grupo) {
     h('div', { 'data-dock': '' }, marcador, bReiniciar, bOtra),
     botones,
     aviso,
-    h('div', { 'data-quedar': '' }, leyendaCPK(['H', 'O', 'C', 'N', 'S', 'Cl', 'Br', 'Li', 'Na', 'K', 'Ca', 'Ba', 'Fe', 'Cu'])),
+    h('div', { 'data-quedar': '' }, leyendaCPK(['H', 'O', 'C', 'N', 'S', 'Cl', 'Br', 'Li', 'Na', 'K', 'Ca', 'Ba', 'Fe', 'Cu', 'Sn'])),
     texto('Binario: 2 elementos distintos. Ternario: 3. El NH₄Cl tiene nitrógeno, hidrógeno y cloro: es ternario.', 'suave'));
 
   const nota = (tipo, t) => { aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; };
@@ -112,7 +112,7 @@ export function escenaClasificar(app, grupo) {
     escribir(tl, titulo, r ? 'Ronda 2: ¿de qué familia es?' : 'Ronda 1: ¿binario, ternario u otro?');
     bOtra.textContent = r ? 'Volver a la ronda 1' : 'Segunda ronda ›';
     nota('info', r ? 'Lleve cada compuesto a su familia.' : 'Cuente los elementos <b>distintos</b> de cada fórmula.');
-    fin.decir(r ? 'Ahora clasifique por <b>familia</b>.' : 'Clasifique los 16 modelos en los <b>3 canastos</b>.');
+    fin.decir(r ? 'Ahora clasifique por <b>familia</b>.' : `Clasifique los ${MUESTRAS.length} modelos en los <b>3 canastos</b>.`);
     pintar();
     app.despertar(600);
   }

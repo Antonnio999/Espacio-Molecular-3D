@@ -1,5 +1,6 @@
-// Fase 8A (herramientas transversales): botón «Clase», modo docente, cuaderno (imagen, datos, CSV, PNG), ticket de
-// salida, glosario, teclado y nombres en el Laboratorio libre. Se corre con probar-clics.mjs:
+// Fase 8 (herramientas transversales): botón «Clase», modo docente, cuaderno (imagen, datos, CSV, PNG), ticket de
+// salida, glosario, teclado y nombres en el Laboratorio libre (8A); flechas en las pestañas, Ayuda/Guía/Ajustes,
+// movimiento reducido, celular acostado, portada en celular chico y preguntas plegables (8B). Con probar-clics.mjs:
 //   node tools/probar-clics.mjs --guion=fase8 --salida=fase8 --tamanos=1366x768,1920x1080,844x390
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import { SECCIONES } from './edge.mjs';
 import { OAS } from '../../src/curriculo.js';
 
 export async function correr(h) {
-  const { c, js, esperar, log, falla, comprobar, clic, mouseFuera, captura, solapes, ir } = h;
+  const { c, js, esperar, log, falla, comprobar, clic, mouseFuera, captura, solapes, ir, panel, ponerTam } = h;
   const [W, H] = h.tam;
   const chico = H < 520;
   const { jugar } = ayudantes(h);
@@ -18,7 +19,7 @@ export async function correr(h) {
   fs.mkdirSync(BAJADAS, { recursive: true });
   const foto = (n) => captura(`${n}_${W}`);
 
-  const CODIGOS = { F2: 113, F4: 115, PageUp: 33, PageDown: 34, Tab: 9, Escape: 27, Delete: 46 };
+  const CODIGOS = { F1: 112, F2: 113, F4: 115, PageUp: 33, PageDown: 34, Tab: 9, Escape: 27, Delete: 46, ArrowLeft: 37, ArrowRight: 39, Home: 36, End: 35 };
   async function tecla(key, { modifiers = 0, pausa = 350 } = {}) {
     const letra = key.length === 1;
     const base = { key, modifiers, code: letra ? (/\d/.test(key) ? `Digit${key}` : key === ' ' ? 'Space' : `Key${key.toUpperCase()}`) : key, windowsVirtualKeyCode: letra ? key.toUpperCase().charCodeAt(0) : CODIGOS[key] };
@@ -76,7 +77,65 @@ export async function correr(h) {
     comprobar(await dentro('#vistaCtl'), 'los botones de arriba caben en la pantalla');
     await foto('chico-docente');
     await tecla('F4', { pausa: 800 });
+    await celularAcostado();
     return;
+  }
+
+  /* ---------- celular acostado (8B) ---------- */
+  async function celularAcostado() {
+    // las 5 pantallas que tenían cruces (y la de temperatura), con el panel abierto, plegado y oculto
+    for (const s of ['libre', 'enlace-formacion', 'modelos-comparar', 'tabla-armar', 'circuitos-casa', 'experimentos-temperatura']) {
+      await ir(s, 2200);
+      for (const p of ['abierto', 'plegado', 'oculto']) {
+        await panel(p); await mouseFuera(); await esperar(700);
+        await sinSolapes(`celular ${s} [${p}]`);
+        await foto(`chico-${s}-${p}`);
+      }
+      await panel('abierto');
+    }
+    // la ficha de una molécula no tapa «Geometría real»
+    await ir('libre', 2000);
+    await js(`(()=>{const m=__em3d.extra.mundoLab; m.limpiar(); __em3d.ficha.ocultar(); m.agregarMolecula('h2o');})()`);
+    await esperar(1200);
+    await clic('#arribaCentro button', '¿Qué construí?', { pausa: 900 });
+    comprobar(await visible('#ficha'), 'laboratorio: se abre la ficha de la molécula');
+    comprobar(await js(`(()=>{const e=document.querySelector('.geo-flotante .interr'); const r=e.getBoundingClientRect(), a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return !!a && (a===e || e.contains(a));})()`), 'con la ficha abierta, «Geometría real» se puede tocar');
+    await sinSolapes('laboratorio con ficha');
+    await foto('chico-libre-ficha');
+    // la pregunta se pliega a una fila y abierta no pasa del 45 % del alto
+    const alto = () => js(`Math.round(document.getElementById('anuncio').getBoundingClientRect().height)`);
+    // la cámara puede alejarse o solo correr la vista (setViewOffset): se miran las dos cosas
+    const camara = () => js(`(()=>{const a=__em3d, v=a.camera.view; return a.camera.position.distanceTo(a.controls.target).toFixed(1) + ' / ' + (v && v.enabled ? Math.round(v.offsetY) : 0);})()`);
+    for (const s of ['sustancias-alotropos', 'conservacion-abierto', 'nomenclatura-formacion']) {
+      await ir(s, 2000);
+      await jugar(900);
+      if (!(await visible('#anuncio .preg'))) { falla(`${s}: no salió la pregunta`); continue; }
+      await esperar(900);
+      const a1 = await alto(), c1 = await camara();
+      comprobar(a1 <= H * 0.45 + 1, `${s}: la pregunta abierta mide ${a1} px (a lo más ${Math.round(H * 0.45)})`);
+      await foto(`chico-preg-${s}`);
+      await clic('#anuncio .an-plg', '', { pausa: 1500 });
+      const a2 = await alto(), c2 = await camara();
+      comprobar(a2 <= 44 && (await texto('#anuncio .an-plg')).includes('Pregunta'), `${s}: plegada queda en una fila de ${a2} px`);
+      comprobar(c2 !== c1, `${s}: al plegarla la cámara se reencuadra (distancia / corrimiento: ${c1} → ${c2})`);
+      await sinSolapes(`${s} con la pregunta plegada`);
+      await foto(`chico-preg-${s}-plegada`);
+      await clic('#anuncio .an-plg', '', { pausa: 900 });
+      comprobar((await alto()) > 44 && await visible('#anuncio .preg'), `${s}: se vuelve a abrir`);
+    }
+    // la pizarra de nombres también se pliega
+    await ir('nomenclatura-formacion', 2500);
+    await jugar(900); // con un compuesto formado, la pizarra trae sus nombres
+    if (await visible('#anuncio .an-x')) await clic('#anuncio .an-x', '', { pausa: 600 });
+    const tablon = () => js(`Math.round(document.querySelector('.nom-tablon').getBoundingClientRect().height)`);
+    const t1 = await tablon();
+    await clic('.nom-plg', '', { pausa: 900 });
+    const t2 = await tablon();
+    comprobar(t2 < t1 && t2 <= 48, `la pizarra de nombres plegada: ${t1} → ${t2} px`);
+    await sinSolapes('pizarra plegada');
+    await foto('chico-pizarra-plegada');
+    await clic('.nom-plg', '', { pausa: 900 });
+    comprobar((await tablon()) === t1, 'la pizarra se vuelve a abrir');
   }
 
   /* ---------- portada ---------- */
@@ -366,6 +425,95 @@ export async function correr(h) {
   comprobar(!(await visible('#ticket')) && !(await visible('#glosario')), '“g” y “t” dentro de una nota no abren nada');
   await cerrar();
 
+  /* ---------- 8B: flechas en las barras de pestañas ---------- */
+  const foco = () => js(`(()=>{const e=document.activeElement; return e ? (e.getAttribute('role') || e.tagName) + ':' + (e.innerText || e.id || '').replace(/\\s+/g,' ').trim() : '';})()`);
+  const enfocar = (sel) => js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); e.focus(); return true;})()`);
+  const paradas = (sel) => js(`document.querySelectorAll(${JSON.stringify(sel)} + ' [role=tab][tabindex="0"]').length`);
+  const controlados = (sel) => js(`[...document.querySelectorAll(${JSON.stringify(sel)} + ' [role=tab]')].every((t)=>document.getElementById(t.getAttribute('aria-controls')))`);
+  async function flechas(nombre, barra, lee) {
+    await enfocar(`${barra} [role=tab][tabindex="0"]`);
+    const a = await lee(), camara = await js(`__em3d.camera.position.toArray().map((v)=>v.toFixed(1)).join()`);
+    comprobar((await paradas(barra)) === 1, `${nombre}: una sola parada de Tab`);
+    comprobar(await controlados(barra), `${nombre}: cada pestaña dice qué controla (aria-controls)`);
+    await tecla('ArrowRight', { pausa: 1500 });
+    const b = await lee();
+    comprobar(b !== a && (await foco()).startsWith('tab:'), `${nombre}: → cambia de pestaña y el foco la sigue (${await foco()})`);
+    await tecla('ArrowLeft', { pausa: 1500 });
+    comprobar((await lee()) === a, `${nombre}: ← vuelve`);
+    await tecla('End', { pausa: 1500 });
+    const fin = await lee();
+    await tecla('Home', { pausa: 1500 });
+    comprobar(fin !== (await lee()), `${nombre}: Inicio y Fin van a la primera y a la última`);
+    return camara;
+  }
+  await ir('nomenclatura-fabrica', 2000);
+  await flechas('barra de la sección', '#barra .linea', () => js(`__em3d.subId`));
+  await ir('modelos-dalton', 2500);
+  await flechas('línea de tiempo', '#barra .linea', () => js(`__em3d.subId`));
+  await ir('libre', 2000);
+  const cam0 = await flechas('laboratorio', '#panel [role=tablist]', () => texto('#panel [role=tab][aria-selected=true]'));
+  comprobar(cam0 === (await js(`__em3d.camera.position.toArray().map((v)=>v.toFixed(1)).join()`)), 'las flechas en las pestañas no mueven la vista');
+
+  /* ---------- 8B: Cómo se usa, Guía y Ajustes como ventanas ---------- */
+  await ir('enlace-ionico', 1500);
+  const inerte = () => js(`document.getElementById('arribaIzq').inert && document.getElementById('lienzo').inert`);
+  async function ventanaApp(boton, id, nombre) {
+    await enfocar(boton);
+    await clic(boton, '', { pausa: 700 });
+    comprobar(await visible(`#${id}`), `${nombre}: se abre`);
+    comprobar(await js(`!!document.activeElement.closest('#${id}')`), `${nombre}: el foco entra a la ventana`);
+    comprobar(await inerte(), `${nombre}: lo de atrás queda inactivo (inert)`);
+    let sale = 0;
+    for (let i = 0; i < 12; i++) { await tecla('Tab', { pausa: 25 }); if (!(await js(`!!document.activeElement.closest('#${id}')`))) sale++; }
+    comprobar(sale === 0, `${nombre}: Tab no sale de la ventana`);
+    await foto(`20-${id}`);
+  }
+  async function cierraYVuelve(id, vuelta, nombre) {
+    await cerrar();
+    comprobar(!(await visible(`#${id}`)) && !(await inerte()) && (await js(`document.activeElement?.id`)) === vuelta, `${nombre}: Esc la cierra y el foco vuelve a su botón`);
+  }
+  await ventanaApp('#btnAyuda', 'ayuda', 'Cómo se usa');
+  await clic('#abrirGuia', '', { pausa: 700 });
+  comprobar(await visible('#guia') && !(await visible('#ayuda')), 'de «Cómo se usa» se pasa a la Guía');
+  await cierraYVuelve('guia', 'btnAyuda', 'Guía');
+  await ventanaApp('#btnAjustes', 'ajustes', 'Ajustes');
+  await cierraYVuelve('ajustes', 'btnAjustes', 'Ajustes');
+  await tecla('F1', { pausa: 500 });
+  comprobar(await visible('#ayuda'), 'F1 abre «Cómo se usa»');
+  await tecla('F1', { pausa: 500 });
+  comprobar(!(await visible('#ayuda')), 'F1 la cierra');
+
+  /* ---------- 8B: movimiento reducido ---------- */
+  await c.enviar('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await ir('enlace-redes', 2200);
+  comprobar((await js(`__em3d.controls.autoRotate`)) === false, 'con movimiento reducido, las redes no giran solas');
+  await c.enviar('Emulation.setEmulatedMedia', { features: [] });
+  await ir('enlace-covalente', 800); await ir('enlace-redes', 2200);
+  comprobar((await js(`__em3d.controls.autoRotate`)) === true, 'sin esa preferencia, giran como siempre');
+
+  /* ---------- 8B: portada en celular chico: la firma va al final y no cruza las tarjetas ---------- */
+  if (W === 1366) {
+    for (const [w, a] of [[360, 740], [375, 667]]) {
+      await ponerTam([w, a]);
+      await ir('inicio-tarjetas', 1500);
+      const cruces = () => js(`(()=>{const p=document.getElementById('portada'), e=p.querySelector('.pt-esquina').getBoundingClientRect(); return [...p.querySelectorAll('.tarjeta, .pt-pie .btn, .pt-marca, .pt-filtro')].filter((t)=>{const r=t.getBoundingClientRect(); return r.width && Math.min(r.right,e.right)-Math.max(r.left,e.left) > 2 && Math.min(r.bottom,e.bottom)-Math.max(r.top,e.top) > 2;}).length;})()`);
+      const alto = await js(`document.getElementById('portada').scrollHeight - document.getElementById('portada').clientHeight`);
+      let malos = 0;
+      for (let i = 0; i <= 5; i++) {
+        await js(`document.getElementById('portada').scrollTop = ${Math.round((alto * i) / 5)}`);
+        await esperar(200);
+        malos += await cruces();
+        if (i === 0 || i === 5) await captura(`21-portada-${w}x${a}-${i ? 'fin' : 'inicio'}`);
+      }
+      comprobar(malos === 0, `portada ${w}×${a}: la firma y la versión no cruzan nada al deslizar (${alto} px de deslizamiento)`);
+      comprobar(await js(`getComputedStyle(document.querySelector('#portada .pt-esquina')).position`) === (alto > 0 ? 'static' : 'fixed'), `portada ${w}×${a}: firma ${alto > 0 ? 'al final' : 'fija abajo'}`);
+      await js(`document.getElementById('portada').scrollTop = 0`);
+      await esperar(300);
+      await sinSolapes(`portada ${w}×${a}`);
+    }
+    await ponerTam([W, H]);
+  }
+
   /* ---------- Laboratorio libre: nombres ---------- */
   await ir('libre', 2000);
   for (const [k, nombre, archivo] of [['h2so4', 'ácido sulfúrico', '16-lab-h2so4'], ['nacl', 'cloruro de sodio', '17-lab-nacl']]) {
@@ -383,14 +531,18 @@ export async function correr(h) {
   if (W !== 1366) return;
   await tecla('F4', { pausa: 1200 });
   let conSolapes = 0;
+  const sinNombre = new Set();
   for (const s of SECCIONES) {
     await ir(s, 1400);
     await mouseFuera();
+    // todo botón que solo tiene un dibujo lleva nombre (aria-label o title)
+    for (const x of await js(`[...document.querySelectorAll('#app button')].filter((b)=>b.getClientRects().length && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.title && !b.getAttribute('aria-labelledby')).map((b)=>b.className || b.id)`)) sinNombre.add(`${s}: ${x}`);
     let x = await solapes();
     if (x.length) { await esperar(1200); x = await solapes(); }
     if (x.length) { conSolapes++; falla(`docente · ${s}: ${x.join(' · ')}`); await foto(`18-solape-${s}`); }
     if (s === 'modelos-comparar' || s === 'tabla-armar') await foto(`19-docente-${s}`);
   }
   comprobar(!conSolapes, `modo docente: ${SECCIONES.length} secciones sin solapes`);
+  comprobar(!sinNombre.size, `todos los botones con dibujo tienen nombre${sinNombre.size ? `: ${[...sinNombre].slice(0, 12).join(' · ')}` : ''}`);
   await tecla('F4', { pausa: 900 });
 }

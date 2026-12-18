@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar } from '../ui.js';
+import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar, pestanasTeclado } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -158,6 +158,8 @@ function panelAtomo(app) {
   }
   plg.addEventListener('click', () => poner(!abierto));
   app.raiz.append(el); app.panelDer = el;
+  pestanasTeclado(el.querySelector('.pda-pest'));
+  el.querySelector('.pda-pest').setAttribute('aria-label', 'Detalle del átomo');
   poner(false);
 }
 
