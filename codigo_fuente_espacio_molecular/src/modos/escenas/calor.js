@@ -5,6 +5,7 @@ import { h, seccion, boton, interruptor, aviso } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, rnd } from '../comun.js';
 import { suave, texturaSuave } from './util.js';
+import { frente, caeLenteja } from '../../calor_calc.js';
 
 const MESA = -3;
 const LEN = 5.2; // largo de cada objeto
@@ -201,7 +202,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
     return 0;
   }
   function meter(o) {
-    o.enTaza = true; o.hueco = libreEnTaza(); o.tEntrada = st.t; st.ultimo = o;
+    o.enTaza = true; o.hueco = libreEnTaza(); o.tEntrada = st.t; st.ultimo = o; o.tFrente = null; o.tCaida = null;
     const a = (o.hueco / 7) * Math.PI * 2 + 0.3;
     o.meta = { p: new THREE.Vector3(TX + Math.cos(a) * 0.55, MESA + 0.2, Math.sin(a) * 0.55), rz: -Math.cos(a) * 0.22, rx: Math.sin(a) * 0.22 };
     pintarTabla();
@@ -209,7 +210,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
   function sacar(o) { o.enTaza = false; o.meta = { p: o.rack.clone(), rz: 0, rx: 0 }; pintarTabla(); }
   function reiniciar() {
     OBJETOS.forEach(o => {
-      o.T = new Float32Array(NS).fill(T_AMB); o.enTaza = false; o.cayo = null; o.hueco = -1;
+      o.T = new Float32Array(NS).fill(T_AMB); o.enTaza = false; o.cayo = null; o.hueco = -1; o.tFrente = null; o.tCaida = null;
       o.meta = { p: o.rack.clone(), rz: 0, rx: 0 }; o.g.position.copy(o.rack); o.g.rotation.set(0, 0, 0);
       o.mant.scale.set(0.26, 0.16, 0.2); o.mant.material.opacity = 1; o.mant.material.transparent = false; o.mant.visible = true;
       o.lenteja.userData = { estado: 'pegada', vy: 0 };
@@ -224,7 +225,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
   const _p = new THREE.Vector3(), _w = new THREE.Vector3();
   const tocar = (ray) => { const hit = ray.intersectObjects(OBJETOS.map(o => o.hit), false)[0]; return hit ? hit.object.userData.obj : null; };
 
-  return {
+  const escena = {
     alPasar(ray) { return !!tocar(ray); },
     alPresionar(ray) {
       const o = tocar(ray);
@@ -287,13 +288,15 @@ export function escenaCalor(app, grupo, zona = app.panel) {
         });
         // mantequilla y lenteja
         o.g.updateMatrixWorld();
-        const Tm = Tde(o, S_MANT);
+        // un solo frente, con el umbral de fusión de la mantequilla: lo usan los puntos que suben y la caída de la lenteja
+        const fr = frente(o.T, si, T_FUNDE);
+        if (si > 0 && o.tFrente == null && fr >= S_MANT - 1e-9) o.tFrente = st.t;
         const len = o.lenteja.userData;
         if (len.estado === 'pegada') {
           o.lenteja.position.copy(o.mant.position).add(new THREE.Vector3(0, 0, 0.12)).applyMatrix4(o.g.matrixWorld);
           o.lenteja.rotation.set(Math.PI / 2 + o.g.rotation.x, 0, o.g.rotation.z);
-          if (Tm > T_FUNDE) {
-            len.estado = 'cae'; len.vy = 0;
+          if (caeLenteja(o.T, Math.max(si, 1e-6), S_MANT, T_FUNDE)) {
+            len.estado = 'cae'; len.vy = 0; o.tCaida = st.t; if (o.tFrente == null) o.tFrente = st.t;
             o.cayo = o.enTaza ? st.t - o.tEntrada : null;
             o.mant.material.transparent = true;
             if (o.cayo != null) { ponerPodio(); aviso(`${o.nombre}: la mantequilla se derritió y la lenteja cayó a los ${o.cayo.toFixed(1).replace('.', ',')} s.`, 'ok', 3500); }
@@ -311,11 +314,10 @@ export function escenaCalor(app, grupo, zona = app.panel) {
         o.et.position.copy(_w).add(new THREE.Vector3(0, o.et.userData.desfase, 0)); o.et.visible = !o.enTaza || !!(st.arrastre && st.arrastre.o === o);
         // puntos de calor subiendo desde el agua
         if (si > 0) {
-          let frente = si; for (let i = Math.round(si * NS); i < NS; i++) { if (o.T[i] > 26) frente = i / (NS - 1); else break; }
-          const n = Math.min(12, Math.round((frente - si) * 30));
+          const n = Math.min(12, Math.round((fr - si) * 30));
           for (let j = 0; j < n && nPuntos < 160; j++) {
             const u = ((st.t * (0.15 + Math.sqrt(o.D) * 0.12) + j / Math.max(n, 1)) % 1);
-            const s = si + (frente - si) * u;
+            const s = si + (fr - si) * u;
             _w.set(0, s * LEN, o.ancho + 0.04).applyMatrix4(o.g.matrixWorld);
             mm.compose(_w, q, sc.setScalar(0.07)); puntos.setMatrixAt(nPuntos++, mm);
           }
@@ -340,8 +342,19 @@ export function escenaCalor(app, grupo, zona = app.panel) {
       marca.visible = !!o && st.particulas;
       if (marca.visible) marca.position.set(0, LEN * 0.55, 0).applyMatrix4(o.g.matrixWorld);
     },
-    salir() { des.forEach(x => x.dispose()); puntos.dispose(); },
+    salir() { des.forEach(x => x.dispose()); puntos.dispose(); app.extra.calor = null; },
     caja: () => new THREE.Box3(new THREE.Vector3(-11, -4, -3), new THREE.Vector3(10, 7.4, 3)),
     dir: new THREE.Vector3(0, 0.2, 1),
   };
+  // ganchos de las pruebas (Fase 10D): meter un objeto en la taza, avanzar el tiempo y leer cuándo llegó el frente y cuándo cayó la lenteja
+  const buscar = (id) => OBJETOS.find((x) => x.id === id);
+  app.extra.calor = {
+    meter: (id) => { const o = buscar(id); if (o) { meter(o); o.g.position.copy(o.meta.p); } },
+    avanzar: (seg, paso = 0.05) => { for (let k = 0; k < Math.round(seg / paso); k++) escena.actualizar(paso, st.t + paso); },
+    tiempos: (id) => { const o = buscar(id); return o ? { entra: o.tEntrada, frente: o.tFrente, cae: o.tCaida } : null; },
+    // segundos entre que el frente visible llega a la altura de la mantequilla y la lenteja cae (99 si aún no cayó)
+    desfaseLenteja: (id) => { const o = buscar(id); return o && o.tCaida != null && o.tFrente != null ? o.tCaida - o.tFrente : 99; },
+    tiempoCaida: (id) => { const o = buscar(id); return o && o.tCaida != null && o.tEntrada != null ? o.tCaida - o.tEntrada : null; },
+  };
+  return escena;
 }

@@ -114,12 +114,14 @@ export function escenaElectroscopio(app, grupo) {
     rep.configurar(METODOS[metodo].pasos);
     preguntado = false;
     palo.material = punta.material = varillas[material];
-    fin.decir(`<b>${METODOS[metodo].n}</b>, con ${VARILLAS[material].n.toLowerCase()}. ¿Qué pasará con las hojas? Apriete <b>Hacer el experimento</b>.`);
+    // si la persona está leyendo una pregunta, cambiar de método no la reemplaza: la del método nuevo se agrega a la lista cuando toque
+    fin.decir(`<b>${METODOS[metodo].n}</b>, con ${VARILLAS[material].n.toLowerCase()}. ¿Qué pasará con las hojas? Apriete <b>Hacer el experimento</b>. También puede arrastrar la varilla.`, '', { conservar: !!(app.anuncio.estadoPreguntas && app.anuncio.estadoPreguntas().abierta) });
   }
   armar();
   app.extra.vida = {
     metodo: () => metodo, varilla: () => material, paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso),
     hojas: () => actual.hojas, total: () => actual.n, angulo: () => Math.round(actual.angulo),
+    posVarilla: () => varilla.position.toArray(), pasoRep: () => rep.estado().t,
   };
 
   // cada electrón va hacia su lugar; los que sobran esperan en la varilla o en la tierra
@@ -149,7 +151,39 @@ export function escenaElectroscopio(app, grupo) {
   }
   elec.forEach((m) => { m.visible = false; });
 
+  /* ---------- arrastrar la varilla por su riel: manda el mismo estado que el reproductor ---------- */
+  const H_LEJOS = 0.55 + 1.8;          // hueco con la varilla lejos (cerca = 0)
+  const CENTRO = v3(0, CY, 0), PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const _p = new THREE.Vector3();
+  const invSuave = (y) => { let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m * m * (3 - 2 * m) < y) a = m; else b = m; } return (a + b) / 2; };
+  const huecoDe = (pt) => pt.clone().sub(CENTRO).dot(DIR) - (RE + 0.3); // dónde queda un punto del espacio sobre el riel
+  const tocaVarilla = (ray) => ray.intersectObjects([palo, punta], false).length > 0;
+  let agarre = null;
+  // del lugar de la varilla en el riel al instante del reproductor (la misma curva que usa estado())
+  function fijarPorHueco(hueco) {
+    const ps = METODOS[metodo].pasos, k = metodo === 'acercar' ? 0.8 : 0.9;
+    const minimo = metodo === 'contacto' ? 0 : 0.55;
+    hueco = Math.max(minimo, Math.min(H_LEJOS, hueco));
+    if (hueco >= 0.55) {
+      const cerca = 1 - (hueco - 0.55) / 1.8;
+      rep.fijar(ps[0].dur + ps[1].dur * k * invSuave(cerca));
+    } else rep.fijar(ps[0].dur + ps[1].dur + ps[2].dur * 0.22 * (1 - hueco / 0.55)); // en «Por contacto» la varilla sigue hasta tocar la esfera
+    app.despertar(600);
+  }
+
   return {
+    alPasar(ray) { return tocaVarilla(ray); },
+    alPresionar(ray) {
+      if (!tocaVarilla(ray) || !ray.ray.intersectPlane(PLANO, _p)) return false;
+      agarre = { desfase: huecoDe(varilla.position) - huecoDe(_p) };
+      app.despertar(600);
+      return true;
+    },
+    alArrastrar(ray) {
+      if (!agarre || !ray.ray.intersectPlane(PLANO, _p)) return;
+      fijarPorHueco(huecoDe(_p) + agarre.desfase);
+    },
+    alSoltar() { agarre = null; },
     actualizar(dt) {
       const r = rep.actualizar(Math.min(dt, 1 / 20));
       reloj += dt;

@@ -1,6 +1,6 @@
 // Circuitos en serie y en paralelo, con multímetro (Física OA 10)
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, aviso } from '../../ui.js';
+import { h, seccion, segmentado, interruptor, boton, aviso, menosMovimiento } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, ponerAviso, D, cociente } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { texturaSuave, vidrio } from './util.js';
@@ -12,7 +12,7 @@ const num = (x, d = 2) => (Number.isFinite(x) ? dec(x, d) : '∞');
 
 export function escenaCircuito(app, grupo) {
   const tl = taller(grupo);
-  const st = { tipo: 'serie', V: 6, cerrado: true, puestas: [true, true], medir: 'quitar', medido: null, arrastra: false, t: 0 };
+  const st = { tipo: 'serie', V: 6, cerrado: true, puestas: [true, true], medir: 'quitar', medido: null, arrastra: false, t: 0, previa: null };
   const fin = cierre(app, 'circuitos/circuito', [
     { id: 'serie', q: 'En serie, desatornilló una ampolleta. ¿Qué pasó con las otras?', op: ['Se apagaron todas', 'Siguen encendidas'], ok: 0,
       si: 'Hay un solo camino: si se corta en un punto, no pasa corriente por ninguna parte.', no: 'Mire cuántos caminos tiene la corriente.' },
@@ -73,6 +73,11 @@ export function escenaCircuito(app, grupo) {
     tl.cartel(`A${i + 1}`, 0.34, 0, -0.45, 0.6, {}, g);
     return { g, cuerpo, luz, halo, toque };
   });
+
+  // vista previa de 0,6 s al tocar un componente: se ilumina y un pulso recorre el camino que va a cambiar; después se aplica lo mismo que haría su botón
+  const resalte = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFD76A', transparent: true, depthWrite: false, depthTest: false })));
+  const pulso = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#1E6BFF', transparent: true, depthWrite: false, depthTest: false })));
+  [resalte, pulso].forEach((q) => { q.visible = false; q.renderOrder = 9; tl.raiz.add(q); });
 
   // cables y electrones: se rehacen al cambiar el montaje
   const cables = new THREE.Group(); tl.raiz.add(cables);
@@ -152,10 +157,11 @@ export function escenaCircuito(app, grupo) {
   const bCorriente = bloqueCalculo(null); // I = V ÷ R, con la notación elegida en Ajustes
   const lectura = h('p', { class: 'ptxt' });
   const swInt = interruptor('Interruptor', true, (v) => { st.cerrado = v; cambio(); });
+  const segV = segmentado([['6', '6 V'], ['12', '12 V']], '6', (v) => { st.V = +v; cambio(); });
   app.panel.append(
     texto('La <b>corriente</b> (A) es la carga que pasa cada segundo; el <b>voltaje</b> (V) la empuja; la <b>resistencia</b> (Ω) la frena. La <b>potencia</b> (W = V · A) es la energía que se usa cada segundo.'),
     seccion('Conexión', segmentado([['serie', 'Serie'], ['paralelo', 'Paralelo']], st.tipo, (v) => { st.tipo = v; st.puestas.fill(true); st.medido = null; cambio(); })),
-    seccion('Montaje', segmentado([['6', '6 V'], ['12', '12 V']], '6', (v) => { st.V = +v; cambio(); }),
+    seccion('Montaje', segV,
       h('div', { class: 'acciones' }, boton('+ Ampolleta', () => agregar()), boton('− Ampolleta', () => sacar())), swInt),
     seccion('Al tocar una ampolleta', segmentado([['quitar', 'Desatornillar'], ['V', 'V'], ['A', 'A'], ['O', 'Ω'], ['W', 'W']], st.medir, (v) => { st.medir = v; st.medido = null; pintar(); })),
     seccion('Todo el circuito', resumen, bCorriente),
@@ -203,6 +209,32 @@ export function escenaCircuito(app, grupo) {
     if (st.puestas.length <= 1) return;
     st.puestas.pop(); if (st.medido !== 'pila' && st.medido >= st.puestas.length) st.medido = null; cambio();
   }
+  // puntos por donde correrá el pulso de la vista previa
+  const L0 = -6.4;
+  const caminoDe = (cual) => {
+    if (st.tipo === 'serie') return tramos[0].pts;
+    if (typeof cual === 'number') return tramos[3 * cual + 1].pts;
+    const xs = posX(), u = xs[xs.length - 1];
+    return [v3(L0, 1.4), v3(L0, Y), v3(u, Y), v3(u, -Y), v3(L0, -Y), v3(L0, -1.3)];
+  };
+  const puntoEn = (pts, k) => {
+    const largos = pts.slice(1).map((q, i) => q.distanceTo(pts[i])), total = largos.reduce((a, b) => a + b, 0);
+    let d = Math.min(0.999, k) * total, i = 0;
+    while (i < largos.length - 1 && d > largos[i]) { d -= largos[i]; i++; }
+    return pts[i].clone().lerp(pts[i + 1], largos[i] ? d / largos[i] : 0);
+  };
+  function terminarPrevia() {
+    const q = st.previa; if (!q) return;
+    st.previa = null; resalte.visible = pulso.visible = false;
+    q.accion();
+  }
+  function previsualizar(pos, camino, accion) {
+    terminarPrevia();
+    if (menosMovimiento()) { accion(); return; } // con movimiento reducido, sin pulso: se aplica de inmediato
+    st.previa = { t: 0, dur: 0.6, camino, accion };
+    resalte.position.copy(pos); resalte.visible = pulso.visible = true;
+    if (app.despertar) app.despertar(900);
+  }
   cambio();
   const todo = () => cajaDe(-8, -4.8, 8.2, 6.15, 1.2);
   requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.12, 1)); });
@@ -219,7 +251,8 @@ export function escenaCircuito(app, grupo) {
   };
   return {
     caja: todo,
-    alPasar: (ray) => tocado(ray) !== null,
+    // la manito sobre lo que se puede tocar; el repuesto además se arrastra
+    alPasar: (ray) => { const o = tocado(ray); return o === null ? false : o === 'repuesto' ? true : 'pointer'; },
     alPresionar(ray) { if (tocado(ray) !== 'repuesto') return false; st.arrastra = true; return true; },
     alArrastrar(ray) { if (st.arrastra && ray.ray.intersectPlane(P, p)) repuesto.position.copy(p).sub(caja.position); },
     alSoltar() {
@@ -233,8 +266,13 @@ export function escenaCircuito(app, grupo) {
     alTocar(ray) {
       const o = tocado(ray);
       if (o === null || o === 'repuesto') return;
-      if (o === 'sw') { st.cerrado = !st.cerrado; cambio(); return; }
-      if (st.medir === 'quitar') { if (o !== 'pila') { st.puestas[o] = !st.puestas[o]; cambio(); } return; }
+      if (o === 'sw') { previsualizar(v3(-4.6, -Y, 0.5), caminoDe('sw'), () => { st.cerrado = !st.cerrado; cambio(); }); return; }
+      if (st.medir === 'quitar') {
+        // desatornillar o volver a poner la ampolleta; la pila cambia de 6 V a 12 V (como su botón)
+        if (o === 'pila') previsualizar(v3(-6.4, 0.2, 0.9), caminoDe('pila'), () => { st.V = st.V === 6 ? 12 : 6; segV.poner(String(st.V)); cambio(); });
+        else previsualizar(amps[o].g.position.clone().add(v3(0, 0.95, 0.5)), caminoDe(o), () => { if (o < st.puestas.length) { st.puestas[o] = !st.puestas[o]; cambio(); } });
+        return;
+      }
       st.medido = o; pintar();
     },
     actualizar(dt) {
@@ -249,6 +287,13 @@ export function escenaCircuito(app, grupo) {
         a.cuerpo.position.y += ((st.puestas[i] ? 0 : 0.75) - a.cuerpo.position.y) * Math.min(1, dt * 10);
         a.cuerpo.rotation.y = a.cuerpo.position.y * 6;
       });
+      if (st.previa) {
+        const q = st.previa; q.t += dt;
+        const k = Math.min(1, q.t / q.dur);
+        resalte.scale.setScalar(1.1 + 0.9 * Math.sin(k * Math.PI)); resalte.material.opacity = 0.35 + 0.55 * Math.sin(k * Math.PI);
+        pulso.position.copy(puntoEn(q.camino, k)); pulso.position.z = 0.4; pulso.scale.setScalar(0.55);
+        if (k >= 1) terminarPrevia();
+      }
       tramos.forEach(tr => { tr.fase += dt * tr.I * 3.2; });
       puntos.forEach(q => {
         // los electrones recorren cada tramo al revés de la corriente convencional
@@ -256,6 +301,6 @@ export function escenaCircuito(app, grupo) {
         enTramo(q.tr, d, q.m.position); q.m.position.z = 0.14;
       });
     },
-    salir() { tl.salir(); fin.quitar(); },
+    salir() { st.previa = null; tl.salir(); fin.quitar(); },
   };
 }

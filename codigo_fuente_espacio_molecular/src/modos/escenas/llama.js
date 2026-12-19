@@ -5,6 +5,7 @@ import { h, seccion, boton, controlesPantalla, instruccion } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
 import { colorLuz, texturaSuave, suave } from './util.js';
+import { microtex } from '../../microtex.js';
 
 // color que se ve en la llama y líneas principales del espectro de emisión (nm, intensidad relativa)
 export const SALES = {
@@ -18,6 +19,10 @@ export const SALES = {
 };
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false, orden: 20 };
 const MESA = -3;
+// color con el que se ve cada sal en el pocillo: blanquecino con un toque del color que da a la llama
+const colorSal = (s) => new THREE.Color('#F2F2EE').lerp(new THREE.Color(SALES[s].color), 0.42);
+// montoncito de granos: posiciones (x, y, z, radio) fijas, así sale siempre igual
+const MONTON = [[0, 0.02, 0, 0.13], [0.1, -0.02, 0.05, 0.1], [-0.09, -0.02, 0.06, 0.1], [0.04, -0.02, -0.1, 0.1], [-0.07, -0.03, -0.07, 0.09], [0.13, -0.04, -0.04, 0.08], [0, 0.1, 0.01, 0.09], [-0.14, -0.04, 0.0, 0.08]];
 
 // Llama con transparencia suave en los bordes (se ve bien sobre fondo claro u oscuro, desde cualquier ángulo)
 function matLlama(color, opacidad) {
@@ -79,10 +84,15 @@ export function escenaLlama(app, grupo) {
   const vidrios = Object.entries(SALES).map(([s, d], i) => {
     const g = new THREE.Group(); g.position.set(VX0 + i * VDX, MESA + 0.42, VZ); add(g);
     const v = new THREE.Mesh(geoVidrio, matVid); g.add(v);
-    const polvo = new THREE.Mesh(GEO.esfera, mat({ color: s === 'Cu' ? '#3E9C8F' : '#F7F7F5', roughness: 0.9 })); polvo.scale.set(0.27, 0.08, 0.27); polvo.position.y = -0.33; g.add(polvo);
-    const et = letrero(s, 0.46); et.position.set(0, -0.66, 0.45); g.add(et);
+    // la sal: un montoncito de granos opacos (material estándar, grano de microtextura); el vidrio sigue transparente
+    const matSal = mat({ color: colorSal(s), roughness: 0.9, map: microtex.grano(), transparent: false, opacity: 1 });
+    const polvo = new THREE.Group(); polvo.position.y = -0.3;
+    MONTON.forEach(([x, y, z, r]) => { const b = new THREE.Mesh(GEO.esfera, matSal); b.scale.set(r * 1.25, r, r * 1.25); b.position.set(x, y, z); polvo.add(b); });
+    g.add(polvo);
     g.scale.setScalar(1.3);
-    return { s, g, v, polvo };
+    // el nombre va delante del pocillo, abajo, sobre el mesón (nunca al centro de la escena)
+    const et = letrero(s, 0.46); et.userData.prio = 2; et.userData.minPx = 15; et.position.set(g.position.x, MESA + 0.3, VZ + 1.15); add(et);
+    return { s, g, v, polvo, et };
   });
 
   // asa de alambre (se arrastra): la punta es el origen del grupo
@@ -93,12 +103,17 @@ export function escenaLlama(app, grupo) {
   ponerCilindro(alambre, new THREE.Vector3(0, 0, 0), pA, 0.035);
   ponerCilindro(mango, pA, pA.clone().add(new THREE.Vector3(1.7, 0.55, 0)), 0.12);
   const lazo = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 20), matColor('#B8BDC9', { metalness: 0.6, roughness: 0.3 })); des.push(lazo.geometry);
-  const matMuestra = mat({ color: '#F4F4F4', roughness: 0.8, emissive: new THREE.Color('#000000') });
-  const muestra = new THREE.Mesh(GEO.esfera, matMuestra); muestra.scale.setScalar(0.1); muestra.visible = false;
+  const matMuestra = mat({ color: '#F4F4F4', roughness: 0.9, map: microtex.grano(), emissive: new THREE.Color('#000000') });
+  // la muestra pegada al lazo del asa: unos pocos granos opacos
+  const muestra = new THREE.Group(); muestra.visible = false;
+  [[0, 0, 0, 0.085], [0.07, 0.03, 0.03, 0.06], [-0.06, 0.02, -0.04, 0.06], [0.01, 0.07, -0.02, 0.055]].forEach(([x, y, z, r]) => { const b = new THREE.Mesh(GEO.esfera, matMuestra); b.scale.setScalar(r); b.position.set(x, y, z); muestra.add(b); });
   // zona invisible más gruesa para tomar el asa con el mouse
   const matInv = new THREE.MeshBasicMaterial({ visible: false }); des.push(matInv);
   const agarre = new THREE.Mesh(GEO.cil, matInv); ponerCilindro(agarre, new THREE.Vector3(0, 0, 0), pA.clone().add(new THREE.Vector3(1.7, 0.55, 0)), 0.35);
   asa.add(alambre, mango, lazo, muestra, agarre);
+  // nombre de la sal que está en la llama: junto al asa, a un costado de la llama (viaja con el asa)
+  const etSal = letrero('Sal', 0.5, { color: '#17202E', borde: '#9DB8E8' }); etSal.userData.prio = 3; etSal.userData.minPx = 15;
+  etSal.position.set(pA.x + 1.1, pA.y + 1.35, 0.25); etSal.visible = false; asa.add(etSal);
   const REPOSO = new THREE.Vector3(-1.5, MESA + 1.25, VZ - 0.6);
   asa.position.copy(REPOSO);
   // anillo bajo la sal que está puesta en el asa
@@ -173,7 +188,8 @@ export function escenaLlama(app, grupo) {
   }
   function cargarSal(s) {
     if (st.carga === s) return;
-    st.carga = s; muestra.visible = true; matMuestra.color.set(s === 'Cu' ? '#3E9C8F' : '#FFFFFF');
+    st.carga = s; muestra.visible = true; matMuestra.color.copy(colorSal(s));
+    cambiarTexto(etSal, SALES[s].sal, { ...OPT, borde: '#9DB8E8' }); etSal.visible = true;
     const v = vidrios.find(x => x.s === s);
     marca.position.set(v.g.position.x, MESA + 0.06, v.g.position.z); marca.visible = true;
   }
@@ -215,7 +231,7 @@ export function escenaLlama(app, grupo) {
   app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-9.6, MESA - 1.4, -0.5), new THREE.Vector3(11.2, 7.8, 0.5)), new THREE.Vector3(0, 0.12, 1), 1.02);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.2);
   const _p = new THREE.Vector3();
-  const tocaAsa = (ray) => ray.intersectObjects([alambre, mango, lazo, muestra, agarre], false).length > 0;
+  const tocaAsa = (ray) => ray.intersectObjects([alambre, mango, lazo, agarre, ...muestra.children], false).length > 0;
 
   return {
     alPasar(ray) { const sobre = clk.alPasar(ray); return sobre || tocaAsa(ray); },

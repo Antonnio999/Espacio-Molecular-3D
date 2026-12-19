@@ -63,12 +63,13 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
     // modo docente: tocar solo marca la alternativa; el ✓ o ✗ sale con “Mostrar respuesta”
     const oculta = respuestaOculta(app) && !revelada;
     const bien = !oculta && elegida === p.ok;
+    const activar = () => { if (actual !== p.id) { actual = p.id; elegida = null; revelada = false; } }; // una pregunta que quedó en la lista (Fase 10D) vuelve a ser la activa al tocarla
     const tocar = (i) => {
-      elegida = i;
+      activar(); elegida = i;
       if (oculta) { pintar(); return; }
       const nuevo = i === p.ok && !bien; if (i === p.ok) acertar(p); pintar(); if (nuevo && p.alAcertar) p.alAcertar();
     };
-    const mostrar = () => { revelada = true; if (elegida === p.ok) acertar(p); pintar(); if (p.alAcertar) p.alAcertar(); };
+    const mostrar = () => { activar(); revelada = true; if (elegida === p.ok) acertar(p); pintar(); if (p.alAcertar) p.alAcertar(); };
     // lo que escribió el profesor en un preset va siempre como texto plano (nunca como HTML)
     const respuesta = () => {
       if (p.preset) {
@@ -100,7 +101,8 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
   // la pregunta sin contestar sale de la lista; la contestada se queda, con su ✓
   const soltarActual = () => { if (actual && !acertada()) app.anuncio.quitarPregunta(`${clave}/${actual}`); actual = null; };
   return {
-    decir(html, detalle = '') { soltarActual(); app.anuncio.guia(html, detalle); }, // la pregunta sin contestar ya no corresponde
+    // la pregunta sin contestar ya no corresponde, salvo con { conservar: true }: la persona la está leyendo y se queda en la lista
+    decir(html, detalle = '', { conservar = false } = {}) { if (!conservar) soltarActual(); app.anuncio.guia(html, detalle); },
     // La pregunta se agrega al botón «Preguntas» y lo hace pulsar: no se abre sola (abrir: true solo si la persona pidió verla)
     preguntar(id, { abrir = false } = {}) {
       // con un preset que reemplaza, la pregunta que pide la escena (la n.º i) es la n.º i del preset; si no hay, no se pregunta

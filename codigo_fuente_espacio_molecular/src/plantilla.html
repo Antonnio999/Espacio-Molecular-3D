@@ -967,6 +967,14 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 /* gráfico en vivo (grafico_vivo.js): un recuadro en 2D a la derecha, fuera del espacio 3D para que nunca se pierda al girar */
 #graficoVivo { position: absolute; z-index: 8; top: calc(70px + var(--preg-desp, 0px) + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); width: 340px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--linea); border-radius: 16px; box-shadow: var(--sombra); overflow: hidden; }
 @media (min-width: 1600px) { #graficoVivo { width: 420px; } }
+/* Temperatura de equilibrio: el gráfico crece (420 px; 520 px desde 1600 px) y deja una columna a la derecha para los rótulos */
+@media (min-width: 761px) and (min-height: 521px) { #graficoVivo.gv-grande { width: 420px; } }
+@media (min-width: 1600px) and (min-height: 521px) { #graficoVivo.gv-grande { width: 520px; } }
+@media (min-width: 761px) and (max-width: 1250px) and (min-height: 521px) { #app:has(#graficoVivo.gv-grande:not(.plegado)) #arribaCentro { right: calc(440px + env(safe-area-inset-right, 0px)); } }
+.gv-lider { stroke-width: 1; opacity: 0.7; }
+.gv-vasos { display: block; width: 100%; height: 50px; margin: 0 0 4px; }
+.gv-vaso { fill: rgba(255, 255, 255, 0.35); stroke: #8C9BB8; stroke-width: 1.6; }
+.gv-vaso-t { font-size: 11px; font-weight: 900; fill: #3A4558; text-anchor: middle; }
 .gv-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px 7px 14px; }
 .gv-tit { margin: 0; font-size: 0.92rem; font-weight: 900; }
 .gv-plg { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--linea); background: var(--sup); display: grid; place-items: center; flex: none; }
@@ -1476,6 +1484,7 @@ img, a { -webkit-user-drag: none; }
   #app.docente:not(.presentar) #arribaCentro { top: calc(68px + var(--preg-desp-c, 0px) + env(safe-area-inset-top, 0px)); left: calc(380px * var(--zd) + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); }
   #app.docente:not(.presentar):has(#panel.oculto) #arribaCentro { left: calc(56px + env(safe-area-inset-left, 0px)); }
   #app.docente:not(.presentar):has(#graficoVivo:not(.plegado)) #arribaCentro { right: calc(360px * var(--zd) + env(safe-area-inset-right, 0px)); }
+  #app.docente:not(.presentar):has(#graficoVivo.gv-grande:not(.plegado)) #arribaCentro { right: calc(440px * var(--zd) + env(safe-area-inset-right, 0px)); }
   #app.docente:not(.presentar):has(#ficha:not([hidden])) #arribaCentro,
   #app.docente:not(.presentar):has(.panel-der:not(.plegado):not(.oculto)) #arribaCentro,
   #app.docente:not(.presentar):has(#desLista:not([hidden])) #arribaCentro { right: calc(352px * var(--zd) + env(safe-area-inset-right, 0px)); }
@@ -1486,7 +1495,7 @@ img, a { -webkit-user-drag: none; }
   #app.docente:not(.presentar):has(#panel:not(.plegado):not(.oculto)) .tablero { left: calc(380px * var(--zd) + env(safe-area-inset-left, 0px)); }
   #app.docente .tablero > * { zoom: 1.15; }
 }
-@media (min-width: 1600px) { #app.docente:not(.presentar):has(#graficoVivo:not(.plegado)) #arribaCentro { right: calc(440px * var(--zd) + env(safe-area-inset-right, 0px)); } }
+@media (min-width: 1600px) { #app.docente:not(.presentar):has(#graficoVivo:not(.plegado)) #arribaCentro { right: calc(440px * var(--zd) + env(safe-area-inset-right, 0px)); } #app.docente:not(.presentar):has(#graficoVivo.gv-grande:not(.plegado)) #arribaCentro { right: calc(540px * var(--zd) + env(safe-area-inset-right, 0px)); } }
 @media (max-height: 520px) {
   #app.docente:not(.presentar) #arribaCentro { left: calc((min(300px, 42vw) + 14px) * var(--zd)); }
 }

@@ -3,9 +3,12 @@
 // cualquier instante ya dibujado (y la sección puede mostrar ese instante en la escena).
 import { h } from '../../ui.js';
 import { tablaDeGrafico } from '../../cuaderno_calc.js';
+import { repartir } from '../../rotulos_1d.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const M = { izq: 36, der: 10, arr: 20, aba: 36 }; // márgenes del área de dibujo, en píxeles
+const M0 = { izq: 36, der: 10, arr: 20, aba: 36 }; // márgenes del área de dibujo, en píxeles
+const DER_GRANDE = 104; // con el gráfico grande, a la derecha queda una columna para los rótulos (A, B, predicción y final)
+const ALTO_ROTULO = 15;
 const SEP = 20; // distancia mínima entre los rótulos de las puntas: los subíndices (N₂, H₂) no tocan el de abajo
 const s = (tag, attrs = {}, padre) => {
   const e = document.createElementNS(NS, tag);
@@ -21,7 +24,9 @@ const poco = (x) => dec(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
    unidad y decimales: cómo se rotula cada valor (por omisión, °C con un decimal)
    alExplorar(x, valores) al pasar el mouse por un instante ya dibujado; alSalir() al sacarlo;
    puedeExplorar() → false mientras la escena está en marcha */
-export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10], y = [0, 100], series, prediccion = null, diferencia = false, unidad = '°C', decimales = 1, alExplorar = null, alSalir = null, puedeExplorar = () => true }) {
+export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10], y = [0, 100], series, prediccion = null, diferencia = false, unidad = '°C', decimales = 1, alExplorar = null, alSalir = null, puedeExplorar = () => true, grande = false }) {
+  // grande: el panel crece (420 px, 520 px desde 1600 px) y los rótulos del lado derecho se reparten en una columna sin pisarse
+  const M = { ...M0, der: grande ? DER_GRANDE : M0.der };
   let rx = [...x], ry = [...y];
   let hist = [];           // [{ t, v: [...] }] desde que partió
   let cursor = null;       // { t, v } que se está mostrando
@@ -37,7 +42,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   const dif = h('p', { class: 'gv-dif', hidden: true });
   const frase = h('p', { class: 'gv-frase', role: 'status', 'aria-live': 'polite', hidden: true });
   const cuerpo = h('div', { class: 'gv-cuerpo' }, lienzo, dif, frase);
-  const el = h('aside', { id: 'graficoVivo', 'aria-label': titulo }, h('div', { class: 'gv-cab' }, tit, plg), cuerpo);
+  const el = h('aside', { id: 'graficoVivo', class: grande ? 'gv-grande' : '', 'aria-label': titulo }, h('div', { class: 'gv-cab' }, tit, plg), cuerpo);
   const corto = matchMedia('(max-width: 760px), (max-height: 520px)').matches; // en el celular parte plegado
   const plegar = (v) => { el.classList.toggle('plegado', v); plg.setAttribute('aria-expanded', String(!v)); };
   plegar(corto);
@@ -59,6 +64,10 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   s('circle', { r: 11 }, asa); s('path', { d: 'M-4 -2L0 -6L4 -2M-4 2L0 6L4 2' }, asa);
   const guia = s('line', { class: 'gv-guia', display: 'none' }, lienzo);
   const puntas = series.map((q) => ({ c: s('circle', { class: 'gv-punto', r: 4.5, fill: q.color }, lienzo), t: s('text', { class: 'gv-rot', fill: q.color }, lienzo) }));
+  // líneas finas que unen un rótulo de la columna derecha con su punto cuando el rótulo tuvo que correrse
+  const liderPuntas = series.map((q) => s('line', { class: 'gv-lider', stroke: q.color, display: 'none' }, lienzo));
+  const liderFinal = s('line', { class: 'gv-lider', stroke: '#17202E', display: 'none' }, lienzo), liderPred = s('line', { class: 'gv-lider', stroke: '#92400E', display: 'none' }, lienzo);
+  const tPredLado = s('text', { class: 'gv-rot gv-rot-pred', display: 'none' }, lienzo);
   const ejex = s('text', { class: 'gv-eje', 'text-anchor': 'middle' }, lienzo);
   const ejey = s('text', { class: 'gv-eje', 'text-anchor': 'start' }, lienzo);
 
@@ -79,7 +88,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     }
     s('path', { class: 'gv-marco', d: `M${M.izq} ${M.arr}V${H - M.aba}H${W - M.der}` }, rejilla);
     attr(ejex, { x: (M.izq + W - M.der) / 2, y: H - 6 }); ejex.textContent = ejeX;
-    attr(ejey, { x: 6, y: 14 }); ejey.textContent = ejeY;
+    attr(ejey, { x: 6, y: 9 }); ejey.textContent = ejeY;
   }
 
   // valores de las curvas en un instante ya dibujado (entre dos puntos, en línea recta)
@@ -107,6 +116,18 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     attr(guia, { display: mirando != null ? '' : 'none' });
     if (mirando != null) attr(guia, { x1: px(mirando), x2: px(mirando), y1: M.arr, y2: H - M.aba });
     puntas.forEach((p) => { attr(p.c, { display: v ? '' : 'none' }); attr(p.t, { display: v ? '' : 'none' }); });
+    // columna de rótulos de la derecha (solo con el gráfico grande): A, B, la predicción y el final, repartidos sin pisarse
+    const colX = W - M.der + 8;
+    const predLado = grande && !!pred && pred.puesta && (pred.activa || pred.puesta);
+    let lado = null;
+    if (grande) {
+      const items = [];
+      if (v) v.forEach((val, j) => items.push({ id: 'p' + j, y: py(val) + 4 }));
+      if (final != null) items.push({ id: 'f', y: py(final) + 4 });
+      if (predLado) items.push({ id: 'q', y: py(pred.valor) + 4 });
+      lado = {}; repartir(items, ALTO_ROTULO + 4, M.arr + 10, H - M.aba - 2).forEach((r) => { lado[r.id] = r; });
+    }
+    const unir = (l, x1, y1, r) => { if (r && r.movido) attr(l, { x1, y1, x2: colX - 3, y2: r.y - 4, display: '' }); else attr(l, { display: 'none' }); };
     if (v) {
       const X = px(t), izquierda = X > W * 0.55;
       // los rótulos se ordenan de arriba abajo y se separan para que no se encimen
@@ -116,12 +137,14 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       if (sobra > 0) for (let i = orden.length - 1; i >= 0; i--) orden[i].y = Math.min(orden[i].y, H - M.aba - 4 - (orden.length - 1 - i) * SEP);
       orden.forEach(({ j, val, y }) => {
         attr(puntas[j].c, { cx: X, cy: py(val) });
-        attr(puntas[j].t, { x: izquierda ? X - 9 : X + 9, y, 'text-anchor': izquierda ? 'end' : 'start' });
+        if (grande) { attr(puntas[j].t, { x: colX, y: lado['p' + j].y, 'text-anchor': 'start' }); unir(liderPuntas[j], X, py(val), lado['p' + j]); }
+        else attr(puntas[j].t, { x: izquierda ? X - 9 : X + 9, y, 'text-anchor': izquierda ? 'end' : 'start' });
         const txt = `${series[j].nombre} ${dec(val, decimales)} ${unidad}`.trim();
         if (puntas[j].t.textContent !== txt) puntas[j].t.textContent = txt;
       });
       if (diferencia) { const txt = `Diferencia: ${dec(Math.abs(v[0] - v[1]))} °C`; if (dif.textContent !== txt) dif.textContent = txt; }
     }
+    if (!v) liderPuntas.forEach((l) => attr(l, { display: 'none' }));
     dif.hidden = !diferencia || !v;
 
     attr(gFinal, { display: final == null ? 'none' : '' });
@@ -130,9 +153,10 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       // si una curva parte apenas por encima de la línea, el rótulo va debajo para no taparla
       const roza = !!hist[0] && hist[0].v.some((a) => a > final && py(final) - py(a) < 28);
       const predAbajo = !!pred && pred.puesta && pred.valor < final;
-      attr(tFinal, { x: M.izq + 5, y: roza && !predAbajo ? py(final) + 15 : py(final) - 6 });
-      tFinal.textContent = `Equilibrio: ${dec(final)} °C`;
-    }
+      if (grande) { attr(tFinal, { x: colX, y: lado.f.y, 'text-anchor': 'start' }); unir(liderFinal, W - M.der, py(final), lado.f); }
+      else attr(tFinal, { x: M.izq + 5, y: roza && !predAbajo ? py(final) + 15 : py(final) - 6 });
+      tFinal.textContent = grande ? `Final ${dec(final)} °C` : `Equilibrio: ${dec(final)} °C`;
+    } else attr(liderFinal, { display: 'none' });
 
     const ver = !!pred && (pred.activa || pred.puesta);
     attr(gPred, { display: ver ? '' : 'none', class: `gv-pred${pred && pred.activa ? ' activa' : ''}` });
@@ -143,10 +167,18 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       attr(asa, { transform: `translate(${W - M.der - 14} ${Y})`, 'aria-valuenow': Math.round(pred.valor), 'aria-valuemin': ry[0], 'aria-valuemax': ry[1], display: pred.activa ? '' : 'none' });
       // con la línea final encima, el rótulo de la predicción pasa debajo
       const abajo = Y < M.arr + 18 || (cerca && pred.valor < final);
-      attr(tPred, { x: W * 0.44, y: abajo ? Y + 17 : Y - 6, 'text-anchor': 'middle' });
-      const txt = pred.puesta ? `Su predicción: ${Math.round(pred.valor)} °C` : '⇕ Arrastre: su predicción';
-      if (tPred.textContent !== txt) tPred.textContent = txt;
-    }
+      if (predLado) {
+        // con el gráfico grande, la predicción ya puesta va en la columna de la derecha (con su línea fina si se corrió)
+        attr(tPred, { display: 'none' });
+        attr(tPredLado, { display: '', x: colX, y: lado.q.y, 'text-anchor': 'start' }); unir(liderPred, W - M.der, Y, lado.q);
+        const txt = `Usted ${Math.round(pred.valor)} °C`; if (tPredLado.textContent !== txt) tPredLado.textContent = txt;
+      } else {
+        attr(tPredLado, { display: 'none' }); attr(liderPred, { display: 'none' });
+        attr(tPred, { display: '', x: grande ? M.izq + (W - M.izq - M.der) / 2 : W * 0.44, y: abajo ? Y + 17 : Y - 6, 'text-anchor': 'middle' });
+        const txt = pred.puesta ? `Su predicción: ${Math.round(pred.valor)} °C` : '⇕ Arrastre: su predicción';
+        if (tPred.textContent !== txt) tPred.textContent = txt;
+      }
+    } else { attr(tPredLado, { display: 'none' }); attr(liderPred, { display: 'none' }); }
   }
 
   /* ---------- mouse y teclado ---------- */
@@ -212,6 +244,8 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
 
   return {
     el,
+    // un dibujo chico sobre el gráfico (los vasos de Temperatura de equilibrio)
+    encima(nodo) { cuerpo.prepend(nodo); },
     /* agrega el instante t (o, si ya estaba dibujado, solo lleva el cursor ahí) */
     poner(t, v) {
       const n = hist.length;

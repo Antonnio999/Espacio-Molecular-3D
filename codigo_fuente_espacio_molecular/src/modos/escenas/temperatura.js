@@ -12,6 +12,41 @@ const FRIO = new THREE.Color('#2B6FE0'), CALIENTE = new THREE.Color('#E5484D');
 const tono = (c, T) => c.copy(FRIO).lerp(CALIENTE, Math.max(0, Math.min(1, T / 100)));
 const rapidez = (T) => Math.sqrt(Math.max(0, T + 273.15) / 293); // agitación relativa de las partículas
 
+// Dos vasos chicos sobre el gráfico, con el color de su temperatura: al juntarlos (corre la simulación) se unen y sus
+// colores se mezclan hasta quedar iguales.
+let vasitosN = 0;
+function vasitos() {
+  const NSV = 'http://www.w3.org/2000/svg';
+  const mk = (tag, a, padre) => { const e = document.createElementNS(NSV, tag); for (const k in a) e.setAttribute(k, a[k]); if (padre) padre.append(e); return e; };
+  const svg = mk('svg', { class: 'gv-vasos', viewBox: '0 0 200 50', 'aria-hidden': 'true' });
+  const id = `gvMezcla${++vasitosN}`;
+  const gr = mk('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 56, x2: 144, y1: 0, y2: 0 }, mk('defs', {}, svg));
+  const paradas = [0, 1, 2, 3].map(() => mk('stop', {}, gr));
+  const liqA = mk('rect', { y: 20, width: 40, height: 20, rx: 2 }, svg), liqB = mk('rect', { y: 20, width: 40, height: 20, rx: 2 }, svg);
+  const vasoA = mk('rect', { class: 'gv-vaso', y: 8, width: 44, height: 34, rx: 5 }, svg), vasoB = mk('rect', { class: 'gv-vaso', y: 8, width: 44, height: 34, rx: 5 }, svg);
+  const tA = mk('text', { class: 'gv-vaso-t', y: 6 }, svg), tB = mk('text', { class: 'gv-vaso-t', y: 6 }, svg);
+  tA.textContent = 'A'; tB.textContent = 'B';
+  let junto = 0; const cA = new THREE.Color(), cB = new THREE.Color();
+  const hex = (c) => `#${c.getHexString()}`;
+  return {
+    svg,
+    poner(T, va, avance, masas, dt) {
+      junto += ((va ? 1 : 0) - junto) * Math.min(1, dt * 5);
+      const xA = 36 + 20 * junto, xB = 120 - 20 * junto; // al juntarlos quedan pegados, como un solo vaso
+      tono(cA, T[0]); tono(cB, T[1]);
+      const u = Math.max(0, Math.min(1, avance));
+      const a = junto > 0.5 ? 0.5 - 0.45 * u : 0.5, b = junto > 0.5 ? 0.5 + 0.45 * u : 0.5;
+      [[0, hex(cA)], [a, hex(cA)], [b, hex(cB)], [1, hex(cB)]].forEach(([o, c], i) => { paradas[i].setAttribute('offset', String(o)); paradas[i].setAttribute('stop-color', c); });
+      const mezcla = junto > 0.5;
+      const alto = (m) => (m > 1 ? 26 : 14);
+      [[vasoA, liqA, tA, xA, 0, masas[0]], [vasoB, liqB, tB, xB, 1, masas[1]]].forEach(([vaso, liq, t, x, i, m]) => {
+        vaso.setAttribute('x', x.toFixed(1)); liq.setAttribute('x', (x + 2).toFixed(1)); t.setAttribute('x', (x + 22).toFixed(1));
+        liq.setAttribute('height', alto(m)); liq.setAttribute('y', 40 - alto(m)); liq.setAttribute('fill', mezcla ? `url(#${id})` : hex(i ? cB : cA));
+      });
+    },
+  };
+}
+
 // partículas que vibran dentro de una caja: más rápido y más lejos mientras más temperatura
 function enjambre(tl, n, x, y, ancho, alto) {
   const m = tl.basico({ color: '#FFFFFF' });
@@ -74,11 +109,12 @@ function equilibrio(app, fin) {
     const rep = reproductor({ pasos: [{ t: 'Juntar los vasos', dur: DURA }], accion: { texto: 'Juntar', icono: IC.play } });
     const reloj = relojGrafico(rep, largo);
     const g = graficoVivo(app, {
-      titulo: 'Temperatura de cada vaso', ejeX: 'minutos (tiempo acelerado)', x: [0, largo()], y: [0, 100], diferencia: true,
+      titulo: 'Temperatura de cada vaso', ejeX: 'minutos (tiempo acelerado)', x: [0, largo()], y: [0, 100], diferencia: true, grande: true,
       series: [{ nombre: 'A', color: '#D63A40' }, { nombre: 'B', color: '#2563D9' }],
       prediccion: { texto: '¿A qué temperatura cree que terminan?' },
       alExplorar: reloj.explorar, alSalir: reloj.salir, puedeExplorar: reloj.puede,
     });
+    const vs = vasitos(); g.encima(vs.svg);
     const calor = h('b', {}, '0,0 kJ');
     const total = h('b', {}, '—');
     const bTf = bloqueCalculo(null);
@@ -150,6 +186,7 @@ function equilibrio(app, fin) {
         g.marcaFinal(e.fin ? s.Tf : null);
         g.frase(contar(e, s, junto));
         const dif = s.A - s.B, parte = dif / (st.T0[0] - st.T0[1]); // 1 al partir, casi 0 al final
+        vs.poner(st.T, junto, 1 - parte, st.m, dt);
         vasos.forEach((v, i) => {
           const meta = v.x + (junto ? 0 : (i ? 0.9 : -0.9));
           v.g.position.x += (meta - v.g.position.x) * Math.min(1, dt * 6);
