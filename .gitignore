@@ -18,3 +18,9 @@ archivo_proyecto/
 # Copias para probar en la raíz (la raíz es la web publicada): solo locales
 /Espacio Molecular 3D versión *.html
 /Espacio Molecular 3D versión *.exe
+
+# Documentos internos de trabajo (planes, auditorías, instrucciones para el asistente): solo locales, no se suben
+/PLAN_*.md
+/AUDITORIA_*.md
+/instruccion.md
+/CLAUDE.md

@@ -100,18 +100,19 @@ export async function correr(h) {
   comprobar(await js(`!!document.querySelector('.preguntas-btn:not([hidden])')`), 'alcalinos: el botón Preguntas está a la vista desde que entra la sección');
   comprobar(!(await caja()), 'la caja de Preguntas empieza cerrada');
   const antes = await camara();
-  // tocar un vaso bloqueado (rubidio o cesio) pide la pregunta de predicción: antes se abría sola arriba y movía la cámara
-  const pos = await js(`(()=>{let p=null; __em3d.scene.traverseVisible(o=>{ if(o.isSprite && o.userData.texto==='? Primero prediga' && !p){ p=o.getWorldPosition(o.position.clone()); } }); return p ? [p.x,p.y,p.z] : null;})()`);
-  comprobar(!!pos, 'alcalinos: hay un vaso bloqueado para tocar');
-  if (pos) {
-    await ay.tocar(pos[0], -2.8, 1.4, 600);
-    const est = await js(`__em3d.anuncio.estadoPreguntas()`);
-    comprobar(est.total >= 1 && est.pendientes >= 1, `tocar el vaso bloqueado agrega la pregunta a la lista (${est.pendientes} pendiente)`);
-    comprobar(!(await caja()), 'la pregunta no se abre sola');
-    comprobar((await js(`document.querySelectorAll('#arribaCentro [data-reserva]').length`)) === 0, 'la pregunta no reserva lugar arriba (sin data-reserva)');
-    comprobar(JSON.stringify(await camara()) === JSON.stringify(antes), 'la cámara no se mueve al llegar la pregunta');
-    comprobar((await js(`document.querySelector('.preguntas-n').textContent`)) === String(est.pendientes), 'la insignia muestra cuántas faltan');
-  }
+  // D13: la predicción ya no bloquea los vasos; vive en la lista de Preguntas desde que entra la sección
+  const bloqueados = await js(`(()=>{let n=0; __em3d.scene.traverseVisible(o=>{ if(o.isSprite && o.userData.texto==='? Primero prediga') n++; }); return n;})()`);
+  comprobar(bloqueados === 0, 'alcalinos: ningún vaso está bloqueado (la predicción es opcional, D13)');
+  const est = await js(`__em3d.anuncio.estadoPreguntas()`);
+  comprobar(est.total >= 1 && est.pendientes >= 1, `la pregunta de predicción espera en la lista sin abrirse (${est.pendientes} pendiente)`);
+  // se puede echar el metal más pesado sin haber contestado: no se abre nada ni se mueve la cámara
+  await js(`__em3d.extra.alcalinos.echar(__em3d.extra.alcalinos.cuantos() - 1)`);
+  await esperar(400);
+  comprobar(await js(`__em3d.extra.alcalinos.corriendo()[__em3d.extra.alcalinos.cuantos() - 1]`), 'se puede echar el último metal sin contestar antes');
+  comprobar(!(await caja()), 'la pregunta no se abre sola');
+  comprobar((await js(`document.querySelectorAll('#arribaCentro [data-reserva]').length`)) === 0, 'la pregunta no reserva lugar arriba (sin data-reserva)');
+  comprobar(JSON.stringify(await camara()) === JSON.stringify(antes), 'la cámara no se mueve');
+  comprobar((await js(`document.querySelector('.preguntas-n').textContent`)) === String(est.pendientes), 'la insignia muestra cuántas faltan');
   await clic('.preguntas-btn', '', { pausa: 400 });
   comprobar(await caja(), 'Preguntas se abre al tocar el botón');
   comprobar(await js(`(()=>{const b=document.querySelector('.preguntas-btn'), k=document.querySelector('.preguntas-caja'); return b.getAttribute('aria-expanded')==='true' && k.getAttribute('role')==='dialog' && k.getAttribute('aria-modal')==='false' && !!document.getElementById(k.getAttribute('aria-labelledby'));})()`), 'la caja es un diálogo no modal con título y el botón sabe que está abierta');

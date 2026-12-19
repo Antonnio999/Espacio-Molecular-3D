@@ -7,29 +7,52 @@ DERECHOS DE AUTOR
 Esta aplicación y su código son obra de Sebastián Ramírez. Se puede usar en clases con autorización del autor.
 No se permite copiarla, distribuirla, venderla, modificarla ni presentarla como propia sin su permiso por escrito.
 
-QUÉ ARCHIVO DESCARGAR (VERSIÓN 1.1.0, LA NUEVA RECOMENDADA)
-Todos los archivos están en https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.1.0
+QUÉ ARCHIVO DESCARGAR (VERSIÓN 1.2.0, LA NUEVA RECOMENDADA)
+Todos los archivos están en https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.2.0
 Descargue solo el de su computador:
-- Windows 10 u 11 (recomendada):     Espacio-Molecular-3D_1.1.0_Windows_Instalador.exe
+- Windows 10 u 11 (recomendada):     Espacio-Molecular-3D_1.2.0_Windows_Instalador.exe
     Pesa unos 2 MB, usa el motor web WebView2 que ya trae Windows y no pide permisos de administrador.
 - Mac con chip Apple (M1, M2, M3, M4) o con procesador Intel:
-                                     Espacio-Molecular-3D_1.1.0_macOS-Universal_AppleSilicon-e-Intel.dmg
+                                     Espacio-Molecular-3D_1.2.0_macOS-Universal_AppleSilicon-e-Intel.dmg
     Un solo archivo sirve para todos los Mac. Instalar en 2 pasos:
       1. Abrir el .dmg y arrastrar "Espacio Molecular 3D" a Aplicaciones.
       2. La primera vez: clic derecho (o Control + clic) sobre la app > Abrir > Abrir. Después abre normal.
     (Hace falta porque no está firmada con una cuenta de Apple. En macOS 15 o más nuevo, si no aparece "Abrir":
      Ajustes del Sistema > Privacidad y seguridad > al final, "Abrir igualmente".)
-- Linux, casi cualquier distribución: Espacio-Molecular-3D_1.1.0_Linux_x86-64.AppImage
+- Linux, casi cualquier distribución: Espacio-Molecular-3D_1.2.0_Linux_x86-64.AppImage
     Clic derecho > Propiedades > Permisos > "Permitir ejecutar como programa" (o chmod +x) y doble clic.
-- Ubuntu, Debian o Linux Mint:       Espacio-Molecular-3D_1.1.0_Linux_Ubuntu-Debian-Mint_amd64.deb
+- Ubuntu, Debian o Linux Mint:       Espacio-Molecular-3D_1.2.0_Linux_Ubuntu-Debian-Mint_amd64.deb
     Doble clic para instalarlo (o en la terminal: sudo apt install ./ y el nombre del archivo).
-- Sin instalar nada:                 Espacio_Molecular_3D_1.1.0.html (doble clic, se abre en cualquier navegador)
+- Sin instalar nada:                 Espacio_Molecular_3D_1.2.0.html (doble clic, se abre en cualquier navegador)
                                      o la web: https://antonnio999.github.io/Espacio-Molecular-3D/
 - Versión anterior para Windows (Electron 1.0.0 / 1.0.2): "Instalar Espacio Molecular 3D 1.0.0.exe" sigue disponible
   en el enlace de OneDrive y el código QR de siempre, solo como respaldo y para no romper enlaces antiguos.
   Las novedades salen desde la 1.1.0 (edición liviana hecha con Tauri).
 
-CÓMO ABRIRLO
+NOVEDADES DE LA 1.2.0 (FASE 10: CALIDAD 3D Y USO EN CLASE)
+- Letreros 3D que no se pisan ni se salen de la pantalla, con tope de letreros a la vez. Cámara que se puede girar 360°.
+- Botón "Preguntas": las preguntas de cada sección esperan ahí y ya no se abren solas ni mueven la cámara.
+  En "Metales alcalinos" ya no hay vasos bloqueados: la predicción es opcional.
+- Elegir un paso del reproductor lo deja en pausa. Se corrigió la tarjeta fantasma al cambiar de sección.
+- Tema 1: más moléculas en C-H-O-N (con toque de H), "Elementos y vida", Ciclo del carbono, mapa de Chile con las 16 regiones
+  (datos oficiales de la BCN), Metales y Alcalinos más claros, y "Arma la tabla" con tabla completa y tres niveles.
+- Tema 3 y 4: lupa en "Del vaso al átomo", O₂ como sustancia simple, enlaces del ozono, octeto con volumen,
+  "¿Qué enlace se forma?" con 16 ejemplos, y arcos de ángulo y profundidad en Geometría y Polaridad.
+- Experimentos, Física y Circuitos: globo con arrastre y cargas en 3D, llama, calor sincronizado con el gráfico, electroscopio con varilla,
+  riesgos eléctricos, clic directo en los circuitos y "La casa" con cables que llegan a sus bornes.
+- La app recuerda lo hecho mientras está abierta (nunca guarda datos en el equipo). Mejoras de contraste y de uso en celular y Mac.
+
+CÓMO USARLA EN CADA SISTEMA (VERSIÓN 1.2.0)
+- Windows: abrir el instalador .exe (ver arriba). Se instala solo para el usuario y se abre como una aplicación.
+- Mac: instalador .dmg desde la página del Release (arrastrar a Aplicaciones; la primera vez, clic derecho > Abrir).
+  Si prefiere no instalar nada: abra la web https://antonnio999.github.io/Espacio-Molecular-3D/ en Safari y use
+  Archivo > Añadir al Dock (macOS Sonoma 14 o más nuevo) para tener un ícono propio. Con Chrome o Edge: botón "Instalar como app".
+  Atajos en Mac: ⌘ en vez de Ctrl, ⌥ en vez de Alt; los rótulos de cada botón se adaptan solos.
+- Navegador, sin instalar y sin conexión: guarde "Espacio_Molecular_3D_1.2.0.html" (se descarga desde el Release) y ábralo con doble clic
+  en cualquier navegador moderno; todo va dentro de ese solo archivo. La web instalada como app también funciona sin internet
+  después de abrirla una vez con conexión.
+
+CÓMO ABRIRLO (LANZADOR PORTÁTIL ANTIGUO)
 - Haga doble clic en "Espacio Molecular 3D.exe". Se abre a pantalla completa, como una aplicación.
 - Usa Microsoft Edge o Google Chrome por dentro (vienen en Windows 10 y 11), así que no hay que instalar nada.
 - Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
@@ -100,8 +123,7 @@ El lanzador .exe está en la carpeta "exe" del código (lanzador.c). Se compila 
 Los datos de los elementos y moléculas se generan con tools/gen_data.py (Python, con las librerías mendeleev y rdkit).
 
 APLICACIÓN DE ESCRITORIO PARA WINDOWS (recomendada)
-- El instalador de la 1.1.0 ("Espacio-Molecular-3D_1.1.0_Windows_Instalador.exe" en GitHub; en OneDrive,
-  "Instalar Espacio Molecular 3D 1.1.0 (Windows - Recomendada).exe") instala la aplicación propia: se abre en su propia ventana, sin abrir el navegador,
+- El instalador de la 1.2.0 ("Espacio-Molecular-3D_1.2.0_Windows_Instalador.exe", en la página del Release de GitHub) instala la aplicación propia: se abre en su propia ventana, sin abrir el navegador,
   con el motor web que ya trae Windows (WebView2). Usa la tarjeta de video directamente (aunque Chrome o Edge la tengan
   bloqueada) y funciona sin internet.
 - Si a este computador le falta ese motor (es raro en Windows 10 y 11), el instalador lo descarga e instala una sola vez:

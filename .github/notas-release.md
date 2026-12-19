@@ -4,13 +4,15 @@ Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no p
 
 Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
-### Novedades
+### Novedades de la {VERSION} (calidad 3D y uso en clase)
 
-- App de escritorio nueva y liviana, ahora también para **Mac y Linux**.
-- **Tabla periódica 3D** con colores nuevos, más fáciles de distinguir, y la opción *Colorear por → Propiedad*.
-- Las moléculas grandes (etanol, benceno, glucosa…) ya no quedan temblando: se acomodan y quedan quietas, y el laboratorio va más fluido.
-- Guardar imágenes y construcciones abre la ventana normal de "Guardar como" del computador.
-- Ajustes muestra la versión de la app y parte en "60 parejos (gasta menos)".
+- **Letreros 3D** que no se pisan ni se salen de la pantalla; cámara que gira 360°.
+- **Botón «Preguntas»**: las preguntas esperan ahí, ya no se abren solas ni mueven la cámara. En *Metales alcalinos* predecir es opcional (sin vasos bloqueados).
+- **Tema 1:** más moléculas C-H-O-N, *Elementos y vida*, ciclo del carbono, mapa de Chile con las 16 regiones (BCN), *Arma la tabla* con tabla completa y tres niveles.
+- **Temas 3 y 4:** lupa en *Del vaso al átomo*, enlaces del ozono, octeto con volumen, *¿Qué enlace se forma?* con 16 ejemplos, arcos de ángulo en Geometría y Polaridad.
+- **Experimentos, Física y Circuitos:** globo con cargas en 3D, llama, calor sincronizado con el gráfico, electroscopio con varilla, riesgos eléctricos, circuitos con clic directo y *La casa* con cables reales.
+- Memoria de sesión (solo mientras la app está abierta), mejor contraste en las 6 paletas, mejoras en Mac y celular.
+- Desde la 1.1.0: app liviana para **Windows, Mac y Linux**, tabla periódica 3D con colores nuevos y "Guardar como" nativo.
 
 ### ¿Qué archivo descargo?
 
@@ -43,6 +45,8 @@ Hace falta porque la app no está firmada con una cuenta de Apple. En macOS 15 o
 **Linux**
 - **AppImage** (sirve en casi todas las distribuciones): clic derecho sobre el archivo → *Propiedades* → *Permisos* → marcar "Permitir ejecutar como programa" (o en la terminal: `chmod +x Espacio-Molecular-3D_{VERSION}_Linux_x86-64.AppImage`) y luego doble clic.
 - **.deb** (Ubuntu, Debian, Linux Mint): doble clic para abrirlo con el instalador de programas, o en la terminal: `sudo apt install ./Espacio-Molecular-3D_{VERSION}_Linux_Ubuntu-Debian-Mint_amd64.deb`.
+
+**Mac sin instalar nada:** abra la web https://antonnio999.github.io/Espacio-Molecular-3D/ en Safari y use *Archivo → Añadir al Dock* (macOS Sonoma 14 o más nuevo). **Sin conexión:** descargue `Espacio_Molecular_3D_{VERSION}.html` y ábralo con doble clic.
 
 ### La versión anterior (Electron 1.0.0 / 1.0.2)
 

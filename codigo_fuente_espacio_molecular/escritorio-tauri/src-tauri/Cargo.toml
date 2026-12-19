@@ -1,6 +1,6 @@
 [package]
 name = "espacio-molecular-3d"
-version = "1.1.7"
+version = "1.2.0"
 description = "Espacio Molecular 3D: simulador de química"
 authors = ["Sebastián Ramírez"]
 edition = "2021"
