@@ -2,26 +2,41 @@
 // carbono (diamante, grafito, grafeno y fulereno C₆₀) con una prueba: empujar y pasar corriente.
 import * as THREE from 'three';
 import { h, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
-import { ponerCilindro, GEO } from '../../graficos.js';
+import { ponerCilindro, GEO, matColor } from '../../graficos.js';
+import { tramo, perpendicular, dentroDeEsfera, SOLAPE } from '../../enlace_geom.js';
 import { texto, liberarGrupo, miniAtomos } from '../comun.js';
 import { cierre, conPartes, taller, cajaDe, v3 } from './taller.js';
 import { atomo, enTramo, nube } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
-import { diamante, grafito, grafeno, fulereno } from './atomos_datos.js';
+import { diamante, grafito, grafeno, fulereno, NOTA_SIMPLE } from './atomos_datos.js';
 
 /* ---------- oxígeno ---------- */
-function enlace(tl, mat, punteado = false) {
-  const palos = Array.from({ length: punteado ? 4 : 1 }, () => tl.malla(GEO.cil, mat));
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
-  return (p, q, lado = 0, ver = true) => {
-    d.subVectors(q, p); n.set(-d.y, d.x, 0).normalize().multiplyScalar(lado);
-    palos.forEach((c, i) => {
+const R_O = 0.58; // radio del átomo de oxígeno en esta sección
+const GUION = 0.8; // el hueco entre trazos mide 0,8 veces el trazo
+// Un enlace entre las superficies de dos esferas (nunca desde el centro, nunca dentro). Si es punteado son 4 trazos, el
+// primero y el último pegados a las esferas. El desfase corre el enlace en paralelo, en el plano de la molécula.
+function enlace(tl, mat, punteado = false, registro = null) {
+  const n = punteado ? 4 : 1, largoTrazo = n === 1 ? 1 : 1 / (n + (n - 1) * GUION);
+  const palos = Array.from({ length: n }, () => { const m = tl.malla(GEO.cil, mat); if (registro) registro.push(m); return m; });
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  return (p, q, desfase = [0, 0, 0], ver = true) => {
+    const [i, f] = tramo([p.x, p.y, p.z], [q.x, q.y, q.z], R_O, R_O, SOLAPE, desfase);
+    palos.forEach((c, k) => {
       c.visible = ver;
-      const k0 = punteado ? i / 4 + 0.03 : 0, k1 = punteado ? i / 4 + 0.17 : 1;
-      ponerCilindro(c, a.copy(p).addScaledVector(d, k0).add(n), b.copy(p).addScaledVector(d, k1).add(n), punteado ? 0.07 : 0.12);
+      const k0 = k * largoTrazo * (1 + GUION), k1 = k0 + largoTrazo;
+      a.set(i[0] + (f[0] - i[0]) * k0, i[1] + (f[1] - i[1]) * k0, i[2] + (f[2] - i[2]) * k0);
+      b.set(i[0] + (f[0] - i[0]) * Math.min(1, k1), i[1] + (f[1] - i[1]) * Math.min(1, k1), i[2] + (f[2] - i[2]) * Math.min(1, k1));
+      ponerCilindro(c, a, b, punteado ? 0.07 : 0.1);
     });
   };
 }
+// perpendicular al enlace C→X en el plano de la molécula (z = 0), del lado de afuera (lejos del otro extremo Y), por `m` unidades
+const lado = (C, X, Y, m) => {
+  let u = perpendicular([C.x, C.y, 0], [X.x, X.y, 0], [0, 1, 0]);
+  if (u[0] * (Y.x - C.x) + u[1] * (Y.y - C.y) > 0) u = u.map((v) => -v);
+  return [u[0] * m, u[1] * m, 0];
+};
+const DESFASE = 0.13; // ±0,13 a cada lado del eje: un enlace entero y uno punteado, simétricos
 
 function oxigeno(app, fin) {
   return (tl, zona) => {
@@ -31,32 +46,59 @@ function oxigeno(app, fin) {
       texto('El oxígeno puede formar <b>dos sustancias distintas</b>: O₂ y O₃ (ozono). Las dos tienen solo átomos de oxígeno.'),
       h('div', { 'data-dock': '' }, rep), estado,
       h('table', { class: 'tablita compacta', 'data-quedar': '' }, h('tbody', {},
-        h('tr', {}, h('td', {}, h('b', {}, 'O₂')), h('td', {}, '2 átomos · lo respiramos · 21 % del aire')),
-        h('tr', {}, h('td', {}, h('b', {}, 'O₃')), h('td', {}, '3 átomos en ángulo (117°) · olor fuerte')))),
+        h('tr', {}, h('td', {}, h('b', {}, 'O₂')), h('td', {}, '2 átomos · el que respiramos · 21 % del aire')),
+        h('tr', {}, h('td', {}, h('b', {}, 'O₃')), h('td', {}, '3 átomos en ángulo (117°) · olor fuerte · filtra la luz ultravioleta')))),
+      texto(NOTA_SIMPLE.replace('Es una', 'O₂ y O₃ son') .replace('sustancia pura simple', 'sustancias puras simples'), 'suave'),
       texto('Arriba, en la <b>estratósfera</b> (15 a 35 km), el ozono absorbe luz ultravioleta y protege a los seres vivos. Cerca del suelo irrita los pulmones: es un contaminante.', 'suave'));
 
-    const mat = tl.mat({ color: '#B9C0CC' });
-    // O2 a la izquierda (enlace doble)
-    const A = v3(-5.3, 0.2), B = v3(-3.8, 0.2);
-    [A, B].forEach((p) => { const a = atomo('O', 0.7); a.position.copy(p); tl.raiz.add(a); });
-    enlace(tl, mat)(A, B, 0.2); enlace(tl, mat)(A, B, -0.2);
+    const mat = matColor('#B9C0CC'); // el mismo gris de enlace del resto de la app
+    const cils = []; // todos los cilindros de enlace, para comprobar que ninguno arranca dentro de una esfera
+    // O2 a la izquierda (enlace doble); entre O₂ y O₃ queda más de un diámetro de molécula
+    const A = v3(-5.9, 0.2), B = v3(-4.4, 0.2);
+    const atomosO2 = [A, B].map((p) => { const a = atomo('O', R_O); a.position.copy(p); tl.raiz.add(a); return a; });
+    enlace(tl, mat, false, cils)(A, B, [0, DESFASE, 0]); enlace(tl, mat, false, cils)(A, B, [0, -DESFASE, 0]);
     // O3: central, izquierdo y derecho (a 116,8°); el derecho es el que se suelta
     const L = 1.75, medio = (116.8 / 2) * Math.PI / 180;
     const C = v3(1.6, 0.8), I = v3(C.x - L * Math.sin(medio), C.y - L * Math.cos(medio)), D = v3(C.x + L * Math.sin(medio), C.y - L * Math.cos(medio));
-    const bolas = [C, I, D].map((p) => { const a = atomo('O', 0.7); a.position.copy(p); tl.raiz.add(a); return a; });
+    const bolas = [C, I, D].map((p) => { const a = atomo('O', R_O); a.position.copy(p); tl.raiz.add(a); return a; });
     // en el ozono los dos enlaces son iguales: “uno y medio” (un palo entero y otro punteado)
-    const enI = enlace(tl, mat), enD = enlace(tl, mat), dobI = enlace(tl, mat, true), dobD = enlace(tl, mat, true), dobleI = enlace(tl, mat);
+    const enI = enlace(tl, mat, false, cils), enD = enlace(tl, mat, false, cils), dobI = enlace(tl, mat, true, cils), dobD = enlace(tl, mat, true, cils), dobleI = enlace(tl, mat, false, cils);
     const uv = nube(tl, 14, tl.mat({ color: '#8E44AD', emissive: new THREE.Color('#8E44AD'), emissiveIntensity: 0.6 }));
     const calor = nube(tl, 18, tl.mat({ color: '#F08A24', emissive: new THREE.Color('#E0571F'), emissiveIntensity: 0.6, transparent: true, opacity: 0.8 }));
     rotulo(tl, 'Un solo elemento: oxígeno', -0.4, 3.3, { prio: 2, extra: COLOR_FUERTE });
-    rotulo(tl, 'Oxígeno, O₂\nel que respiramos', -4.55, -1.6, { prio: 2 });
-    rotulo(tl, 'Ozono, O₃\nfiltra luz ultravioleta', 1.6, -1.6, { prio: 2 });
+    // solo el nombre junto a cada molécula: las frases («el que respiramos», «filtra la luz ultravioleta») van en el panel
+    rotulo(tl, 'Oxígeno, O₂', -5.15, -1.35, { prio: 2 });
+    rotulo(tl, 'Ozono, O₃', 1.6, -1.35, { prio: 2 });
     const lUV = rotulo(tl, 'Luz ultravioleta (UV)', 5.0, 3.1, { prio: 2, extra: {} });
     const lSuelto = rotulo(tl, 'átomo O suelto', 4.9, 1.9, { prio: 2 });
     const lCalor = rotulo(tl, 'se libera calor', 5.35, -0.2, { prio: 2, extra: COLOR_ROJO });
     fin.decir('Apriete <b>Llega luz UV</b>. ¿Qué le pasa al ozono?');
     let listo = false;
     app.extra.vida = { parte: 'oxigeno', t: () => rep.estado().t, suelto: () => bolas[2].position.distanceTo(C) > L * 1.3 };
+    const _e = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
+    const esferas = () => [...atomosO2, ...bolas].map((a) => ({ c: a.position, r: a.scale.x }));
+    app.extra.alotropos = {
+      // cuántos extremos de cilindros visibles están metidos en una esfera más de lo que permite el 4 % de solape (debe ser 0)
+      enlacesDentro() {
+        let dentro = 0;
+        tl.raiz.updateMatrixWorld(true);
+        for (const m of cils) {
+          if (!m.visible) continue;
+          _d.copy(_y).applyQuaternion(m.quaternion).multiplyScalar(m.scale.y / 2);
+          for (const sg of [-1, 1]) {
+            _e.copy(m.position).addScaledVector(_d, sg);
+            if (esferas().some(({ c, r }) => dentroDeEsfera([_e.x, _e.y, _e.z], [c.x, c.y, c.z], r, 0.1))) dentro++;
+          }
+        }
+        return dentro;
+      },
+      cilindros: () => cils.filter((m) => m.visible).length,
+      // hueco entre O₂ y O₃ (borde a borde) y diámetro de la molécula de O₂
+      separacion() {
+        const o2 = atomosO2.map((a) => a.position.x), o3 = [bolas[0], bolas[1]].map((a) => a.position.x);
+        return { hueco: Math.min(...o3) - R_O - (Math.max(...o2) + R_O), diametro: (Math.max(...o2) - Math.min(...o2)) + 2 * R_O };
+      },
+    };
     const lejos = v3(4.9, 1.2), p = new THREE.Vector3();
     return {
       dir: v3(0, 0.08, 1),
@@ -70,11 +112,12 @@ function oxigeno(app, fin) {
         bolas[2].position.copy(p);
         // sin el tercer átomo, quedan dos unidos por un enlace doble (O₂)
         const solo = s > 0.3;
-        enI(C, I, 0.15);
-        dobI(C, I, -0.15, !solo);
-        dobleI(C, I, -0.15, solo);
-        enD(C, p, 0.12, !solo);
-        dobD(C, p, -0.14, !solo);
+        // el enlace entero va por afuera y el punteado por adentro, igual a los dos lados (híbrido de resonancia)
+        enI(C, I, lado(C, I, p, DESFASE));
+        dobI(C, I, lado(C, I, p, -DESFASE), !solo);
+        dobleI(C, I, lado(C, I, p, -DESFASE), solo);
+        enD(C, p, lado(C, p, I, DESFASE), !solo);
+        dobD(C, p, lado(C, p, I, -DESFASE), !solo);
         const k = enTramo(t, 0, 3);
         uv.poner((i) => {
           if (e.nuevo || t > 3.4) return null;

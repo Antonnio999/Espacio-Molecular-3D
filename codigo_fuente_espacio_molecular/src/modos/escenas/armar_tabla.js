@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { h, seccion, segmentado, boton } from '../../ui.js';
 import { EL, porZ, configuracion, configTexto } from '../../quimica.js';
-import { NIVELES, alcance, posicion, familia, capasDe, textoCapas, textoCarta, pistaTexto, claveCasilla } from '../../armar_tabla_textos.js';
+import { NIVELES, NOMBRE_FAMILIA, alcance, posicion, familia, capasDe, textoCapas, textoCarta, pistaTexto, claveCasilla } from '../../armar_tabla_textos.js';
 import { PALETA, PALETA_SEGURA } from '../paleta_tabla.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
@@ -12,7 +12,7 @@ const CLAVE = 'tabla/armar';
 const CUANTOS = 10;
 const revolver = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 // color de cada familia: los mismos de la Tabla periódica 3D (tinta oscura con contraste AA sobre todos)
-const SERIE = { alcalino: 'Metal alcalino', alcalinoterreo: 'Metal alcalinotérreo', transicion: 'Metal de transición', otro_metal: 'Metal del bloque p', metaloide: 'Metaloide', no_metal: 'No metal', halogeno: 'Halógeno', gas_noble: 'Gas noble', lantanido: 'Lantánido', actinido: 'Actínido' };
+const SERIE = NOMBRE_FAMILIA;
 
 // masa, fórmula del óxido y columna de cada carta del rompecabezas (datos que manejaba Mendeléiev)
 const OXIDOS = ['R₂O', 'RO', 'R₂O₃', 'RO₂', 'R₂O₅', 'RO₃', 'R₂O₇'];

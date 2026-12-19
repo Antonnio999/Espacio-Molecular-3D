@@ -7,16 +7,19 @@
 import * as THREE from 'three';
 import { h, seccion, segmentado, cargaTexto, sub, reproductor, IC } from '../ui.js';
 import { EL, porZ, esMetal, esNoble, electronesValencia, configuracion, porNivel, formulaTexto } from '../quimica.js';
-import { GEO, matColor, spriteTexto, cambiarTexto, flecha, ponerFlecha, lineaPuntos } from '../graficos.js';
+import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha, lineaPuntos } from '../graficos.js';
+import { crearPiezas } from '../piezas.js';
+import { familia, NOMBRE_FAMILIA } from '../armar_tabla_textos.js';
+import { PALETA, PALETA_SEGURA, TINTA } from './paleta_tabla.js';
+import { EJ_CARBONO } from '../enlace_ejemplos.js';
 import { letrero, texto } from './comun.js';
 import { paletaElementos } from '../panel_lab.js';
-import { conEspalda, suave } from './escenas/util.js';
+import { suave } from './escenas/util.js';
 
 const FILAS = 4;
 const TILE = 2.0, PASO = 2.2;
 const C_INT = '#8A97B0', C_PROPIO = '#1E5AA8', C_GANA = '#E0A200', C_COMP = '#18B4D8';
 const C_ANILLO = '#E0A200', C_ANILLO_INT = '#AEB9CE';
-const CLASE_FONDO = { metal: '#E8ECF5', metaloide: '#FFF0DC', nometal: '#E4F5EA', noble: '#F0E6F8' };
 const CLASE_BORDE = { metal: '#9AA9C4', metaloide: '#E0A040', nometal: '#6CC08C', noble: '#B38AD0' };
 const NOBLES = [2, 10, 18, 36];
 const NO_DISP = ['Ga']; // su ion (Ga³⁺) no queda igual a un gas noble: se deja fuera para no confundir
@@ -48,38 +51,40 @@ export function planOcteto(s) {
 
 /* ---------- fichas de la tabla de fondo ---------- */
 const cacheTex = new Map();
-function texFicha(s) {
-  if (cacheTex.has(s)) return cacheTex.get(s);
+function texFicha(s, fondo) {
+  const clave = `${s}|${fondo}`;
+  if (cacheTex.has(clave)) return cacheTex.get(clave);
   const e = EL[s], ve = electronesValencia(s) ?? 0;
   const W = 256, cv = document.createElement('canvas'); cv.width = cv.height = W;
   const g = cv.getContext('2d');
-  g.fillStyle = CLASE_FONDO[e.clase] || '#FFFFFF';
+  g.fillStyle = fondo; // el color de su familia, el mismo de Arma la tabla (la tinta oscura da contraste AA sobre todos)
   g.beginPath(); g.roundRect ? g.roundRect(6, 6, W - 12, W - 12, 26) : g.rect(6, 6, W - 12, W - 12); g.fill();
   g.lineWidth = 6; g.strokeStyle = CLASE_BORDE[e.clase] || '#C9D1DE'; g.stroke();
-  g.fillStyle = '#5B667A'; g.font = '800 30px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillStyle = TINTA; g.font = '800 30px Nunito, system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillText(String(e.z), 22, 18);
   g.textAlign = 'right'; g.fillText(`${ve} e⁻`, W - 22, 18);
-  g.fillStyle = '#17202E'; g.font = '900 84px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = TINTA; g.font = '900 84px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(s, W / 2, 112);
   // electrones de valencia como en la notación de Lewis: primero uno por lado y luego en pares
   const tw = g.measureText(s).width;
   const rx = tw / 2 + 24, ry = 60;
   const lados = [[0, -ry], [rx, 0], [0, ry], [-rx, 0]];
   const n = s === 'He' ? 2 : ve;
-  g.fillStyle = '#1E5AA8';
   for (let i = 0; i < n; i++) {
     const L = s === 'He' ? 1 : i % 4, par = s === 'He' ? (i === 0 ? -1 : 1) : (i < 4 ? (n > 4 + L ? -1 : 0) : 1);
     const [x, y] = lados[L];
     const dx = L % 2 === 0 ? par * 13 : 0, dy = L % 2 === 1 ? par * 13 : 0;
-    g.beginPath(); g.arc(W / 2 + x + dx, 112 + y + dy, 8, 0, Math.PI * 2); g.fill();
+    // cada punto lleva un halo blanco: se ve igual de claro sobre cualquier color de familia
+    g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(W / 2 + x + dx, 112 + y + dy, 11.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1E5AA8'; g.beginPath(); g.arc(W / 2 + x + dx, 112 + y + dy, 8, 0, Math.PI * 2); g.fill();
   }
-  g.fillStyle = '#3A4558'; g.font = '800 25px Nunito, system-ui, sans-serif';
+  g.fillStyle = TINTA; g.font = '800 25px Nunito, system-ui, sans-serif';
   g.fillText(e.n, W / 2, 196);
-  g.fillStyle = '#7A8499'; g.font = '800 22px Nunito, system-ui, sans-serif';
+  g.fillStyle = TINTA; g.font = '800 22px Nunito, system-ui, sans-serif';
   g.fillText(`${e.z} p⁺ · ${neutrones(s)} n⁰ · ${e.z} e⁻`, W / 2, 228);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  cacheTex.set(s, t);
+  cacheTex.set(clave, t);
   return t;
 }
 
@@ -151,7 +156,8 @@ function liberarAtomo(A) {
 
 /* ---------- modo ---------- */
 export function octeto(app, grupo) {
-  const st = { s: 'Na', modo: 'pierde', t: 0, an: null, clave: '', vista: '', cajas: {}, fichas: new Map(), flechas: [] };
+  const st = { s: 'Na', modo: 'pierde', ej: 'ch4', t: 0, an: null, clave: '', vista: '', cajas: {}, fichas: new Map(), flechas: [] };
+  const P = crearPiezas(app);
   const raiz = new THREE.Group(); grupo.add(raiz);
   const frenteCamara = new THREE.Vector3(0, 0.06, 1);
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // la tabla del fondo se lee de frente: el giro tiene tope
@@ -162,12 +168,18 @@ export function octeto(app, grupo) {
   for (let z = 1; z <= 36; z++) {
     const e = porZ(z);
     if (e.p > FILAS || (e.g >= 3 && e.g <= 12)) continue;
-    const m = conEspalda(new THREE.Mesh(geoF, new THREE.MeshBasicMaterial({ map: texFicha(e.s), transparent: true, toneMapped: false })));
+    // una caja fina (0,08 de espesor) del color de su familia: por detrás se ve la caja, sin letras al revés;
+    // la ficha con las letras es un plano pegado solo a la cara de adelante
+    const fam = (document.documentElement.dataset.tema === 'daltonismo' ? PALETA_SEGURA : PALETA).serie[NOMBRE_FAMILIA[familia(e.z)]] || '#D5DBE3';
+    const matCaja = P.guardar(new THREE.MeshStandardMaterial({ color: fam, roughness: 0.6, metalness: 0.05, transparent: true }));
+    const matFrente = new THREE.MeshBasicMaterial({ map: texFicha(e.s, fam), transparent: true, toneMapped: false });
+    const frenteF = new THREE.Mesh(geoF, matFrente); frenteF.position.z = 0.045;
+    const m = new THREE.Group(); m.add(P.caja(TILE, TILE, 0.08, 0.03, matCaja), frenteF);
     m.position.copy(posFicha(e.s));
     const borde = new THREE.Mesh(geoBorde, new THREE.MeshBasicMaterial({ color: '#E0A200', transparent: true, opacity: 0 }));
-    borde.position.copy(m.position).add(new THREE.Vector3(0, 0, -0.02));
+    borde.position.copy(m.position).add(new THREE.Vector3(0, 0, -0.06));
     tabla.add(borde, m);
-    st.fichas.set(e.s, { m, borde, base: m.position.clone() });
+    st.fichas.set(e.s, { m, mats: [matCaja, matFrente], borde, base: m.position.clone() });
   }
   // encabezados: el número del grupo A es la cantidad de electrones de valencia
   ['1A', '2A', '3A', '4A', '5A', '6A', '7A', '8A'].forEach((t, i) => {
@@ -215,8 +227,12 @@ export function octeto(app, grupo) {
     st.A = st.N = st.an = null;
   }
 
-  function elegir(s, modo) {
+  const ejC = () => EJ_CARBONO.find((e) => e.id === st.ej) || EJ_CARBONO[0];
+  const conEjemplos = () => st.s === 'C' && st.modo === 'comparte'; // el carbono comparte con distintos socios
+  function elegir(s, modo, ej) {
     const plan = planOcteto(s);
+    if (s !== st.s) st.ej = 'ch4';
+    if (ej) st.ej = ej;
     st.s = s; st.plan = plan;
     st.modo = modo && plan.modos.includes(modo) ? modo : plan.modos[0] || null;
     limpiarFrente();
@@ -225,10 +241,10 @@ export function octeto(app, grupo) {
     const camino = []; for (let z = z0; z !== z1 + paso; z += paso) camino.push(porZ(z).s);
     st.fichas.forEach((f, k) => {
       const en = camino.includes(k);
-      f.m.material.opacity = en ? 1 : 0.22;
+      f.mats.forEach((x) => { x.opacity = en ? 1 : 0.22; });
       f.m.position.z = f.base.z + (en ? 0.5 : 0);
       f.m.scale.setScalar(en ? 1.06 : 1);
-      f.borde.position.z = f.m.position.z - 0.02; f.borde.scale.setScalar(en ? 1.06 : 1);
+      f.borde.position.z = f.m.position.z - 0.06; f.borde.scale.setScalar(en ? 1.06 : 1);
       f.borde.material.opacity = k === s ? 1 : k === plan.noble && k !== s ? 0.9 : 0;
       f.borde.material.color.set(k === s ? '#E0A200' : '#7A3E9D');
     });
@@ -299,16 +315,25 @@ export function octeto(app, grupo) {
       if (duo) lados.push(1);
       else for (let L = 0; L < 4 && lados.length < plan.k; L++) if (A.ocupado[L] && !A.ocupado[L + 4]) lados.push(L);
       const r = A.capaVal.r;
-      lados.forEach((L) => {
+      // quién llega, de qué lado y cuántos electrones comparte (el carbono tiene 4 ejemplos; los demás, hidrógenos)
+      const socios = s === 'C' ? ejC().socios.map((x) => ({ ...x })) : lados.map((L) => ({ s: 'H', e: 1, lado: L }));
+      socios.forEach((so) => {
+        const L = so.lado;
         const ang = duo ? 0 : THREE.MathUtils.degToRad(LADOS[L]);
         const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
-        const H = { g: new THREE.Group(), lejos: dir.clone().multiplyScalar(r + 2.2), cerca: dir.clone().multiplyScalar(r + 0.75) };
-        const esf = new THREE.Mesh(GEO.esfera, matColor('#F2F2F2')); esf.scale.setScalar(0.42); H.g.add(esf);
-        const tH = spriteTexto('H', 0.4, { color: '#17202E', contorno: '#FFFFFF', tam: 56, peso: 900, depthTest: false, orden: 19 }); tH.userData.minPx = 13; H.g.add(tH);
-        const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.025, 6, 60), new THREE.MeshBasicMaterial({ color: C_ANILLO_INT })); anillo.userData.propio = true; H.g.add(anillo);
+        const rS = so.s === 'H' ? 0.42 : so.s === 'O' ? 0.5 : so.s === 'Cl' ? 0.62 : 0.52;
+        const H = { g: new THREE.Group(), j: an.trans.length, lejos: dir.clone().multiplyScalar(r + 2.2 + rS - 0.42), cerca: dir.clone().multiplyScalar(r + 0.75 + (rS - 0.42) * 0.8) };
+        const esf = new THREE.Mesh(GEO.esfera, so.s === 'H' ? matColor('#F2F2F2') : matElemento(so.s)); esf.scale.setScalar(rS); H.g.add(esf);
+        const claro = so.s === 'H';
+        const tH = spriteTexto(so.s, 0.4 * (rS / 0.42) ** 0.5, { color: claro ? TINTA : '#FFFFFF', contorno: claro ? '#FFFFFF' : 'rgba(20,28,42,0.82)', tam: 56, peso: 900, depthTest: false, orden: 19 }); tH.userData.minPx = 13; H.g.add(tH);
+        const anillo = new THREE.Mesh(new THREE.TorusGeometry(0.9 + (rS - 0.42), 0.025, 6, 60), new THREE.MeshBasicMaterial({ color: C_ANILLO_INT })); anillo.userData.propio = true; H.g.add(anillo);
         frente.add(H.g); an.hs.push(H);
-        const m = new THREE.Mesh(GEO.esferaB, matColor(C_PROPIO)); m.userData.e = true;
-        nuevoViaje(an, { m, de: H, desde: dir.clone().multiplyScalar(-0.9), a: A, hasta: localSlot(A, duo ? 1 : L + 4), color: C_COMP, dice: 'e⁻ compartido', compartido: true });
+        // un electrón por cada par que comparte (el segundo de un enlace doble queda en el lado vecino)
+        for (let q = 0; q < so.e; q++) {
+          const m = new THREE.Mesh(GEO.esferaB, matColor(C_PROPIO)); m.userData.e = true;
+          const slot = duo ? 1 : q === 0 ? L + 4 : ((L + 1) % 4) + 4;
+          nuevoViaje(an, { m, de: H, desde: dir.clone().multiplyScalar(-0.9), a: A, hasta: localSlot(A, slot), color: C_COMP, dice: 'e⁻ compartido', compartido: true });
+        }
       });
     }
 
@@ -348,9 +373,10 @@ export function octeto(app, grupo) {
   function pintarModos() {
     const plan = st.plan;
     modos.innerHTML = '';
-    if (plan.modos.length < 2) return;
+    if (plan.modos.length < 2 && !conEjemplos()) return;
     const nombres = { pierde: 'Pierde', gana: 'Gana (ion)', comparte: 'Comparte (molécula)' };
-    modos.append(segmentado(plan.modos.map(m => [m, nombres[m]]), st.modo, (v) => elegir(st.s, v)));
+    if (plan.modos.length >= 2) modos.append(segmentado(plan.modos.map(m => [m, nombres[m]]), st.modo, (v) => elegir(st.s, v)));
+    if (conEjemplos()) modos.append(h('p', { class: 'ptxt suave' }, 'Ejemplo de carbono:'), segmentado(EJ_CARBONO.map((e) => [e.id, e.f]), st.ej, (v) => elegir('C', 'comparte', v)));
   }
   function pintarPanel(fin = false) {
     const s = st.s, E = EL[s], plan = st.plan, N = EL[plan.noble];
@@ -361,7 +387,7 @@ export function octeto(app, grupo) {
     else if (st.modo === 'pierde') html += `<li>El gas noble más cercano es ${nobleTxt}, con ${objetivo} electrones. Le cuesta menos <b>perder ${plan.k}</b> que ganar ${8 - plan.ve}.</li><li>Al perder ${plan.k} ${plan.k > 1 ? 'electrones' : 'electrón'} queda como el ion <b>${s}${cargaTexto(plan.k)}</b>: ${objetivo} electrones, igual que ${nobleTxt}. Sigue teniendo ${total} protones: sigue siendo ${E.n.toLowerCase()}.</li>`;
     else if (st.modo === 'gana') html += `<li>El gas noble más cercano es ${nobleTxt}, con ${objetivo} electrones. Le faltan <b>${plan.k}</b>: le conviene <b>ganarlos</b> (por ejemplo, de un metal).</li><li>Queda como el ion <b>${s}${cargaTexto(-plan.k)}</b>, con ${objetivo} electrones como ${nobleTxt}.</li>`;
     else if (plan.excepcion) html += `<li>El boro tiene solo 3 electrones de valencia: los <b>comparte</b> con 3 átomos (como en el BH₃ o el BF₃).</li><li>Queda con <b>6 electrones</b> a su alrededor, no 8: es una <b>excepción</b> a la regla del octeto.</li>`;
-    else html += `<li>El gas noble más cercano es ${nobleTxt}. Le faltan <b>${plan.k}</b> electrones: los consigue <b>compartiendo</b> ${plan.k} ${plan.k > 1 ? 'pares' : 'par'} con otros átomos (aquí, con ${plan.k} hidrógeno${plan.k > 1 ? 's' : ''}).</li><li>Así cuenta ${s === 'H' ? '2 electrones a su alrededor (dueto), como el helio' : `8 electrones a su alrededor (octeto), como ${nobleTxt}`}. No queda con carga: forma enlaces covalentes.</li>`;
+    else html += `<li>El gas noble más cercano es ${nobleTxt}. Le faltan <b>${plan.k}</b> electrones: los consigue <b>compartiendo</b> ${plan.k} ${plan.k > 1 ? 'pares' : 'par'} con otros átomos (${s === 'C' ? `aquí, en el ${ejC().nombre} ${sub(ejC().f)}: ${ejC().nota}` : `aquí, con ${plan.k} hidrógeno${plan.k > 1 ? 's' : ''}`}).</li><li>Así cuenta ${s === 'H' ? '2 electrones a su alrededor (dueto), como el helio' : `8 electrones a su alrededor (octeto), como ${nobleTxt}`}. No queda con carga: forma enlaces covalentes.</li>`;
     html += '</ol>';
     pasos.innerHTML = html;
     // cuenta de partículas: antes, después y el gas noble
@@ -370,7 +396,7 @@ export function octeto(app, grupo) {
     const capas = (ne) => porNivel(configuracion(ne)).join(', ');
     const filaN = esNoble(s) ? '' : `<tr><td>${N.n}</td><td>${N.z}</td><td>${N.z}</td><td>${capas(N.z)}</td></tr>`;
     const filaD = esNoble(s) ? '' : st.modo === 'comparte'
-      ? `<tr class="${fin ? 'ok' : ''}"><td>${E.n} en ${s === 'H' ? 'H₂' : sub(formulaTexto({ [s]: 1, H: plan.k }))}</td><td>${total}</td><td>${total} + ${plan.k} compart.</td><td>${plan.excepcion ? '6 en la última' : s === 'H' ? '2 (dueto)' : '8 en la última'}</td></tr>`
+      ? `<tr class="${fin ? 'ok' : ''}"><td>${E.n} en ${s === 'H' ? 'H₂' : s === 'C' ? sub(ejC().f) : sub(formulaTexto({ [s]: 1, H: plan.k }))}</td><td>${total}</td><td>${total} + ${plan.k} compart.</td><td>${plan.excepcion ? '6 en la última' : s === 'H' ? '2 (dueto)' : '8 en la última'}</td></tr>`
       : `<tr class="${fin ? 'ok' : ''}"><td>Ion ${s}${cargaTexto(carga)}</td><td>${total}</td><td>${despues}</td><td>${capas(despues)}</td></tr>`;
     cuenta.innerHTML = `<table class="tablita"><thead><tr><th></th><th>p⁺</th><th>e⁻</th><th>e⁻ por capa</th></tr></thead><tbody><tr><td>${E.n} (neutro)</td><td>${total}</td><td>${total}</td><td>${capas(total)}</td></tr>${filaD}${filaN}</tbody></table>`;
   }
@@ -390,6 +416,7 @@ export function octeto(app, grupo) {
     if (paso === 1) {
       if (st.modo === 'pierde') return k > 1 ? 'Cada electrón pasa a un átomo de cloro distinto, que tiene un lugar libre en su última capa.' : 'El electrón pasa a un átomo de cloro, que tiene un lugar libre en su última capa.';
       if (st.modo === 'gana') return k > 1 ? `Cada uno de los ${k} átomos de sodio le entrega su electrón.` : 'Un átomo de sodio le entrega su electrón.';
+      if (s === 'C') return `${ejC().nota} Cada electrón que llega queda en pareja con uno del carbono: los dos átomos lo comparten.`;
       return `${k > 1 ? 'Cada hidrógeno se acerca' : 'Un hidrógeno se acerca'} y su electrón queda en pareja con uno del ${E.n.toLowerCase()}: los dos átomos lo comparten.`;
     }
     if (paso === 2) {
@@ -458,7 +485,7 @@ export function octeto(app, grupo) {
     const avance = (j) => Math.min(1, Math.max(0, (t - 3 - DUR_ELECTRON * j) / DUR_ELECTRON)); // del viaje j, de 0 a 1
     an.hs.forEach((H, j) => {
       H.g.visible = !e.nuevo;
-      H.g.position.copy(A.g.position).add(_a.lerpVectors(H.lejos, H.cerca, suave(avance(j) / 0.4)));
+      H.g.position.copy(A.g.position).add(_a.lerpVectors(H.lejos, H.cerca, suave(avance(H.j ?? j) / 0.4)));
     });
 
     [A, ...an.comps].forEach(x => { x.q = 0; });
@@ -514,6 +541,11 @@ export function octeto(app, grupo) {
   }
 
   elegir('Na');
+  app.extra.octeto = {
+    elemento: () => st.s, modo: () => st.modo, ejemplo: () => st.ej, elegir: (s, modo, ej) => elegir(s, modo, ej),
+    fichas: () => st.fichas.size, caja: () => { const f = st.fichas.get('H'); return f ? f.m.children.map((c) => c.geometry.type) : []; },
+    electrones: () => (st.an ? st.an.trans.length : 0), socios: () => (st.an ? st.an.hs.length : 0),
+  };
 
   return {
     actualizar(dt) {
@@ -526,7 +558,8 @@ export function octeto(app, grupo) {
     },
     salir() {
       limpiarFrente();
-      st.fichas.forEach(f => { f.m.material.dispose(); f.borde.material.dispose(); });
+      st.fichas.forEach(f => { f.mats[1].dispose(); f.borde.material.dispose(); }); // la caja y su material los libera P
+      P.dispose();
       geoTotal.forEach(g => g.dispose());
     },
     caja() { return st.cajas[st.vista || 'vista'].clone(); },

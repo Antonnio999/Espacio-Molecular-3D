@@ -41,7 +41,7 @@ export function ayudantes(h) {
       if (!o.isSprite || !(o.userData.letrero || o.userData.minPx) || o.material.opacity < 0.5) return;
       o.getWorldPosition(p); o.getWorldScale(s);
       const prof = -p.clone().applyMatrix4(a.camera.matrixWorldInverse).z; if (prof <= 0) return;
-      const ppu = H / (2 * prof * k), img = o.material.map.image, tam = img.height === 106 ? 72 : 46;
+      const ppu = H / (2 * prof * k), img = o.material.map.image, tam = o.material.map.userData.tam || (img.height === 106 ? 72 : 46); // el tamaño de letra con que se dibujó la textura
       const px = s.y * ppu * tam / img.height, dice = (o.userData.dice || '').replace(/\\n/g, ' ');
       n++; menor = Math.min(menor, px);
       if (px < 12.9) chicos.push(dice + ' (' + px.toFixed(1) + ' px)');

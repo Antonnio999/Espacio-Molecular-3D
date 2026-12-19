@@ -1,6 +1,6 @@
 // Fase 6A (8.° básico, Química OA 13 “Átomos y sustancias” y OA 15 “Elementos y vida”): las nueve pestañas con clics
 // reales, acceso desde el mapa, el buscador y el inicio, solapes con el panel abierto y oculto, letreros legibles
-// dentro de la zona libre y los 22 hitos.
+// dentro de la zona libre y los 23 hitos.
 //   node tools/probar-clics.mjs --guion=oa13_15 --salida=oa13_15 --tamanos=1366x768,1920x1080  (antes: node ../tools/build.mjs)
 //   OA=acceso,zoom,clasificar,alotropos,tierra,carbono,nitrogeno,cadenas,traza,recursos (variable de entorno)
 import { ayudantes } from './guion-comun.mjs';
@@ -8,7 +8,7 @@ import { ayudantes } from './guion-comun.mjs';
 const TODAS = 'acceso,zoom,clasificar,alotropos,tierra,carbono,nitrogeno,cadenas,traza,recursos';
 const PARTES = (process.env.OA || TODAS).split(',');
 const MODO = { zoom: 'sustancias', clasificar: 'sustancias', alotropos: 'sustancias', tierra: 'vida', carbono: 'vida', nitrogeno: 'vida', cadenas: 'vida', traza: 'vida', recursos: 'vida' };
-const HITOS = { zoom: 4, clasificar: 3, alotropos: 3, tierra: 2, carbono: 2, nitrogeno: 2, cadenas: 2, traza: 2, recursos: 2 };
+const HITOS = { zoom: 4, clasificar: 4, alotropos: 3, tierra: 2, carbono: 2, nitrogeno: 2, cadenas: 2, traza: 2, recursos: 2 };
 
 export async function correr(h) {
   const { c, js, esperar, log, comprobar, clic, mouseFuera, panel, captura, solapes, ir } = h;
@@ -115,7 +115,7 @@ export async function correr(h) {
       await mouseFuera();
       comprobar((await vida('hechas()')) === i + 1, `muestra ${i + 1} (${id}) clasificada`);
       await revisar(`clasificar-${String(i + 1).padStart(2, '0')}-${id}`);
-      if (id === 'oxigeno') await responder('No: una molécula puede ser de un solo elemento');
+      if (id === 'oxigeno') { await responder('No: los dos átomos son de oxígeno'); await responder('No: una molécula puede ser de un solo elemento'); }
       if (id === 'sal') await responder('Ninguna: es una red de iones');
       if (i < 9) { await clic('#barra .acciones button', 'Siguiente muestra', { pausa: 700 }); await mouseFuera(); }
     }

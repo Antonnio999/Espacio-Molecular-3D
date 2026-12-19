@@ -65,6 +65,8 @@ export class Mundo {
     this.ver = { simbolos: true, nombres: false, polaridad: false, electrones: false, auto: true, rotulos: false, fuerza: false, ...(opt.ver || {}) };
     this.t = 0;
     this.editable = opt.editable !== false;
+    this.escalaPaso = opt.escalaPaso || 1; // tamaño de cada paso del reacomodo (1 = normal; menos = los átomos se acomodan despacio)
+    this.pasosRelajar = opt.pasosRelajar || 14; // iteraciones del reacomodo por cuadro: menos = los átomos se acomodan más despacio (sin latigazos)
     this.nombresAbajo = !!opt.nombresAbajo; // el nombre de cada molécula va debajo y centrado, siempre a la vista
     this.historial = [];
     this.futuro = []; // lo deshecho, para rehacer (se vacía con cualquier cambio nuevo)
@@ -94,6 +96,7 @@ export class Mundo {
     a.lab.userData.texto = s;
     a.dlt = spriteTexto('δ+', 0.5, estiloDelta(true));
     a.dlt.userData.minPx = 14;
+    a.dlt.userData.ocluible = true; // si otro átomo más cercano lo tapa, baja a 0,25 (la sección da las esferas en app.letreros.esferas)
     a.dlt.visible = false;
     this.grupo.add(a.mesh, a.lab, a.dots, a.dlt);
     this.atomos.push(a);
@@ -483,7 +486,7 @@ export class Mundo {
         if (m > maxF) maxF = m;
         // paso = fuerza × 0,25 (antes 0,5): con 0,5 los carbonos del medio de una cadena o un anillo se pasaban de
         // largo y quedaban yendo y viniendo para siempre (etanol, benceno, glucosa… nunca se dormían)
-        const paso = Math.min(0.12, m * 0.25);
+        const paso = Math.min(0.12, m * 0.25) * this.escalaPaso;
         if (m > 1e-9) a.p.addScaledVector(a.f, paso / m);
       }
     }
@@ -566,6 +569,7 @@ export class Mundo {
       const { txt, k } = textoEnlace(e);
       e.rot = spriteTexto(txt, 0.021, { ...ESTILO_ROT[k], tam: 44, peso: 900, padding: 14, depthTest: false, orden: 16 });
       e.rot.material.sizeAttenuation = false; // mismo tamaño en pantalla aunque se acerque la cámara
+      e.rot.userData.ocluible = true;
       e.rot.userData.desechable = true; e.rot.userData.rotulo = true; e.rot.userData.texto = txt;
       e.g.add(e.rot);
     }
@@ -785,7 +789,7 @@ export class Mundo {
     if (this.sucio) this._recomponer();
     const cam = this.app.camera;
     if (this.ver.auto) {
-      for (const c of this.comps) if (!c.dormido && !c.fijo) this._relajar(c, 14);
+      for (const c of this.comps) if (!c.dormido && !c.fijo) this._relajar(c, this.pasosRelajar);
     }
     for (const a of this.atomos) {
       const r = this.radio(a);
@@ -821,7 +825,14 @@ export class Mundo {
           const cen = this.centroComp(c);
           const dir = v.clone().normalize().negate();
           const L = Math.min(3, 1.3 + v.length() * 1.6);
-          ponerFlecha(c.flecha, cen.clone().addScaledVector(dir, -L / 2), cen.clone().addScaledVector(dir, L / 2));
+          // la flecha termina antes de la superficie del átomo más lejano en cada sentido (no se sale de la molécula ni choca con los δ)
+          // y va por delante de los átomos (hacia la cámara) para que se vea en vez de quedar dentro de las esferas
+          const hacia = _e.subVectors(cam.position, cen).normalize();
+          let fw = 0, bw = 0, frente = 0;
+          for (const a of c.atomos) { _d.subVectors(a.p, cen); const k = _d.dot(dir), r = this.radio(a); fw = Math.max(fw, k + r); bw = Math.max(bw, -k + r); frente = Math.max(frente, _d.dot(hacia) + r); }
+          const punta = Math.min(L / 2, fw - 0.08), cola = Math.min(L / 2, bw - 0.08);
+          if (punta + cola < 0.4) c.flecha.visible = false;
+          else { c.flecha.visible = true; const base = cen.clone().addScaledVector(hacia, frente + 0.1); ponerFlecha(c.flecha, base.clone().addScaledVector(dir, -cola), base.clone().addScaledVector(dir, punta)); }
         }
       }
     }

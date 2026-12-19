@@ -106,7 +106,7 @@ export function texTexto(texto, opt = {}) {
   });
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  t.userData = { aspecto: cv.width / hgt, lineas: lineas.length };
+  t.userData = { aspecto: cv.width / hgt, lineas: lineas.length, tam };
   cacheTex.set(k, t);
   return t;
 }

@@ -6,15 +6,21 @@
 export const PARTICULAS = { atomos: 'Átomos sueltos', moleculas: 'Moléculas', redatomos: 'Red de átomos', rediones: 'Red de iones' };
 export const CLASES = { elemento: 'Elemento', compuesto: 'Compuesto', mezcla: 'Mezcla' };
 
+// Las moléculas de un solo elemento (O₂, N₂, H₂, O₃) son sustancias puras simples: elementos en forma molecular, no compuestos.
+export const ROTULO_SIMPLE = 'sustancia pura simple (elemento)';
+export const NOTA_SIMPLE = 'Es una sustancia pura simple: un solo elemento, aunque sus átomos estén unidos formando moléculas.';
+export const SIMPLES_MOLECULARES = { o2: 'O₂', n2: 'N₂', h2: 'H₂', o3: 'O₃' };
+export const esSimpleMolecular = (m) => m.clase === 'elemento' && m.part === 'moleculas';
+
 export const MUESTRAS = [
   { id: 'helio', n: 'Helio (He)', clase: 'elemento', part: 'atomos', especies: [['He', 14, { He: 1 }]], por: 'Son átomos sueltos y todos del mismo elemento.' },
   { id: 'agua', n: 'Agua (H₂O)', clase: 'compuesto', part: 'moleculas', especies: [['h2o', 10, { H: 2, O: 1 }]], por: 'Todas las moléculas son iguales y cada una une dos elementos: H y O.' },
-  { id: 'oxigeno', n: 'Oxígeno (O₂)', clase: 'elemento', part: 'moleculas', especies: [['o2', 9, { O: 2 }]], por: 'Son moléculas, pero sus dos átomos son del mismo elemento: sigue siendo un elemento.' },
+  { id: 'oxigeno', n: 'Oxígeno (O₂)', clase: 'elemento', part: 'moleculas', especies: [['o2', 9, { O: 2 }]], por: `Son moléculas, pero sus dos átomos son del mismo elemento: sigue siendo un elemento. ${NOTA_SIMPLE}` },
   { id: 'sal', n: 'Sal de mesa (NaCl)', clase: 'compuesto', part: 'rediones', especies: [['NaCl', 1, { Na: 32, Cl: 32 }]], por: 'Dos elementos en proporción fija (1 a 1), unidos en una red de iones Na⁺ y Cl⁻. No hay moléculas.' },
-  { id: 'aire', n: 'Aire', clase: 'mezcla', part: null, especies: [['n2', 8, { N: 2 }], ['o2', 3, { O: 2 }], ['Ar', 1, { Ar: 1 }]], por: 'Hay varias sustancias (N₂, O₂ y Ar) que no están unidas entre sí.' },
+  { id: 'aire', n: 'Aire', clase: 'mezcla', part: null, especies: [['n2', 8, { N: 2 }], ['o2', 3, { O: 2 }], ['Ar', 1, { Ar: 1 }]], por: 'Hay varias sustancias (N₂, O₂ y Ar) que no están unidas entre sí. N₂ y O₂ son sustancias puras simples (elementos en forma molecular); juntas con el Ar forman una mezcla.' },
   { id: 'cobre', n: 'Cobre (Cu)', clase: 'elemento', part: 'redatomos', especies: [['Cu', 1, { Cu: 48 }]], por: 'Todos los átomos son de cobre y están unidos en una red. No forman moléculas.' },
   { id: 'co2', n: 'Dióxido de carbono (CO₂)', clase: 'compuesto', part: 'moleculas', especies: [['co2', 9, { C: 1, O: 2 }]], por: 'Una sola clase de molécula, formada por dos elementos: C y O.' },
-  { id: 'gases', n: 'Hidrógeno y oxígeno sin reaccionar', clase: 'mezcla', part: null, especies: [['h2', 9, { H: 2 }], ['o2', 4, { O: 2 }]], por: 'Los átomos son los del agua, pero no están unidos: son dos elementos mezclados, no agua.' },
+  { id: 'gases', n: 'Hidrógeno y oxígeno sin reaccionar', clase: 'mezcla', part: null, especies: [['h2', 9, { H: 2 }], ['o2', 4, { O: 2 }]], por: 'Los átomos son los del agua, pero no están unidos: son dos elementos mezclados, no agua. H₂ y O₂ son sustancias puras simples (elementos en forma molecular).' },
   { id: 'diamante', n: 'Diamante (C)', clase: 'elemento', part: 'redatomos', especies: [['diamante', 1, { C: 0 }]], por: 'Solo carbono, unido en una red. No hay moléculas.' },
   { id: 'salada', n: 'Agua con sal', clase: 'mezcla', part: null, especies: [['h2o', 8, { H: 2, O: 1 }], ['Na', 3, { Na: 1 }], ['Cl', 3, { Cl: 1 }]], por: 'El agua y la sal no se unen: los iones quedan repartidos entre las moléculas de agua.' },
 ];

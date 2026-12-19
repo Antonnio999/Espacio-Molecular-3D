@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { h, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
 import { GEO, matColor, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
+import { tramo, seguidorDeGiro } from '../enlace_geom.js';
+import { EJ_VARIOS } from '../enlace_ejemplos.js';
 import { Mundo, matFuerza } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { paletaElementos } from '../panel_lab.js';
@@ -19,7 +21,32 @@ let sub = null, mundo = null, grupo = null, est = {}, cola = [], appRef = null, 
 /* ---------- animación de formación: acercar y enlazar ---------- */
 const T_ELECTRON = 2.5, PAUSA_ION = 0.8; // segundos: viaje del electrón y pausa antes de que los iones se atraigan
 function encolar(pasos) { cola.push(...pasos); }
+/* ---------- el átomo que llega se desliza a su lugar (sin saltos de orientación) ----------
+   mundo.enlazar() ubica de golpe al ligando en el hueco libre del átomo central: si ese hueco queda de otro lado, el enlace
+   «giraba de un cuadro al siguiente». Ahora se guarda dónde estaba y dónde queda, y entre medio se mueve con suavidad. */
+const T_DESLIZ = 0.6; // segundos
+let desliz = [];
+const _qs = new THREE.Quaternion();
+const seg = seguidorDeGiro(); // mayor giro del eje entre dos cuadros de pantalla (lo lee la prueba con app.extra.enlace)
+function actDesliz(dt) {
+  if (!desliz.length) return;
+  desliz = desliz.filter((d) => {
+    d.t += dt;
+    const k = Math.min(1, d.t / (d.dur || T_DESLIZ)), s = k * k * (3 - 2 * k);
+    if (d.rig) _qs.identity().slerp(d.rig.q, s);
+    d.atomos.forEach((a, i) => {
+      if (!mundo || !mundo.atomos.includes(a)) return;
+      // un giro de la molécula entera se interpola como giro (no como línea recta entre dos puntos, que la encogería a mitad de camino)
+      if (d.rig) a.p.copy(d.ini[i]).sub(d.rig.cen).applyQuaternion(_qs).add(d.rig.cen);
+      else a.p.lerpVectors(d.ini[i], d.fin[i], s);
+      a.dom = null;
+    });
+    if (k >= 1 && mundo && mundo.atomos.includes(d.atomos[0])) mundo.compDe(d.atomos[0]).dormido = false; // ya llegó: se reacomoda desde ahí
+    return k < 1;
+  });
+}
 function procesarCola(dt) {
+  actDesliz(dt);
   if (!cola.length || !mundo) return;
   const p = cola[0];
   p.t = (p.t || 0) + dt;
@@ -46,7 +73,15 @@ function procesarCola(dt) {
       if (p.quieto < Math.min(PAUSA_ION, (p.vuelo || T_ELECTRON) / 2)) return;
       quitarIones();
     }
+    const mueve = p.colocar !== false && mundo.compDe(p.a) !== mundo.compDe(p.b) ? mundo.compDe(p.b).atomos.slice() : null;
+    const antes = mueve ? mueve.map((x) => x.p.clone()) : null;
     const r = mundo.enlazar(p.a, p.b, { guardar: false, colocar: p.colocar !== false, efecto: !p.volado });
+    if (mueve && r.ok) {
+      const despues = mueve.map((x) => x.p.clone());
+      if (mueve.some((x, i) => x.p.distanceTo(antes[i]) > 0.02)) { mueve.forEach((x, i) => x.p.copy(antes[i])); desliz.push({ atomos: mueve, ini: antes, fin: despues, t: 0 }); mundo.compDe(p.a).dormido = true; }
+    }
+    // otro enlace entre medio (p. ej. el segundo del doble) despierta el reacomodo: si algo sigue deslizándose, se vuelve a dormir
+    desliz.forEach((d) => { if (mundo.atomos.includes(d.atomos[0])) mundo.compDe(d.atomos[0]).dormido = true; });
     quitarCampos(p.a, p.b);
     if (r.msg && p.avisar !== false && !silencio) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
     cola.shift();
@@ -69,7 +104,7 @@ function avanzarSim(dt) {
 function rearmar() {
   const P = est.pel;
   silencio = true; P.armar(); silencio = false;
-  P.simT = 0; P.roto = false;
+  P.simT = 0; P.roto = false; seg.cortar(); // volver a empezar no cuenta como un salto
 }
 // prepara la película de lo que arme `armar` (devuelve false si no hay nada que animar)
 function pelicula(armar) {
@@ -77,7 +112,7 @@ function pelicula(armar) {
   silencio = true;
   const ok = armar() !== false;
   let t = 0, tAcercar = null, tEnlazar = null;
-  while (ok && (cola.length || vuelos.length) && t < 90) {
+  while (ok && (cola.length || vuelos.length || desliz.length) && t < 90) {
     if (cola[0]) { if (tAcercar === null && cola[0].tipo === 'acercar') tAcercar = t; if (tEnlazar === null && cola[0].tipo === 'enlazar') tEnlazar = t; }
     avanzarSim(H); t += H;
   }
@@ -99,9 +134,10 @@ function actPelicula(dt) {
   if (P.roto) { if (!e.andando) return; rearmar(); }
   if (e.t < P.simT - H) rearmar();
   silencio = e.t - P.simT > 0.3; // salto de paso: se llega sin mostrar los mensajes intermedios
+  if (silencio) seg.cortar();
   while (P.simT + H <= e.t + 1e-6) { avanzarSim(H); P.simT += H; }
   silencio = false;
-  if (e.fin) for (let g = 0; g < 600 && (cola.length || vuelos.length); g++) avanzarSim(H);
+  if (e.fin) for (let g = 0; g < 600 && (cola.length || vuelos.length || desliz.length); g++) avanzarSim(H);
 }
 function quitarPelicula() { est.pel = null; if (est.rep) { est.rep.pausar(); est.rep.hidden = true; } }
 
@@ -127,6 +163,7 @@ function crearCampo(a, b) {
   const nube = new THREE.Mesh(GEO.esfera, matFuerza(ion ? '#F07A2E' : '#18B4D8')); nube.renderOrder = 3;
   const f1 = flecha('#1F9E4D', 0.05), f2 = flecha('#1F9E4D', 0.05);
   const t = spriteTexto('atracción', 0.3, { color: '#1F7A45', fondo: 'rgba(236,250,241,0.95)', borde: '#8FD0A8', tam: 40, peso: 900, padding: 12, depthTest: false, orden: 20 });
+  t.userData.ocluible = true;
   g.add(nube, f1, f2, t); grupo.add(g);
   const c = { a, b, g, nube, f1, f2, t, k: 0 };
   campos.push(c);
@@ -142,9 +179,17 @@ function posCampo(c) {
   c.nube.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d);
   c.nube.scale.set(L * 0.5, 0.18 + 0.22 * cerca, 0.18 + 0.22 * cerca);
   c.nube.material.uniforms.a.value = 0.12 + 0.5 * cerca;
-  const lf = 0.45 + 0.75 * cerca;
-  ponerFlecha(c.f1, pa.clone().addScaledVector(d, ra + 0.12), pa.clone().addScaledVector(d, ra + 0.12 + lf));
-  ponerFlecha(c.f2, pb.clone().addScaledVector(d, -rb - 0.12), pb.clone().addScaledVector(d, -rb - 0.12 - lf));
+  // las flechas salen de la superficie de cada átomo (no de su centro) y no se cruzan entre sí ni entran en el otro
+  const [s0, s1] = tramo(pa.toArray(), pb.toArray(), ra, rb, 0);
+  const hueco = Math.hypot(s1[0] - s0[0], s1[1] - s0[1], s1[2] - s0[2]);
+  const lf = Math.min(0.45 + 0.75 * cerca, hueco * 0.4);
+  const ver = hueco > 0.18;
+  c.f1.visible = c.f2.visible = ver;
+  if (ver) {
+    const i0 = new THREE.Vector3(...s0).addScaledVector(d, 0.04), i1 = new THREE.Vector3(...s1).addScaledVector(d, -0.04);
+    ponerFlecha(c.f1, i0, i0.clone().addScaledVector(d, lf));
+    ponerFlecha(c.f2, i1, i1.clone().addScaledVector(d, -lf));
+  }
   c.t.position.copy(c.nube.position).add(new THREE.Vector3(0, 0.75 + 0.2 * (1 - cerca), 0));
 }
 function quitarCampos(a, b) {
@@ -371,7 +416,7 @@ function limpiarLewis() {
 function encuadrarMundo() {
   if (!appRef || !mundo || !mundo.atomos.length) return;
   if (mundo.comps.length === 1) orientarFrente(mundo.comps[0]);
-  appRef.encuadrar(mundo.caja(), null, 1.3);
+  appRef.encuadrar(cajaFinal(), null, 1.3);
   setTimeout(dibujarLewis, 50);
 }
 // Gira la molécula para que quede "de frente": su plano principal mirando a la cámara y su eje largo horizontal
@@ -396,7 +441,23 @@ function orientarFrente(c) {
   const src = new THREE.Matrix4().makeBasis(e1, e2, n), dst = new THREE.Matrix4().makeBasis(der, arr, atras);
   const R = dst.multiply(src.transpose());
   const q = new THREE.Quaternion().setFromRotationMatrix(R);
+  // antes la molécula giraba de golpe entre un cuadro y el siguiente; ahora gira con suavidad (0,8 s) hasta quedar de frente
+  const ini = c.atomos.map(a => a.p.clone());
   mundo.rotarComp(c, q, cen);
+  const fin = c.atomos.map(a => a.p.clone());
+  if (q.angleTo(_qs.identity()) < 0.01) return;
+  c.atomos.forEach((a, i) => a.p.copy(ini[i]));
+  desliz.push({ atomos: c.atomos.slice(), ini, fin, rig: { cen: cen.clone(), q: q.clone() }, t: 0, dur: 0.8 });
+  c.dormido = true; // mientras se desliza no se reacomoda: así los átomos no «dan latigazos» contra el movimiento
+}
+// caja de la escena como quedará cuando termine todo lo que se está deslizando (la cámara encuadra el final, no el principio)
+function cajaFinal() {
+  const pend = desliz.filter(d => d.fin);
+  const guardado = pend.map(d => d.atomos.map(a => a.p.clone()));
+  pend.forEach(d => d.atomos.forEach((a, i) => a.p.copy(d.fin[i])));
+  const caja = mundo.caja();
+  pend.forEach((d, j) => d.atomos.forEach((a, i) => a.p.copy(guardado[j][i])));
+  return caja;
 }
 
 // Construye un compuesto binario a partir de dos elementos (por valencias)
@@ -413,7 +474,7 @@ function predecir(a, b) {
   return { t, cuenta, na, nb, A, B };
 }
 function construirCompuesto(pr, centro = new THREE.Vector3()) {
-  mundo.limpiar(); cola = []; pausa = 0.5; limpiarVuelos(); quitarCampos(); quitarMar();
+  mundo.limpiar(); cola = []; desliz = []; pausa = 0.5; limpiarVuelos(); quitarCampos(); quitarMar();
   limpiarLewis();
   const { cuenta, na, nb, A, B } = pr;
   if (!cuenta) return false;
@@ -425,7 +486,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
     const d = (mundo.radio(x) + mundo.radio(y)) * 1.25;
     const pasos = [{ tipo: 'esperar', dur: 0.8 }, { tipo: 'acercar', a: y, b: x, dist: d, dur: 1.6 }];
     for (let i = 0; i < pr.orden; i++) pasos.push({ tipo: 'enlazar', a: x, b: y });
-    pasos.push({ tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
+    pasos.push({ tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
     encolar(pasos);
     return true;
   }
@@ -442,7 +503,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
       pasos.push({ tipo: 'acercar', a: x, b: c, dist: (mundo.radio(x) + mundo.radio(c)) * 1.3, dur: 1.5 });
       for (let i = 0; i < (ionico ? valencia(lig) : orden); i++) pasos.push({ tipo: 'enlazar', a: c, b: x });
     });
-    pasos.push({ tipo: 'esperar', dur: 0.8 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
+    pasos.push({ tipo: 'esperar', dur: 0.8 }, { tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
     encolar(pasos);
     return true;
   }
@@ -463,7 +524,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
       resto.set(x[0], x[1] - 1);
     }
   });
-  pasos.push({ tipo: 'esperar', dur: 1.2 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
+  pasos.push({ tipo: 'esperar', dur: 1.2 }, { tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
   encolar(pasos);
   return true;
 }
@@ -471,7 +532,7 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
 
 // Arma en el espacio un compuesto planificado (de 3 o 4 elementos), átomo por átomo
 function construirPlan(plan) {
-  mundo.limpiar(); cola = []; limpiarVuelos(); quitarCampos(); quitarMar();
+  mundo.limpiar(); cola = []; desliz = []; limpiarVuelos(); quitarCampos(); quitarMar();
   limpiarLewis();
   pausa = plan.at.length > 8 ? 0.15 : 0.3;
   const n = plan.at.length;
@@ -485,7 +546,7 @@ function construirPlan(plan) {
     if (nuevoAtomo) pasos.push({ tipo: 'acercar', a: b, b: a, dist: (mundo.radio(a) + mundo.radio(b)) * 1.35, dur: n > 8 ? 0.45 : 0.8 });
     for (let k = 0; k < o; k++) pasos.push({ tipo: 'enlazar', a, b, colocar: nuevoAtomo && k === 0, avisar: false, vuelo: n > 6 ? 1.2 : T_ELECTRON }); // en compuestos grandes, algo más rápido
   });
-  pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) }, { tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true });
+  pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) }, { tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
   encolar(pasos);
 }
 // Cada ion metálico se ubica frente a los átomos que recibieron sus electrones, sin encimarse
@@ -510,23 +571,25 @@ function acomodarIones(plan, A) {
 }
 
 /* ---------- ¿Qué enlace se forma? ---------- */
-const EJ_VARIOS = [
-  [['Na', 'Cl'], 'NaCl'], [['H', 'O'], 'H₂O'], [['C', 'O'], 'CO₂'], [['Na', 'O', 'H'], 'NaOH'], [['Ca', 'O', 'H'], 'Ca(OH)₂'],
-  [['Ca', 'C', 'O'], 'CaCO₃'], [['Na', 'Cl', 'O'], 'NaClO (cloro)'], [['C', 'H', 'O'], 'Metanol'], [['C', 'Cl', 'F'], 'Freón'], [['C', 'H', 'O', 'N'], 'C, H, O y N'],
-];
+// los 16 ejemplos (y su revisión contra la regla) están en src/enlace_ejemplos.js
+const mismaCombinacion = (e, L) => e.length === L.length && [...e].sort().join('|') === [...L].sort().join('|'); // F₂ = ['F','F']
 function barraDEN(d) {
   if (d == null) return '';
   const x = Math.min(3.3, d) / 3.3 * 240 + 10;
   return `<svg viewBox="0 0 260 56" class="den"><rect x="10" y="14" width="${0.4 / 3.3 * 240}" height="14" fill="#BFE6C6"/><rect x="${10 + 0.4 / 3.3 * 240}" y="14" width="${1.3 / 3.3 * 240}" height="14" fill="#FFE6A6"/><rect x="${10 + 1.7 / 3.3 * 240}" y="14" width="${1.6 / 3.3 * 240}" height="14" fill="#FFC2B3"/><line x1="${x}" x2="${x}" y1="6" y2="36" stroke="#17202E" stroke-width="3"/><text x="10" y="50" font-size="10" fill="#586378">0</text><text x="${10 + 0.4 / 3.3 * 240 - 6}" y="50" font-size="10" fill="#586378">0,4</text><text x="${10 + 1.7 / 3.3 * 240 - 6}" y="50" font-size="10" fill="#586378">1,7</text><text x="242" y="50" font-size="10" fill="#586378">3,3</text></svg>`;
 }
 function prediccion(app) {
-  mundo = new Mundo(app, { editable: false, ver: { simbolos: true, electrones: true, polaridad: true, auto: true, rotulos: true, fuerza: true } });
+  // el reacomodo de la geometría es lento (se ve cómo los átomos buscan su lugar) y no da un latigazo de un cuadro al siguiente
+  mundo = new Mundo(app, { editable: false, pasosRelajar: 2, escalaPaso: 0.35, ver: { simbolos: true, electrones: true, polaridad: true, auto: true, rotulos: true, fuerza: true } });
   est = { lista: ['Na', 'Cl'] };
+  // los rótulos (tipo de enlace, δ+ y δ−, «atracción») bajan a 0,25 si un átomo más cercano los tapa
+  app.letreros.esferas = () => (mundo ? mundo.atomos.map((a) => ({ p: a.p, r: mundo.radio(a) })) : []);
+  seg.reiniciar();
   const res = h('div', { class: 'psec' });
   const elegidos = h('div', { class: 'chips', 'data-quedar': true });
   let paleta = null, car = null;
   const usar = (L) => { est.lista.splice(0, est.lista.length, ...L); paleta.poner(est.lista); dibujar(); };
-  const ejemploDe = (L) => EJ_VARIOS.find(([e]) => e.length === L.length && e.every(s => L.includes(s)));
+  const ejemploDe = (L) => EJ_VARIOS.find(([e]) => mismaCombinacion(e, L));
   const dibujar = () => {
     const L = est.lista;
     const ej = ejemploDe(L); car.poner(ej ? ej[1] : null);
@@ -534,7 +597,7 @@ function prediccion(app) {
     L.forEach(s => elegidos.append(h('button', { class: 'chip sel', title: 'Quitar', onclick: () => { est.lista.splice(est.lista.indexOf(s), 1); paleta.poner(est.lista); dibujar(); } }, `${EL[s].n} ✕`)));
     res.innerHTML = '';
     quitarPelicula(); limpiarLewis();
-    mundo.limpiar(); cola = []; limpiarVuelos(); quitarCampos(); quitarMar();
+    mundo.limpiar(); cola = []; desliz = []; limpiarVuelos(); quitarCampos(); quitarMar(); seg.reiniciar();
     if (L.length < 2) {
       res.append(h('p', { class: 'ptxt suave' }, L.length ? 'Elija al menos otro elemento.' : 'Elija de 2 a 4 elementos en la tabla.'));
       L.forEach((s) => mundo.agregarAtomo(s, new THREE.Vector3(0, 0, 0)));
@@ -591,6 +654,16 @@ function prediccion(app) {
   );
   cajaLewis(app);
   dibujar();
+  // ganchos para las pruebas (guion-fase10c): el mayor giro del eje entre dos cuadros y el estado del ejemplo
+  app.extra.enlace = {
+    mayorGiroEntreCuadros: () => seg.mayor(), reiniciarGiro: () => seg.reiniciar(),
+    ejemplos: () => EJ_VARIOS.map(([L, n, t]) => ({ elementos: L, nombre: n, tipo: t })),
+    elegir: (nombre) => { const e = EJ_VARIOS.find(([, n]) => n === nombre); if (e) { car.poner(nombre); usar(e[0]); } return !!e; },
+    atomos: () => (mundo ? mundo.atomos.map((a) => ({ s: a.s, p: a.p.toArray() })) : []),
+    cola: () => ({ pasos: cola.map((q) => q.tipo), desliz: desliz.length, film: est.rep ? est.rep.estado() : null }),
+    animando: () => !!(est.pel && est.rep) && (cola.length > 0 || desliz.length > 0),
+    flechas: () => campos.map((c) => ({ visible: c.f1.visible, hueco: c.k })),
+  };
 }
 
 /* ---------- Covalente e iónico ---------- */
@@ -875,8 +948,9 @@ export const enlace = {
     if (est.oct) est.oct.salir();
     if (est.esc) est.esc.salir();
     quitarSignos();
+    if (app.letreros) app.letreros.esferas = null;
     if (mundo) { mundo.destruir(); mundo = null; }
-    limpiarVuelos(); quitarCampos(); quitarMar(); liberarGrupo(app, grupo); grupo = null; cola = []; est = {};
+    desliz = []; limpiarVuelos(); quitarCampos(); quitarMar(); liberarGrupo(app, grupo); grupo = null; cola = []; est = {};
   },
   actualizar(app, dt, t) {
     if (est.pel) actPelicula(dt);
@@ -887,6 +961,7 @@ export const enlace = {
     }
     if (mundo) mundo.actualizar(dt);
     if (mundo) campos.forEach(posCampo);
+    if (sub === 'prediccion' && mundo && mundo.atomos.length >= 2) { const a = mundo.atomos[0].p, b = mundo.atomos[1].p; seg.muestrear([b.x - a.x, b.y - a.y, b.z - a.z]); }
     actMar(dt);
     if (sub === 'redes') { actGolpeRed(dt); actSignos(); }
     if (sub === 'formacion') formacion.actualizar(app, dt);

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { h, aviso, seccion, segmentado, interruptor, boton, num, carrusel, menuCapas, controlesPantalla, sepDock, instruccion, IC } from '../ui.js';
 import { EL, MOL } from '../quimica.js';
-import { GEO, MAT, spriteTexto, cambiarTexto, arco, lineaPuntos, ponerLineaPuntos } from '../graficos.js';
+import { GEO, MAT, spriteTexto, cambiarTexto, lineaPuntos, ponerLineaPuntos } from '../graficos.js';
+import { arcoAngulo, anguloEntre } from '../enlace_geom.js';
 import { Mundo } from '../mundo.js';
 import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
@@ -23,7 +24,14 @@ const GEOS = [
 const SEPARACION = 4.3;
 function geometria(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true, electrones: false, auto: false } });
-  est = { arcos: [], lobulos: [], lp: true, verArcos: true, items: [], foco: null };
+  est = { arcos: [], lobulos: [], lp: true, verArcos: true, items: [], foco: null, firma: '' };
+  // los ángulos que se dibujan se pueden comprobar contra los reales (guion-fase10c)
+  app.extra.geometria = {
+    angulosArcos: () => est.arcos.map((a) => ({ dibujado: anguloEntre(a.p0.map((v, i) => v - a.centro[i]), a.p1.map((v, i) => v - a.centro[i])), real: a.real, texto: a.texto, profundidad: a.linea.material.depthTest })),
+    reconstrucciones: () => est.reconstr || 0, foco: () => est.foco,
+  };
+  // los letreros de ángulo (y δ+ y δ−) bajan a 0,25 si un átomo más cercano los tapa
+  app.letreros.esferas = () => (mundo ? mundo.atomos.map((a) => ({ p: a.p, r: mundo.radio(a) })) : []);
 
   const filas = GEOS.map(([, forma, f, zonas, ang], i) => h('tr', { class: 'tocable', tabindex: '0', title: `Ver ${f} ampliada`, onclick: () => enfocar(app, i), onkeydown: (e) => { if (e.key === 'Enter') enfocar(app, i); } },
     h('td', {}, f), h('td', {}, zonas), h('td', {}, forma), h('td', {}, ang)));
@@ -42,7 +50,7 @@ function geometria(app) {
   const capas = menuCapas(app, [
     { id: 'lp', t: 'Pares libres como nubes', v: true, alCambiar: (v) => { est.lp = v; } },
     { id: 'electrones', t: 'Electrones de valencia', v: false, alCambiar: (v) => mundo.setVer('electrones', v) },
-    { id: 'angulos', t: 'Ángulos', v: true, alCambiar: (v) => { est.verArcos = v; est.arcos.forEach(a => { a.linea.visible = a.et.visible = v; }); } },
+    { id: 'angulos', t: 'Ángulos', v: true, alCambiar: (v) => { est.verArcos = v; est.firma = ''; actGeometria(); } },
   ]);
   est.volver = h('button', { class: 'btn btn-centro', hidden: true, 'data-reserva': '', onclick: () => enfocar(app, null), html: `${IC.izq}<span>Ver las 5 moléculas</span>` });
   app.centro.append(est.volver);
@@ -98,7 +106,7 @@ function enfocar(app, foco) {
     t.position.set(x, foco != null ? -2.2 : -2.6, 0); grupo.add(t);
     est.items.push({ i, c: mundo.compDe(A[0]), t });
   });
-  actGeometria();
+  est.firma = ''; actGeometria();
   est.filas.forEach((tr, i) => tr.classList.toggle('sel', i === foco));
   est.carrusel.poner(foco != null ? GEOS[foco][0] : null);
   est.volver.hidden = foco == null;
@@ -109,7 +117,16 @@ function enfocar(app, foco) {
     : new THREE.Box3(new THREE.Vector3(-2 * SEPARACION - 1.8, -3, -1), new THREE.Vector3(2 * SEPARACION + 1.8, 1.9, 1));
   app.encuadrarLibre(caja, new THREE.Vector3(0, 0.15, 1), foco != null ? 1.1 : 1.02);
 }
+// Los arcos y letreros se rehacen solo cuando algo cambió (otra molécula en foco, un átomo movido o una capa): antes se
+// recalculaban 8 veces por segundo aunque nada se moviera.
+function firmaGeometria() {
+  const f = (p) => `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`;
+  return `${est.foco}|${est.lp}|${est.verArcos}|` + est.items.map(({ c }) => { const ce = mundo.centro(c); return f(ce.p) + ';' + ce.enl.map(e => f((e.a === ce ? e.b : e.a).p)).join(';'); }).join('|');
+}
 function actGeometria() {
+  const firma = firmaGeometria();
+  if (firma === est.firma) return;
+  est.firma = firma; est.reconstr = (est.reconstr || 0) + 1;
   est.arcos.forEach(a => { grupo.remove(a.linea, a.et); a.linea.geometry.dispose(); a.linea.material.dispose(); a.et.material.dispose(); });
   est.arcos = [];
   let li = 0;
@@ -117,11 +134,20 @@ function actGeometria() {
     const ce = mundo.centro(c);
     const vec = ce.enl.map(e => (e.a === ce ? e.b : e.a));
     if (vec.length >= 2 && est.verArcos) {
-      const ar = arco(ce.p, vec[0].p, vec[1].p, 0.62);
-      const et = spriteTexto(`${num(ar.ang, 1)}°`, 0.34, { color: '#FFFFFF', fondo: '#E0571F', tam: 40, peso: 800, padding: 12, depthTest: false, orden: 9 });
-      et.position.copy(ar.medio).addScaledVector(ar.medio.clone().sub(ce.p).normalize(), 0.45);
-      grupo.add(ar.linea, et);
-      est.arcos.push({ linea: ar.linea, et });
+      // el arco queda justo afuera del átomo central (no dentro de la esfera) y con profundidad: un átomo de adelante lo tapa
+      const R = mundo.radio(ce) + 0.24;
+      const centro = ce.p.toArray(), p0 = vec[0].p.toArray(), p1 = vec[1].p.toArray();
+      const ar = arcoAngulo(centro, p0, p1, R);
+      const linea = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ar.puntos.map(([x, y, z]) => new THREE.Vector3(x, y, z))),
+        new THREE.LineBasicMaterial({ color: '#E0571F', depthTest: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      linea.renderOrder = 6; linea.userData.propio = true;
+      const texto = `${num(ar.angulo, 1)}°`;
+      const et = spriteTexto(texto, 0.34, { color: '#FFFFFF', fondo: '#E0571F', tam: 40, peso: 800, padding: 12, depthTest: false, orden: 9 });
+      et.userData.ocluible = true;
+      const medio = new THREE.Vector3(...ar.medio);
+      et.position.copy(medio).addScaledVector(medio.clone().sub(ce.p).normalize(), 0.45);
+      grupo.add(linea, et);
+      est.arcos.push({ linea, et, centro, p0: ar.puntos[0], p1: ar.puntos[ar.puntos.length - 1], real: anguloEntre(p0.map((v, i) => v - centro[i]), p1.map((v, i) => v - centro[i])), texto });
     }
     const dom = mundo.dominios(ce).filter(d => d.tipo === 'par');
     dom.forEach(d => {

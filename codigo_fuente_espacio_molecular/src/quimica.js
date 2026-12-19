@@ -158,7 +158,8 @@ export function tipoEnlace(a, b) {
   if (esNoble(a) || esNoble(b)) return { tipo: 'ninguno', d, texto: 'Sin enlace', detalle: 'Los gases nobles ya tienen su capa de valencia completa y casi no forman enlaces.' };
   if (ma && mb) return { tipo: 'metalico', d, texto: 'Enlace metálico', detalle: 'Entre metales: los átomos ceden sus electrones de valencia a un “mar” de electrones compartido por todos.' };
   if (ma !== mb) return { tipo: 'ionico', d, texto: 'Enlace iónico', detalle: 'Un metal cede electrones a un no metal. Se forman iones de carga opuesta que se atraen.' };
-  if (d !== null && d < 0.4) return { tipo: 'apolar', d, texto: 'Covalente apolar', detalle: 'Dos no metales comparten electrones de forma pareja: la diferencia de electronegatividad es menor que 0,4.' };
+  // se compara con la diferencia como se muestra (2 decimales): O–N vale 0,40 y no puede salir «apolar» con la regla «menor que 0,4»
+  if (d !== null && Math.round(d * 100) / 100 < 0.4) return { tipo: 'apolar', d, texto: 'Covalente apolar', detalle: 'Dos no metales comparten electrones de forma pareja: la diferencia de electronegatividad es menor que 0,4.' };
   return { tipo: 'polar', d, texto: 'Covalente polar', detalle: 'Dos no metales comparten electrones, pero el más electronegativo los atrae más y queda con carga parcial negativa (δ−).' };
 }
 

@@ -8,7 +8,7 @@ import { definirHitos, hito } from '../../progreso.js';
 import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, atomo, molecula, azar, radioDe } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
-import { MUESTRAS, CLASES, PARTICULAS, diamante, elementosDe } from './atomos_datos.js';
+import { MUESTRAS, CLASES, PARTICULAS, diamante, elementosDe, esSimpleMolecular, ROTULO_SIMPLE } from './atomos_datos.js';
 
 const NOMBRE_EL = { He: 'helio', H: 'hidrógeno', O: 'oxígeno', C: 'carbono', Na: 'sodio', Cl: 'cloro', Cu: 'cobre', N: 'nitrógeno', Ar: 'argón' };
 const CAJA_X = 3.6, CAJA_Y = 2.3;
@@ -63,14 +63,16 @@ function dibujar(tls, m, i) {
 export function escenaClasificar(app, grupo) {
   const tl = montar(app, grupo, cajaDe(-6.5, -3.7, 6.5, 3.7), [0, 0.1, 1], 40);
   const fin = cierre(app, 'sustancias/clasificar', [
+    { id: 'o2', q: 'El O₂ tiene dos átomos unidos. ¿Es un compuesto?', op: ['No: los dos átomos son de oxígeno, así que es un elemento en forma molecular', 'Sí, porque tiene dos átomos unidos', 'Sí, porque es una molécula'], ok: 0,
+      si: 'No: los dos átomos son de oxígeno, así que es un elemento en forma molecular (una sustancia pura simple).', no: 'Mire los colores de la molécula: ¿son de un solo elemento o de varios?', alAcertar: () => fin.preguntar('molecula') },
     { id: 'molecula', q: '¿Toda molécula es un compuesto?', op: ['No: una molécula puede ser de un solo elemento, como O₂', 'Sí, toda molécula es un compuesto', 'Sí, porque tiene más de un átomo'], ok: 0,
       si: 'O₂, N₂ y H₂ son moléculas y son elementos.', no: 'Mire la muestra de oxígeno: ¿cuántos elementos tiene cada molécula?' },
     { id: 'red', q: '¿Cuántas moléculas de NaCl hay en un grano de sal?', op: ['Ninguna: es una red de iones', 'Millones de moléculas NaCl', 'Una sola molécula gigante'], ok: 0,
       si: 'La fórmula NaCl solo dice la proporción: 1 ion Na⁺ por cada ion Cl⁻.', no: 'Mire la red: ¿hay parejas separadas?' },
   ], { unaVez: true });
-  definirHitos('sustancias/clasificar', 3);
+  definirHitos('sustancias/clasificar', 4);
 
-  let i = 0, sub = null, tls = null, titulo = null, dato = null;
+  let i = 0, sub = null, tls = null, titulo = null, dato = null, simple = null;
   const hechas = new Map(); // id → { clase: bool, part: bool }
   const estadoDe = (m) => hechas.get(m.id) || { clase: false, part: false };
   const completa = (m) => { const e = estadoDe(m); return e.clase && (!m.part || e.part); };
@@ -108,7 +110,7 @@ export function escenaClasificar(app, grupo) {
     pintar(true);
     marcarTodas();
     if (completa(m)) {
-      if (m.id === 'oxigeno') fin.preguntar('molecula');
+      if (m.id === 'oxigeno') fin.preguntar('o2');
       if (m.id === 'sal') fin.preguntar('red');
     }
   }
@@ -129,6 +131,7 @@ export function escenaClasificar(app, grupo) {
     escribir(tl, titulo, lista ? `Muestra ${i + 1}: ${m.n}` : e.clase ? `Muestra ${i + 1}: es un ${CLASES[m.clase].toLowerCase()}` : `Muestra ${i + 1}: ¿qué es?`);
     escribir(tl, dato, lista ? `${CLASES[m.clase]}${m.part ? ` · ${PARTICULAS[m.part]}` : ''}` : ' ');
     dato.visible = lista;
+    simple.visible = lista && esSimpleMolecular(m); // junto al nombre, solo cuando ya se clasificó (antes daría la respuesta)
     botones.innerHTML = '';
     preg.parentElement.hidden = lista; // ya clasificada: no queda nada que preguntar
     if (!e.clase) {
@@ -157,6 +160,8 @@ export function escenaClasificar(app, grupo) {
     dibujar(tls, m, i);
     titulo = rotulo(tls, ' ', 0, 3.3, { prio: 3, extra: COLOR_FUERTE });
     dato = rotulo(tls, ' ', 0, -3.3, { prio: 3 });
+    simple = rotulo(tls, ROTULO_SIMPLE, 0, 2.55, { prio: 2, alto: 0.4 });
+    simple.visible = false;
     leyenda.innerHTML = '';
     elementosDe(m).forEach((s) => leyenda.append(h('div', { class: 'ley' }, h('i', { style: { display: 'inline-block', width: '11px', height: '11px', borderRadius: '50%', background: colorDe(s), border: '1px solid rgba(20,28,42,.35)', marginRight: '6px' } }), `${s} · ${NOMBRE_EL[s]}`)));
     car.poner(m.id);

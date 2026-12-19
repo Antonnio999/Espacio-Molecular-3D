@@ -23,6 +23,8 @@ export function posicion(z) {
 
 // Familia para el color de fondo. Metaloides y no metales siguen la división escolar (B, Si, Ge, As, Sb, Te).
 const METALOIDES = [5, 14, 32, 33, 51, 52], NO_METALES = [1, 6, 7, 8, 15, 16, 34];
+// nombre de cada familia en la paleta de la Tabla periódica 3D (PALETA.serie): lo usan Arma la tabla y Estabilidad (octeto)
+export const NOMBRE_FAMILIA = { alcalino: 'Metal alcalino', alcalinoterreo: 'Metal alcalinotérreo', transicion: 'Metal de transición', otro_metal: 'Metal del bloque p', metaloide: 'Metaloide', no_metal: 'No metal', halogeno: 'Halógeno', gas_noble: 'Gas noble', lantanido: 'Lantánido', actinido: 'Actínido' };
 export function familia(z) {
   const p = posicion(z);
   if (!p) return null;

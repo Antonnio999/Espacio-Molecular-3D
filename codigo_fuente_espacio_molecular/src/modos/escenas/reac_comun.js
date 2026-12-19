@@ -1,7 +1,7 @@
 // Piezas compartidas por las escenas de “Reacciones en la vida diaria” (OA 17): átomos con su símbolo al frente,
 // moléculas, el reordenamiento de una reacción, vasos, llamas y nubes de partículas.
 import * as THREE from 'three';
-import { GEO, matElemento, matColor, ponerCilindro, spriteSimbolo, alFrente } from '../../graficos.js';
+import { GEO, matElemento, matColor, ponerCilindro, spriteSimbolo, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
 import { colorDe } from '../../quimica.js';
 import { especie, REACC, atomosDe } from './reac_datos.js';
 import { taller, v3 } from './taller.js';
@@ -21,11 +21,16 @@ const RADIO = { H: 0.24, C: 0.36, N: 0.35, O: 0.34, Na: 0.44, Mg: 0.46, S: 0.42,
 export const radioDe = (s) => RADIO[s] || 0.42;
 
 // esfera con el símbolo pegado en la cara que se ve
-export function atomo(s, r = radioDe(s), conSimbolo = true) {
+// nitido: letra dibujada a 128 px (en vez de 72) y con anisotropía alta, para las secciones que acercan mucho la cámara
+export function atomo(s, r = radioDe(s), conSimbolo = true, nitido = false) {
   const m = new THREE.Mesh(GEO.esfera, matElemento(s));
   m.scale.setScalar(r);
   if (conSimbolo) {
-    const t = alFrente(spriteSimbolo(s, s.length > 1 ? 1.05 : 1.25, colorDe(s)));
+    const color = colorDe(s);
+    const t = alFrente(nitido
+      ? spriteTexto(s, s.length > 1 ? 1.05 : 1.25, { ...estiloSimbolo(color), tam: 128, padding: 16 })
+      : spriteSimbolo(s, s.length > 1 ? 1.05 : 1.25, color));
+    if (nitido) t.material.map.anisotropy = 16; // three la limita a lo que permite la tarjeta de video
     t.userData.minPx = 20; // en pantallas chicas se agranda lo necesario para poder leerlo
     m.add(t);
   }
@@ -52,12 +57,12 @@ function enlace(padre, orden, escala) {
 }
 
 // molécula quieta, centrada en el origen (los enlaces iónicos no llevan palito: los iones se tocan)
-export function molecula(k, escala = 1, conSimbolos = true) {
+export function molecula(k, escala = 1, conSimbolos = true, nitido = false) {
   const e = especie(k), g = new THREE.Group();
   const pos = e.at.map(([, x, y, z]) => v3(x, y, z).multiplyScalar(escala));
   const c = pos.reduce((a, p) => a.add(p), v3()).divideScalar(pos.length);
   pos.forEach((p) => p.sub(c));
-  e.at.forEach(([s], i) => { const m = atomo(s, radioDe(s) * escala, conSimbolos); m.position.copy(pos[i]); g.add(m); });
+  e.at.forEach(([s], i) => { const m = atomo(s, radioDe(s) * escala, conSimbolos, nitido); m.position.copy(pos[i]); g.add(m); });
   e.b.forEach(([i, j, o, t]) => { if (t !== 'ion') enlace(g, o, escala).poner(pos[i], pos[j]); });
   return g;
 }

@@ -1,7 +1,9 @@
 // OA 13 · Del vaso al átomo: cinco acercamientos (lo que se ve → muchas partículas → una → un átomo → dentro de él)
 // para el agua, el oxígeno, la sal y el cobre. Cada sustancia está hecha de partículas distintas.
 import * as THREE from 'three';
-import { h, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
+import { h, carrusel, reproductor, ponerTexto, menosMovimiento, IC } from '../../ui.js';
+import { GEO } from '../../graficos.js';
+import { crearPiezas } from '../../piezas.js';
 import { texto, miniAtomos, liberarGrupo, capasElectrones } from '../comun.js';
 import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, atomo, molecula, vaso, enTramo, azar } from './reac_comun.js';
@@ -32,8 +34,44 @@ const SUSTANCIAS = [
     q: { q: 'Un solo átomo de cobre, ¿es rojizo y conduce la corriente?', op: ['No: eso aparece con muchísimos átomos juntos', 'Sí, igual que el alambre', 'Solo tiene el color'], ok: 0, si: 'El color y la conducción son propiedades de muchos átomos juntos. Aquí los colores solo sirven para distinguirlos.', no: 'El color del dibujo es un código. ¿De dónde sale el color del alambre?' } },
 ];
 
+// color del fondo de cada paleta: la lupa tapa la escena con él y por eso se funde con la página
+const FONDO_LUPA = { claro: '#EEF2F8', noche: '#131C2D', pizarra: '#22443A', papel: '#F0E6D2', contraste: '#000000', daltonismo: '#EEF2F8' };
+const R_LUPA = 14; // radio con el que la lupa llena toda la vista, aunque se aleje la cámara
+
 export function escenaZoom(app, grupo) {
   const tl = montar(app, grupo, cajaDe(-6.6, -3.7, 6.6, 3.7, 1.6), [0, 0.08, 1], 35);
+  // la lupa entre un paso y el siguiente: un aro metálico y un vidrio del color del fondo que crecen desde el centro
+  const P = crearPiezas(app);
+  const lupa = new THREE.Group(); lupa.position.set(0, 0, 2.8); lupa.visible = false; tl.raiz.add(lupa);
+  const matVidrio = P.guardar(new THREE.MeshBasicMaterial({ color: FONDO_LUPA.claro, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+  const vidrio = new THREE.Mesh(P.guardar(new THREE.CircleGeometry(1, 64)), matVidrio); vidrio.renderOrder = 30; vidrio.raycast = () => {};
+  const aro = P.aro(1, 0.035, P.guardar(new THREE.MeshBasicMaterial({ color: '#C9A227', transparent: true, depthTest: false, depthWrite: false, toneMapped: false }))); aro.renderOrder = 31; aro.raycast = () => {};
+  lupa.add(vidrio, aro);
+  const L = { paso: -1, venia: false, sale: 0, entra: 0, r: 0 };
+  function mostrarLupa(e, paso) {
+    // al terminar el paso, la lupa crece sobre él; al empezar el siguiente, se abre y deja ver lo nuevo.
+    // Si se elige un paso con los números (pausa al inicio), la lupa ya terminó: no vuelve a tapar.
+    const sale = !e.nuevo && !e.fin && paso < PASOS.length - 1 ? enTramo(e.k, 0.7, 1) : 0;
+    if (paso !== L.paso) { L.venia = L.sale > 0.9 && paso === L.paso + 1 && e.andando; L.paso = paso; }
+    const entra = L.venia && !e.nuevo && !e.fin ? 1 - enTramo(e.k, 0, 0.3) : 0;
+    L.sale = sale; L.entra = entra;
+    const c = Math.max(sale, entra);
+    lupa.visible = c > 0.001;
+    if (!lupa.visible) return;
+    matVidrio.color.set(FONDO_LUPA[document.documentElement.dataset.tema] || FONDO_LUPA.claro);
+    if (menosMovimiento()) { // fundido simple: sin aro ni crecimiento
+      aro.visible = false; vidrio.scale.setScalar(R_LUPA * 2); matVidrio.opacity = 0.96 * c * c;
+      L.r = 0; return;
+    }
+    const r = sale > 0 ? 0.4 + (R_LUPA - 0.4) * sale : R_LUPA * (1 + 0.6 * (1 - entra));
+    L.r = r; aro.visible = true; aro.scale.set(r, r, 1); vidrio.scale.setScalar(r);
+    matVidrio.opacity = 0.96 * Math.min(1, c * 1.25);
+    aro.material.opacity = Math.min(1, c * 2);
+  }
+  // esferas de la molécula (para que el rótulo del H se atenúe si otro átomo lo tapa)
+  let esferasUna = [];
+  const _ws = new THREE.Vector3();
+  app.letreros.esferas = () => (L.paso === 2 ? esferasUna.map((m) => ({ p: m.getWorldPosition(new THREE.Vector3()), r: m.getWorldScale(_ws).x })) : null);
   const fin = cierre(app, 'sustancias/zoom', SUSTANCIAS.map((s) => ({ id: s.id, ...s.q })), { unaVez: true });
   let actual = SUSTANCIAS[0], sub = null, tls = null, etapas = [], listo = false, antes = -1;
   const rep = reproductor({ pasos: PASOS.map((t) => ({ t, dur: 3.2 })), accion: { texto: 'Acercarse', icono: IC.play } });
@@ -62,17 +100,19 @@ export function escenaZoom(app, grupo) {
       const extra = DIBUJOS[i](tls, g, actual, r, orbita) || {};
       return { g, rotulos, ...extra };
     });
-    rep.reiniciar(); listo = false; antes = -1;
+    esferasUna = (etapas[2] && etapas[2].esferas) || [];
+    rep.reiniciar(); listo = false; antes = -1; L.paso = -1; L.venia = false; L.sale = L.entra = 0;
     car.poner(id);
     fin.decir(`<b>${actual.t}.</b> Apriete <b>Acercarse</b> y vea de qué está hecho.`);
   }
   poner(actual.id);
-  app.extra.vida = { sustancia: () => actual.id, paso: () => (rep.estado().nuevo ? 0 : rep.estado().paso), t: () => rep.estado().t };
+  app.extra.vida = { sustancia: () => actual.id, paso: () => (rep.estado().nuevo ? 0 : rep.estado().paso), t: () => rep.estado().t, lupa: () => ({ visible: lupa.visible, radio: L.r, sale: L.sale, entra: L.entra }), hRotulos: () => etapas[2].rotulos.filter((s) => s.userData.ocluible).map((s) => s.userData.dice) };
 
   return {
     actualizar(dt) {
       const e = rep.actualizar(Math.min(dt, 1 / 20));
       const paso = e.nuevo ? 0 : e.paso;
+      mostrarLupa(e, paso);
       etapas.forEach((et, i) => {
         et.g.visible = i === paso;
         if (i !== paso) return;
@@ -93,7 +133,7 @@ export function escenaZoom(app, grupo) {
       if (!e.fin && listo) { listo = false; fin.ocultar(); }
     },
     caja: () => cajaDe(-6.6, -3.7, 6.6, 3.7, 1.6),
-    salir() { if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); fin.quitar(); },
+    salir() { app.letreros.esferas = null; if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); P.dispose(); fin.quitar(); },
   };
 }
 
@@ -174,17 +214,25 @@ function muchas(tl, g, s, r) {
 // 3) una partícula (o el grupo de iones o átomos que se repite en la red)
 function una(tl, g, s, r) {
   if (s.id === 'agua') {
-    const m = molecula('h2o', 2.1); g.add(m);
+    const m = molecula('h2o', 2.1, true, true); g.add(m);
     r('2 átomos de H\n+ 1 átomo de O', 4.3, 0.3);
+    // el rótulo de cada H va al costado exterior de su esfera (no encima) y se atenúa si otra esfera lo tapa
+    const esferas = m.children.filter((c) => c.isMesh && c.geometry === GEO.esfera);
+    esferas.filter((c) => c.scale.x < 0.6).forEach((c) => {
+      const der = c.position.x >= 0;
+      const t = r('H · hidrógeno', c.position.x + (der ? 1 : -1) * (c.scale.x + 0.15), c.position.y, { lado: der ? 'izq' : 'der' });
+      t.userData.ocluible = true;
+    });
+    return { esferas };
   } else if (s.id === 'oxigeno') {
-    const m = molecula('o2', 2.1); g.add(m);
+    const m = molecula('o2', 2.1, true, true); g.add(m);
     r('2 átomos de O\nunidos', 4.2, 0.3);
   } else if (s.id === 'sal') {
     const red = new THREE.Group(); red.rotation.set(0.42, -0.6, 0); g.add(red);
     const D = 1.35, palo = tl.mat({ color: '#B9C0CC' });
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) {
       const na = (i + j + k) % 2 === 1;
-      const m = atomo(na ? 'Na' : 'Cl', na ? 0.34 : 0.52, i !== 1 && k === 2 || (i === 1 && j === 1 && k === 2)); m.position.set((i - 1) * D, (j - 1) * D, (k - 1) * D); red.add(m);
+      const m = atomo(na ? 'Na' : 'Cl', na ? 0.34 : 0.52, i !== 1 && k === 2 || (i === 1 && j === 1 && k === 2), true); m.position.set((i - 1) * D, (j - 1) * D, (k - 1) * D); red.add(m);
       if (i < 2) tl.varilla(v3((i - 1) * D, (j - 1) * D, (k - 1) * D), v3(i * D, (j - 1) * D, (k - 1) * D), 0.04, palo, red);
       if (j < 2) tl.varilla(v3((i - 1) * D, (j - 1) * D, (k - 1) * D), v3((i - 1) * D, j * D, (k - 1) * D), 0.04, palo, red);
       if (k < 2) tl.varilla(v3((i - 1) * D, (j - 1) * D, (k - 1) * D), v3((i - 1) * D, (j - 1) * D, k * D), 0.04, palo, red);
@@ -197,7 +245,7 @@ function una(tl, g, s, r) {
     const pts = [];
     for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) pts.push([x, y, z]);
     for (const v of [0, 1]) pts.push([v, 0.5, 0.5], [0.5, v, 0.5], [0.5, 0.5, v]);
-    pts.forEach((p) => { const m = atomo('Cu', 0.55, p[2] === 1); m.position.set((p[0] - 0.5) * a, (p[1] - 0.5) * a, (p[2] - 0.5) * a); red.add(m); });
+    pts.forEach((p) => { const m = atomo('Cu', 0.55, p[2] === 1, true); m.position.set((p[0] - 0.5) * a, (p[1] - 0.5) * a, (p[2] - 0.5) * a); red.add(m); });
     // las aristas del cubo que se repite, para que se vea el orden
     const lineas = new THREE.LineSegments(tl.guardar(new THREE.EdgesGeometry(tl.guardar(new THREE.BoxGeometry(a, a, a)))), tl.guardar(new THREE.LineBasicMaterial({ color: '#6B7280' })));
     lineas.raycast = () => {}; red.add(lineas);
@@ -207,7 +255,7 @@ function una(tl, g, s, r) {
 
 // 4) un solo átomo
 function unAtomo(tl, g, s, r) {
-  const m = atomo(s.at, s.at === 'Na' ? 1.55 : s.at === 'Cu' ? 2.0 : 1.7); g.add(m);
+  const m = atomo(s.at, s.at === 'Na' ? 1.55 : s.at === 'Cu' ? 2.0 : 1.7, true, true); g.add(m);
   r(s.id === 'sal' ? 'Ion sodio, Na⁺' : `Átomo de ${s.nombreAt}`, 4.4, 0.8);
   r(s.id === 'sal' ? '11 protones\n10 electrones' : `${s.p} protones\n${s.p} electrones`, 4.4, -0.6);
 }
