@@ -24,6 +24,8 @@ archivo_proyecto/
 /AUDITORIA_*.md
 /instruccion.md
 /CLAUDE.md
+/DESIGN.md
+/NOTAS_*.md
 
 # Registros de las pruebas de cierre: solo locales, no se suben
 /pruebas_*.txt
