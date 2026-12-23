@@ -1,0 +1,2026 @@
+{
+ "1366x768": {
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ]
+ },
+ "1366x768-docente": {
+  "cotidianas-atmosfera": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-combustion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-evidencias": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-fermentacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-neutralizacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-oxidacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-rapidez": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-tipos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "enlace-metalico": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-aire": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-cuerpo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-universo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "estequiometria-formula": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-fotosintesis": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-limitante": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-mol": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-molar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-proporciones": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-rendimiento": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-calor": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-conveccion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-electrica": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-globo": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-llama": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-temperatura": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "fuerzas-geometria": [
+   "abierto · aplastada · #panelCuerpo › .tabla-env"
+  ],
+  "materia-estados": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "abierto · inalcanzable · .tablero.cp › .tb-cab",
+   "oculto · solape · btnMenu ∩ tablero",
+   "plegado · inalcanzable · .tablero.cp › .cp-chips",
+   "plegado · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "reacciones": [
+   "presentar · solape · ecuacion ∩ salirPres"
+  ],
+  "tabla-alcalinos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-armar": [
+   "oculto · solape · btnMenu ∩ tablero",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-historia": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-propiedades": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-tabla3d": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ]
+ },
+ "1920x1080": {
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ]
+ },
+ "390x844": {
+  "atomo-armar": [
+   "abierto · solape · panel ∩ panel-der",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-isotopos": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-particulas": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-electroscopio": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-riesgos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-circuito": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-abierto": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-asado": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-datos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-atmosfera": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-combustion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-evidencias": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-fermentacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-neutralizacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-oxidacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-rapidez": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-tipos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "enlace-covalente": [
+   "abierto · solape · panel ∩ panel-der",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-formacion": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ ficha-enlace"
+  ],
+  "enlace-ionico": [
+   "abierto · solape · panel ∩ panel-der",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-metalico": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Golpear el metal",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Golpear el metal",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Golpear el metal",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Golpear el metal",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-octeto": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Ver cómo lo logra",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Ver cómo lo logra",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Ver cómo lo logra",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Ver cómo lo logra",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-prediccion": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-propiedades": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-redes": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-aire": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-bio": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-chon": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-corteza": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-cuerpo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-litio": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-universo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "estequiometria-formula": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-fotosintesis": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-limitante": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-mol": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-molar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-proporciones": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-rendimiento": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Hacer el experimento",
+   "abierto · solape · panel ∩ dock",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-calor": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-conveccion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-electrica": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-globo": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-llama": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-temperatura": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "fuerzas-dipolo": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-geometria": [
+   "abierto · aplastada · #panelCuerpo › .tabla-env",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "fuerzas-polaridad": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-puentes": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "generacion-generador": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-matriz": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-panel": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-pila": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "materia-estados": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "materia-mezclas": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "abierto · inalcanzable · .tablero.cp › .cp-chips",
+   "abierto · inalcanzable · .tablero.cp › .cp-cols",
+   "abierto · inalcanzable · .tablero.cp › .tb-cab",
+   "abierto · solape · panel ∩ tablero",
+   "oculto · inalcanzable · .tablero.cp › .cp-chips",
+   "oculto · inalcanzable · .tablero.cp › .cp-cols",
+   "oculto · inalcanzable · .tablero.cp › .tb-cab",
+   "plegado · inalcanzable · .tablero.cp › .cp-chips",
+   "plegado · inalcanzable · .tablero.cp › .cp-cols",
+   "plegado · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · inalcanzable · .tablero.cp › .cp-chips",
+   "presentar · inalcanzable · .tablero.cp › .cp-cols",
+   "presentar · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ franja",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-estados": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ nom-tablon",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-fabrica": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ nom-tablon",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-formacion": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ nom-tablon",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-nombres": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "reacciones": [
+   "abierto · solape · panel ∩ ecuacion",
+   "presentar · solape · ecuacion ∩ salirPres"
+  ],
+  "sustancias-alotropos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-zoom": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-alcalinos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-armar": [
+   "abierto · cortado · Base (Z = 1 a 20)",
+   "abierto · cortado · Tabla completa (Z = 1 a 118)",
+   "abierto · solape · panel ∩ tablero",
+   "oculto · cortado · Base (Z = 1 a 20)",
+   "oculto · cortado · Tabla completa (Z = 1 a 118)",
+   "plegado · cortado · Base (Z = 1 a 20)",
+   "plegado · cortado · Tabla completa (Z = 1 a 118)",
+   "presentar · cortado · Base (Z = 1 a 20)",
+   "presentar · cortado · Tabla completa (Z = 1 a 118)",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-historia": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-propiedades": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-tabla3d": [
+   "abierto · cortado · Familia",
+   "abierto · cortado · Propiedad",
+   "abierto · solape · panel ∩ dock",
+   "oculto · cortado · Familia",
+   "oculto · cortado · Propiedad",
+   "plegado · cortado · Familia",
+   "plegado · cortado · Propiedad",
+   "presentar · cortado · Familia",
+   "presentar · cortado · Propiedad",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ],
+  "vida-cadenas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-carbono": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Seguir un átomo",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Seguir un átomo",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Seguir un átomo",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Seguir un átomo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-nitrogeno": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Seguir el nitrógeno",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Seguir el nitrógeno",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Seguir el nitrógeno",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Seguir el nitrógeno",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-recursos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-tierra": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-traza": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ]
+ },
+ "390x844-tactil": {
+  "atomo-armar": [
+   "abierto · solape · panel ∩ panel-der",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-isotopos": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-particulas": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-electroscopio": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Hacer el experimento",
+   "abierto · solape · panel ∩ dock",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-riesgos": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Ver qué pasa",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Ver qué pasa",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Ver qué pasa",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Ver qué pasa",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-circuito": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-abierto": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-asado": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-datos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-atmosfera": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-combustion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-evidencias": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-fermentacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-neutralizacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-oxidacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-rapidez": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-tipos": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Quemar magnesio",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Quemar magnesio",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Quemar magnesio",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Quemar magnesio",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "enlace-covalente": [
+   "abierto · solape · panel ∩ panel-der",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-formacion": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ ficha-enlace"
+  ],
+  "enlace-ionico": [
+   "abierto · solape · panel ∩ panel-der",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-metalico": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Golpear el metal",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Golpear el metal",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Golpear el metal",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Golpear el metal",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-octeto": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Ver cómo lo logra",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Ver cómo lo logra",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Ver cómo lo logra",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Ver cómo lo logra",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-prediccion": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-propiedades": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-redes": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-aire": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-bio": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-chon": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-corteza": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-cuerpo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-litio": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-universo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "estequiometria-formula": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-fotosintesis": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-limitante": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-mol": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-molar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-proporciones": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-rendimiento": [
+   "abierto · cortado · Paso 6",
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Hacer el experimento",
+   "abierto · solape · panel ∩ dock",
+   "oculto · cortado · Paso 6",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · cortado · Paso 6",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · cortado · Paso 6",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-calor": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-conveccion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-electrica": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-globo": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-llama": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-temperatura": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "fuerzas-dipolo": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-geometria": [
+   "abierto · aplastada · #panelCuerpo › .tabla-env",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "fuerzas-polaridad": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-puentes": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "generacion-generador": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-matriz": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-panel": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-pila": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "materia-estados": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "materia-mezclas": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "abierto · inalcanzable · .tablero.cp › .cp-chips",
+   "abierto · inalcanzable · .tablero.cp › .cp-cols",
+   "abierto · inalcanzable · .tablero.cp › .tb-cab",
+   "abierto · solape · panel ∩ tablero",
+   "oculto · inalcanzable · .tablero.cp › .cp-chips",
+   "oculto · inalcanzable · .tablero.cp › .cp-cols",
+   "oculto · inalcanzable · .tablero.cp › .tb-cab",
+   "plegado · inalcanzable · .tablero.cp › .cp-chips",
+   "plegado · inalcanzable · .tablero.cp › .cp-cols",
+   "plegado · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · inalcanzable · .tablero.cp › .cp-chips",
+   "presentar · inalcanzable · .tablero.cp › .cp-cols",
+   "presentar · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ franja",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-estados": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ nom-tablon",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-fabrica": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ nom-tablon",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-formacion": [
+   "abierto · solape · panel ∩ dock",
+   "abierto · solape · panel ∩ nom-tablon",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-nombres": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "reacciones": [
+   "abierto · solape · panel ∩ ecuacion",
+   "presentar · solape · ecuacion ∩ salirPres"
+  ],
+  "sustancias-alotropos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-zoom": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Acercarse",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Acercarse",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Acercarse",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Acercarse",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-alcalinos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-armar": [
+   "abierto · cortado · Base (Z = 1 a 20)",
+   "abierto · cortado · Tabla completa (Z = 1 a 118)",
+   "abierto · solape · panel ∩ tablero",
+   "oculto · cortado · Base (Z = 1 a 20)",
+   "oculto · cortado · Tabla completa (Z = 1 a 118)",
+   "plegado · cortado · Base (Z = 1 a 20)",
+   "plegado · cortado · Tabla completa (Z = 1 a 118)",
+   "presentar · cortado · Base (Z = 1 a 20)",
+   "presentar · cortado · Tabla completa (Z = 1 a 118)",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-historia": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-propiedades": [
+   "abierto · solape · panel ∩ dock",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-tabla3d": [
+   "abierto · cortado · Familia",
+   "abierto · cortado · Propiedad",
+   "abierto · solape · panel ∩ dock",
+   "oculto · cortado · Familia",
+   "oculto · cortado · Propiedad",
+   "plegado · cortado · Familia",
+   "plegado · cortado · Propiedad",
+   "presentar · cortado · Familia",
+   "presentar · cortado · Propiedad",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ],
+  "vida-cadenas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-carbono": [
+   "abierto · cortado · Paso 6",
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Seguir un átomo",
+   "oculto · cortado · Paso 6",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Seguir un átomo",
+   "plegado · cortado · Paso 6",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Seguir un átomo",
+   "presentar · cortado · Paso 6",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Seguir un átomo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-nitrogeno": [
+   "abierto · cortado · Paso 6",
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Seguir el nitrógeno",
+   "oculto · cortado · Paso 6",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Seguir el nitrógeno",
+   "plegado · cortado · Paso 6",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Seguir el nitrógeno",
+   "presentar · cortado · Paso 6",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Seguir el nitrógeno",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-recursos": [
+   "abierto · cortado · ×1",
+   "abierto · principal-fuera · Del mineral al uso",
+   "abierto · solape · panel ∩ dock",
+   "oculto · cortado · ×1",
+   "oculto · principal-fuera · Del mineral al uso",
+   "plegado · cortado · ×1",
+   "plegado · principal-fuera · Del mineral al uso",
+   "presentar · cortado · ×1",
+   "presentar · principal-fuera · Del mineral al uso",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-tierra": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-traza": [
+   "abierto · solape · anuncio ∩ graficoVivo",
+   "oculto · solape · anuncio ∩ graficoVivo",
+   "plegado · solape · anuncio ∩ graficoVivo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ]
+ },
+ "844x390": {
+  "atomo-armar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-isotopos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-particulas": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-electroscopio": [
+   "abierto · principal-fuera · Hacer el experimento",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-riesgos": [
+   "abierto · principal-fuera · Ver qué pasa",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-casa": [
+   "abierto · principal-fuera · Ver la sobrecarga",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-circuito": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-abierto": [
+   "abierto · principal-fuera · Hacer reaccionar",
+   "oculto · principal-fuera · Hacer reaccionar",
+   "plegado · principal-fuera · Hacer reaccionar",
+   "presentar · principal-fuera · Hacer reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-asado": [
+   "abierto · principal-fuera · Encender",
+   "oculto · principal-fuera · Encender",
+   "plegado · principal-fuera · Encender",
+   "presentar · principal-fuera · Encender",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-datos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-atmosfera": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-combustion": [
+   "abierto · principal-fuera · Reaccionar",
+   "oculto · principal-fuera · Reaccionar",
+   "plegado · principal-fuera · Reaccionar",
+   "presentar · principal-fuera · Reaccionar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-evidencias": [
+   "abierto · principal-fuera · Echar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-fermentacion": [
+   "abierto · principal-fuera · Esperar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-neutralizacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-oxidacion": [
+   "abierto · principal-fuera · Pasan los días",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-rapidez": [
+   "abierto · principal-fuera · Mezclar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-tipos": [
+   "abierto · principal-fuera · Quemar magnesio",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "enlace-covalente": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-ionico": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-metalico": [
+   "abierto · principal-fuera · Golpear el metal",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-prediccion": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-aire": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-bio": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-cuerpo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-litio": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-universo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "estequiometria-formula": [
+   "abierto · principal-fuera · Calcular",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-fotosintesis": [
+   "abierto · principal-fuera · Hacer fotosíntesis",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-limitante": [
+   "abierto · principal-fuera · Armar",
+   "oculto · principal-fuera · Armar",
+   "plegado · principal-fuera · Armar",
+   "presentar · principal-fuera · Armar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-mol": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-molar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-proporciones": [
+   "abierto · principal-fuera · Reaccionar",
+   "oculto · principal-fuera · Reaccionar",
+   "plegado · principal-fuera · Reaccionar",
+   "presentar · principal-fuera · Reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-rendimiento": [
+   "abierto · principal-fuera · Hacer el experimento",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-calor": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-conveccion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-electrica": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-globo": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-llama": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-temperatura": [
+   "abierto · principal-fuera · Juntar",
+   "oculto · principal-fuera · Juntar",
+   "plegado · principal-fuera · Juntar",
+   "presentar · principal-fuera · Juntar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "fuerzas-geometria": [
+   "abierto · aplastada · #panelCuerpo › .tabla-env"
+  ],
+  "fuerzas-polaridad": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-puentes": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "generacion-generador": [
+   "abierto · principal-fuera · Hacer girar",
+   "oculto · principal-fuera · Hacer girar",
+   "plegado · principal-fuera · Hacer girar",
+   "presentar · principal-fuera · Hacer girar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-matriz": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-panel": [
+   "abierto · principal-fuera · Pasar el día",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-pila": [
+   "abierto · principal-fuera · Conectar la pila",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "materia-estados": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "abierto · inalcanzable · .tablero.cp › .cp-chips",
+   "abierto · inalcanzable · .tablero.cp › .cp-cols",
+   "abierto · inalcanzable · .tablero.cp › .tb-cab",
+   "oculto · inalcanzable · .tablero.cp › .cp-chips",
+   "oculto · inalcanzable · .tablero.cp › .cp-cols",
+   "oculto · inalcanzable · .tablero.cp › .tb-cab",
+   "plegado · inalcanzable · .tablero.cp › .cp-chips",
+   "plegado · inalcanzable · .tablero.cp › .cp-cols",
+   "plegado · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · inalcanzable · .tablero.cp › .cp-chips",
+   "presentar · inalcanzable · .tablero.cp › .cp-cols",
+   "presentar · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "abierto · principal-fuera · Calentar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "abierto · principal-fuera · Calentar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-estados": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-fabrica": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-formacion": [
+   "abierto · principal-fuera · Formar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-nombres": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "reacciones": [
+   "presentar · solape · ecuacion ∩ salirPres"
+  ],
+  "sustancias-alotropos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-zoom": [
+   "abierto · principal-fuera · Acercarse",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-alcalinos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-armar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-historia": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-propiedades": [
+   "abierto · principal-fuera · Calor",
+   "abierto · principal-fuera · Golpe",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-tabla3d": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ],
+  "vida-cadenas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-carbono": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-nitrogeno": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-recursos": [
+   "abierto · principal-fuera · Del mineral al uso",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-tierra": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-traza": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ]
+ },
+ "844x390-docente": {
+  "atomo-armar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-isotopos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-particulas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-electroscopio": [
+   "abierto · principal-fuera · Hacer el experimento",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-riesgos": [
+   "abierto · principal-fuera · Ver qué pasa",
+   "oculto · principal-fuera · Ver qué pasa",
+   "plegado · principal-fuera · Ver qué pasa",
+   "presentar · principal-fuera · Ver qué pasa",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-casa": [
+   "abierto · principal-fuera · Ver la sobrecarga",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-circuito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-abierto": [
+   "abierto · principal-fuera · Hacer reaccionar",
+   "oculto · principal-fuera · Hacer reaccionar",
+   "plegado · principal-fuera · Hacer reaccionar",
+   "presentar · principal-fuera · Hacer reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-asado": [
+   "abierto · principal-fuera · Encender",
+   "oculto · principal-fuera · Encender",
+   "plegado · principal-fuera · Encender",
+   "presentar · principal-fuera · Encender",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-datos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-atmosfera": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-combustion": [
+   "abierto · principal-fuera · Reaccionar",
+   "oculto · principal-fuera · Reaccionar",
+   "plegado · principal-fuera · Reaccionar",
+   "presentar · principal-fuera · Reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-evidencias": [
+   "abierto · principal-fuera · Echar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-fermentacion": [
+   "abierto · principal-fuera · Esperar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-neutralizacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-oxidacion": [
+   "abierto · principal-fuera · Pasan los días",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-rapidez": [
+   "abierto · principal-fuera · Mezclar",
+   "oculto · principal-fuera · Mezclar",
+   "plegado · principal-fuera · Mezclar",
+   "presentar · principal-fuera · Mezclar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-tipos": [
+   "abierto · principal-fuera · Quemar magnesio",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "enlace-covalente": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-ionico": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-metalico": [
+   "abierto · principal-fuera · Golpear el metal",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-octeto": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-prediccion": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-redes": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-aire": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-bio": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-corteza": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-cuerpo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-litio": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-universo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "estequiometria-formula": [
+   "abierto · principal-fuera · Calcular",
+   "oculto · principal-fuera · Calcular",
+   "plegado · principal-fuera · Calcular",
+   "presentar · principal-fuera · Calcular",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-fotosintesis": [
+   "abierto · principal-fuera · Hacer fotosíntesis",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-limitante": [
+   "abierto · principal-fuera · Armar",
+   "oculto · principal-fuera · Armar",
+   "plegado · principal-fuera · Armar",
+   "presentar · principal-fuera · Armar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-mol": [
+   "abierto · principal-fuera · Contar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-molar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-proporciones": [
+   "abierto · principal-fuera · Reaccionar",
+   "oculto · principal-fuera · Reaccionar",
+   "plegado · principal-fuera · Reaccionar",
+   "presentar · principal-fuera · Reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-rendimiento": [
+   "abierto · principal-fuera · Hacer el experimento",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-calor": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-conveccion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-electrica": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-globo": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-llama": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-temperatura": [
+   "abierto · principal-fuera · Juntar",
+   "oculto · principal-fuera · Juntar",
+   "plegado · principal-fuera · Juntar",
+   "presentar · principal-fuera · Juntar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "fuerzas-geometria": [
+   "abierto · aplastada · #panelCuerpo › .tabla-env",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "fuerzas-polaridad": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-puentes": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "generacion-generador": [
+   "abierto · principal-fuera · Hacer girar",
+   "oculto · principal-fuera · Hacer girar",
+   "plegado · principal-fuera · Hacer girar",
+   "presentar · principal-fuera · Hacer girar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-matriz": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-panel": [
+   "abierto · principal-fuera · Pasar el día",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-pila": [
+   "abierto · principal-fuera · Conectar la pila",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "materia-estados": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "materia-mezclas": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "abierto · inalcanzable · .tablero.cp › .cp-chips",
+   "abierto · inalcanzable · .tablero.cp › .cp-cols",
+   "abierto · inalcanzable · .tablero.cp › .tb-cab",
+   "oculto · inalcanzable · .tablero.cp › .cp-chips",
+   "oculto · inalcanzable · .tablero.cp › .cp-cols",
+   "oculto · inalcanzable · .tablero.cp › .tb-cab",
+   "plegado · inalcanzable · .tablero.cp › .cp-chips",
+   "plegado · inalcanzable · .tablero.cp › .cp-cols",
+   "plegado · inalcanzable · .tablero.cp › .tb-cab",
+   "plegado · solape · panel ∩ tablero",
+   "presentar · inalcanzable · .tablero.cp › .cp-chips",
+   "presentar · inalcanzable · .tablero.cp › .cp-cols",
+   "presentar · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "abierto · principal-fuera · Calentar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "abierto · principal-fuera · Calentar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-estados": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-fabrica": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-formacion": [
+   "abierto · principal-fuera · Formar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-nombres": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "reacciones": [
+   "presentar · solape · ecuacion ∩ salirPres"
+  ],
+  "sustancias-alotropos": [
+   "abierto · principal-fuera · Llega luz UV",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-zoom": [
+   "abierto · principal-fuera · Acercarse",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-alcalinos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-armar": [
+   "plegado · solape · panel ∩ tablero",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-historia": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-propiedades": [
+   "abierto · principal-fuera · Calor",
+   "abierto · principal-fuera · Electricidad",
+   "abierto · principal-fuera · Golpe",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-tabla3d": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ],
+  "vida-cadenas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-carbono": [
+   "abierto · principal-fuera · Seguir un átomo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-nitrogeno": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-recursos": [
+   "abierto · principal-fuera · Del mineral al uso",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-tierra": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-traza": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ]
+ },
+ "844x390-tactil": {
+  "atomo-armar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-isotopos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "atomo-particulas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-electroscopio": [
+   "abierto · principal-fuera · Hacer el experimento",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cargas-riesgos": [
+   "abierto · principal-fuera · Ver qué pasa",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-casa": [
+   "abierto · principal-fuera · Ver la sobrecarga",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "circuitos-circuito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-abierto": [
+   "abierto · principal-fuera · Hacer reaccionar",
+   "oculto · principal-fuera · Hacer reaccionar",
+   "plegado · principal-fuera · Hacer reaccionar",
+   "presentar · principal-fuera · Hacer reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-asado": [
+   "abierto · principal-fuera · Encender",
+   "oculto · principal-fuera · Encender",
+   "plegado · principal-fuera · Encender",
+   "presentar · principal-fuera · Encender",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "conservacion-datos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-atmosfera": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-combustion": [
+   "abierto · principal-fuera · Reaccionar",
+   "oculto · principal-fuera · Reaccionar",
+   "plegado · principal-fuera · Reaccionar",
+   "presentar · principal-fuera · Reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-evidencias": [
+   "abierto · principal-fuera · Echar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-fermentacion": [
+   "abierto · principal-fuera · Esperar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-neutralizacion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-oxidacion": [
+   "abierto · principal-fuera · Pasan los días",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-rapidez": [
+   "abierto · principal-fuera · Mezclar",
+   "oculto · principal-fuera · Mezclar",
+   "plegado · principal-fuera · Mezclar",
+   "presentar · principal-fuera · Mezclar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "cotidianas-tipos": [
+   "abierto · principal-fuera · Quemar magnesio",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "enlace-covalente": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-ionico": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-metalico": [
+   "abierto · principal-fuera · Golpear el metal",
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-octeto": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-prediccion": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "enlace-redes": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-aire": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-bio": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "entorno-cuerpo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-litio": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "entorno-universo": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "estequiometria-formula": [
+   "abierto · principal-fuera · Calcular",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-fotosintesis": [
+   "abierto · principal-fuera · Hacer fotosíntesis",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-limitante": [
+   "abierto · principal-fuera · Armar",
+   "oculto · principal-fuera · Armar",
+   "plegado · principal-fuera · Armar",
+   "presentar · principal-fuera · Armar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-mol": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-molar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-proporciones": [
+   "abierto · principal-fuera · Reaccionar",
+   "oculto · principal-fuera · Reaccionar",
+   "plegado · principal-fuera · Reaccionar",
+   "presentar · principal-fuera · Reaccionar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "estequiometria-rendimiento": [
+   "abierto · principal-fuera · Hacer el experimento",
+   "oculto · principal-fuera · Hacer el experimento",
+   "plegado · principal-fuera · Hacer el experimento",
+   "presentar · principal-fuera · Hacer el experimento",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-calor": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-conveccion": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-electrica": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-globo": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-llama": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "experimentos-temperatura": [
+   "abierto · principal-fuera · Juntar",
+   "oculto · principal-fuera · Juntar",
+   "plegado · principal-fuera · Juntar",
+   "presentar · principal-fuera · Juntar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "fuerzas-geometria": [
+   "abierto · aplastada · #panelCuerpo › .tabla-env"
+  ],
+  "fuerzas-polaridad": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "fuerzas-puentes": [
+   "presentar · solape · herramientas ∩ salirPres"
+  ],
+  "generacion-generador": [
+   "abierto · principal-fuera · Hacer girar",
+   "oculto · principal-fuera · Hacer girar",
+   "plegado · principal-fuera · Hacer girar",
+   "presentar · principal-fuera · Hacer girar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-matriz": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-panel": [
+   "abierto · principal-fuera · Pasar el día",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "generacion-pila": [
+   "abierto · principal-fuera · Conectar la pila",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "materia-estados": [
+   "presentar · solape · dock ∩ salirPres"
+  ],
+  "modelos-bohr": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-chadwick": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-comparar": [
+   "abierto · inalcanzable · .tablero.cp › .cp-chips",
+   "abierto · inalcanzable · .tablero.cp › .cp-cols",
+   "abierto · inalcanzable · .tablero.cp › .tb-cab",
+   "oculto · inalcanzable · .tablero.cp › .cp-chips",
+   "oculto · inalcanzable · .tablero.cp › .cp-cols",
+   "oculto · inalcanzable · .tablero.cp › .tb-cab",
+   "plegado · inalcanzable · .tablero.cp › .cp-chips",
+   "plegado · inalcanzable · .tablero.cp › .cp-cols",
+   "plegado · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · inalcanzable · .tablero.cp › .cp-chips",
+   "presentar · inalcanzable · .tablero.cp › .cp-cols",
+   "presentar · inalcanzable · .tablero.cp › .tb-cab",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuantico": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-cuatro": [
+   "abierto · principal-fuera · Calentar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-dalton": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-democrito": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-leyes": [
+   "abierto · principal-fuera · Calentar",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-millikan": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-rutherford": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "modelos-thomson": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-casa": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-estados": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-fabrica": [
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-formacion": [
+   "abierto · principal-fuera · Formar",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "nomenclatura-nombres": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "reacciones": [
+   "presentar · solape · ecuacion ∩ salirPres"
+  ],
+  "sustancias-alotropos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-clasificar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "sustancias-zoom": [
+   "abierto · principal-fuera · Acercarse",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-alcalinos": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-armar": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-historia": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-propiedades": [
+   "abierto · principal-fuera · Calor",
+   "abierto · principal-fuera · Golpe",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "tabla-tabla3d": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "ventana-guia": [
+   "ventana · aplastada · .ayuda-caja › .tabla-env",
+   "ventana · filas-ocultas · tabla de modos y objetivos"
+  ],
+  "vida-cadenas": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-carbono": [
+   "abierto · principal-fuera · Seguir un átomo",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-nitrogeno": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-recursos": [
+   "abierto · principal-fuera · Del mineral al uso",
+   "presentar · solape · dock ∩ salirPres",
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-tierra": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ],
+  "vida-traza": [
+   "presentar · solape · linea-env ∩ salirPres"
+  ]
+ }
+}

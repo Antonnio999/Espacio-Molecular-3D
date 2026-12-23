@@ -49,6 +49,12 @@ const finCabeza = pagina.indexOf('</style>') + '</style>'.length;
 const cabeza = pagina.slice(0, finCabeza);
 const cuerpo = pagina.slice(finCabeza);
 const local = `<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n${cabeza}\n</head>\n<body>${cuerpo}\n</body>\n</html>\n`;
+// Presupuesto de peso, en bytes de verdad: avisa al pasar el objetivo y se detiene al pasar el techo. El techo queda bajo los
+// 32 MiB de MAXIMO_PAGINA (actualizacion.rs): una página más grande no la aceptarían las apps ya instaladas.
+const PESO_OBJETIVO = 10e6, PESO_TECHO = 30e6, peso = Buffer.byteLength(local);
+const enMB = (b) => `${(b / 1e6).toFixed(2).replace('.', ',')} MB`;
+if (peso > PESO_TECHO) { console.error(`No se armó nada: el HTML pesa ${enMB(peso)} y el techo es ${enMB(PESO_TECHO)}.`); process.exit(1); }
+if (peso > PESO_OBJETIVO) console.warn(`AVISO: el HTML pesa ${enMB(peso)} y el objetivo es ${enMB(PESO_OBJETIVO)}.`);
 fs.writeFileSync(path.join(raiz, 'dist/Espacio_Molecular_3D.html'), local);
 
 // Versión web instalable (GitHub Pages): manifiesto, íconos y un service worker para abrir sin barra del navegador y sin internet
@@ -84,4 +90,4 @@ fs.mkdirSync(dirEsc, { recursive: true });
 fs.writeFileSync(path.join(dirEsc, 'index.html'), local);
 fs.copyFileSync(path.join(raiz, 'exe/icono.ico'), path.join(dirEsc, 'icono.ico'));
 console.log('versión', VERSION, '· app', VERSION_APP);
-console.log('listo', (local.length / 1024).toFixed(0) + ' KB', r.warnings.length ? r.warnings : '');
+console.log('listo', `${peso.toLocaleString('es-CL')} bytes (${enMB(peso)} de ${enMB(PESO_TECHO)})`, r.warnings.length ? r.warnings : '');

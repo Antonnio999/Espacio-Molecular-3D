@@ -44,6 +44,25 @@ function prueba(nombre, ok, detalle) {
   log(`${ok ? 'BIEN ' : 'FALLA'} ${nombre}${detalle === undefined ? '' : ` · ${typeof detalle === 'string' ? detalle : JSON.stringify(detalle)}`}`);
 }
 
+/* ---------- peso: no necesita navegador ---------- */
+// HTML: objetivo 10 MB, techo 30 MB (bajo los 32 MiB que acepta actualizacion.rs). EXE: objetivo 14 MB, techo 50 MB.
+// El EXE es el HTML más unos 3,83 MB: si esa resta se sale de rango, el EXE engordó por su cuenta o lleva otra página.
+{
+  const RAIZ = path.resolve(FUENTE, '..'), mb = (b) => `${(b / 1e6).toFixed(2).replace('.', ',')} MB`;
+  const pesar = (nombre, ruta, objetivo, techo) => {
+    const b = fs.statSync(ruta).size;
+    prueba(`Peso: ${nombre} bajo el techo de ${mb(techo)}`, b <= techo, `${b.toLocaleString('es-CL')} bytes`);
+    if (b > objetivo) log(`AVISO ${nombre} pesa ${mb(b)}; el objetivo es ${mb(objetivo)}`);
+    return b;
+  };
+  pesar('HTML de dist', SUELTO, 10e6, 30e6);
+  const [html, exe] = ['html', 'exe'].map((x) => path.join(RAIZ, `Espacio Molecular 3D versión ${VERSION}.${x}`));
+  if (fs.existsSync(html) && fs.existsSync(exe)) {
+    const h = pesar(`HTML ${VERSION}`, html, 10e6, 30e6), e = pesar(`EXE ${VERSION}`, exe, 14e6, 50e6);
+    prueba('Peso: EXE menos HTML entre 3,5 y 4,5 MB', e - h >= 3.5e6 && e - h <= 4.5e6, mb(e - h));
+  } else log(`AVISO: falta el HTML o el EXE ${VERSION} en la raíz: su peso queda sin revisar (al cierre tienen que estar)`);
+}
+
 /* ---------- servidores locales (imitan GitHub Pages) ---------- */
 const hijos = [];
 function servidor(carpeta, puerto, ...extra) {
@@ -221,6 +240,28 @@ try {
     revisarConsola(c, `Web al día ${w}×${h}`);
     await captura(c, `web-al-dia-${w}x${h}`);
     await captura(c, `web-al-dia-${w}x${h}-esquina`, { x: w - 520, y: h - 60, width: 520, height: 60 });
+    await cerrar(c);
+  }
+
+  /* ---------- 1b) web sin conexión: la página queda guardada una sola vez y abre con el servidor apagado ---------- */
+  {
+    servidor(path.join(FUENTE, 'dist', 'web'), 8768);
+    const suyo = hijos[hijos.length - 1];
+    for (let i = 0; i < 50 && !await fetch('http://127.0.0.1:8768/version.json').then(() => true, () => false); i++) await esperar(100);
+    const c = await abrir({ url: 'http://127.0.0.1:8768/', ancho: 1366, alto: 768 });
+    const listo = await esperarQue(c, `navigator.serviceWorker && navigator.serviceWorker.controller`, 15000);
+    // se recarga ya con el service worker al mando, que es cuando podría guardar una segunda copia
+    await c.enviar('Page.reload'); await esperar(500);
+    await esperarQue(c, `document.querySelector('#portada .pt-version') && !document.getElementById('carga')`, 20000);
+    await esperar(800);
+    const copias = await c.eval(`(async () => { const L = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) { const p = new URL(r.url).pathname; if (p.endsWith('/') || p.endsWith('.html')) L.push(k + ' ' + p); } return L; })()`);
+    prueba('Web sin conexión: la página se guarda una sola vez', listo && copias.length === 1, copias);
+    suyo.kill(); await esperar(400);
+    const apagado = !await fetch('http://127.0.0.1:8768/version.json').then(() => true, () => false);
+    await c.eval('window.__antes = 1');
+    await c.enviar('Page.navigate', { url: 'http://127.0.0.1:8768/' });
+    const abre = await esperarQue(c, `window.__antes === undefined && document.querySelector('#portada .pt-version') && !document.getElementById('carga')`, 20000);
+    prueba('Web sin conexión: abre desde la copia guardada, con el servidor apagado', apagado && abre);
     await cerrar(c);
   }
 

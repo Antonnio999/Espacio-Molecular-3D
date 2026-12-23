@@ -38,7 +38,9 @@ export function parteDe(lista, parte) {
 
 // cajas de la interfaz que no se deben pisar entre sí
 export const JS_SOLAPES = `(()=>{
-  const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-btn, .preguntas-caja, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';
+  const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-btn, .preguntas-caja, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #salirPres, #verUI, #menu, #desLista, .nom-tablon';
+  // el menú se abre a propósito encima de los recuadros: solo no debe tapar su propio botón ni salirse de la pantalla
+  const encima = (e) => e.id === 'menu', conMenu = (e) => e.id === 'btnMenu';
   // La portada de un celular chico se desliza (con-scroll): se mide con ella al final, donde la paleta fija no debe
   // tapar nada; lo que queda más arriba o más abajo se alcanza deslizando, no está “fuera de la pantalla”
   const portada = document.getElementById('portada'), desliza = !!portada && !portada.hidden && portada.classList.contains('con-scroll');
@@ -51,6 +53,7 @@ export const JS_SOLAPES = `(()=>{
   for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
     const a = cajas[i], b = cajas[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    if ((encima(a.e) && !conMenu(b.e)) || (encima(b.e) && !conMenu(a.e))) continue;
     const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (ix > 2 && iy > 2) out.push(a.n + ' ∩ ' + b.n + ' (' + Math.round(ix) + '×' + Math.round(iy) + ')');
   }
@@ -60,11 +63,91 @@ export const JS_SOLAPES = `(()=>{
   return out;
 })()`;
 
+// Lo que JS_SOLAPES no ve: botones cortados o fuera de la vista, contenido que no se alcanza deslizando y cajas aplastadas.
+// Devuelve [{ tipo, que, det }]: «tipo» y «que» identifican la falla; «det» son las medidas.
+export const JS_VISTA = `(()=>{
+  const out = [], app = document.getElementById('app'), W = innerWidth, H = innerHeight;
+  const nombre = (e) => { const ba = e.querySelector('.ba-txt'); return (((ba && ba.textContent) || e.getAttribute('aria-label') || e.textContent || e.title || '').replace(/\\s+/g, ' ').trim().slice(0, 32)) || clase(e); };
+  const clase = (e) => e.id ? '#' + e.id : '.' + (e.className.baseVal ?? e.className ?? e.tagName).toString().split(' ').filter(Boolean).slice(0, 2).join('.');
+  const seVe = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }); };
+  const pon = (tipo, que, det) => { if (!out.some((x) => x.tipo === tipo && x.que === que)) out.push({ tipo, que, det }); };
+  const ventana = [...document.querySelectorAll('#ayuda, #guia, #ajustes, [role=dialog][aria-modal=true]')].find((e) => !e.hidden && seVe(e));
+  const portada = document.getElementById('portada'), raiz = ventana || (portada && !portada.hidden ? portada : app);
+
+  /* 1. botones: lo que se ve de cada uno, recortado por sus cajas y por la pantalla */
+  for (const e of raiz.querySelectorAll('.baccion, .btn, .segb, .rp-b, .rp-paso, .chip, .interr, .cnt-b, .cb')) {
+    if (!seVe(e)) continue;
+    const r = e.getBoundingClientRect(), v = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+    let deslizaX = false, deslizaY = false;
+    for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const s = getComputedStyle(p), q = p.getBoundingClientRect();
+      const recX = s.overflowX !== 'visible', recY = s.overflowY !== 'visible';
+      if (/auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1) deslizaX = true;
+      if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) deslizaY = true;
+      if (recX) { v.l = Math.max(v.l, q.left); v.r = Math.min(v.r, q.right); }
+      if (recY) { v.t = Math.max(v.t, q.top); v.b = Math.min(v.b, q.bottom); }
+      if (s.position === 'fixed') break;
+    }
+    v.l = Math.max(v.l, 0); v.t = Math.max(v.t, 0); v.r = Math.min(v.r, W); v.b = Math.min(v.b, H);
+    const faltaX = r.width - Math.max(0, v.r - v.l), faltaY = r.height - Math.max(0, v.b - v.t);
+    if (faltaX <= 3 && faltaY <= 3) continue;
+    const det = 'falta ' + Math.round(faltaX) + '×' + Math.round(faltaY) + ' de ' + Math.round(r.width) + '×' + Math.round(r.height);
+    // el botón principal de la sección se tiene que ver entero sin deslizar; los demás, al menos alcanzarse deslizando
+    const principal = e.classList.contains('baccion') && e.closest('#barra, #arribaCentro');
+    if (principal) pon('principal-fuera', nombre(e), det);
+    else if ((faltaX > 3 && !deslizaX) || (faltaY > 3 && !deslizaY)) pon('cortado', nombre(e), det);
+  }
+
+  /* 2 y 3. cajas que se deslizan: nada parte antes de su comienzo, ni queda aplastado dentro */
+  for (const p of [raiz, ...raiz.querySelectorAll('*')]) {
+    if (!(p instanceof HTMLElement) || !p.clientHeight) continue;
+    const s = getComputedStyle(p), dY = /auto|scroll/.test(s.overflowY), dX = /auto|scroll/.test(s.overflowX);
+    if ((!dY && !dX) || !seVe(p)) continue;
+    const q = p.getBoundingClientRect(), z = p.offsetHeight ? q.height / p.offsetHeight : 1;
+    const y0 = q.top + p.clientTop * z - p.scrollTop * z, x0 = q.left + p.clientLeft * z - p.scrollLeft * z;
+    for (const h of p.children) {
+      if (!(h instanceof HTMLElement)) continue;
+      const k = getComputedStyle(h), ve = seVe(h);
+      // (una caja aplastada puede haber quedado en 0 px de alto: no por eso deja de contar)
+      if (!ve && (k.display === 'none' || k.visibility === 'hidden' || !h.scrollHeight)) continue;
+      if (/absolute|fixed|sticky/.test(k.position)) continue;
+      const r = h.getBoundingClientRect();
+      if (ve && dY && r.top < y0 - 3) pon('inalcanzable', clase(p) + ' › ' + clase(h), Math.round(y0 - r.top) + ' px por arriba');
+      if (ve && dX && r.left < x0 - 3) pon('inalcanzable', clase(p) + ' › ' + clase(h), Math.round(x0 - r.left) + ' px por la izquierda');
+      const columna = s.display.includes('flex') && s.flexDirection.startsWith('column');
+      if (dY && columna && k.overflowY !== 'visible' && +k.flexShrink > 0 && h.scrollHeight > h.clientHeight + 4) {
+        const tope = parseFloat(k.maxHeight); // con un alto máximo propio, deslizarse es a propósito
+        if (!(tope && h.offsetHeight >= tope - 2)) pon('aplastada', clase(p) + ' › ' + clase(h), 'se ven ' + h.clientHeight + ' de ' + h.scrollHeight + ' px');
+      }
+    }
+  }
+  return out;
+})()`;
+
+// Cuánto espacio recibe el modelo: zona libre (en % de la pantalla) y alto en píxeles de la caja encuadrada.
+// «sinSitio»: la interfaz deja tan poco alto que areaLibre() se rinde y entrega la pantalla completa.
+export const JS_ESPACIO = `(()=>{
+  const a = __em3d; if (a.modoId === 'inicio') return null;
+  const z = a.areaLibre(), W = z.W, H = z.H, c = a.libreCfg, b = document.getElementById('barra');
+  const sinSitio = z.y0 === 0 && z.y1 === H && b && !b.hidden && b.offsetHeight > 0;
+  let alto = null;
+  if (c && c.caja) {
+    a.camera.updateMatrixWorld(); let y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const v = c.caja.min.clone().set(i & 1 ? c.caja.max.x : c.caja.min.x, i & 2 ? c.caja.max.y : c.caja.min.y, i & 4 ? c.caja.max.z : c.caja.min.z).project(a.camera);
+      const y = (1 - v.y) / 2 * H; y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    alto = Math.round(y1 - y0);
+  }
+  return { libre: Math.round(1000 * (z.x1 - z.x0) * (z.y1 - z.y0) / (W * H)) / 10, sinSitio, alto, distancia: Math.round(a.camera.position.distanceTo(a.controls.target) * 100) / 100 };
+})()`;
+
 /**
  * Abre Edge sin ventana con la página de prueba cargada.
+ * Con tactil: true, los tamaños de celular se prueban como con el dedo (la página se recarga al pasar de uno a otro).
  * Devuelve { c, errores, donde(d), tam([w, h]), ir(seccion), terminar(codigo) }.
  */
-export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo = 'v2' }) {
+export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo = 'v2', tactil = false }) {
   const SUELTO = pagina;
   if (!url && !fs.existsSync(SUELTO)) { console.error('Falta', SUELTO, '→ correr antes: node tools/build.mjs'); process.exit(2); }
   const PERFIL = path.join(aqui, 'verificacion', `.perfil-${prefijo}-${process.pid}`);
@@ -109,7 +192,18 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   c.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'warning' || p.type === 'assert') errores.push(`[${dondeAhora}] console.${p.type}: ${p.args.map(a => a.value ?? a.description).join(' ')}`); });
   c.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') errores.push(`[${dondeAhora}] ${p.entry.text} ${p.entry.url || ''}`); });
 
-  const tam = async ([w, h]) => { await c.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await esperar(350); };
+  let conDedo = false;
+  const tam = async ([w, h]) => {
+    const dedo = tactil && Math.min(w, h) <= 520;
+    await c.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: 1, mobile: dedo });
+    if (dedo !== conDedo) {
+      conDedo = dedo; // la app decide si es táctil al cargar
+      await c.enviar('Emulation.setTouchEmulationEnabled', { enabled: dedo, maxTouchPoints: dedo ? 5 : 1 });
+      await abrirPagina();
+      if (await c.eval(`document.documentElement.classList.contains('tactil')`) !== dedo) throw new Error(`La emulación táctil no quedó ${dedo ? 'activada' : 'desactivada'}`);
+    }
+    await esperar(350);
+  };
   const lista = async () => {
     for (let i = 0; i < 150; i++) {
       await esperar(100);
@@ -124,8 +218,14 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
     await c.eval(`__em3d.irModo(${JSON.stringify(id)}, ${resto.length ? JSON.stringify(resto.join('-')) : 'null'})`);
     await esperar(pausa);
   };
+  // espera a que la cámara llegue, en vez de una pausa fija (con un tope, por si la escena nunca se detiene)
+  const quieta = async (tope = 1500, asiento = 220) => {
+    const fin = Date.now() + tope;
+    while (Date.now() < fin && await c.eval('!!__em3d.viajando')) await esperar(40);
+    await esperar(asiento);
+  };
   await tam([1366, 768]);
   await abrirPagina();
 
-  return { c, errores, tam, ir, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
+  return { c, errores, tam, ir, quieta, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
 }

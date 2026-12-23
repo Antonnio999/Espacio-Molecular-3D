@@ -2,8 +2,10 @@
 // element.click() funciona aunque el botón esté tapado o se vuelva a insertar en cada cuadro; un clic de verdad, no.
 //
 //   node tools/probar-clics.mjs                          (antes: node ../tools/build.mjs)
-//        recorre las 82 secciones y pulsa cada control de la barra de abajo y de la zona de arriba
-//   node tools/probar-clics.mjs --solo=reacciones,libre --tamanos=1366x768,1920x1080
+//        recorre las 92 secciones y pulsa cada control de la barra de abajo, de la zona de arriba, del tablero y, con el
+//        recuadro izquierdo abierto, los de adentro
+//   node tools/probar-clics.mjs --zonas=panel            (solo barra, tablero o panel; separadas por comas)
+//   node tools/probar-clics.mjs --solo=reacciones,libre --tamanos=1366x768,844x390,390x844
 //   node tools/probar-clics.mjs --parte=1/3 --puerto=9341 --salida=p1   un tercio del recorrido (para repartirlo en copias)
 //   node tools/probar-clics.mjs --guion=r1 --salida=r1   corre guion-r1.mjs con estas mismas herramientas
 //
@@ -122,8 +124,14 @@ export const herramientas = {
 const NOMBRE = `((e) => { const ba = e.querySelector('.ba-txt'); return ((ba && ba.textContent) || e.getAttribute('aria-label') || e.textContent || e.title || e.className || '').replace(/\\s+/g, ' ').trim().slice(0, 60); })`;
 // lo que muestra el propio botón: si cambia, el clic sirvió aunque la escena se esté moviendo sola
 const ESTADO = `((e) => [e.dataset.estado, e.getAttribute('aria-pressed'), e.getAttribute('aria-expanded'), e.disabled, e.value, e.textContent].join('|'))`;
-const CONTROLES = '#barra button, #barra input[type=range], #barra input[type=checkbox], #arribaCentro button';
-const listar = () => js(`(()=>{
+const ZONAS = {
+  barra: '#barra button, #barra input[type=range], #barra input[type=checkbox], #arribaCentro button',
+  tablero: '.tablero button',
+  // sin los tres botones que abren, achican u ocultan el recuadro (los prueba el guion «recuadro»)
+  panel: '#panel button:not(#btnPanel):not(#btnOcultar):not(#btnVolver)',
+};
+const PEDIDAS = arg('zonas', 'barra,tablero,panel').split(',');
+const listar = (CONTROLES) => js(`(()=>{
   const nombre = ${NOMBRE};
   const vistos = {};
   return [...document.querySelectorAll(${Q(CONTROLES)})]
@@ -135,13 +143,13 @@ const listar = () => js(`(()=>{
         dudoso: e.classList.contains('linea-f') || !!e.closest('details:not([open])') }; });
 })()`);
 // el mismo filtro que listar(), para volver a encontrar el n-ésimo control con ese nombre
-async function clicControl(t, n) {
+async function clicControl(t, n, CONTROLES) {
   const p = await js(`(()=>{
     if (!window.__clics) { window.__clics = []; addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('[data-prueba]'); if (m) window.__clics.push(m.dataset.prueba); }, true); }
     const nombre = ${NOMBRE};
     const e = [...document.querySelectorAll(${Q(CONTROLES)})].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled && nombre(e) === ${Q(t)})[${n}];
     if (!e) return null;
-    if (e.closest('.linea, .tablero, .dock, .ecuacion')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (e.closest('.linea, .tablero, .dock, .ecuacion, #panel')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, a = document.elementFromPoint(x, y);
     const id = String(${++marca}); e.dataset.prueba = id;
     return { x, y, id, antes: ${ESTADO}(e), libre: !!a && (a === e || e.contains(a)), tapa: a ? (a.id || a.closest('[id]')?.id || a.className || a.tagName).toString() : 'nada' };
@@ -163,6 +171,10 @@ const foto = () => js(`(()=>{
 })()`);
 
 async function recorrer(lista) {
+  // guardar o abrir un archivo no debe dejar una ventana del sistema esperando
+  await c.enviar('Page.setInterceptFileChooserDialog', { enabled: true });
+  await c.enviar('Browser.setDownloadBehavior', { behavior: 'deny' }).catch(() => {});
+  await js('window.showSaveFilePicker = undefined');
   const sospechosos = [];
   let pulsados = 0;
   for (const s of lista) {
@@ -172,24 +184,35 @@ async function recorrer(lista) {
       await ir(s, 1100);
     };
     const actual = () => js(`__em3d.modoId + (__em3d.subId ? '-' + __em3d.subId : '')`);
-    const controles = await listar();
+    // en el celular se entra con el recuadro plegado: lo de abajo y el tablero se prueban así, y lo de adentro, abriéndolo
+    const inicial = s.startsWith('inicio') ? null : await clasesPanel();
     const antesFallas = fallas;
-    for (const k of controles) {
-      if (k.elegido) continue;
-      if ((await actual()) !== s && !s.startsWith('inicio')) await entrar();
-      const a = await foto(); await esperar(200); const b = await foto(); // lo que cambia solo no sirve para juzgar
-      let r = await clicControl(k.t, k.n);
-      if (!r) { await entrar(); r = await clicControl(k.t, k.n); }
-      if (!r) { log(`  (${s}) no volvió a aparecer: “${k.t}”`); continue; }
-      pulsados++;
-      if (r.falla) { falla(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}: ${r.falla}`); continue; }
-      const d = await foto();
-      const cambio = r.cambio || Object.keys(d).some((campo) => a[campo] === b[campo] && d[campo] !== b[campo]);
-      if (!cambio && !k.dudoso) sospechosos.push(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}`);
-      // si quedó algo abierto encima, se vuelve a entrar para que no tape lo siguiente
-      if (await js(`!!document.querySelector('.ventanita:not([hidden])') || ['menu','ajustes','ayuda','guia'].some(i => !document.getElementById(i).hidden)`)) await entrar();
+    let total = 0;
+    for (const zona of PEDIDAS) {
+      const CONTROLES = ZONAS[zona], abrir = zona === 'panel' && inicial !== 'abierto';
+      if (zona === 'panel' && !inicial) continue; // la portada no tiene recuadro
+      if (abrir) await panel('abierto');
+      const controles = await listar(CONTROLES);
+      total += controles.length;
+      for (const k of controles) {
+        if (k.elegido) continue;
+        if ((await actual()) !== s && !s.startsWith('inicio')) await entrar();
+        if (abrir && (await clasesPanel()) !== 'abierto') await panel('abierto');
+        const a = await foto(); await esperar(200); const b = await foto(); // lo que cambia solo no sirve para juzgar
+        let r = await clicControl(k.t, k.n, CONTROLES);
+        if (!r) { await entrar(); if (abrir) await panel('abierto'); r = await clicControl(k.t, k.n, CONTROLES); }
+        if (!r) { log(`  (${s}) no volvió a aparecer: “${k.t}”`); continue; }
+        pulsados++;
+        if (r.falla) { falla(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}: ${r.falla}`); continue; }
+        const d = await foto();
+        const cambio = r.cambio || Object.keys(d).some((campo) => a[campo] === b[campo] && d[campo] !== b[campo]);
+        if (!cambio && !k.dudoso) sospechosos.push(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}`);
+        // si quedó algo abierto encima, se vuelve a entrar para que no tape lo siguiente
+        if (await js(`!!document.querySelector('.ventanita:not([hidden])') || ['menu','ajustes','ayuda','guia'].some(i => !document.getElementById(i).hidden)`)) await entrar();
+      }
+      if (abrir) { await entrar(); await panel(inicial); }
     }
-    log(`${s}: ${controles.length} controles${fallas > antesFallas ? ` · ${fallas - antesFallas} fallas` : ''}`);
+    log(`${s}: ${total} controles${fallas > antesFallas ? ` · ${fallas - antesFallas} fallas` : ''}`);
   }
   log(`\nControles pulsados con clic real: ${pulsados}`);
   log(`Sin cambios visibles (revisar a mano; no es falla): ${sospechosos.length}`);
