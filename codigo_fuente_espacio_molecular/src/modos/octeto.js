@@ -255,7 +255,7 @@ export function octeto(app, grupo) {
       const fl = flecha(falta ? '#B5BDCB' : paso < 0 ? '#C8323C' : '#1F9E4D', 0.06);
       ponerFlecha(fl, a.clone().addScaledVector(d, Math.min(1.05, L * 0.3)).setZ(0.85), b.clone().addScaledVector(d, -Math.min(1.05, L * 0.3)).setZ(0.85));
       const et = spriteTexto(falta ? 'falta' : paso < 0 ? '−1 e⁻' : '+1 e⁻', 0.46, { color: falta ? '#7A8499' : paso < 0 ? '#B23A1E' : '#1F7A45', fondo: 'rgba(255,255,255,0.95)', borde: falta ? '#C9D1DE' : paso < 0 ? '#F0A07A' : '#8FD0A8', tam: 42, peso: 900, padding: 12, depthTest: false, orden: 19 });
-      et.position.copy(a.clone().lerp(b, 0.5)).setZ(1.1).add(new THREE.Vector3(0, 0.5, 0));
+      et.position.copy(a.clone().lerp(b, 0.5)).setZ(1.1).add(new THREE.Vector3(0, 0.62, 0)); // sobre la flecha, sin tocarla
       tabla.add(fl, et); st.flechas.push(fl, et);
     }
     // átomo y gas noble

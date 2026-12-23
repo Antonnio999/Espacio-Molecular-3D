@@ -4,14 +4,15 @@ Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no p
 
 Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
-### Novedades de la {VERSION} (calidad 3D y uso en clase)
+### Novedades de la {VERSION} (pulido visual y uso en celular)
 
-- **Letreros 3D** que no se pisan ni se salen de la pantalla; cámara que gira 360°.
-- **Botón «Preguntas»**: las preguntas esperan ahí, ya no se abren solas ni mueven la cámara. En *Metales alcalinos* predecir es opcional (sin vasos bloqueados).
-- **Tema 1:** más moléculas C-H-O-N, *Elementos y vida*, ciclo del carbono, mapa de Chile con las 16 regiones (BCN), *Arma la tabla* con tabla completa y tres niveles.
-- **Temas 3 y 4:** lupa en *Del vaso al átomo*, enlaces del ozono, octeto con volumen, *¿Qué enlace se forma?* con 16 ejemplos, arcos de ángulo en Geometría y Polaridad.
-- **Experimentos, Física y Circuitos:** globo con cargas en 3D, llama, calor sincronizado con el gráfico, electroscopio con varilla, riesgos eléctricos, circuitos con clic directo y *La casa* con cables reales.
-- Memoria de sesión (solo mientras la app está abierta), mejor contraste en las 6 paletas, mejoras en Mac y celular.
+- **Letreros sin caja:** texto con un borde fino que se lee en las 6 paletas, cada uno junto a lo que nombra. Con «Ninguno» también se ocultan sus líneas guía.
+- **Escenas más grandes y centradas:** *La casa*, los modelos atómicos, los enlaces, la inducción eléctrica y la llama aprovechan mejor la pantalla.
+- **Avisos en orden:** se muestran de a uno, sin borrarse entre ellos ni tapar los paneles.
+- **Botones que responden:** los que no tienen nada que hacer se ven apagados o explican qué falta.
+- **Celular acostado:** el panel parte plegado, se abre un recuadro a la vez y la barra de abajo se desliza en una sola fila.
+- Se corrigió una pérdida de memoria en *Iónicos y covalentes en la práctica* que podía poner lenta la app.
+- Desde la 1.2.0: letreros que no se pisan, cámara que gira 360°, botón «Preguntas», mapa de Chile con las 16 regiones y circuitos con clic directo.
 - Desde la 1.1.0: app liviana para **Windows, Mac y Linux**, tabla periódica 3D con colores nuevos y "Guardar como" nativo.
 
 ### ¿Qué archivo descargo?

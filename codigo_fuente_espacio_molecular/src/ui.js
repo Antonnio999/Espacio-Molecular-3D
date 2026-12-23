@@ -2,6 +2,9 @@
 import { leer, escribir } from './almacen.js';
 import { MAC, accionMac } from './plataforma.js';
 import { estado as estadoDe, total as totalDe, irPaso } from './reproductor_calc.js';
+import { crearCola } from './avisos_cola.js';
+// celular acostado: poco alto. Ahí los recuadros parten plegados y se abre uno a la vez
+export const ACOSTADO = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
 export function h(tag, attrs = {}, ...hijos) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -20,13 +23,17 @@ export function h(tag, attrs = {}, ...hijos) {
   return el;
 }
 
-let zonaAvisos = null;
 // Mensajes de la app. Con el panel a la vista, van a la línea de estado que eligió la sección (o, si el panel está
-// plegado, a la que queda bajo su título). Si el panel está oculto, en modo presentación o si la sección no eligió
-// un lugar, salen en el cartel de arriba al centro: así ningún botón parece muerto ni el panel salta.
+// plegado, a la que queda bajo su título). Si el panel está oculto, en modo presentación, en un celular acostado con el
+// panel plegado (ahí el título casi no ocupa lugar) o si la sección no eligió un lugar, salen en el cartel de arriba al centro: así ningún botón parece muerto ni el panel salta.
 let destino = null;
 let anuncios = null; // el cartel de arriba (crearAnuncios)
 export function destinoAvisos(el) { destino = el || null; }
+// ¿se está viendo el contenido del recuadro izquierdo?
+export function panelALaVista() {
+  const p = document.getElementById('panel');
+  return !!p && !p.classList.contains('oculto') && !p.classList.contains('plegado') && !document.getElementById('app').classList.contains('presentar');
+}
 export function hayDestino() { return !!(destino && destino.isConnected); }
 export function notaEstado(clase = '') { return h('p', { class: 'nota-estado ' + clase, hidden: true, role: 'status', 'aria-live': 'polite' }); }
 export function aviso(texto, tipo = 'info', ms) {
@@ -35,7 +42,7 @@ export function aviso(texto, tipo = 'info', ms) {
   const plegado = !!panel && panel.classList.contains('plegado');
   let el = destino && destino.isConnected ? destino : null;
   if (el && (sinPanel || plegado) && el.closest('#panel')) el = null;
-  if (!el && plegado && !sinPanel) el = document.getElementById('estadoPanel');
+  if (!el && plegado && !sinPanel && !ACOSTADO.matches) el = document.getElementById('estadoPanel');
   if (!el) { if (anuncios) anuncios.aviso(texto, tipo, ms); return; }
   if (el._txt === texto && !el.hidden) { el.classList.remove('vieja'); reavivar(el, ms); return; }
   el._txt = texto;
@@ -51,8 +58,8 @@ function reavivar(el, ms) {
   clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('vieja'), ms || 12000);
 }
 export function limpiarAvisos() {
-  const e = document.getElementById('estadoPanel');
-  if (e) { e.hidden = true; e._txt = ''; }
+  // también el reloj que las envejece: si no, al reusar la línea un aviso nuevo se atenuaba antes de tiempo
+  for (const e of [document.getElementById('estadoPanel'), destino]) if (e) { clearTimeout(e._t); e.hidden = true; e._txt = ''; }
   destino = null;
   if (anuncios) anuncios.quitar();
 }
@@ -78,9 +85,15 @@ export function panelDerecho(app, titulo, { abierto = true, clase = '' } = {}) {
   const lados = botonesOcultar(() => el, () => poner(false), app);
   const cab = h('div', { class: 'pd-cab', role: 'button', tabindex: '0' }, tit, lados.ocultar, btn);
   const el = h('aside', { class: 'panel-der ' + clase + (abierto ? '' : ' plegado') }, cab, cuerpo, lados.volver);
-  const poner = (v) => { el.classList.toggle('plegado', !v); btn.setAttribute('aria-expanded', String(v)); if (app.ajustar) app.ajustar(); };
+  const poner = (v) => {
+    el.classList.toggle('plegado', !v); btn.setAttribute('aria-expanded', String(v));
+    if (v && ACOSTADO.matches && app.plegarPanel) app.plegarPanel(); // no caben los dos: quedarían botones de la barra debajo
+    // cambia el ancho libre: también se recalcula la distancia, no solo el centro
+    if (app.libreCfg && app.zonaCambio) app.zonaCambio(); else if (app.ajustar) app.ajustar();
+  };
   cab.addEventListener('click', () => poner(el.classList.contains('plegado')));
   cab.addEventListener('keydown', (e) => { if (e.key === 'Enter') poner(el.classList.contains('plegado')); });
+  el.plegarRecuadro = () => poner(false);
   app.raiz.append(el); app.panelDer = el;
   if (app.ajustar) app.ajustar();
   return { el, cuerpo, abrir: poner, titulo: (t) => { tit.textContent = t; } };
@@ -159,6 +172,56 @@ export function controlesPantalla(app, ...hijos) {
   d.append(...hijos.filter(Boolean));
   app.barra.hidden = false;
   return d;
+}
+// Celular acostado: los controles van en una fila que se desliza hacia el lado. Avisa con un borde difuminado (clases
+// sigue-izq y sigue-der) por dónde hay más.
+export function deslizable(barra) {
+  let pedido = 0;
+  const mirar = () => {
+    pedido = 0;
+    for (const e of barra.children) {
+      if (!e.matches('.dock, .ecuacion')) continue;
+      const falta = ACOSTADO.matches ? e.scrollWidth - e.clientWidth : 0;
+      e.classList.toggle('sigue-izq', falta > 6 && e.scrollLeft > 4);
+      e.classList.toggle('sigue-der', falta > 6 && e.scrollLeft < falta - 4);
+    }
+  };
+  const pedir = () => { if (!pedido) pedido = requestAnimationFrame(mirar); };
+  barra.addEventListener('scroll', (e) => { if (e.target.matches && e.target.matches('.dock, .ecuacion')) { pedir(); cerrarVentanitas(); } }, true); // (deslizar dentro de una ventanita no la cierra)
+  // con mouse en una ventana baja, la rueda también la desliza
+  barra.addEventListener('wheel', (e) => { const d = e.target.closest && e.target.closest('.dock, .ecuacion'); if (d && ACOSTADO.matches && !e.target.closest('.ventanita')) d.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
+  new ResizeObserver(pedir).observe(barra);
+  new MutationObserver(pedir).observe(barra, { childList: true, subtree: true, characterData: true });
+}
+// Celular acostado con el recuadro plegado: lo que una sección contesta en su línea de estado o de resultado no se vería.
+// Si la persona acaba de tocar algo (y no el reproductor, que va contando solo), esa respuesta sale también en el cartel.
+export function respuestasALaVista(app) {
+  const LINEA = '.nota-estado[role="status"], .resultado, .tb-aviso';
+  const seccionDe = () => `${app.modoId}/${app.subId}`;
+  let toque = 0, donde = '', x = 0, y = 0;
+  const anota = (e) => {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target.closest ? e.target : null;
+    const cuenta = t && !t.closest('#panel, #vistaCtl, .baccion, .rp-paso, .rp-vel, input[type="range"]') && !(e.type === 'click' && e.detail && Math.hypot(e.clientX - x, e.clientY - y) > 8);
+    toque = cuenta ? performance.now() : 0; donde = seccionDe();
+  };
+  document.addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; }, true);
+  document.addEventListener('click', anota, true);
+  document.addEventListener('keydown', anota, true);
+  new MutationObserver((cambios) => {
+    if (!toque || !ACOSTADO.matches || panelALaVista() || donde !== seccionDe()) return;
+    const hace = performance.now() - toque, lineas = new Set();
+    for (const m of cambios) {
+      const n = m.target.nodeType === 1 ? m.target : m.target.parentElement, l = n && n.closest(LINEA);
+      if (l) lineas.add(l);
+      for (const a of m.addedNodes) if (a.nodeType === 1 && a.matches('.resultado')) lineas.add(a); // las que se arman de nuevo
+    }
+    for (const l of lineas) {
+      if (!l.isConnected || l.hidden || hace > (l.matches('.resultado') ? 5000 : 1200)) continue; // un resultado puede tardar lo que dura el ensayo
+      const t = l.querySelector('.ne-txt, p') || l, html = t.innerHTML.trim();
+      if (html) aviso(html, l.dataset.tipo || 'info');
+    }
+  }).observe(document.getElementById('panel'), { childList: true, subtree: true, characterData: true });
 }
 export function limpiarControles(app) { const d = app.barra.querySelector(':scope > .dock'); if (d) d.remove(); app.barra.hidden = !app.barra.children.length; }
 export const sepDock = () => h('span', { class: 'dk-sep', 'aria-hidden': 'true' });
@@ -268,6 +331,16 @@ export function ventanita(boton_, caja) {
 // que la ventanita no se salga de la pantalla por los lados
 function acomodar(caja) {
   caja.style.marginLeft = '0px';
+  // celular acostado: la barra se desliza hacia el lado y cortaría lo que sale de ella; la ventanita se fija a la pantalla
+  const fija = ACOSTADO.matches && !!caja.closest('.dock, .ecuacion'), boton_ = VENTANAS.get(caja);
+  for (const k of ['position', 'left', 'right', 'bottom', 'transform', 'maxHeight', 'overflow']) caja.style[k] = '';
+  if (fija && boton_) {
+    const b = boton_.getBoundingClientRect(), z = b.width / boton_.offsetWidth || 1; // z: en Modo docente la barra va ampliada
+    Object.assign(caja.style, { position: 'fixed', left: '0px', right: 'auto', transform: 'none', overflow: 'auto', bottom: `${(window.innerHeight - b.top + 6) / z}px`, maxHeight: `${(b.top - 14) / z}px` });
+    const w = caja.getBoundingClientRect().width;
+    caja.style.left = `${Math.max(8, Math.min(window.innerWidth - 8 - w, b.left + b.width / 2 - w / 2)) / z}px`;
+    return;
+  }
   const r = caja.getBoundingClientRect();
   const dx = r.left < 8 ? 8 - r.left : r.right > window.innerWidth - 8 ? window.innerWidth - 8 - r.right : 0;
   if (dx) caja.style.marginLeft = `${Math.round(dx)}px`;
@@ -525,7 +598,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
 
 /* ---------- menú “Capas”: qué se dibuja en el espacio ---------- */
 export function menuCapas(app, capas, { texto: rotulo = 'Capas' } = {}) {
-  const btn = h('button', { class: 'btn capas-b', title: 'Elegir qué se muestra' }, h('span', { class: 'capas-i', html: IC.capas }), rotulo, h('span', { class: 'capas-f', html: IC.arriba }));
+  const btn = h('button', { class: 'btn capas-b', title: 'Elegir qué se muestra', 'aria-label': rotulo }, h('span', { class: 'capas-i', html: IC.capas }), h('span', { class: 'capas-t' }, rotulo), h('span', { class: 'capas-f', html: IC.arriba }));
   const caja = h('div', { class: 'ventanita capas-caja', role: 'group', 'aria-label': rotulo, hidden: true });
   const interr = {};
   capas.forEach(c => { interr[c.id] = interruptor(c.t, c.v, c.alCambiar); caja.append(interr[c.id]); });
@@ -560,7 +633,8 @@ export function franja() {
 
 /* ---------- un solo cartel arriba al centro: guía o aviso · y el botón «Preguntas» ----------
    guía      una indicación corta: se va sola a los 10 s
-   aviso     explica por qué pasó (o no pasó) algo: 5 s; sale aunque las ayudas estén desactivadas
+   aviso     explica por qué pasó (o no pasó) algo: 5 s; sale aunque las ayudas estén desactivadas. Si llegan varios
+             seguidos esperan su turno (avisos_cola.js)
    Los dos tienen ×, el tiempo espera mientras se está leyendo y el botón del globo de diálogo (#btnGuia)
    esconde o trae de vuelta el último.
    Las preguntas de cierre (Fase 10A) ya no salen solas arriba ni mueven la cámara: viven en un botón «Preguntas» (a la
@@ -573,15 +647,27 @@ export function crearAnuncios(app) {
   fr.id = 'anuncio'; fr.hidden = true;
   const x = h('button', { class: 'an-x', title: 'Cerrar', 'aria-label': 'Cerrar el cartel', html: IC.x });
   fr.append(x);
-  const cola = { aviso: null, guia: null };
+  const cola = { guia: null }, avisos = crearCola();
   let visible = null, ultimo = null, reloj = 0;
   let ayudas = leer('ayudas', true) !== false;
   const sirve = (c) => !!c && !c.cerrado && (c.tipo === 'aviso' || ayudas || !!c.pedido);
 
+  // celular acostado con el recuadro izquierdo abierto: el cartel va dentro de él, bajo el título, y no le quita alto al 3D
+  const recuadro = document.getElementById('panel');
+  function colocar() {
+    if (!visible) return;
+    const dentro = ACOSTADO.matches && recuadro && !recuadro.classList.contains('plegado') && !recuadro.classList.contains('oculto') && !app.raiz.classList.contains('presentar');
+    if (dentro) { if (fr.parentNode !== recuadro) recuadro.querySelector('.panel-cab').after(fr); }
+    else if (fr.parentNode !== app.centro) app.centro.append(fr); // las secciones vacían esa zona al cambiar
+  }
+  const mudar = () => { const antes = fr.parentNode; colocar(); if (fr.parentNode !== antes && app.zonaCambio) app.zonaCambio(); };
+  if (recuadro) { const ojo = new MutationObserver(mudar); ojo.observe(recuadro, { attributes: true, attributeFilter: ['class'] }); ojo.observe(app.raiz, { attributes: true, attributeFilter: ['class'] }); }
+  ACOSTADO.addEventListener('change', mudar);
+
   function pintar() {
-    visible = [cola.aviso, cola.guia].find(sirve) || null; // en orden de prioridad
+    visible = [avisos.actual(), cola.guia].find(sirve) || null; // en orden de prioridad
     if (visible) {
-      if (fr.parentNode !== app.centro) app.centro.append(fr); // las secciones vacían esa zona al cambiar
+      colocar();
       fr.dataset.tipo = visible.tipo;
       fr.dataset.nivel = visible.nivel || '';
       fr.poner(visible);
@@ -592,15 +678,17 @@ export function crearAnuncios(app) {
     if (visible && visible.queda != null && !reloj) reloj = setInterval(tic, TIC);
   }
   function cerrar(c) {
-    if (c === cola.aviso) cola.aviso = null; else { c.cerrado = true; c.pedido = false; }
+    if (c === avisos.actual()) avisos.cerrar(); else { c.cerrado = true; c.pedido = false; }
     pintar();
   }
   function tic() {
     if (!visible || visible.queda == null) { clearInterval(reloj); reloj = 0; return; }
     if (fr.matches(':hover') || fr.contains(document.activeElement)) return; // el tiempo espera al que está leyendo
+    if (visible === avisos.actual()) { if (avisos.pasar(TIC)) { pintar(); destello(); } return; }
     visible.queda -= TIC;
     if (visible.queda <= 0) cerrar(visible);
   }
+  const destello = () => { if (!visible || visible.tipo !== 'aviso') return; fr.classList.remove('nueva'); void fr.offsetWidth; fr.classList.add('nueva'); };
   x.addEventListener('click', () => { x.blur(); if (visible) cerrar(visible); });
   fr.addEventListener('keydown', (e) => { if (e.key === 'Escape' && visible) { e.preventDefault(); e.stopPropagation(); cerrar(visible); } });
 
@@ -672,7 +760,27 @@ export function crearAnuncios(app) {
   // La caja, en pantallas bajas o angostas, es una hoja sobre la barra.
   const compacto = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px), (max-height: 520px)') : null;
   const medio = typeof matchMedia === 'function' ? matchMedia('(max-width: 1250px)') : null;
+  // La zona de arriba al centro (selectores y cartel) no se mete bajo los recuadros de los lados. En pantalla grande basta
+  // la hoja de estilos; en el celular acostado y en Modo docente (todo crece) se mide lo que haya y se corre lo justo.
+  function acomodarCentro() {
+    const c = app.centro, R = app.raiz, E = c.style;
+    E.left = E.right = '';
+    c.classList.remove('angosto');
+    if (R.classList.contains('presentar') || R.classList.contains('en-portada') || !c.offsetWidth) return;
+    if (!ACOSTADO.matches && !(R.classList.contains('docente') && window.innerWidth > 760)) return;
+    const A = R.getBoundingClientRect(), z = c.getBoundingClientRect();
+    const y0 = z.top, y1 = z.top + Math.max(z.height, ACOSTADO.matches ? 60 : 0);
+    let izq = z.left - A.left, der = A.right - z.right;
+    const choca = (e) => { if (!e || e.hidden || !e.offsetWidth || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.bottom > y0 - 2 && r.top < y1 ? r : null; };
+    for (const e of [document.getElementById('btnMenu'), recuadro]) { const r = choca(e); if (r) izq = Math.max(izq, r.right - A.left + 8); }
+    for (const e of [app.panelDer, ...['graficoVivo', 'ficha', 'desLista'].map((i) => document.getElementById(i)), R.querySelector('.ficha-enlace')]) { const r = choca(e); if (r && r.left > A.left + A.width / 3) der = Math.max(der, A.right - r.left + 8); }
+    if (A.width - izq - der < 150) return; // no queda sitio útil: manda la hoja de estilos
+    c.classList.toggle('angosto', ACOSTADO.matches && A.width - izq - der < 240); // columna muy angosta: letra más chica
+    if (izq > z.left - A.left) E.left = `${Math.round(izq)}px`;
+    if (der > A.right - z.right) E.right = `${Math.round(der)}px`;
+  }
   function posicionar() {
+    acomodarCentro();
     const vc = document.getElementById('vistaCtl'), A = app.raiz.getBoundingClientRect(), R = app.raiz.style;
     let fila = false, bajaCentro = false;
     btn.classList.remove('corto');
@@ -732,6 +840,7 @@ export function crearAnuncios(app) {
       R.setProperty('--preg-max', `${Math.max(110, Math.round(piso - tope))}px`);
     } else { R.removeProperty('--preg-izq'); R.removeProperty('--preg-der'); R.removeProperty('--preg-max'); }
     R.setProperty('--preg-bajo', `${b && b.height ? Math.round(A.bottom - b.top + 8) : 12}px`);
+    if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo baja con el botón «Preguntas»: vuelve a medir su alto
   }
   btn.addEventListener('click', () => abrirCaja(!abierta));
   caja.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirCaja(false); btn.focus({ preventScroll: true }); } });
@@ -759,10 +868,9 @@ export function crearAnuncios(app) {
       app.despertar && app.despertar();
     },
     aviso(html, nivel = 'info', ms) {
-      cola.aviso = { tipo: 'aviso', nivel, html, detalle: '', queda: ms || DURA.aviso };
       ultimo = { html, nivel };
-      pintar();
-      fr.classList.remove('nueva'); void fr.offsetWidth; fr.classList.add('nueva'); // si el aviso se repite, también se nota
+      if (!avisos.poner({ tipo: 'aviso', nivel, html, detalle: '', dura: ms || DURA.aviso })) return; // espera su turno
+      pintar(); destello(); // si el aviso se repite, también se nota
     },
     hayPregunta: () => P.some((p) => !p.hecha), // alguna sin responder
     // una (por su id) o todas; sin ninguna, el botón desaparece
@@ -786,15 +894,24 @@ export function crearAnuncios(app) {
       const r = caja.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
       return r.width ? { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height } : null;
     },
-    quitarAviso() { cola.aviso = null; pintar(); }, // cuando lo que decía ya no es lo que se ve
+    acomodar: posicionar,
+    cartel: fr,
+    // rectángulo del cartel de arriba, en píxeles del lienzo 3D; null si no se ve o si va dentro del recuadro izquierdo.
+    // { guia: true }: solo si hay una guía vigente (un aviso que la tapa un momento no cambia la respuesta)
+    rectCartel({ guia = false } = {}) {
+      if (!visible || fr.parentNode !== app.centro || (guia && !sirve(cola.guia))) return null;
+      const r = fr.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
+      return r.width ? { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height } : null;
+    },
+    quitarAviso() { avisos.vaciar(); pintar(); }, // cuando lo que decía ya no es lo que se ve
     quitarGuia() { cola.guia = null; pintar(); }, // al volver al principio de una animación contada por pasos
     ocultar(html) { if (cola.guia && cola.guia.html === html) cerrar(cola.guia); },
-    quitar() { cola.aviso = cola.guia = null; ultimo = null; habilitada = false; anuncios.quitarPregunta(); pintar(); },
+    quitar() { avisos.vaciar(); cola.guia = null; ultimo = null; habilitada = false; anuncios.quitarPregunta(); pintar(); },
     alternar() {
       if (visible) { cerrar(visible); return; }
       const g = cola.guia;
       if (g) Object.assign(g, { cerrado: false, pedido: true, queda: null }); // pedido a mano: se queda
-      else cola.aviso = { tipo: 'aviso', detalle: '', queda: DURA.aviso, nivel: 'info', html: 'En esta sección no hay carteles de ayuda.', ...ultimo };
+      else avisos.poner({ tipo: 'aviso', detalle: '', dura: DURA.aviso, nivel: 'info', html: 'En esta sección no hay carteles de ayuda.', ...ultimo });
       pintar();
     },
     activas(v) {

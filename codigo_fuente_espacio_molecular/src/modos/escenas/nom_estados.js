@@ -1,7 +1,7 @@
 // OA 19 · Estados de oxidación: la escalera del cloro (de −1 a +7) y la deducción de un estado con una balanza de
 // cargas (la suma de todos da 0 en un compuesto y la carga en un ion). Las reglas están en nomenclatura_calc.js.
 import * as THREE from 'three';
-import { h, seccion, boton, segmentado } from '../../ui.js';
+import { h, seccion, boton, segmentado, panelALaVista, aviso as avisoApp } from '../../ui.js';
 import { crearClickeables, texto } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { montar, atomo } from './reac_comun.js';
@@ -182,7 +182,7 @@ function deducir(app, tl, zona, fin) {
   function revisar() {
     const v = leerEstado(entrada.value);
     const { e, v: bueno } = datos();
-    const nota = (tipo, t) => { aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; };
+    const nota = (tipo, t) => { aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; if (!panelALaVista()) avisoApp(t, tipo); };
     if (v == null) return nota('alerta', 'Escriba un número con su signo: por ejemplo +6, −1 o 8/3.');
     const total = pintar(v);
     if (Math.abs(v - bueno) < 0.02) {

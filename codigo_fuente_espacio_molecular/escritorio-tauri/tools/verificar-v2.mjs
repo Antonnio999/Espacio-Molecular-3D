@@ -5,13 +5,16 @@
 //   node tools/verificar-v2.mjs                  (antes: node ../tools/build.mjs)
 //   node tools/verificar-v2.mjs --salida=fase1-v2 --solo=modelos-cuatro --guion=cuatro
 //   --paneles=abierto                            (solo un estado del panel)
+//   --tema=noche                                 (otra paleta: noche, pizarra, papel, contraste, daltonismo)
+//   --pausa=2600                                 (espera más antes de cada captura: la entrada de la cámara ya terminó)
+//   --puerto=9341 --parte=1/3                    (para correr varias copias a la vez: cada una con su puerto, su parte y su --salida)
 //
 // Los clics de verdad (¿responde cada botón?) los revisa probar-clics.mjs.
 // Capturas e informe en verificacion\<salida>\ (fuera de git).
 import fs from 'node:fs';
 import path from 'node:path';
 import { esperar } from './cdp.mjs';
-import { abrirEdge, SECCIONES, JS_SOLAPES } from './edge.mjs';
+import { abrirEdge, SECCIONES, JS_SOLAPES, parteDe } from './edge.mjs';
 import { leerPng } from './png.mjs';
 
 const AQUI = path.resolve(import.meta.dirname, '..');            // escritorio-tauri
@@ -32,8 +35,10 @@ const informe = [];
 const log = (s) => { console.log(s); informe.push(s); };
 
 // --url=http://127.0.0.1:8765/ prueba la web servida (ver servidor-local.mjs) en vez del archivo suelto
-const nav = await abrirEdge({ aqui: AQUI, pagina: SUELTO, url: arg('url', ''), puerto: 9336, prefijo: 'v2' });
+const nav = await abrirEdge({ aqui: AQUI, pagina: SUELTO, url: arg('url', ''), puerto: Number(arg('puerto', '9336')), prefijo: 'v2' });
 const { c, errores, tam, ir, terminar } = nav;
+const TEMA = arg('tema', ''), PAUSA = Number(arg('pausa', '1300')), SUFIJO = TEMA ? `_${TEMA}` : '';
+if (TEMA) { await c.eval(`localStorage.setItem('em3d-ajustes', JSON.stringify({ tema: ${JSON.stringify(TEMA)}, v: 2 }))`); await nav.abrirPagina(); }
 const PERFIL_CAPTURAS = SALIDA;
 const captura = async (nombre) => { await c.captura(path.join(SALIDA, `${nombre}.png`)); };
 
@@ -73,7 +78,7 @@ async function revisarReposo(s) {
   await c.eval(`(()=>{document.getElementById('solo3d').remove(); __em3d.polvo.visible=__em3d.ajustes.polvo; __em3d.despertar(100);})()`);
 }
 
-const lista = SOLO ? SOLO.split(',') : SECCIONES;
+const lista = parteDe(SOLO ? SOLO.split(',') : SECCIONES, arg('parte', ''));
 let conSolapes = 0;
 const revisarSolapes = async (nombre) => {
   const solapes = await c.eval(JS_SOLAPES);
@@ -84,13 +89,13 @@ for (const t of TAMANOS) {
   await tam(t);
   log(`— ${t[0]}×${t[1]}`);
   for (const s of lista) {
-    await ir(s);
+    await ir(s, PAUSA);
     const estados = s.startsWith('inicio') ? ['abierto'] : PANELES;
     for (const [i, estado] of estados.entries()) {
       if (!s.startsWith('inicio')) await panelEn(estado);
-      if (i === 0) await captura(`${s}_${t[0]}x${t[1]}`);
+      if (i === 0) await captura(`${s}_${t[0]}x${t[1]}${SUFIJO}`);
       // si algo se pisa con el panel plegado u oculto, queda la captura de ese estado
-      if (await revisarSolapes(`${s} [${estado}]`) && i > 0) await captura(`${s}_${estado}_${t[0]}x${t[1]}`);
+      if (await revisarSolapes(`${s} [${estado}]`) && i > 0) await captura(`${s}_${estado}_${t[0]}x${t[1]}${SUFIJO}`);
     }
     if (estados.length > 1 || estados[0] !== 'abierto') await panelEn('abierto');
     // en la vista con que se entra a cada sección no debería haber letreros apagados por lejanos: se anota si los hay

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, vista, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
 import { suave } from './util.js';
 
 const N = 10; // electrones (y protones) que se dibujan en cada objeto neutro
@@ -104,6 +104,13 @@ export function escenaElectrica(app, grupo) {
       h('div', { class: 'acciones' }, boton('Frotar', () => { if (!st.q) frotar(); }, 'primario'), boton('Descargar', () => descargar())));
   }
 
+  // lo que ocupa cada experimento durante toda su animación (globo arriba y abajo, hilos separados y el letrero más largo)
+  const VISTAS = {
+    frotar: [[-4, -2.8, -0.6], [7.2, 4.5, 0.6], [0, 0.15, 1], 1.02],
+    papelitos: [[-4.6, -3.4, -0.8], [7.2, 3.2, 0.8], [0, 0.15, 1], 1.02],
+    globos: [[-5, -2.9, -0.6], [5, 5.6, 0.6], [0, 0.1, 1], 1.02],
+    lana: [[-5, -2.9, -0.6], [5.6, 5.6, 0.6], [0, 0.1, 1], 1.02],
+  };
   function poner(m) {
     st.modo = m;
     if (m !== 'papelitos') soltarPapeles(true);
@@ -113,8 +120,7 @@ export function escenaElectrica(app, grupo) {
     st.papeles.forEach(p => { p.m.visible = m === 'papelitos'; });
     cambiarTexto(titulo, { frotar: 'Frotar el globo con lana', papelitos: 'Un globo cargado atrae papelitos', globos: 'Dos globos con la misma carga', lana: 'Globo (−) y lana (+)' }[m], { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
     ponerCuerpo();
-    if (m === 'globos' || m === 'lana') vista(app, new THREE.Vector3(0, 1.4, 0), 17, new THREE.Vector3(0, 0.1, 1));
-    else vista(app, new THREE.Vector3(0, 0.4, 0), 15, new THREE.Vector3(0, 0.15, 1));
+    encuadrar(app, ...VISTAS[m]);
   }
 
   function frotar() {
@@ -168,13 +174,13 @@ export function escenaElectrica(app, grupo) {
         } else globo.position.lerp(_v.set(0, 1.9, 0), Math.min(1, dt * 3));
         qGlobo.position.copy(globo.position).add(new THREE.Vector3(4.2, 0.6, 0));
         qLana.position.set(lana.position.x + 3.6, lana.position.y - 0.9, 0);
-        titulo.position.set(0, 4.6, 0);
+        titulo.position.set(0, 4.2, 0);
       } else if (m === 'papelitos') {
         if (st.frotando > 0) { st.frotando = Math.max(0, st.frotando - dt); frotado(); if (!st.frotando) ponerCuerpo(); }
         const alto = st.q ? -1.25 : 0.4;
         globo.position.lerp(_v.set(0, alto, 0.2), Math.min(1, dt * 1.6));
         qGlobo.position.copy(globo.position).add(new THREE.Vector3(4.2, 0.8, 0));
-        titulo.position.set(0, 4.2, 0);
+        titulo.position.set(0, 2.9, 0);
         // los papelitos cercanos saltan al globo si tiene carga suficiente
         st.papeles.forEach((p, i) => {
           if (p.estado === 'mesa' && st.q <= -3 && i < -st.q * 2 + 2 && globo.position.y < -0.9) { p.estado = 'sube'; p.k = 0; p.destino = new THREE.Vector3(rnd(-0.7, 0.7), -RY * 0.92, rnd(-0.4, 0.6)); }
@@ -204,7 +210,7 @@ export function escenaElectrica(app, grupo) {
           qGlobo.position.set(-1.5, -2.6, 0);
           cambiarTexto(qGlobo, st.q ? `Globo (${st.q}) y lana (+${-st.q}) → se atraen` : 'Sin carga: no pasa nada', OPT_Q);
         }
-        titulo.position.set(0, 6.4, 0);
+        titulo.position.set(0, 5.3, 0);
       }
       if (m !== 'lana') lana.rotation.z = 0;
       // hilos de los globos

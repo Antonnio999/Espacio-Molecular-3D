@@ -111,8 +111,8 @@ export function escenaMolar(app, grupo) {
     cuerpo.add(new THREE.LineSegments(sub.bordes, sub.lineaMat));
     sub.g.add(cuerpo);
     const l = rotulo(tl, `${s}: ${d.n} × ${cifra(d.m, 3)} = ${cifra(d.total, 3)}`, X_COL + 0.95, abajo + alto / 2, { padre: sub.g, lado: 'izq', prio: 2 });
-    const hilo = tl.varilla(v3(X_COL + 0.66, abajo + alto / 2, 0), v3(X_COL + 0.95, abajo + alto / 2, 0), 0.025, tl.mat({ color: '#8A93A3' }), sub.g);
-    bloques.push({ s, d, alto, abajo, cuerpo, mat, l, hilo, k: 0 });
+    l.userData.ancla = v3(X_COL + 0.66, abajo + alto / 2, 0); // si el rótulo se corre, una línea fina lo une a su bloque
+    bloques.push({ s, d, alto, abajo, cuerpo, mat, l, k: 0 });
     colocarRotulos();
   }
   // los rótulos quedan a 0,6 o más uno del otro, sin salirse por arriba
@@ -120,14 +120,7 @@ export function escenaMolar(app, grupo) {
     const ys = bloques.map((b) => b.abajo + b.alto / 2);
     for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + 0.62);
     for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i], 2.75 - (ys.length - 1 - i) * 0.62);
-    bloques.forEach((b, i) => {
-      b.l.position.y = ys[i];
-      const medio = b.abajo + b.alto / 2;
-      const a = v3(X_COL + 0.66, medio, 0), c = v3(X_COL + 0.95, ys[i], 0), dir = c.clone().sub(a), largo = dir.length();
-      b.hilo.position.copy(a).addScaledVector(dir, 0.5);
-      b.hilo.scale.set(0.025, largo, 0.025);
-      b.hilo.quaternion.setFromUnitVectors(v3(0, 1, 0), dir.normalize());
-    });
+    bloques.forEach((b, i) => { b.l.position.y = ys[i]; });
   }
 
   function pintar() {

@@ -1,6 +1,6 @@
 // Fase 10A · pruebas puras: letreros con tope, reproductor que pausa al elegir paso, registro de efímeros.
 import assert from 'node:assert/strict';
-import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano } from '../../src/letreros_calc.js';
+import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano, topeAgranda, decidirLugar, guiaHasta } from '../../src/letreros_calc.js';
 import { irPaso, estado, avanzar, total } from '../../src/reproductor_calc.js';
 import { crearEfimeros } from '../../src/efimeros.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -24,6 +24,52 @@ const lado = elegirHueco(b, bloque, area);
 ok(lado && Math.abs(Math.abs(lado.dx) - 1.08 * 120) < 1e-9 && lado.dy === 0 && !bloque.some((o) => pisa(lado, o)), 'arriba y abajo ocupados: se separa en horizontal sin pisar');
 ok(elegirHueco(b, bloque, area, [[0.6, 0], [-0.6, 0]]) === null, 'con solo ±0,6 dos letreros del mismo ancho se siguen pisando');
 ok(elegirHueco({ x: 0, y: 60, w: 800, h: 440 }, [{ x: 0, y: 60, w: 800, h: 440 }], area) === null, 'sin hueco: null');
+// letreros que vuelven a su lugar (1.3.0)
+const NADA = { lugar: null, ocupadoDesde: null, casaDesde: null };
+const vecino = { x: 300, y: 200, w: 120, h: 24 };
+const enCasa = (d) => !!d.lugar && d.lugar.kx === 0 && d.lugar.ky === 0;
+let d = decidirLugar(b, NADA, [], area, 0);
+ok(enCasa(d), 'sin nadie cerca parte en su lugar');
+d = decidirLugar(b, NADA, [vecino], area, 0);
+ok(d.lugar && !enCasa(d), 'si choca al entrar, se corre');
+const corrido = d.lugar;
+d = decidirLugar(b, d, [vecino], area, 5);
+ok(d.lugar === corrido && d.casaDesde === null, 'mientras su lugar siga ocupado se queda donde está');
+d = decidirLugar(b, d, [], area, 6);
+ok(d.lugar === corrido && d.casaDesde === 6, 'su lugar se desocupa: espera un momento');
+ok(decidirLugar(b, d, [vecino], area, 6.1).casaDesde === null, 'si se vuelve a ocupar, la espera parte de cero');
+d = decidirLugar(b, d, [], area, 6.1);
+ok(d.lugar === corrido, 'todavía no pasa la espera');
+d = decidirLugar(b, d, [], area, 6.3);
+ok(enCasa(d), 'pasada la espera, vuelve a su lugar');
+// en el límite no va y viene: un vecino que pisa un 10 % no lo saca de su lugar, pero tampoco lo deja volver
+const roce = { x: 300, y: 200 + 24 * 0.9, w: 120, h: 24 };
+let saltos = 0, x = decidirLugar(b, NADA, [vecino], area, 0);
+for (let t = 0; t < 40; t++) { const y = decidirLugar(b, x, [t % 2 ? roce : { ...roce, y: roce.y - 2 }], area, t * 0.1); if (y.lugar !== x.lugar) saltos++; x = y; }
+ok(saltos <= 1, `no parpadea en el límite (${saltos} cambios)`);
+ok(enCasa(decidirLugar(b, { ...NADA, lugar: { kx: 0, ky: 0 } }, [roce], area, 1)), 'un roce chico no lo mueve de su lugar');
+d = decidirLugar(b, { ...NADA, lugar: { kx: 0, ky: 0 } }, [vecino], area, 1);
+ok(enCasa(d) && d.ocupadoDesde === 1, 'si le ocupan el lugar, primero espera');
+ok(!enCasa(decidirLugar(b, d, [vecino], area, 1.3)), 'y después cede a quien tiene prioridad');
+// el cartel de arriba es un recuadro fijo: ni un roce de 10 %
+ok(!pisa(b, roce) && pisa(b, { ...roce, umbral: 0.02 }), 'a un recuadro de la interfaz no se lo pisa ni un poco');
+ok(decidirLugar({ x: 0, y: 60, w: 800, h: 440 }, NADA, [{ x: 0, y: 60, w: 800, h: 440 }], area, 0).lugar === null, 'si no cabe en ninguna parte: null');
+// tope en pantallas bajas
+ok(topeAgranda(5.6, 260) > 1.9 && 5.6 * factorAlto(5.6, { agranda: topeAgranda(5.6, 260) }) >= 13, 'en pantalla baja un texto de 5,6 px llega a 13');
+ok(topeAgranda(3, 260) === 2.8 && topeAgranda(9, 260) === 1.9, 'con tope 2,8 y sin bajar de lo normal');
+ok(topeAgranda(5.6, 566) === 1.9 && topeAgranda(5.6, 800) === 1.9, 'en 1366×768 y 1920×1080 no cambia nada');
+ok(topeAgranda(0, 260) === 1.9 && topeAgranda(5, 260, 2.6) >= 2.6, 'sin medida: lo normal; el Modo docente conserva su tope');
+// textos sin caja: casi no pueden pisarse, y en el límite tampoco van y vienen
+const texto = (dy, umbral = 0.03) => ({ x: 300, y: 200 + 24 * dy, w: 120, h: 24, umbral });
+ok(pisa(b, texto(0.9)) && !pisa(b, texto(0.98)), 'dos textos sueltos no se aceptan con un 10 % encima');
+const corridoT = decidirLugar(b, NADA, [texto(0)], area, 0);
+ok(!enCasa(decidirLugar(b, { ...corridoT, casaDesde: 0 }, [texto(0.98)], area, 9)), 'para volver a su lugar pide más holgura que para quedarse');
+ok(enCasa(decidirLugar(b, { ...corridoT, casaDesde: 0 }, [texto(1)], area, 9)), 'sin roce, vuelve');
+// línea guía entre el objeto y su letrero
+ok(guiaHasta(b, { x: 360, y: 190 }, 24) === null && guiaHasta(b, { x: 350, y: 210 }, 24) === null, 'pegado a su objeto: sin línea');
+const gi = guiaHasta(b, { x: 500, y: 260 }, 24), gv = guiaHasta(b, { x: 350, y: 300 }, 24);
+ok(gi && gi.x === 420 && gi.y === 212, 'objeto a un lado: sale del costado, a media altura');
+ok(gv && gv.x === 350 && gv.y === 224, 'objeto debajo: sale recta hacia abajo');
 // reproductor
 const P = [{ dur: 2 }, { dur: 3 }, { dur: 1 }];
 ok(total(P) === 6, 'duración total');

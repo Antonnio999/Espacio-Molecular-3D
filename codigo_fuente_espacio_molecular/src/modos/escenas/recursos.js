@@ -113,7 +113,7 @@ export function escenaRecursos(app, grupo) {
   const ref = tl.mat({ color: '#5B667A' });
   [['Arica', -70.3, -18.5], ['Santiago', -70.65, -33.45]].forEach(([n, lon, lat]) => {
     const p = enMapa(lon, lat); tl.bola(0.07, ref, p.x, p.y, 0.1);
-    rotulo(tl, n, p.x - 0.3, p.y, { prio: 1, lado: 'der' });
+    rotulo(tl, n, p.x - 0.3, p.y, { prio: 1, lado: 'der' }).userData.ancla = v3(p.x, p.y, 0.1);
   });
   // rótulo de la región: uno solo, que aparece al pasar o tocar (no todos a la vez); queda arriba del punto para no tapar la marca
   const rotRegion = rotulo(tl, ' ', MX, 0, { prio: 4, z: 0.7, extra: { color: '#FFFFFF', fondo: '#8A5A2E', borde: '#8A5A2E' } });
@@ -158,8 +158,7 @@ export function escenaRecursos(app, grupo) {
       const g = new THREE.Group(); g.position.set(p.x, p.y, 0.15); tls.raiz.add(g);
       tls.bola(0.2, borde, 0, 0, -0.03, g); tls.bola(0.17, pin, 0, 0, 0.05, g);
       const y = Math.min(p.y, yAnt - 0.72); yAnt = y;
-      tls.varilla(v3(p.x, p.y, 0.15), v3(-5.05, y, 0.15), 0.02, borde);
-      rotulo(tls, n, -5.05, y, { prio: 2, lado: 'der' });
+      rotulo(tls, n, -5.05, y, { prio: 2, lado: 'der' }).userData.ancla = v3(p.x, p.y, 0.15); // el punto del mapa hace de ancla: tapa la punta de la línea
       return g;
     });
     // las tres estaciones
@@ -171,7 +170,7 @@ export function escenaRecursos(app, grupo) {
       const aro = tls.toro(1.25, 0.05, tls.mat({ color: '#F59E0B', emissive: new THREE.Color('#7A4A00') }), x, 0.3, -0.4);
       return { g, m, aro };
     });
-    const flechas = [0, 1].map((i) => flecha(tls, [X[i] + 1.3, 0.3, 0], [X[i + 1] - 1.3, 0.3, 0]));
+    const flechas = [0, 1].map((i) => flecha(tls, [X[i] + 1.3, 0.3, 0], [X[i + 1] - 1.3, 0.3, 0], { deLetrero: true })); // con los letreros en «Ninguno» el mapa queda limpio
     rotulo(tls, `${actual.n} · ${actual.tipo}`, X[1], 2.75, { prio: 3, extra: COLOR_FUERTE });
     obj = { pines, est, flechas };
     datos.innerHTML = `<b>${actual.n}.</b> Chile: ${actual.parte}.<br><b>Dónde:</b> ${actual.donde}<br><b>Para qué:</b> ${actual.uso}<br><b>Cuidado:</b> ${actual.cuidado}`;

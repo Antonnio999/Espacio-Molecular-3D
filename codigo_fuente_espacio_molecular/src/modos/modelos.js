@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, pestanasTeclado, ponerTexto } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
-import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
 import { escenaCuatro } from './escenas/cuatro.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
@@ -85,8 +85,10 @@ function dividir(app) {
   titulo.position.set(0, 5.6, 0); g.add(titulo);
   est.contador = etq('Todavía sin dividir', 0.6, { color: '#7A1020', borde: '#F2C1C4' });
   est.contador.position.set(0, -7.2, 0); g.add(est.contador);
+  est.titulo = titulo;
   ponerNivel(0);
-  encuadrar(app, [-4.6, -7.8, -2], [4.6, 6.2, 2], [0.1, 0.25, 1]);
+  ponerTitulos(1);
+  app.encuadrarLibre(cajaNivel(), new THREE.Vector3(0.1, 0.25, 1), 1.02);
 }
 // lugar de cada trozo después de n cortes (el cuarto ya no achica: deja ver los átomos separados)
 function rejilla(n) {
@@ -135,7 +137,7 @@ function formas(app) {
     const t = etq(f.n, 0.55, { borde: f.color }); t.position.set(f.x, -3.4, 0); g.add(t);
   });
   const titulo = etq('Entre los átomos solo hay vacío', 0.6); titulo.position.set(0, 3.9, 0); g.add(titulo);
-  vista(app, new THREE.Vector3(0, 0.3, 0), 23, new THREE.Vector3(0.05, 0.12, 1));
+  encuadrar(app, [-9.6, -3.9, -1], [9.6, 4.4, 1], [0.05, 0.12, 1], 1.02);
 }
 function democrito(app) {
   conPar(app, {
@@ -154,8 +156,22 @@ function democrito(app) {
     },
   });
 }
+// medio ancho de lo que se ve en cada nivel: los dos títulos y la cámara crecen junto con los trozos
+const medioNivel = (n) => { const { pos, lado } = rejilla(n); return Math.abs(pos[0].x) + lado / 2; };
+const ARRIBA = (m) => 1.2 * m + 0.75, ABAJO = (m) => -(1.5 * m + 0.9);
+function cajaNivel() {
+  const m = medioNivel(est.nivel);
+  const x = Math.max(m * 1.42, 4.1); // gira: 1,42 es la diagonal; 4,1 es la mitad del título (en un celular vertical manda el ancho)
+  return new THREE.Box3(new THREE.Vector3(-x, ABAJO(m) - 0.4, -0.5), new THREE.Vector3(x, ARRIBA(m) + 0.4, 0.5));
+}
+function ponerTitulos(k) {
+  const a = est.medio, b = medioNivel(est.nivel), m = a + (b - a) * k;
+  est.titulo.position.y = ARRIBA(m); est.contador.position.y = ABAJO(m);
+  if (k >= 1) est.medio = b;
+}
 function ponerNivel(n) {
   const fin = rejilla(n);
+  est.medio = medioNivel(est.nivel);
   est.nivel = n; est.fin = fin.pos; est.lado = fin.lado; est.antes = n ? rejilla(n - 1) : null;
   if (!n) { est.ini = fin.pos; est.abre = fin.pos; est.t = T_CORTE; est.lineas.count = 0; }
   else {
@@ -184,6 +200,8 @@ function ponerNivel(n) {
   }
   cambiarTexto(est.contador, n ? `División ${n} de ${CORTES}` : 'Todavía sin dividir', { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
   pintarTrozos();
+  if (!n) ponerTitulos(1);
+  est.app.cambiarEncuadre(cajaNivel());
 }
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 function pintarTrozos() {
@@ -210,7 +228,7 @@ function actDemocrito(dt) {
   if (!est.fin) return;
   if (est.t < T_CORTE) {
     est.t = Math.min(T_CORTE, est.t + dt);
-    pintarTrozos();
+    pintarTrozos(); ponerTitulos(suave(est.t / T_PARTIR));
     if (est.t >= T_CORTE) terminarCorte();
   }
   est.g.rotation.y += dt * 0.12;
@@ -257,7 +275,7 @@ function daltonModelo(app) {
     const m = modeloFila(at); m.position.set(x0, -1.6, 0); m.userData.gira = true;
     const t = etq(n, 0.4); t.position.set(x0, -3.2, 0); g.add(m, t);
   });
-  app.encuadrar(new THREE.Box3().setFromObject(g), new THREE.Vector3(0, 0.15, 1), 1.0);
+  encuadrarVisible(app, g, [0, 0.15, 1]);
 }
 // balanza de platillos: el mismo carbono en cada lado y el oxígeno que se le une
 function balanza(app) {
@@ -285,7 +303,7 @@ function balanza(app) {
   est.lectura = etq('Plato del CO: 28 g · Plato del CO₂: 44 g', 0.55); est.lectura.position.set(0, -4.9, 0); g.add(est.lectura);
   pesar(true);
   actBalanza(0);
-  vista(app, new THREE.Vector3(0, -0.2, 0), 25, new THREE.Vector3(0, 0.1, 1));
+  encuadrar(app, [-8.4, -5.3, -1], [8.4, 4.7, 1], [0, 0.1, 1], 1.02); // con el brazo inclinado para cualquiera de los dos lados
 }
 function pesar(inicio) {
   const k = est.extra;
@@ -439,7 +457,7 @@ function rutherfordEscena(app, vistaR) {
     const det = propia(new THREE.CylinderGeometry(8, 8, 7, 64, 1, true), new THREE.MeshStandardMaterial({ color: '#CFE8D2', transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
     g.add(det);
     const anillo = new THREE.Mesh(GEO.toro, matColor('#9CC9A3')); anillo.scale.setScalar(8); anillo.rotation.x = Math.PI / 2; anillo.position.y = -3.5; g.add(anillo);
-    [['Fuente de partículas alfa (+)', -11, 2], ['Lámina de oro muy delgada', 0, 3.4], ['Pantalla detectora', 7, 4.2]].forEach(([t, x, y]) => { const s = etq(t, 0.45); s.position.set(x, y, 0); g.add(s); });
+    [['Fuente de partículas alfa (+)', -11, 2], ['Lámina de oro muy delgada', 0, 3.4], ['Pantalla detectora', 7, 4.2]].forEach(([t, x, y]) => { const s = etq(t, 0.45); s.userData.prio = 1; s.position.set(x, y, 0); g.add(s); });
     const inst = new THREE.InstancedMesh(GEO.esferaB, matColor('#F07A2B', { emissive: new THREE.Color('#F07A2B'), emissiveIntensity: 0.6 }), 160);
     g.add(inst); est.inst = inst;
     for (let i = 0; i < 160; i++) est.part.push(nuevaAlfa(rnd(-10, 6)));
@@ -454,8 +472,7 @@ function rutherfordEscena(app, vistaR) {
     const t1 = etq('Núcleo: casi toda la masa y la carga positiva', 0.45); t1.position.set(0, 1.3, 0);
     const t2 = etq('Mucho espacio vacío', 0.45); t2.position.set(0, -5.4, 0);
     g.add(t1, t2);
-    app.soltarEncuadre();
-    vista(app, new THREE.Vector3(0, 0, 0), 16);
+    encuadrar(app, [-4.7, -5.8, -0.5], [4.7, 4.8, 0.5], [0.1, 0.25, 1]); // las tres órbitas, en cualquier inclinación
   }
 }
 function nuevaAlfa(x) {
@@ -874,8 +891,7 @@ function rendija(app) {
   for (let i = 0; i < 12; i++) { const e = electron(0.12); e.visible = false; g.add(e); est.vuelo.push({ e, t: i / 12, y: i % 2 ? 0.95 : -0.95 }); }
   [['Cañón de electrones', -9, 1.5], ['Dos rendijas', -3, 4.4], ['Pantalla (vista de frente)', 5.2, 4.4]].forEach(([t, x, y]) => { const s = etq(t, 0.55); s.position.set(x, y, 0); g.add(s); });
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // la pantalla se mira de frente
-  app.soltarEncuadre();
-  vista(app, new THREE.Vector3(-0.6, 0.3, 0), 24, new THREE.Vector3(0.02, 0.08, 1));
+  encuadrar(app, [-10.9, -3.9, -0.8], [8.6, 4.9, 0.8], [0.02, 0.08, 1], 1.02);
 }
 function caidaY() {
   if (est.mirar) { // sabiendo por dónde pasó: dos bandas, como harían unas bolitas
@@ -925,7 +941,7 @@ function cuantico(app) {
     antes: [texto('Desde 1926, con los aportes de <b>Schrödinger</b>, <b>Heisenberg</b> y <b>De Broglie</b>, el electrón ya no se describe en una órbita. Se habla de <b>orbitales</b>: zonas donde es más probable encontrarlo.')],
     dibujar: (a, v) => {
       if (v === 'experimento') rendija(a);
-      else { dibujarOrbital(a); vista(a, new THREE.Vector3(0, 0.9, 0), 22, new THREE.Vector3(0.6, 0.35, 1)); }
+      else { dibujarOrbital(a); encuadrar(a, [-3.5, -6.6, -1], [3.5, 7.2, 1], [0.6, 0.35, 1], 1.02); } // los ejes horizontales giran y tienen ancho de sobra
     },
     extra: (caja, v) => {
       if (v === 'experimento') {

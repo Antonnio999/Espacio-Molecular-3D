@@ -276,7 +276,8 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .esp { display: flex; align-items: center; gap: 4px; }
 .coef-ctrl { display: flex; flex-direction: column; align-items: center; }
 .cb { width: 26px; height: 20px; border: 1px solid var(--linea); background: var(--sup); border-radius: 6px; font-weight: 900; line-height: 1; padding: 0; }
-.cb:hover { border-color: var(--vivo); }
+.cb:not(:disabled):hover { border-color: var(--vivo); }
+.cb:disabled { opacity: 0.4; cursor: default; }
 .coef { font-size: 1.35rem; font-weight: 900; color: var(--vivo); min-width: 22px; text-align: center; }
 .form { font-size: 1.35rem; font-weight: 900; }
 .mas, .flecha-ec { font-size: 1.35rem; font-weight: 900; color: var(--suave); }
@@ -325,21 +326,15 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .nom-resp.largo { width: min(330px, 62vw); }
 .nom-resp:focus { border-color: var(--vivo); }
 .nom-seguridad { margin-top: 2px; }
-.nom-plg, .an-plg { display: none; }
+.nom-plg { display: none; }
 @media (max-height: 520px) {
   .nom-tablon { position: relative; padding-right: 40px; }
   .nom-plg { display: grid; place-items: center; position: absolute; right: 4px; bottom: 2px; width: 32px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: var(--gris); }
-  .nom-plg svg, .an-plg svg { width: 16px; height: 16px; }
+  .nom-plg svg { width: 16px; height: 16px; }
   .nom-tablon.plegada { flex-direction: row; align-items: center; justify-content: center; gap: 12px; min-height: 30px; }
   .nom-tablon.plegada .nom-pest, .nom-tablon.plegada .nom-meta, .nom-tablon.plegada .nom-col { display: none; }
   .nom-tablon.plegada .nom-col.visto { display: flex; }
   .nom-tablon.plegada .nom-col small { display: none; }
-  /* la pregunta: abierta, a lo más 45 % del alto y se desliza por dentro; plegada, una sola fila */
-  #anuncio[data-tipo="pregunta"] { max-height: 43vh; overflow-y: auto; padding-right: 68px; }
-  #anuncio[data-tipo="pregunta"] .an-plg { display: grid; place-items: center; position: absolute; top: 3px; right: 32px; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: var(--gris); }
-  #anuncio[data-tipo="pregunta"].plegada { padding: 4px 6px; overflow: hidden; }
-  #anuncio[data-tipo="pregunta"].plegada > :not(.an-plg) { display: none; }
-  #anuncio[data-tipo="pregunta"].plegada .an-plg { display: flex; position: static; width: auto; height: 32px; gap: 8px; padding: 0 12px; margin: 0 auto; background: none; font: inherit; font-size: 0.86rem; color: var(--tinta); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .nom-tablon { padding: 2px 8px 3px; gap: 1px; }
@@ -354,7 +349,6 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 @keyframes sacudir { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 
 /* avisos y desafío */
-#avisos { position: absolute; z-index: 40; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .aviso { pointer-events: auto; cursor: pointer; }
 .lewis { background: var(--sup); border: 1px solid var(--linea); border-radius: 12px; padding: 8px; display: grid; place-items: center; min-height: 90px; }
 .lewis-svg { width: 100%; max-height: 230px; font-family: Nunito, sans-serif; }
@@ -410,7 +404,6 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 @keyframes notaNueva { from { transform: translateY(-3px); box-shadow: 0 0 0 3px rgba(43, 111, 224, 0.25); } to { transform: none; box-shadow: 0 0 0 0 rgba(43, 111, 224, 0); } }
 #estadoPanel { margin: 8px 12px 0; }
 #panel:not(.plegado) #estadoPanel { display: none !important; }
-#avisos { display: none !important; }
 .des-msg { margin: 4px 0 0; font-size: 0.82rem; font-weight: 800; color: var(--tinta); }
 .des-msg:empty { display: none; }
 .des-msg[data-tipo="ok"] { color: var(--ok); }
@@ -843,14 +836,13 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 #salirPres:hover, #salirPres:focus-visible { opacity: 1; }
 #app.presentar #arribaIzq, #app.presentar #vistaCtl, #app.presentar #ficha { display: none !important; }
 #app.presentar #barra, #app:has(#panel.plegado) #barra { left: calc(12px + env(safe-area-inset-left, 0px)); }
-#app.grande #arribaIzq, #app.grande #vistaCtl, #app.grande #ficha, #app.grande #barra, #app.grande #avisos, #app.grande #desafio, #app.grande .ayuda-caja, #app.grande #desLista { zoom: 1.18; }
+#app.grande #arribaIzq, #app.grande #vistaCtl, #app.grande #ficha, #app.grande #barra, #app.grande #desafio, #app.grande .ayuda-caja, #app.grande #desLista { zoom: 1.18; }
 
 @media (max-width: 1100px) {
   #barra { left: calc(12px + env(safe-area-inset-left, 0px)); }
   #arribaIzq { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
   #desafio { left: 12px; right: 12px; max-width: 640px; top: calc(70px + env(safe-area-inset-top, 0px)); }
   #desLista { top: calc(200px + env(safe-area-inset-top, 0px)); max-height: calc(100% - 320px); }
-  #avisos { top: auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 760px) {
   .marca-t { display: none; }
@@ -972,7 +964,7 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 @media (min-width: 1600px) and (min-height: 521px) { #graficoVivo.gv-grande { width: 520px; } }
 @media (min-width: 761px) and (max-width: 1250px) and (min-height: 521px) { #app:has(#graficoVivo.gv-grande:not(.plegado)) #arribaCentro { right: calc(440px + env(safe-area-inset-right, 0px)); } }
 .gv-lider { stroke-width: 1; opacity: 0.7; }
-.gv-vasos { display: block; width: 100%; height: 50px; margin: 0 0 4px; }
+.gv-vasos { display: block; overflow: visible; width: 100%; height: 50px; margin: 0 0 4px; }
 .gv-vaso { fill: rgba(255, 255, 255, 0.35); stroke: #8C9BB8; stroke-width: 1.6; }
 .gv-vaso-t { font-size: 11px; font-weight: 900; fill: #3A4558; text-anchor: middle; }
 .gv-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px 7px 14px; }
@@ -1010,6 +1002,7 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 
 /* La casa: recuadro “Tablero” (una barra por circuito y la tarjeta de lo que pasó) */
 .panel-der.pd-casa { width: min(300px, calc(100vw - 24px)); }
+.panel-der.pd-casa.plegado:not(.oculto) { width: 176px; } /* parte plegado: que tape lo menos posible de la casa */
 #app:has(> .panel-der.pd-casa:not(.plegado):not([hidden])) #barra { right: calc(324px + env(safe-area-inset-right, 0px)); }
 #app:has(> .panel-der.pd-casa.oculto) #barra { right: calc(42px + env(safe-area-inset-right, 0px)); }
 .pd-casa .pd-cuerpo { gap: 7px; }
@@ -1094,7 +1087,7 @@ button, .tarjeta, .hb-slot, .pal-b, .chip, .segb, .hito, .vbtn { -webkit-user-se
 .tactil .btn { min-height: 40px; }
 .tactil .segb { padding: 9px 12px; }
 .tactil .chip { padding: 8px 12px; }
-.tactil .cb { width: 36px; height: 28px; font-size: 1rem; }
+.tactil .cb, .tactil .cnt-b, .tactil .dock .cnt-b { width: 40px; height: 40px; font-size: 1.1rem; }
 .tactil .tecla-esq, .tactil .hb-n, .tactil .hb-ayuda { display: none; }
 .tactil .tarjeta:hover { transform: none; }
 
@@ -1254,7 +1247,7 @@ img, a { -webkit-user-drag: none; }
 .an-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: var(--gris); display: grid; place-items: center; padding: 0; }
 .an-x svg { width: 14px; height: 14px; }
 .tactil .an-x { width: 34px; height: 34px; }
-.tactil #anuncio { padding-right: 46px; min-height: 48px; }
+.tactil #anuncio { padding-right: 46px; min-height: 48px; align-content: center; }
 #btnGuia.guardado::after { content: ''; position: absolute; top: 4px; left: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--vivo); box-shadow: 0 0 0 2px var(--panel); }
 .preg { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; }
 .preg b { font-weight: 900; }
@@ -1328,13 +1321,14 @@ img, a { -webkit-user-drag: none; }
 #verUI { position: absolute; z-index: 45; right: 14px; bottom: 14px; opacity: 0.4; }
 #verUI:hover, #verUI:focus-visible { opacity: 1; }
 #app.sin-ui #arribaIzq, #app.sin-ui #vistaCtl, #app.sin-ui #barra, #app.sin-ui #arribaCentro, #app.sin-ui #ficha, #app.sin-ui .panel-der, #app.sin-ui .hotbar, #app.sin-ui #desafio, #app.sin-ui #desLista, #app.sin-ui #graficoVivo, #app.sin-ui .ecuacion-fija, #app.sin-ui .ficha-enlace, #app.sin-ui .geo-flotante, #app.sin-ui .pista3d { display: none !important; }
-#app.presentar #anuncio[data-tipo="guia"], #app.presentar #anuncio[data-tipo="pregunta"] { display: none; }
+#app.presentar #anuncio[data-tipo="guia"] { display: none; }
 #app.presentar #arribaCentro { left: 12px; right: 12px; }
 #app.grande #arribaCentro { zoom: 1.18; }
 
 @media (max-width: 1250px) {
   #arribaCentro { top: calc(66px + var(--preg-desp-c, 0px) + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); }
   #app:has(#graficoVivo:not(.plegado)) #arribaCentro { right: calc(360px + env(safe-area-inset-right, 0px)); }
+  #app:has(> .panel-der.pd-casa.plegado:not(.oculto)) #arribaCentro { right: calc(200px + env(safe-area-inset-right, 0px)); }
 }
 @media (max-width: 1100px) { #arribaCentro { left: calc(380px + env(safe-area-inset-left, 0px)); } }
 
@@ -1392,6 +1386,8 @@ img, a { -webkit-user-drag: none; }
   .herr-txt, .herr .tecla-esq { display: none; }
   #anuncio { padding-right: 36px; }
   #anuncio .fr-txt { max-height: 30vh; }
+  /* con el recuadro izquierdo abierto el cartel va dentro de él, como una franja bajo el título */
+  #panel > #anuncio { flex: none; order: 0; width: auto; min-height: 0; max-height: 40%; margin: 6px 8px 2px; border-radius: 10px; box-shadow: none; }
   .an-x { top: 3px; right: 4px; width: 24px; height: 24px; }
   .selector-grande .segb { padding: 4px 8px; }
   .btn.btn-centro { height: 34px; }
@@ -1415,7 +1411,6 @@ img, a { -webkit-user-drag: none; }
   .ec-fila .dk-sep { display: none; }
   .ecuacion .btn, .ecuacion .capas-b { padding: 4px 7px; font-size: 0.72rem; }
   .ecuacion .estado-ec { font-size: 0.66rem; padding: 2px 5px; }
-  .ecuacion .capas-i, .ecuacion .capas-f { display: none; }
   .linea-env.plegada .linea { max-width: 152px; }
   .linea-env.plegada .linea-cnt { display: none; }
   #app:has(#panel.plegado) .tablero { left: calc(232px + env(safe-area-inset-left, 0px)); top: calc(52px + env(safe-area-inset-top, 0px)); }
@@ -1428,7 +1423,6 @@ img, a { -webkit-user-drag: none; }
 @media (max-height: 520px) {
   #graficoVivo.plegado .gv-tit { font-size: 0; }
   #graficoVivo.plegado .gv-tit::after { content: 'Gráfico'; font-size: 0.86rem; }
-  #app:has(#graficoVivo.plegado) #arribaCentro { right: calc(140px + env(safe-area-inset-right, 0px)); }
   #anuncio { max-height: calc(100vh - 195px); overflow-y: auto; }
 }
 /* celular acostado: nada queda encima de nada (barra rápida, láminas, tarjetas y ficha) */
@@ -1438,11 +1432,6 @@ img, a { -webkit-user-drag: none; }
   #app:has(#panel:not(.plegado):not(.oculto)) .hb-slot { flex: 1 1 40px; min-width: 0; }
   /* las láminas empiezan bajo el botón del menú */
   #app:has(#panel.plegado) .tablero, #app:has(#panel.oculto) .tablero { top: max(calc(52px + env(safe-area-inset-top, 0px)), var(--fin-menu-y, 66px)); }
-  /* La casa: las tarjetas de arriba terminan antes del tablero de la derecha */
-  .panel-der.pd-casa.plegado:not(.oculto) { width: 176px; }
-  #app:has(#panel):has(> .panel-der.pd-casa:not(.plegado):not(.oculto)) #arribaCentro { right: calc(min(300px, 44vw) + 20px + env(safe-area-inset-right, 0px)); }
-  #app:has(#panel):has(> .panel-der.pd-casa.plegado:not(.oculto)) #arribaCentro { right: calc(196px + env(safe-area-inset-right, 0px)); }
-  #app:has(#panel):has(> .panel-der.pd-casa.oculto) #arribaCentro { right: calc(44px + env(safe-area-inset-right, 0px)); }
   /* con la ficha de una pieza abierta, arriba queda solo “Geometría real”, a su izquierda */
   #app:has(#ficha:not([hidden])) #arribaCentro { right: calc(min(300px, 44vw) + 20px + env(safe-area-inset-right, 0px)); }
   #app:has(#ficha:not([hidden])) .lab-fila > :not(.geo-flotante) { display: none; }
@@ -1455,7 +1444,50 @@ img, a { -webkit-user-drag: none; }
 }
 .tactil .cr-f, .tactil .rp-b, .tactil .linea-f, .tactil .linea-plg { width: 40px; height: 40px; }
 .tactil .cr-c, .tactil .baccion, .tactil .capas-b { height: 40px; }
-.tactil .rp-paso { width: 36px; height: 36px; }
+.tactil .rp-paso { width: 40px; height: 40px; }
+/* ---------- celular acostado (1.3.0): el 3D manda. Recuadros plegados en una franja angosta bajo los botones de arriba, uno
+   abierto a la vez, y la barra de abajo en una sola fila que se desliza hacia el lado ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel.plegado #modoSub, #panel.plegado #modoAvance, #panel.plegado .guion-oa { display: none; }
+  #panel.plegado .panel-cab h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .panel-der.plegado:not(.oculto):not(.pd-atomo), .panel-der.pd-casa.plegado:not(.oculto) { width: auto; max-width: 34vw; }
+  .panel-der.plegado:not(.pd-atomo) .pd-cab { padding: 4px 6px 4px 12px; gap: 6px; }
+  .panel-der.plegado:not(.pd-atomo) .pd-tit { font-size: 0.84rem; line-height: 1.15; }
+  #barra { flex-wrap: nowrap; }
+  #barra:has(> .franja:not([hidden])), #barra:has(> .linea-env:not(.plegada)) { flex-wrap: wrap; }
+  #barra:has(> .franja:not([hidden])):has(> .linea-env.plegada) > .dock { max-width: calc(100% - 262px); }
+  #barra > .dock, #barra > .ecuacion { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x; }
+  #barra > .dock::-webkit-scrollbar, #barra > .ecuacion::-webkit-scrollbar { display: none; }
+  #barra > .dock > *, #barra > .ecuacion > * { flex: none; max-width: none; }
+  #barra > .dock > [data-dock], #barra > .dock .chips, #barra > .dock .interrs, #barra > .ecuacion .ec-fila, #barra > .ecuacion .ec-acc { flex-wrap: nowrap; }
+  #barra > .linea-env.plegada { flex: none; max-width: 258px; }
+  /* lo que sigue hacia el lado se anuncia con un borde difuminado (las clases las pone deslizable(), en ui.js) */
+  #barra > .sigue-izq::before, #barra > .sigue-der::after { content: ''; position: sticky; z-index: 2; flex: none; align-self: stretch; width: 34px; pointer-events: none; }
+  #barra > .sigue-izq::before { left: -6px; margin-right: -37px; background: linear-gradient(to right, var(--panel) 25%, transparent); }
+  #barra > .sigue-der::after { right: -6px; margin-left: -37px; background: linear-gradient(to left, var(--panel) 25%, transparent); }
+  .capas-b .capas-t, .capas-b .capas-f { display: none; }
+  .ecuacion .coef-ctrl { flex-direction: row-reverse; gap: 3px; }
+  .ecuacion .cb { width: 30px; height: 32px; }
+  .tactil .ecuacion .cb { width: 40px; height: 40px; }
+  /* el nombre de la parte se corta con puntos suspensivos y no a media letra */
+  .linea-env.plegada .linea { max-width: 176px; }
+  .linea-env.plegada .hito { min-width: 0; flex: 0 1 auto; max-width: 100%; }
+  .linea-env.plegada .hito b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* con un recuadro de la derecha abierto, la barra termina antes de él */
+  #app:has(> .panel-der:not(.plegado):not(.oculto):not([hidden])) #barra, #app:has(> .panel-der.pd-casa:not(.plegado):not(.oculto):not([hidden])) #barra { right: calc(min(300px, 44vw) + 20px + env(safe-area-inset-right, 0px)); }
+  #app:has(#graficoVivo:not(.plegado)) #barra { right: calc(min(300px, 46vw) + 20px + env(safe-area-inset-right, 0px)); }
+  /* Formación de enlaces: la ficha va en una columna a la derecha, no encima de los átomos */
+  .ficha-enlace, #app.con-hotbar .ficha-enlace { left: auto; right: calc(8px + env(safe-area-inset-right, 0px)); top: calc(56px + env(safe-area-inset-top, 0px)); bottom: auto !important; width: 212px; max-height: calc(100% - 176px); overflow: auto; padding: 7px 9px; font-size: 0.72rem; }
+  .ficha-enlace dl { grid-template-columns: 84px 1fr; gap: 2px 6px; }
+  /* Modo docente: la barra rápida parte después del panel, que ahí es más ancho */
+  #app.docente:has(#panel:not(.plegado):not(.oculto)) .hotbar { left: calc(min(300px, 42vw) * var(--zd) + 16px + env(safe-area-inset-left, 0px)); max-width: calc(100% - min(300px, 42vw) * var(--zd) - 24px); }
+  #app.docente #arribaCentro.angosto > #anuncio { zoom: 1; }
+  #arribaCentro.angosto > #anuncio { font-size: 0.74rem; line-height: 1.25; padding: 5px 32px 5px 9px; }
+}
+/* celular vertical: con el título del panel a lo ancho, el recuadro de la derecha parte debajo de él */
+@media (max-width: 760px) and (min-height: 521px) {
+  #app:has(#panel.plegado:not(.oculto)) .panel-der { top: calc(max(126px + var(--preg-desp, 0px) + env(safe-area-inset-top, 0px), var(--panel-fin, 0px) + 8px) / var(--zd, 1)); }
+}
 /* ---------- herramientas de la clase: botón «Clase», modo docente, cuaderno, ticket y glosario ---------- */
 #vistaCtl:has(.clase-caja:not([hidden])) { z-index: 40; }
 .vbtn[aria-expanded="true"] { background: var(--gris); }
@@ -1488,6 +1520,7 @@ img, a { -webkit-user-drag: none; }
   #app.docente:not(.presentar):has(#ficha:not([hidden])) #arribaCentro,
   #app.docente:not(.presentar):has(.panel-der:not(.plegado):not(.oculto)) #arribaCentro,
   #app.docente:not(.presentar):has(#desLista:not([hidden])) #arribaCentro { right: calc(352px * var(--zd) + env(safe-area-inset-right, 0px)); }
+  #app.docente:not(.presentar):has(.panel-der.pd-casa.plegado:not(.oculto)) #arribaCentro { right: calc(200px * var(--zd) + env(safe-area-inset-right, 0px)); } /* la guía no tapa «Tablero» */
   #app.docente:not(.presentar):has(#desafio:not([hidden])) #arribaCentro { top: calc(var(--des-alto, 90px) * var(--zd) + 30px + env(safe-area-inset-top, 0px)); }
   /* la barra de elementos no queda encima del panel, que ahora es más ancho */
   #app.docente.con-hotbar:not(.presentar):has(#panel:not(.plegado):not(.oculto)) .hotbar { left: calc(380px * var(--zd) + env(safe-area-inset-left, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); margin: 0 auto; width: max-content; max-width: calc(100% - 380px * var(--zd) - 12px); transform: none; }
@@ -1701,7 +1734,6 @@ img, a { -webkit-user-drag: none; }
   <div id="arribaCentro"></div>
   <div id="barra" hidden></div>
   <aside id="ficha" hidden aria-live="polite"></aside>
-  <div id="avisos" aria-live="polite"></div>
 
   <div id="ayuda" hidden role="dialog" aria-modal="true" aria-label="Cómo se usa">
     <div class="ayuda-caja" tabindex="-1" data-foco>

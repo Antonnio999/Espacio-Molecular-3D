@@ -79,17 +79,19 @@ export function escenaCompuestos(app, grupo) {
   const lupa = new THREE.Group(); lupa.position.set(-LX, -LY, 0); grupoL.add(lupa); // las partículas siguen usando las medidas de la mesa
 
   /* frascos con las sustancias (se tocan para elegir) */
+  const geoFrasco = [[0.42, 1.1], [0.38, 0.6], [0.44, 0.16]].map(([r, alto]) => new THREE.CylinderGeometry(r, r, alto, 24)); des.push(...geoFrasco); // vidrio, contenido y tapa: iguales en los cuatro
   const frascos = Object.entries(SUST).map(([k, d], i) => {
     const g = new THREE.Group(); g.position.set(-1.0 + i * 1.25 + 2.4, Y0, 2.1); raiz.add(g);
-    const vidrioF = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.1, 24), matVidrio); vidrioF.position.y = 0.55; g.add(vidrioF);
-    const cont = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.6, 24), mat({ color: d.solido ? d.color : '#CFE6F7', roughness: d.solido ? 0.9 : 0.1, transparent: !d.solido, opacity: d.solido ? 1 : 0.6 })); cont.position.y = 0.32; g.add(cont);
-    const tapaF = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.16, 24), mat({ color: '#2B3445', roughness: 0.5 })); tapaF.position.y = 1.15; g.add(tapaF);
+    const vidrioF = new THREE.Mesh(geoFrasco[0], matVidrio); vidrioF.position.y = 0.55; g.add(vidrioF);
+    const cont = new THREE.Mesh(geoFrasco[1], mat({ color: d.solido ? d.color : '#CFE6F7', roughness: d.solido ? 0.9 : 0.1, transparent: !d.solido, opacity: d.solido ? 1 : 0.6 })); cont.position.y = 0.32; g.add(cont);
+    const tapaF = new THREE.Mesh(geoFrasco[2], mat({ color: '#2B3445', roughness: 0.5 })); tapaF.position.y = 1.15; g.add(tapaF);
     const et = letrero(d.f, 0.42); et.position.set(0, 1.65, 0.2); g.add(et);
     [vidrioF, cont, tapaF].forEach(m => { m.userData.frasco = k; });
     return { k, g, mallas: [vidrioF, cont, tapaF] };
   });
   const pista = letrero('', 0.5, { color: '#1E5AA8', borde: '#9DB8E8' }); raiz.add(pista);
   function ponerPista() {
+    pintarBotones();
     let t = '', p = null;
     if (st.disuelto < 1 && !st.disolviendo) { t = 'Arrastre o toque la muestra para echarla al agua'; p = new THREE.Vector3(VX, Y0 + 6.1, 0); }
     else if (!st.res[st.sel].con) { t = 'Toque el interruptor'; p = new THREE.Vector3(VX + 3.6, Y0 + 5.0, 0); }
@@ -112,7 +114,13 @@ export function escenaCompuestos(app, grupo) {
     ])),
   );
 
-  controlesPantalla(app, boton('Repetir con esta sustancia', () => elegir(st.sel)), boton('Borrar resultados', () => { Object.keys(SUST).forEach(k => { st.res[k] = {}; }); pintarTabla(); elegir(st.sel); }));
+  const bRepetir = boton('Repetir con esta sustancia', () => elegir(st.sel)), bBorrar = boton('Borrar resultados', () => { Object.keys(SUST).forEach(k => { st.res[k] = {}; }); pintarTabla(); elegir(st.sel); });
+  controlesPantalla(app, bRepetir, bBorrar);
+  // apagados mientras no haya nada que repetir ni que borrar
+  function pintarBotones() {
+    bRepetir.disabled = !(st.disuelto > 0 || st.disolviendo || st.conduciendo || st.calentando || st.temp > 20);
+    bBorrar.disabled = !Object.values(st.res).some((r) => Object.keys(r).length);
+  }
   function pintarTabla() {
     tbody.innerHTML = '';
     Object.entries(SUST).forEach(([k, d]) => {
@@ -177,8 +185,8 @@ export function escenaCompuestos(app, grupo) {
     st.disolviendo = true; st.k = 0; st.y0 = st.mv ? st.mv.position.y : Y0 + 3.6; st.x0 = st.mv ? st.mv.position.x : VX; ponerPista();
   }
   function conducir() {
-    if (st.conduciendo) { st.conduciendo = false; palanca.rotation.x = 0.7; polos.forEach(p => { p.visible = false; }); return; }
-    st.conduciendo = true; st.k = 0; palanca.rotation.x = -0.2;
+    if (st.conduciendo) { st.conduciendo = false; palanca.rotation.x = 0.7; polos.forEach(p => { p.visible = false; }); pintarBotones(); return; }
+    st.conduciendo = true; st.k = 0; palanca.rotation.x = -0.2; pintarBotones();
     const d = SUST[st.sel];
     if (st.disuelto < 1) aviso('Primero se prueba el agua sola: casi no conduce. Disuelva la sustancia y vuelva a probar.', 'info', 4000);
     else {

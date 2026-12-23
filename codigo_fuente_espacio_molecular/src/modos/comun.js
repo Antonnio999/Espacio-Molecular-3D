@@ -59,6 +59,11 @@ export function vista(app, centro, dist, dir) {
 export function encuadrar(app, a, b, dir, margen = 1.05) {
   app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)), new THREE.Vector3(...dir), margen);
 }
+// agranda la caja hasta un ancho y un alto mínimos, sin correr su centro: una molécula chica no debe llenar la pantalla
+export function cajaMinima(caja, ancho, alto) {
+  const b = caja.isEmpty() ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()) : caja.clone(), t = b.getSize(new THREE.Vector3());
+  return b.expandByVector(new THREE.Vector3(Math.max(0, ancho - t.x) / 2, Math.max(0, alto - t.y) / 2, 0));
+}
 // …o todo lo que se ve de un grupo (Box3.setFromObject también contaría lo escondido)
 export function encuadrarVisible(app, obj, dir, margen = 1.05) {
   const caja = new THREE.Box3(), pieza = new THREE.Box3(), p = new THREE.Vector3(), e = new THREE.Vector3();

@@ -52,7 +52,7 @@ export async function correr(h) {
   for (let k = 0; k < 12 && (await ex(`__em3d.extra.vida.muestra()`)) !== 'oxigeno'; k++) await clic('#barra .carrusel .cr-f[aria-label="Siguiente"]', '', { pausa: 500 });
   comprobar((await ex(`__em3d.extra.vida.muestra()`)) === 'oxigeno', 'Clasificar: se llega a la muestra de oxígeno');
   await clic('#barra .acciones button', 'Elemento', { pausa: 500 });
-  await clic('#barra .acciones button', 'Moléculas', { pausa: 700 });
+  await clic('#barra .acciones button', 'Moléculas', { pausa: 2000 }); // (el aviso anterior se ve 1,5 s antes de dar paso a este)
   const txtO2 = await ex(`document.body.innerText`);
   comprobar(/sustancia pura simple|sustancias puras simples/i.test(txtO2 || ''), 'Clasificar: el oxígeno se describe como sustancia pura simple');
   await ay.abrirPreguntas();

@@ -9,7 +9,7 @@ import { Mundo, matFuerza } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { paletaElementos } from '../panel_lab.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
-import { reiniciarUI, liberarGrupo, texto, lista, rnd, vista, reenviarEscena, miniAtomos } from './comun.js';
+import { reiniciarUI, liberarGrupo, texto, lista, rnd, cajaMinima, reenviarEscena, miniAtomos } from './comun.js';
 import { planCompuesto, ordenConstruccion } from '../compuestos.js';
 import { formacion } from './formacion.js';
 import { octeto } from './octeto.js';
@@ -105,14 +105,21 @@ function rearmar() {
   const P = est.pel;
   silencio = true; P.armar(); silencio = false;
   P.simT = 0; P.roto = false; seg.cortar(); // volver a empezar no cuenta como un salto
+  if (P.cerca) { P.cerca = false; appRef.cambiarEncuadre(P.caja); } // al final la cámara se había acercado
 }
+const FRENTE = new THREE.Vector3(0.1, 0.25, 1);
+const comoda = (caja) => cajaMinima(caja.clone().expandByScalar(-0.15), 3.2, 2.6); // mundo.caja() ya trae 0,4 de aire
 // prepara la película de lo que arme `armar` (devuelve false si no hay nada que animar)
 function pelicula(armar) {
   // ensayo en silencio para saber cuánto dura y cuándo empieza cada paso
   silencio = true;
   const ok = armar() !== false;
   let t = 0, tAcercar = null, tEnlazar = null;
-  while (ok && (cola.length || vuelos.length || desliz.length) && t < 90) {
+  const caja = new THREE.Box3(), alto = new THREE.Vector3(0, 1, 0); // todo lo que se recorre, para que nada salga de la vista
+  const medir = () => { caja.union(mundo.caja()); vuelos.forEach((v) => caja.expandByPoint(v.m.position.clone().add(alto))); };
+  if (ok) medir();
+  for (let n = 1; ok && (cola.length || vuelos.length || desliz.length) && t < 90; n++) {
+    if (n % 10 === 0) medir();
     if (cola[0]) { if (tAcercar === null && cola[0].tipo === 'acercar') tAcercar = t; if (tEnlazar === null && cola[0].tipo === 'enlazar') tEnlazar = t; }
     avanzarSim(H); t += H;
   }
@@ -120,10 +127,10 @@ function pelicula(armar) {
   est.rep.hidden = !ok;
   if (!ok) { est.pel = null; return false; }
   const d1 = Math.max(0.3, tAcercar ?? Math.min(0.8, tEnlazar ?? 0.8)), d2 = Math.max(0.3, (tEnlazar ?? d1 + 0.8) - d1);
-  est.pel = { armar, simT: 0 };
+  est.pel = { armar, simT: 0, caja: comoda(caja), cerca: false };
   rearmar();
   est.rep.configurar([{ t: 'Átomos separados', dur: d1 }, { t: 'Se acercan', dur: d2 }, { t: 'Quedan unidos', dur: Math.max(0.3, t - d1 - d2) }]);
-  vista(appRef, new THREE.Vector3(0, 0, 0), 13);
+  appRef.encuadrarLibre(est.pel.caja, FRENTE);
   est.rep.reproducir();
   return true;
 }
@@ -396,7 +403,7 @@ function mostrarLewis(v) {
   const pd = appRef && appRef.panelDer;
   if (!pd || !pd.isConnected || pd.hidden === !v) return;
   pd.hidden = !v;
-  appRef.ajustar();
+  if (appRef.libreCfg) appRef.zonaCambio(); else appRef.ajustar();
 }
 function dibujarLewis() {
   const c = document.getElementById('lewis'); if (!c) return;
@@ -416,7 +423,10 @@ function limpiarLewis() {
 function encuadrarMundo() {
   if (!appRef || !mundo || !mundo.atomos.length) return;
   if (mundo.comps.length === 1) orientarFrente(mundo.comps[0]);
-  appRef.encuadrar(cajaFinal(), null, 1.3);
+  const caja = comoda(cajaFinal());
+  if (mar) caja.expandByPoint(new THREE.Vector3(0, mar.caja.y + 1.8, 0)).expandByPoint(new THREE.Vector3(0, -mar.caja.y - 1.5, 0)); // sus dos letreros
+  if (est.pel) est.pel.cerca = true;
+  appRef.encuadrarLibre(caja, appRef.camera.position.clone().sub(appRef.controls.target));
   setTimeout(dibujarLewis, 50);
 }
 // Gira la molécula para que quede "de frente": su plano principal mirando a la cámara y su eje largo horizontal
@@ -601,6 +611,7 @@ function prediccion(app) {
     if (L.length < 2) {
       res.append(h('p', { class: 'ptxt suave' }, L.length ? 'Elija al menos otro elemento.' : 'Elija de 2 a 4 elementos en la tabla.'));
       L.forEach((s) => mundo.agregarAtomo(s, new THREE.Vector3(0, 0, 0)));
+      app.encuadrarLibre(comoda(mundo.caja()), FRENTE);
       return;
     }
     if (L.length === 2) {
@@ -618,7 +629,7 @@ function prediccion(app) {
       if (t.tipo === 'metalico') { construirMetal(a, b); setTimeout(encuadrarMundo, 60); return; }
       if (pr.cuenta) {
         if (!pelicula(() => construirCompuesto(pr))) res.append(h('p', { class: 'ptxt suave' }, 'Esta combinación forma una estructura más compleja que no se arma automáticamente.'));
-      } else { mundo.agregarAtomo(a, new THREE.Vector3(-2, 0, 0)); mundo.agregarAtomo(b, new THREE.Vector3(2, 0, 0)); vista(app, new THREE.Vector3(0, 0, 0), 12); }
+      } else { mundo.agregarAtomo(a, new THREE.Vector3(-2, 0, 0)); mundo.agregarAtomo(b, new THREE.Vector3(2, 0, 0)); app.encuadrarLibre(comoda(mundo.caja()), FRENTE); }
       return;
     }
     // 3 o 4 elementos: tipo de enlace de cada par y el compuesto que se arma
@@ -629,7 +640,7 @@ function prediccion(app) {
     if (!plan.ok) {
       res.append(h('div', { class: 'resultado t-metalico' }, h('b', {}, 'No se arma un compuesto'), h('p', { html: plan.msg })));
       L.forEach((s, i) => mundo.agregarAtomo(s, new THREE.Vector3((i - (L.length - 1) / 2) * 3, 0, 0)));
-      vista(app, new THREE.Vector3(0, 0, 0), 14);
+      app.encuadrarLibre(comoda(mundo.caja()), FRENTE);
       return;
     }
     const nombre = plan.nombre || `Compuesto de ${L.map(s => EL[s].n.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' y $1')}`;
@@ -830,6 +841,9 @@ function golpearRed() {
   est.mart.position.set(cx, maxY + 7, cz);
   const desl = est.red === 'grafito' ? 1.6 : est.red === 'diamante' ? 0 : (isFinite(nn) ? nn : 2);
   est.golpeR = { t: 0, capa, resto, base: new Map(mundo.atomos.map(a => [a, a.p.clone()])), desl, maxY, dir: new Map(capa.map(a => [a, new THREE.Vector3(rnd(-1, 1), 0.6 + Math.random(), rnd(-1, 1)).normalize()])) };
+  // la vista se abre para que quepan el martillo y los trozos que saltan
+  const G = est.golpeR, llega = capa.map((a) => { const p = a.p.clone(); p.x += desl; return est.red === 'nacl' ? p.addScaledVector(G.dir.get(a), 3.2) : p; });
+  appRef.cambiarEncuadre(cajaGiro([...resto.map((a) => a.p), ...llega], maxY + 3.6));
 }
 function actGolpeRed(dt) {
   const G = est.golpeR; if (!G || G.pausa) return;
@@ -874,11 +888,20 @@ function actGolpeRed(dt) {
   if (k >= 1) {
     M.visible = false;
     est.golpeR = null; est.roto = true;
+    appRef.cambiarEncuadre(cajaGiro(mundo.atomos.map((a) => a.p))); // ya sin el martillo
     est.ui.golpe.rotular('Rearmar', IC.reiniciar); est.ui.golpe.estado('hecho'); est.ui.golpe.avance(0);
     const [t, d] = RES_GOLPE[est.red];
     est.ui.res.innerHTML = `<b>${t}</b><p>${d}</p>`; est.ui.res.hidden = false;
     aviso(`<b>${t}.</b> ${RES_CARTEL[est.red]}`, sal ? 'alerta' : 'ok', 9000);
   }
+}
+// La vista gira sola: la caja abarca el círculo que barren esos puntos alrededor del centro del cristal.
+// (la profundidad va a 0,7 del radio: las esquinas de la caja no existen en algo redondo)
+function cajaGiro(puntos, arriba = -Infinity) {
+  const c = mundo.caja().getCenter(new THREE.Vector3()), b = new THREE.Box3(), r = Math.max(...mundo.atomos.map((a) => mundo.radio(a)));
+  let R = 0;
+  puntos.forEach((p) => { R = Math.max(R, Math.hypot(p.x - c.x, p.z - c.z) + r); b.expandByPoint(p); });
+  return new THREE.Box3(new THREE.Vector3(c.x - R, b.min.y - r, c.z - R * 0.7), new THREE.Vector3(c.x + R, Math.max(b.max.y + r, arriba), c.z + R * 0.7));
 }
 function redes(app) {
   mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, auto: false } });
@@ -901,7 +924,8 @@ function redes(app) {
     mundo.limpiar(); REDES[k].f(mundo);
     capas.poner('compacto', k === 'nacl' || k === 'cobre');
     nota.innerHTML = `<b>${REDES[k].n}</b><p>${REDES[k].t}</p><p class="suave">${mundo.atomos.length} partículas en este trozo de cristal.</p>`;
-    app.encuadrar(mundo.caja(), null, 1.25);
+    app.encuadrarLibre(cajaGiro(mundo.atomos.map((a) => a.p)), est.visto ? app.camera.position.clone().sub(app.controls.target) : FRENTE);
+    est.visto = true;
   };
   est.ui = { res, golpe, ir };
   app.interaccion.activar(mundo, { herramientas: ['girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
@@ -968,6 +992,8 @@ export const enlace = {
     if (sub === 'octeto' && est.oct) est.oct.actualizar(dt);
     if (est.esc) est.esc.actualizar(dt, t);
   },
+  vistaRedonda: () => sub === 'redes',
+  cajaViva() { return sub === 'formacion' ? formacion.cajaViva() : null; },
   caja() {
     if (sub === 'formacion') return formacion.caja();
     if (sub === 'octeto' && est.oct) return est.oct.caja();

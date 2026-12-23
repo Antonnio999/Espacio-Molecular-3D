@@ -1,7 +1,7 @@
 // OA 19 · Practicar nombres: rondas de 10, en 3 niveles y en los dos sentidos (de la fórmula al nombre y del nombre
 // a la fórmula). El diagnóstico de cada respuesta lo da revisarNombre().
 import * as THREE from 'three';
-import { h, boton, segmentado } from '../../ui.js';
+import { h, boton, segmentado, panelALaVista, aviso as avisoApp } from '../../ui.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { texto, liberarGrupo } from '../comun.js';
 import { taller, cajaDe } from './taller.js';
@@ -81,7 +81,8 @@ export function escenaNombres(app, grupo) {
     texto('Los tildes y las mayúsculas de los nombres no cuentan; en las fórmulas, sí: <b>Co</b> no es <b>CO</b>.', 'suave'),
     h('div', { 'data-quedar': '' }, boton('Ver la anatomía en la Fábrica ›', () => app.irModo('nomenclatura', 'fabrica'))));
 
-  const nota = (tipo, t) => { aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; };
+  // lo que contesta «Comprobar» debe verse también con el recuadro plegado u oculto
+  const nota = (tipo, t, contesta = false) => { if (contesta && !panelALaVista()) avisoApp(t, tipo); aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; };
   const actual = () => ronda[i];
   // el sistema que se pide: se van turnando entre los que tienen nombre
   function sistemaPara(r, k) {
@@ -142,7 +143,8 @@ export function escenaNombres(app, grupo) {
     app.reencuadrar();
   }
   function revisar() {
-    if (resuelto || !entrada.value.trim()) return;
+    if (resuelto) return;
+    if (!entrada.value.trim()) { nota('alerta', 'Escriba su respuesta antes de comprobar.', true); entrada.focus(); app.despertar(400); return; }
     const r = actual(), dado = entrada.value;
     let ok, t;
     if (sentido === 'nombre') {
@@ -152,15 +154,15 @@ export function escenaNombres(app, grupo) {
     intentos++;
     if (ok) {
       if (intentos === 1) { aciertos++; marcas[i] = 'bien'; } else marcas[i] = 'ayuda';
-      nota('ok', t); solucion();
-    } else nota('alerta', t);
+      nota('ok', t, true); solucion();
+    } else nota('alerta', t, true);
     pintar(); app.despertar(400);
   }
   function mostrar() {
     if (resuelto) return;
     const r = actual();
     marcas[i] = 'ayuda';
-    nota('info', `Respuesta: <b>${sentido === 'nombre' ? r.c.nombres[sis] : txFormula(r.c.formula)}</b>.`);
+    nota('info', `Respuesta: <b>${sentido === 'nombre' ? r.c.nombres[sis] : txFormula(r.c.formula)}</b>.`, true);
     solucion(); pintar(); app.despertar(400);
   }
   function avanzar() {

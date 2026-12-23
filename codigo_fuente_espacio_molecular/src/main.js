@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, ACOSTADO } from './ui.js';
 import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
@@ -243,6 +243,8 @@ app.letreros = crearLetreros(app);
 // zona de arriba al centro: selectores principales de cada sección y, debajo, el cartel (guía, pregunta o aviso)
 app.centro = $('arribaCentro');
 app.anuncio = crearAnuncios(app);
+deslizable(barra);
+respuestasALaVista(app);
 // la zona empieza después del título y termina antes de los botones de arriba a la derecha, midan lo que midan
 {
   const medirTope = () => {
@@ -277,6 +279,7 @@ app.ficha = {
 let anim = null;
 app.irA = (destino, distancia, dir, dur = 0.7) => {
   const d = dir ? dir.clone().normalize() : camera.position.clone().sub(controls.target).normalize();
+  if (app.libreCfg) app.libreCfg.llegando = false; // este viaje no es el del encuadre
   anim = {
     t: 0, dur,
     t0: controls.target.clone(), t1: destino.clone(),
@@ -431,7 +434,14 @@ app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
-  if (app.libreCfg) { app.reencuadrar(); return; }
+  const c = app.libreCfg;
+  if (c) {
+    if (c.frente) c.dir = c.frente;
+    // donde la persona pone y mueve cosas (Formación de enlaces), se centra lo que hay ahora y no lo que había al entrar
+    const viva = app.modoActivo && app.modoActivo.cajaViva ? app.modoActivo.cajaViva(app) : null;
+    if (viva) app.encuadrarLibre(viva, c.dir, c.margen); else app.reencuadrar();
+    return;
+  }
   const m = app.modoActivo;
   app.encuadrar(m && m.caja ? m.caja(app) : null, app.giro ? app.giro.dir : undefined);
 });
@@ -476,11 +486,21 @@ $('abrirGuia').addEventListener('click', () => abrirDialogo($('guia')));
 $('cerrarGuia').addEventListener('click', () => cerrarDialogo());
 $('guia').addEventListener('click', (e) => { if (e.target.id === 'guia') cerrarDialogo(); });
 ayuda.addEventListener('click', (e) => { if (e.target === ayuda) cerrarDialogo(); });
-$('btnPanel').addEventListener('click', () => {
-  const p = $('panel');
-  const col = p.classList.toggle('plegado');
-  $('btnPanel').setAttribute('aria-expanded', String(!col));
+// celular acostado: el recuadro parte plegado, para dejarle la pantalla al 3D; si la persona lo abre, se recuerda
+const CLAVE_PANEL = 'panel-acostado';
+const recordarPanel = () => { if (ACOSTADO.matches) escribir(CLAVE_PANEL, $('panel').classList.contains('plegado') ? 'plegado' : 'abierto'); };
+function plegar(si) {
+  $('panel').classList.toggle('plegado', si);
+  $('btnPanel').setAttribute('aria-expanded', String(!si));
+  // con poco alto no caben los dos recuadros abiertos: al abrir este se pliega el de la derecha
+  if (!si && ACOSTADO.matches) for (const e of [app.panelDer, $('graficoVivo')]) if (e && e.plegarRecuadro && !e.classList.contains('plegado')) e.plegarRecuadro();
   app.reencuadrar(); ajustar();
+}
+app.plegarPanel = () => { if (!$('panel').classList.contains('plegado')) plegar(true); };
+ACOSTADO.addEventListener('change', () => { if (ACOSTADO.matches && leer(CLAVE_PANEL, null) !== 'abierto') app.plegarPanel(); }); // al girar el celular
+$('btnPanel').addEventListener('click', () => {
+  plegar(!$('panel').classList.contains('plegado'));
+  recordarPanel();
 });
 // ocultar el recuadro hacia la izquierda: queda una pestaña; al volver aparece achicado, no abierto
 const ocultarPanel = (si) => {
@@ -491,7 +511,7 @@ const ocultarPanel = (si) => {
   app.reencuadrar(); ajustar();
   $(si ? 'btnVolver' : 'btnPanel').focus({ preventScroll: true });
 };
-$('btnOcultar').addEventListener('click', () => ocultarPanel(true));
+$('btnOcultar').addEventListener('click', () => { ocultarPanel(true); recordarPanel(); });
 $('btnVolver').addEventListener('click', () => ocultarPanel(false));
 // los tableros empiezan justo debajo del recuadro achicado, mida lo que mida
 function medirPanel() {
@@ -664,7 +684,8 @@ window.addEventListener('beforeunload', (e) => { if (app.inmersiva && teclasInm.
 
 /* ---------- tamaño y ciclo ---------- */
 // Rectángulo de la pantalla que no tapan los paneles ni las barras (para las secciones que piden app.encuadrarLibre)
-app.areaLibre = () => {
+// { cartel: false }: sin descontar el cartel de guía de arriba (los letreros lo esquivan por su cuenta)
+app.areaLibre = ({ cartel = true } = {}) => {
   const A = raiz.getBoundingClientRect();
   let x0 = 0, x1 = A.width, y0 = 0, y1 = A.height;
   const caja = (el) => { if (!el || el.hidden || !el.offsetWidth) return null; return el.getBoundingClientRect(); };
@@ -687,22 +708,34 @@ app.areaLibre = () => {
   for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
   // en el celular vertical, el título del panel (plegado) queda a lo ancho: tampoco se dibuja debajo de él
   if (izq && $('panel').classList.contains('plegado') && !$('panel').classList.contains('oculto') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
+  if (ACOSTADO.matches) {
+    // celular acostado: los recuadros plegados quedan en una franja, bajo los botones de arriba; la escena va debajo de ella
+    for (const el of [$('panel'), pd, gv]) if (el && el.classList.contains('plegado') && !el.classList.contains('oculto') && !el.classList.contains('pd-atomo')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
+    const fe = caja(raiz.querySelector('.ficha-enlace')); // Formación de enlaces: su ficha va en una columna a la derecha
+    if (fe) x1 = Math.min(x1, fe.left - A.left - 8);
+  }
   const bc = caja(barra);
   if (bc && bc.height > 0) y1 = Math.min(y1, bc.top - A.top - 4);
   // lo que va fijo justo sobre la barra (la ecuación de una reacción)
   for (const el of raiz.querySelectorAll('[data-reserva-abajo] > *')) { const r = caja(el); if (r) y1 = Math.min(y1, r.top - A.top - 4); }
-  if (x1 - x0 < A.width * 0.3) { x0 = 0; x1 = A.width; }
+  // la guía de arriba tampoco debe tapar la escena (los avisos, que duran poco, no mueven la cámara); si casi no queda alto, no
+  const ct = cartel && app.anuncio ? app.anuncio.rectCartel({ guia: true }) : null;
+  if (ct && ct.x < x1 && ct.x + ct.w > x0 && y1 - (ct.y + ct.h + 4) >= A.height * 0.35) y0 = Math.max(y0, ct.y + ct.h + 4);
+  if (x1 - x0 < A.width * 0.22) { x0 = 0; x1 = A.width; } // en el celular acostado, entre los dos recuadros abiertos queda un 24 %
   if (y1 - y0 < A.height * 0.3) { y0 = 0; y1 = A.height; }
   return { x0, x1, y0, y1, W: A.width, H: A.height };
 };
 // Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre
-app.encuadrarLibre = (cajaMundo, dir, margen = 1.06) => {
+app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false } = {}) => {
   app.libreCfg = { caja: cajaMundo.clone(), dir: dir || new THREE.Vector3(0, 0.08, 1), margen };
-  ajustar();
+  ajustar(suave);
   const a = app.areaLibre(), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
   // distancia justa para que las 8 esquinas de la caja, miradas desde “dir”, queden dentro de la zona libre
-  const n = app.libreCfg.dir.clone().normalize(), r = new THREE.Vector3(0, 1, 0).cross(n).normalize(), u = n.clone().cross(r);
+  const n = app.libreCfg.dir.clone().normalize();
+  // un cristal que gira solo cabe igual desde cualquier lado: la distancia no depende de hacia dónde mira la cámara
+  if (app.modoActivo && app.modoActivo.vistaRedonda && app.modoActivo.vistaRedonda()) n.set(0, n.y, Math.hypot(n.x, n.z));
+  const r = new THREE.Vector3(0, 1, 0).cross(n).normalize(), u = n.clone().cross(r);
   const c = cajaMundo.getCenter(new THREE.Vector3()), v = new THREE.Vector3();
   let d = 4;
   for (let i = 0; i < 8; i++) {
@@ -711,14 +744,42 @@ app.encuadrarLibre = (cajaMundo, dir, margen = 1.06) => {
     d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z);
   }
   app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir);
+  Object.assign(app.libreCfg, { llegando: true, ancho: a.x1 - a.x0, alto: a.y1 - a.y0 });
+};
+// ¿la cámara sigue donde la dejó el encuadre? (si la persona la movió, no se la quita de ahí)
+const encuadreIntacto = () => {
+  const c = app.libreCfg;
+  if (!c) return false;
+  if (c.llegando) return true;
+  const tol = 0.01 * camera.position.distanceTo(controls.target);
+  return !!c.pos && camera.position.distanceTo(c.pos) < tol && controls.target.distanceTo(c.mira) < tol;
+};
+// La escena creció o se achicó (se parte un cubo, salta un trozo de cristal): se encuadra la caja nueva desde el ángulo
+// en que se está mirando. Si la persona acercó o corrió la vista no se la mueve; girarla no cuenta como moverla.
+app.cambiarEncuadre = (caja) => {
+  const c = app.libreCfg;
+  if (!c) return;
+  const lejos = camera.position.distanceTo(controls.target), tol = 0.01 * lejos;
+  if (!c.llegando && !(c.pos && controls.target.distanceTo(c.mira) < tol && Math.abs(c.pos.distanceTo(c.mira) - lejos) < tol)) { c.caja = caja.clone(); return; }
+  const frente = c.frente || c.dir;
+  app.encuadrarLibre(caja, c.llegando ? c.dir : camera.position.clone().sub(controls.target), c.margen, { suave: true });
+  app.libreCfg.frente = frente; // “Centrar vista” vuelve al frente de la sección
 };
 // para las vistas de una sección que se miran con la cámara libre (acercamientos): ya no se vuelve a encuadrar
 app.soltarEncuadre = () => { app.libreCfg = null; ajustar(); };
 
-const acostado = matchMedia('(max-height: 520px) and (orientation: landscape)');
-function ajustar() {
+// corrimiento del centro de la vista, en píxeles; con `suave` llega de a poco, junto con la cámara
+const desf = { x: 0, y: 0, mx: 0, my: 0, x0: 0, y0: 0, t: 1 };
+function aplicarDesfase() {
+  const w = raiz.clientWidth, hh = raiz.clientHeight;
+  if (desf.x || desf.y) camera.setViewOffset(w, hh, -desf.x, -desf.y, w, hh); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+Object.defineProperty(app, 'viajando', { get: () => !!anim || desf.t < 1 });
+function ajustar(suave = false) {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
+  if (app.anuncio) app.anuncio.acomodar(); // antes de medir la zona libre
   renderer.setSize(w, hh, false);
   app.despertar(0); // cambiar el tamaño borra la imagen: hay que volver a dibujarla
   medirPanel();
@@ -737,20 +798,28 @@ function ajustar() {
     const a = app.areaLibre();
     off = Math.round((a.x0 + a.x1) / 2 - w / 2);
     offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
-  } else if (acostado.matches && !raiz.classList.contains('en-portada')) {
+  } else if (ACOSTADO.matches && !raiz.classList.contains('en-portada')) {
     // celular acostado: las barras ocupan buena parte del alto, así que el dibujo se centra en lo que queda libre
     const a = app.areaLibre();
     off = Math.round((a.x0 + a.x1) / 2 - w / 2);
     offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
   }
-  if (off || offY) camera.setViewOffset(w, hh, -off, -offY, w, hh); else camera.clearViewOffset();
-  camera.updateProjectionMatrix();
+  if (off !== desf.mx || offY !== desf.my) Object.assign(desf, { mx: off, my: offY }, suave ? { x0: desf.x, y0: desf.y, t: 0 } : { x: off, y: offY, t: 1 });
+  aplicarDesfase();
   if (raiz.classList.contains('en-portada')) encajarPortada(app);
 }
 app.ajustar = () => ajustar();
 new ResizeObserver(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); else ajustar(); }).observe(raiz);
-// la barra de abajo cambia de alto (preguntas, pestañas plegadas): la zona libre se recalcula
-new ResizeObserver(() => { if (app.libreCfg || acostado.matches) ajustar(); }).observe(barra);
+// la barra de abajo cambia de alto (preguntas, pestañas plegadas) o la guía de arriba aparece o se va: se recalculan el
+// centro y también la distancia, salvo que la persona haya movido la cámara o que el cambio casi no se note
+app.zonaCambio = () => {
+  if (!app.libreCfg) { if (ACOSTADO.matches) ajustar(true); return; }
+  if (!encuadreIntacto()) { ajustar(true); return; }
+  const a = app.areaLibre(), c = app.libreCfg, cambia = (x, y) => Math.abs(x - y) > 0.03 * y;
+  if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) app.encuadrarLibre(c.caja, c.dir, c.margen, { suave: true });
+  else ajustar(true);
+};
+{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe(barra); ojo.observe(app.anuncio.cartel); }
 // vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
 app.reencuadrar = () => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); };
 // el letrero del desafío cambia de alto según su texto: los selectores de arriba se corren justo debajo
@@ -784,10 +853,17 @@ function cuadro() {
     camera.position.lerpVectors(anim.p0, anim.p1, s);
     if (k >= 1) anim = null;
   }
+  if (desf.t < 1) {
+    desf.t = Math.min(1, desf.t + Math.min(crudo, 0.25) / 0.7);
+    const s = desf.t * desf.t * (3 - 2 * desf.t);
+    desf.x = desf.x0 + (desf.mx - desf.x0) * s; desf.y = desf.y0 + (desf.my - desf.y0) * s;
+    aplicarDesfase();
+  }
   if (!anim) moverCamara(dt);
   // el tope de giro se pone cuando la cámara ya llegó: así no salta a mitad de camino
   if (app.giro && app.giro.estricto) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
   controls.update();
+  if (app.libreCfg && app.libreCfg.llegando && !anim) Object.assign(app.libreCfg, { llegando: false, pos: camera.position.clone(), mira: controls.target.clone() });
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
@@ -821,7 +897,7 @@ function inicio() {
     const def = MODOS.find(m => hsh === m.id || hsh.startsWith(m.id + '-'));
     if (def) { id = def.id; sub = hsh.length > def.id.length ? hsh.slice(def.id.length + 1) : null; }
   }
-  if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) $('panel').classList.add('plegado');
+  if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches && !(ACOSTADO.matches && leer(CLAVE_PANEL, null) === 'abierto')) plegar(true);
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   iniciarClase(app).aplicar();

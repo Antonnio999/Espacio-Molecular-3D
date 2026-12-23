@@ -69,8 +69,8 @@ function oxigeno(app, fin) {
     // solo el nombre junto a cada molécula: las frases («el que respiramos», «filtra la luz ultravioleta») van en el panel
     rotulo(tl, 'Oxígeno, O₂', -5.15, -1.35, { prio: 2 });
     rotulo(tl, 'Ozono, O₃', 1.6, -1.35, { prio: 2 });
-    const lUV = rotulo(tl, 'Luz ultravioleta (UV)', 5.0, 3.1, { prio: 2, extra: {} });
-    const lSuelto = rotulo(tl, 'átomo O suelto', 4.9, 1.9, { prio: 2 });
+    const lUV = rotulo(tl, 'Luz ultravioleta (UV)', 4.4, 3.1, { prio: 2, extra: {} });
+    const lSuelto = rotulo(tl, 'átomo O suelto', 4.9, 2.35, { prio: 2 });
     const lCalor = rotulo(tl, 'se libera calor', 5.35, -0.2, { prio: 2, extra: COLOR_ROJO });
     fin.decir('Apriete <b>Llega luz UV</b>. ¿Qué le pasa al ozono?');
     let listo = false;

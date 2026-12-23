@@ -2,11 +2,11 @@
 // Fuerzas con flechas, electrones de valencia siempre visibles (la capa mira a la cámara) y enlaces que se forman y se rompen.
 // En vez de avisos flotantes hay una ficha fija con los datos del par que se está moviendo (precalculados) y un historial corto.
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo } from '../ui.js';
+import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo, panelALaVista, aviso } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, radioCov, colorDe, tintaSobre, contar, formulaTexto, nombreDe, mcd, infoMol } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
 import { paletaElementos, SIMBOLOS_PALETA } from '../panel_lab.js';
-import { vista } from './comun.js';
+import { cajaMinima } from './comun.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { rotulo, esDeshacer, esRehacer } from '../plataforma.js';
 
@@ -93,6 +93,7 @@ function anotar(txt, clase = '') {
 }
 
 /* ---------- deshacer ---------- */
+const sinNada = (t) => { anotar(t); if (!panelALaVista()) aviso(t, 'info', 2600); }; // la bitácora va dentro del panel
 function foto(sep) {
   // al deshacer un enlace recién formado, los dos átomos quedan algo separados para que no se vuelvan a unir de inmediato
   const pos = new Map(atomos.map(a => [a, a.p.clone()]));
@@ -109,7 +110,7 @@ function restaurar(f) {
 }
 function deshacer() {
   const f = pila.pop();
-  if (!f) { anotar('No hay nada que deshacer.'); return; }
+  if (!f) { sinNada('No hay nada que deshacer.'); return; }
   futuro.push(foto()); if (futuro.length > PASOS) futuro.shift();
   restaurar(f);
   anotar('Se deshizo el último cambio.');
@@ -117,7 +118,7 @@ function deshacer() {
 }
 function rehacer() {
   const f = futuro.pop();
-  if (!f) { anotar('No hay nada que rehacer.'); return; }
+  if (!f) { sinNada('No hay nada que rehacer.'); return; }
   pila.push(foto()); if (pila.length > PASOS) pila.shift();
   restaurar(f);
   anotar('Se rehizo el cambio.');
@@ -535,12 +536,21 @@ function alTecla(e) {
   if ((e.key === 'Delete' || e.key === 'Backspace') && hover) { guardar(); const s = hover.s; borrarAtomo(hover); anotar(`Se quitó un átomo de ${nombre(s)}`); refrescar(); e.preventDefault(); e.stopPropagation(); }
 }
 
+// los átomos que hay, con espacio alrededor para arrastrarlos y agregar otros
+const AIRE = 1.15, FRENTE = new THREE.Vector3(0, 0.12, 1);
+function cajaTrabajo() {
+  const b = new THREE.Box3();
+  atomos.forEach((x) => { b.expandByPoint(x.p.clone().addScalar(1.5)); b.expandByPoint(x.p.clone().addScalar(-1.5)); });
+  return cajaMinima(b, 7.4, 3);
+}
+const verTodo = (dir) => app.encuadrarLibre(cajaTrabajo(), dir, AIRE);
+
 /* ---------- panel ---------- */
 function ejemplo(L) {
   guardar(); limpiarTodo();
   L.forEach((s, i) => crearAtomo(s, new THREE.Vector3((i - (L.length - 1) / 2) * 3.2, 0, 0)));
   foco = atomos.length > 1 ? { a: atomos[0], b: atomos[1] } : null;
-  app.encuadrar(new THREE.Box3().setFromObject(grupo), new THREE.Vector3(0, 0.1, 1), 1.5);
+  verTodo(new THREE.Vector3(0, 0.1, 1));
   anotar(`Ejemplo ${L.join(' + ')}: arrastre un átomo hacia otro`);
   refrescar();
 }
@@ -569,7 +579,7 @@ export const formacion = {
     app.panel.append(
       h('p', { class: 'ptxt' }, 'Arrastre elementos al espacio y acérquelos. La ficha de la derecha explica qué pasa entre ellos. También puede guardar elementos en la barra rápida (abajo) y colocarlos con las teclas 1 a 0.'),
       seccion('Elementos', ui.paleta, ui.estado),
-      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => { if (atomos.length) app.encuadrar(new THREE.Box3().setFromObject(grupo), null, 1.6); }))),
+      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => verTodo(atomos.length ? app.camera.position.clone().sub(app.controls.target) : FRENTE.clone()), '', 'Muestra todos los átomos; sin átomos, vuelve a la vista inicial'))),
       seccion('Ver', h('div', { class: 'fe-ver' }, interruptor('Tipo de enlace', false, (v) => { opc.tipo = v; tarjeta(); }), interruptor('Flechas de fuerza', true, (v) => { opc.flechas = v; }), interruptor('Electrones', true, (v) => { opc.electrones = v; }))),
       seccion('Moléculas formadas', ui.cuenta, ui.mol),
       seccion('Últimos cambios', ui.log),
@@ -585,10 +595,10 @@ export const formacion = {
       alArrastrar: (s) => { if (!colocando || colocando.s !== s || colocando.modo !== 'arrastre') empezarColocar(s, 'arrastre'); },
       alCancelar: () => { if (colocando && colocando.modo === 'arrastre') { colocando.modo = 'clic'; ui.estado.textContent = `Toque el espacio para dejar el ${nombre(colocando.s)}.`; } },
     });
-    vista(app, new THREE.Vector3(0, 0, 0), 14, new THREE.Vector3(0, 0.12, 1));
     // dos átomos de ejemplo ya puestos, lejos para que no se unan solos (no cuentan para “Deshacer”)
     crearAtomo('H', new THREE.Vector3(-2.3, 0, 0));
     crearAtomo('Cl', new THREE.Vector3(2.3, 0, 0));
+    verTodo(FRENTE.clone());
     anotar('Hay un H y un Cl de ejemplo: arrastre uno hacia el otro.');
     instruccion(app, '<b>Elija dos átomos y acérquelos.</b> Puede empezar con el H y el Cl que ya están puestos.');
     refrescar();
@@ -613,5 +623,6 @@ export const formacion = {
     refrescoT += dt;
     if (refrescoT > 0.25) { refrescoT = 0; tarjeta(); }
   },
+  cajaViva() { return grupo && atomos.length ? cajaTrabajo() : null; },
   caja() { return grupo && atomos.length ? new THREE.Box3().setFromObject(grupo) : null; },
 };

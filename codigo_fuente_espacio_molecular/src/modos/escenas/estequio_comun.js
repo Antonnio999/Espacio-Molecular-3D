@@ -136,7 +136,8 @@ export function estacion(tl, x, y, nombre, { ancho = 2.6, bajo = false, alto = 0
 }
 
 // flecha entre dos puntos; con doble = true tiene punta en los dos extremos. encender(v) la pinta
-export function flecha(tl, a, b, { doble = false, r = 0.07 } = {}) {
+// deLetrero: la flecha solo acompaña textos y se oculta con ellos (ver letreros.js)
+export function flecha(tl, a, b, { doble = false, r = 0.07, deLetrero = null } = {}) {
   const m = tl.mat({ color: '#8A93A3', roughness: 0.5 });
   const A = v3(...a), B = v3(...b), d = B.clone().sub(A).normalize();
   const punta = tl.guardar(new THREE.ConeGeometry(0.2, 0.38, 20));
@@ -146,9 +147,9 @@ export function flecha(tl, a, b, { doble = false, r = 0.07 } = {}) {
     c.quaternion.setFromUnitVectors(v3(0, 1, 0), dir);
     return c;
   };
-  tl.varilla(A.clone().addScaledVector(d, doble ? 0.3 : 0), B.clone().addScaledVector(d, -0.3), r, m);
-  cabo(B, d);
-  if (doble) cabo(A, d.clone().negate());
+  const piezas = [tl.varilla(A.clone().addScaledVector(d, doble ? 0.3 : 0), B.clone().addScaledVector(d, -0.3), r, m), cabo(B, d)];
+  if (doble) piezas.push(cabo(A, d.clone().negate()));
+  if (deLetrero) piezas.forEach((p) => { p.userData.deLetrero = deLetrero; });
   let encendida = false;
   return {
     encender(v) {

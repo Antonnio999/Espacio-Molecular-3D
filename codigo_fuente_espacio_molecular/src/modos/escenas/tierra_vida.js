@@ -183,7 +183,7 @@ export function escenaTierra(app, grupo) {
         // cifras: dentro de la barra si cabe, encima si es baja; si se pisan, se esconde la más baja (salvo la que se tocó)
         const pos = altos.map((a) => posicionCifra(a)), cif = [c.eL, c.eC];
         cif.forEach((s, i) => { s.position.y = pos[i].y; });
-        const w = cif.map((s) => s.userData.alto * (s.material.map.userData.aspecto || 2));
+        const w = cif.map((s) => s.userData.alto * s.userData.cuerpo * (s.material.map.userData.aspecto || 2));
         const sobra = cifraQueSobra({ y: pos[0].y, w: w[0] }, { y: pos[1].y, w: w[1] }, 2 * DESV);
         cif.forEach((s, i) => { s.visible = !(sobra === (i === 0 ? 'izq' : 'der')) || c.forzada[i]; });
         // si se muestra la que sobraba (porque se tocó), sube sobre la otra para no taparla

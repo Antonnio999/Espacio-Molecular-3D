@@ -1,7 +1,7 @@
 // Utilidades compartidas por las escenas nuevas (experimentos y modelos del libro de 8° básico)
 import * as THREE from 'three';
 import { MOL, EL, colorDe } from '../../quimica.js';
-import { GEO, matElemento, matColor, ponerCilindro } from '../../graficos.js';
+import { GEO, matElemento, matColor, colorLetrero, ponerCilindro } from '../../graficos.js';
 
 export const suave = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
@@ -117,7 +117,7 @@ export function nota(frecuencia, dur = 0.5) {
 export { EL, colorDe };
 
 // Notación de un núcleo: número másico arriba a la izquierda, número atómico abajo, símbolo grande
-export function spriteNotacion(A, Z, S, alto = 1.2, { carga = '', color = '#17202E', fondo = 'rgba(255,255,255,0.96)', borde = '#D5DBE5' } = {}) {
+export function spriteNotacion(A, Z, S, alto = 1.2, { carga = '', color = '#17202E' } = {}) {
   const H = 160, cv = document.createElement('canvas');
   const g0 = cv.getContext('2d');
   const fS = `900 ${H * 0.56}px Nunito, system-ui, sans-serif`, fN = `800 ${H * 0.26}px Nunito, system-ui, sans-serif`;
@@ -127,14 +127,14 @@ export function spriteNotacion(A, Z, S, alto = 1.2, { carga = '', color = '#1720
   const W = Math.ceil(28 + wN + 8 + wS + wQ + 28);
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d');
-  g.fillStyle = fondo; g.strokeStyle = borde; g.lineWidth = 5;
-  g.beginPath(); if (g.roundRect) g.roundRect(3, 3, W - 6, H - 6, 26); else g.rect(3, 3, W - 6, H - 6); g.fill(); g.stroke();
-  g.fillStyle = '#5B667A'; g.font = fN; g.textAlign = 'right'; g.textBaseline = 'alphabetic';
-  g.fillText(String(A), 28 + wN, H * 0.4);
-  g.fillText(String(Z), 28 + wN, H * 0.86);
-  g.fillStyle = color; g.font = fS; g.textAlign = 'left';
-  g.fillText(S, 28 + wN + 8, H * 0.74);
-  if (carga) { g.font = fN; g.fillStyle = '#5B667A'; g.fillText(carga, 28 + wN + 8 + wS + 4, H * 0.4); }
+  // sin caja: cada texto con su halo, en los colores de la paleta
+  const letra = colorLetrero({ color }), numero = colorLetrero({ color: '#5B667A' });
+  g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const poner = (t, x, y, fuente, lado, est, trazo) => { g.font = fuente; g.textAlign = lado; g.lineWidth = trazo; g.strokeStyle = est.halo; g.strokeText(t, x, y); g.fillStyle = est.color; g.fillText(t, x, y); };
+  poner(S, 28 + wN + 8, H * 0.74, fS, 'left', letra, H * 0.08);
+  poner(String(A), 28 + wN, H * 0.4, fN, 'right', numero, H * 0.05);
+  poner(String(Z), 28 + wN, H * 0.86, fN, 'right', numero, H * 0.05);
+  if (carga) poner(carga, 28 + wN + 8 + wS + 4, H * 0.4, fN, 'left', numero, H * 0.05);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
   s.renderOrder = 20; s.scale.set(alto * W / H, alto, 1);

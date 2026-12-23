@@ -1,7 +1,7 @@
 // Gráfico en vivo en 2D: un recuadro HTML con un SVG, a la derecha de la escena. Como no está dentro del espacio 3D,
 // no desaparece ni queda de lado al girar. Las curvas crecen con poner(t, valores); al pasar el mouse por encima se lee
 // cualquier instante ya dibujado (y la sección puede mostrar ese instante en la escena).
-import { h } from '../../ui.js';
+import { h, ACOSTADO } from '../../ui.js';
 import { tablaDeGrafico } from '../../cuaderno_calc.js';
 import { repartir } from '../../rotulos_1d.js';
 
@@ -46,7 +46,13 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   const corto = matchMedia('(max-width: 760px), (max-height: 520px)').matches; // en el celular parte plegado
   const plegar = (v) => { el.classList.toggle('plegado', v); plg.setAttribute('aria-expanded', String(!v)); };
   plegar(corto);
-  plg.addEventListener('click', () => { plegar(!el.classList.contains('plegado')); dibujar(); app.reencuadrar(); });
+  const alternar = () => {
+    const abre = el.classList.contains('plegado');
+    if (abre && ACOSTADO.matches && app.plegarPanel) app.plegarPanel(); // celular acostado: un recuadro a la vez
+    plegar(!abre); dibujar(); app.reencuadrar(); app.ajustar();
+  };
+  el.plegarRecuadro = () => { if (!el.classList.contains('plegado')) alternar(); };
+  plg.addEventListener('click', alternar);
   app.raiz.append(el);
 
   /* ---------- piezas fijas del dibujo (solo cambian sus atributos) ---------- */
@@ -101,10 +107,20 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     return a.v.map((v, j) => v + (b.v[j] - v) * k);
   }
 
+  // Alto del dibujo: 0,7 del ancho, o menos si así el recuadro termina antes de la barra de controles (Modo docente, donde
+  // todo crece). Nunca baja de 120: con menos no se lee.
+  function altoLibre(ancho) {
+    const ideal = Math.round(ancho * 0.7), b = app.barra.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!H || !b.height || b.left >= r.right || b.right <= r.left) return ideal;
+    const z = r.width / el.offsetWidth || 1, resto = el.scrollHeight - lienzo.clientHeight; // título, vasos y frases
+    return Math.max(120, Math.min(ideal, Math.floor((b.top - 8 - r.top) / z - resto - 2)));
+  }
+
   function dibujar() {
     const ancho = Math.round(lienzo.clientWidth || (el.clientWidth ? el.clientWidth - 22 : 0));
     if (!ancho || el.classList.contains('plegado')) return;
-    if (ancho !== W) { W = ancho; H = Math.round(W * 0.7); marco(); }
+    const alto = altoLibre(ancho);
+    if (ancho !== W || alto !== H) { W = ancho; H = alto; marco(); }
     const linea = (j) => hist.map((p, i) => `${i ? 'L' : 'M'}${px(p.t).toFixed(1)} ${py(p.v[j]).toFixed(1)}`).join('');
     curvas.forEach((c, j) => attr(c, { d: hist.length > 1 ? linea(j) : '' }));
     attr(cRef, { d: ref ? ref.map(([t, v], i) => `${i ? 'L' : 'M'}${px(t).toFixed(1)} ${py(v).toFixed(1)}`).join('') : '' });
@@ -175,7 +191,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       } else {
         attr(tPredLado, { display: 'none' }); attr(liderPred, { display: 'none' });
         attr(tPred, { display: '', x: grande ? M.izq + (W - M.izq - M.der) / 2 : W * 0.44, y: abajo ? Y + 17 : Y - 6, 'text-anchor': 'middle' });
-        const txt = pred.puesta ? `Su predicción: ${Math.round(pred.valor)} °C` : '⇕ Arrastre: su predicción';
+        const txt = pred.puesta ? `Su predicción: ${Math.round(pred.valor)} °C` : W - M.izq - M.der < 170 ? '⇕ Su predicción' : '⇕ Arrastre: su predicción';
         if (tPred.textContent !== txt) tPred.textContent = txt;
       }
     } else { attr(tPredLado, { display: 'none' }); attr(liderPred, { display: 'none' }); }
@@ -216,7 +232,8 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   lienzo.addEventListener('pointerleave', dejar);
 
   const ojo = new ResizeObserver(() => dibujar());
-  ojo.observe(el);
+  app.alAcomodar = dibujar;
+  ojo.observe(el); ojo.observe(app.barra); ojo.observe(app.raiz);
   dibujar();
 
   // el cuaderno puede llevarse los datos y el dibujo de este gráfico (si está plegado, se abre un instante)
@@ -269,6 +286,6 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     predecir(activa) { if (pred && pred.activa !== activa) { pred.activa = activa; arrastrando = false; dibujar(); } },
     prediccion: () => (pred && pred.puesta ? pred.valor : null),
     frase(t) { frase.hidden = !t; if (frase.textContent !== t) frase.textContent = t; },
-    quitar() { ojo.disconnect(); app.fuentes.delete(fuente); el.remove(); },
+    quitar() { ojo.disconnect(); if (app.alAcomodar === dibujar) app.alAcomodar = null; app.fuentes.delete(fuente); el.remove(); },
   };
 }

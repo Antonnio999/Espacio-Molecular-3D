@@ -112,6 +112,7 @@ function construir(app) {
   rotulo('Período', 0.5, -10.8 * PASO, 0, '#17202E');
   flechas = { g: flecha('#E0571F', 0.07), p: flecha('#E0571F', 0.07), tg: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }), tp: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }) };
   Object.values(flechas).forEach(o => { o.visible = false; grupo.add(o); });
+  flechas.g.userData.deLetrero = flechas.tg; flechas.p.userData.deLetrero = flechas.tp; // la flecha sin su «aumenta» no dice nada
   aplicar();
 }
 

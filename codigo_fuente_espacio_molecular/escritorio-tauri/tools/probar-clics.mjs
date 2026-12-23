@@ -4,13 +4,14 @@
 //   node tools/probar-clics.mjs                          (antes: node ../tools/build.mjs)
 //        recorre las 82 secciones y pulsa cada control de la barra de abajo y de la zona de arriba
 //   node tools/probar-clics.mjs --solo=reacciones,libre --tamanos=1366x768,1920x1080
+//   node tools/probar-clics.mjs --parte=1/3 --puerto=9341 --salida=p1   un tercio del recorrido (para repartirlo en copias)
 //   node tools/probar-clics.mjs --guion=r1 --salida=r1   corre guion-r1.mjs con estas mismas herramientas
 //
 // Informe y capturas en verificacion\<salida>\ (fuera de git). Sale con código 1 si algo falla.
 import fs from 'node:fs';
 import path from 'node:path';
 import { esperar } from './cdp.mjs';
-import { abrirEdge, SECCIONES, JS_SOLAPES } from './edge.mjs';
+import { abrirEdge, SECCIONES, JS_SOLAPES, parteDe } from './edge.mjs';
 
 const AQUI = path.resolve(import.meta.dirname, '..');            // escritorio-tauri
 const FUENTE = path.resolve(AQUI, '..');                         // codigo_fuente_espacio_molecular
@@ -28,7 +29,7 @@ const log = (s) => { console.log(s); informe.push(s); };
 const falla = (s) => { fallas++; log(`FALLA: ${s}`); };
 const comprobar = (ok, s) => { if (ok) log(`  ✓ ${s}`); else falla(s); return !!ok; };
 
-const nav = await abrirEdge({ aqui: AQUI, pagina: SUELTO, url: arg('url', ''), puerto: 9337, prefijo: 'clics' });
+const nav = await abrirEdge({ aqui: AQUI, pagina: SUELTO, url: arg('url', ''), puerto: Number(arg('puerto', '9337')), prefijo: 'clics' });
 const { c, errores, tam, ir, terminar } = nav;
 const js = (codigo) => c.eval(codigo);
 const Q = (x) => JSON.stringify(x);
@@ -66,7 +67,7 @@ async function punto(selector, texto = '', n = 0) {
     if (q) { c = L.filter(e => nombre(e) === q || e.getAttribute('aria-label') === q); if (!c.length) c = L.filter(e => nombre(e).includes(q)); }
     const e = c[${n}];
     if (!e) return null;
-    if (e.closest('.panel-cuerpo, .linea, .pd-cuerpo, .tablero, #menu, .ayuda-caja, #portada')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (e.closest('.panel-cuerpo, .linea, .dock, .ecuacion, .pd-cuerpo, .tablero, #menu, .ayuda-caja, #portada')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const arriba = document.elementFromPoint(x, y);
     const libre = !!arriba && (arriba === e || e.contains(arriba));
@@ -116,9 +117,14 @@ export const herramientas = {
 };
 
 /* ---------- recorrido: cada control de arriba y de abajo en cada sección ---------- */
+// Nombre de un control. En los botones de acción es solo su rótulo: el nombre accesible lleva también el estado («Golpe: en
+// marcha…») y cambiaba entre que se anotaba y se volvía a buscar.
+const NOMBRE = `((e) => { const ba = e.querySelector('.ba-txt'); return ((ba && ba.textContent) || e.getAttribute('aria-label') || e.textContent || e.title || e.className || '').replace(/\\s+/g, ' ').trim().slice(0, 60); })`;
+// lo que muestra el propio botón: si cambia, el clic sirvió aunque la escena se esté moviendo sola
+const ESTADO = `((e) => [e.dataset.estado, e.getAttribute('aria-pressed'), e.getAttribute('aria-expanded'), e.disabled, e.value, e.textContent].join('|'))`;
 const CONTROLES = '#barra button, #barra input[type=range], #barra input[type=checkbox], #arribaCentro button';
 const listar = () => js(`(()=>{
-  const nombre = (e) => (e.getAttribute('aria-label') || e.textContent || e.title || e.className || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
+  const nombre = ${NOMBRE};
   const vistos = {};
   return [...document.querySelectorAll(${Q(CONTROLES)})]
     .filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled)
@@ -132,19 +138,19 @@ const listar = () => js(`(()=>{
 async function clicControl(t, n) {
   const p = await js(`(()=>{
     if (!window.__clics) { window.__clics = []; addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('[data-prueba]'); if (m) window.__clics.push(m.dataset.prueba); }, true); }
-    const nombre = (e) => (e.getAttribute('aria-label') || e.textContent || e.title || e.className || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
+    const nombre = ${NOMBRE};
     const e = [...document.querySelectorAll(${Q(CONTROLES)})].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled && nombre(e) === ${Q(t)})[${n}];
     if (!e) return null;
-    if (e.closest('.linea, .tablero')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (e.closest('.linea, .tablero, .dock, .ecuacion')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, a = document.elementFromPoint(x, y);
     const id = String(${++marca}); e.dataset.prueba = id;
-    return { x, y, id, libre: !!a && (a === e || e.contains(a)), tapa: a ? (a.id || a.closest('[id]')?.id || a.className || a.tagName).toString() : 'nada' };
+    return { x, y, id, antes: ${ESTADO}(e), libre: !!a && (a === e || e.contains(a)), tapa: a ? (a.id || a.closest('[id]')?.id || a.className || a.tagName).toString() : 'nada' };
   })()`);
   if (!p) return null;
   if (!p.libre) return { falla: `TAPADO por ${p.tapa}` };
   await clicEn(p.x, p.y);
   await esperar(450);
-  return (await js(`window.__clics.includes(${Q(p.id)})`)) ? {} : { falla: 'el clic no llegó (botón muerto)' };
+  return (await js(`window.__clics.includes(${Q(p.id)})`)) ? { cambio: await js(`(()=>{const e=document.querySelector('[data-prueba="${p.id}"]'); return !!e && ${ESTADO}(e) !== ${Q(p.antes)};})()`) } : { falla: 'el clic no llegó (botón muerto)' };
 }
 // foto del estado: textos y estado de los controles, letreros y objetos de la escena, cámara y sección
 const foto = () => js(`(()=>{
@@ -178,7 +184,7 @@ async function recorrer(lista) {
       pulsados++;
       if (r.falla) { falla(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}: ${r.falla}`); continue; }
       const d = await foto();
-      const cambio = Object.keys(d).some((campo) => a[campo] === b[campo] && d[campo] !== b[campo]);
+      const cambio = r.cambio || Object.keys(d).some((campo) => a[campo] === b[campo] && d[campo] !== b[campo]);
       if (!cambio && !k.dudoso) sospechosos.push(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}`);
       // si quedó algo abierto encima, se vuelve a entrar para que no tape lo siguiente
       if (await js(`!!document.querySelector('.ventanita:not([hidden])') || ['menu','ajustes','ayuda','guia'].some(i => !document.getElementById(i).hidden)`)) await entrar();
@@ -196,7 +202,7 @@ for (const t of TAMANOS) {
   if (GUION) {
     const guion = await import(`./guion-${GUION}.mjs`);
     await guion.correr({ ...herramientas, tam: t, ponerTam: tam });
-  } else await recorrer(SOLO ? SOLO.split(',') : SECCIONES);
+  } else await recorrer(parteDe(SOLO ? SOLO.split(',') : SECCIONES, arg('parte', '')));
 }
 
 log(`\nFallas: ${fallas} · errores y advertencias de consola: ${errores.length}`);

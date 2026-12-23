@@ -2,6 +2,7 @@
 import { h, seccion, segmentado, reproductor, IC } from '../../ui.js';
 import { texto } from '../comun.js';
 import { suave, texturaSuave, vidrio } from './util.js';
+import { PANTALLA } from './cons_comun.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 import * as THREE from 'three';
 
@@ -24,7 +25,7 @@ function lavoisier(app, fin) {
     // balanza
     tl.caja(6, 1.1, 3.4, tl.mat({ color: '#3A4558', roughness: 0.5 }), 0, -3.55, 0);
     tl.cil(2.1, 0.16, tl.mat({ color: '#D5D9DE', metalness: 0.8, roughness: 0.25 }), 0, -2.92, 0);
-    const pantalla = tl.cartel('250,0 g', 0.62, 0, -3.55, 2.1, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
+    const pantalla = tl.cartel('250,0 g', 0.62, 0, -3.55, 2.1, PANTALLA);
 
     // matraz: bola de vidrio con cuello
     const vid = tl.guardar(vidrio());

@@ -27,6 +27,15 @@ export const SECCIONES = [
   'desafios',
 ];
 
+// --parte=2/3: el segundo tercio de la lista, para repartir un recorrido largo entre varias copias (cada una con su --puerto)
+export function parteDe(lista, parte) {
+  const m = /^(\d+)\/(\d+)$/.exec(parte || '');
+  if (!m) return lista;
+  const [i, n] = [+m[1], +m[2]];
+  if (i < 1 || i > n) { console.error(`--parte=${parte} no existe`); process.exit(2); }
+  return lista.slice(Math.floor(lista.length * (i - 1) / n), Math.floor(lista.length * i / n));
+}
+
 // cajas de la interfaz que no se deben pisar entre sí
 export const JS_SOLAPES = `(()=>{
   const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-btn, .preguntas-caja, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero';

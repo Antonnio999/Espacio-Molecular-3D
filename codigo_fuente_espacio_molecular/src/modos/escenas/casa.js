@@ -206,7 +206,7 @@ export function escenaCasa(app, grupo) {
     const toque = tl.caja(ancho, alto, 1.6, invisible(), 0, 0, 0, g);
     toque.userData.id = id;
     const rot = tl.cartel(`○ ${de(id).c || de(id).n}`, 0.56, x, ylabel, 1.1);
-    rot.userData.prio = 1;
+    rot.userData.prio = 1; rot.userData.ancla = v3(x, y + Math.sign(ylabel - y) * alto * 0.4, 0.8); // el lado del aparato que mira al nombre
     cosas[id] = { g, toque, rot, efecto };
   };
   // la lámpara cuelga de su soquete: el palo llega hasta el techo de su pieza (techoLocal = altura del techo respecto de la lámpara)
@@ -292,8 +292,8 @@ export function escenaCasa(app, grupo) {
     tl.bola(0.085, luz, x - 0.42, y + 0.2, -0.64);
     const toque = tl.caja(3.9, 0.84, 1.4, invisible(), -7.05, y, -0.3);
     toque.userData.id = id;
-    const rot = tl.cartel(nombre, 0.54, -8.02, y, 0.4);
-    rot.center.set(0, 0.5); rot.userData.prio = 1;
+    const rot = tl.cartel(nombre, 0.54, -7.9, y, 0.4);
+    rot.center.set(0, 0.5); rot.userData.prio = 1; rot.userData.ancla = v3(x + 0.28, y, -0.45);
     palancas[id] = { p, mat, color, luz, toque, rot, nombre, y };
   });
   tl.caja(1.7, 0.16, 0.2, tl.mat({ color: COLOR.tierra }), -6.6, -2.95, CD.Z_MURO + 0.1); // barra de tierra, pegada al muro
@@ -345,7 +345,7 @@ export function escenaCasa(app, grupo) {
     plegable);
 
   /* ---------- recuadro “Tablero” a la derecha ---------- */
-  const der = panelDerecho(app, 'Tablero', { clase: 'pd-casa' });
+  const der = panelDerecho(app, 'Tablero', { clase: 'pd-casa', abierto: false }); // plegado al entrar: la casa ocupa ese ancho
   const potencia = h('b', {});
   const filas = {};
   const fila = (id, nombre, color) => {
@@ -655,7 +655,7 @@ export function escenaCasa(app, grupo) {
   dibujar(vistaLibre(), 0);
   fin.decir('Toque los aparatos para encenderlos. Junte el <b>hervidor</b>, el <b>microondas</b> y la <b>lavadora</b>, o elija una situación guiada.');
   const todo = () => cajaDe(-9.3, -3.65, 8.85, 5.25, 0.8);
-  requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.1, 1), 1); });
+  requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.1, 1), 1.02); });
 
   const blancos = () => [...Object.values(palancas).map((q) => q.toque), ...Object.values(cosas).map((c) => c.toque)];
   const tocado = (ray) => { const hit = ray.intersectObjects(blancos(), false)[0]; return hit ? hit.object.userData.id : null; };

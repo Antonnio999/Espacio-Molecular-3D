@@ -8,14 +8,15 @@ export const TEMAS = [
   { id: 'daltonismo', nombre: 'Colores seguros', uso: 'Cambia verde y rojo por azul y naranjo, que se distinguen aunque se tenga daltonismo.', muestra: ['#F3F6FA', '#FFFFFF', '#0072B2', '#D55E00'] },
 ];
 
-// Cómo se adaptan las etiquetas 3D (que se dibujan en lienzos) a cada paleta
+// Letreros 3D (se dibujan en lienzos, no los alcanza el CSS): letra, halo que la separa de lo que hay detrás, línea guía
+// (en las paletas oscuras, un tono medio: se ve sobre el fondo y sobre los objetos claros), el tono más difícil del fondo de la escena (--fondo-app en plantilla.html) y el contraste mínimo de la letra con los dos.
 export const TEMA3D = {
-  claro: null,
-  noche: { tarjeta: 'rgba(24, 34, 53, 0.95)', tinta: '#E8EEF8', borde: '#3A4A66', oscuro: true },
-  pizarra: { tarjeta: 'rgba(35, 70, 58, 0.95)', tinta: '#F4F1E6', borde: '#4E7466', oscuro: true },
-  papel: { tarjeta: 'rgba(255, 251, 243, 0.97)', tinta: '#3A2E22', borde: '#E2D3B8' },
-  contraste: { tarjeta: 'rgba(0, 0, 0, 0.97)', tinta: '#FFFFFF', borde: '#FFD400', oscuro: true },
-  daltonismo: { seguro: true },
+  claro: { tinta: '#17202E', halo: '#FFFFFF', guia: '#17202E', fondo: '#E8EDF4', minimo: 4.5 },
+  noche: { tinta: '#E8EEF8', halo: '#0E1522', guia: '#8796B0', fondo: '#1E2A40', minimo: 6, oscuro: true },
+  pizarra: { tinta: '#F4F1E6', halo: '#17302A', guia: '#9CAFA2', fondo: '#2D5545', minimo: 6, oscuro: true },
+  papel: { tinta: '#3A2E22', halo: '#FFFBF3', guia: '#3A2E22', fondo: '#E9DCC4', minimo: 4.5 },
+  contraste: { tinta: '#FFFFFF', halo: '#000000', guia: '#A0A0A0', fondo: '#000000', minimo: 7, oscuro: true },
+  daltonismo: { tinta: '#17202E', halo: '#FFFFFF', guia: '#17202E', fondo: '#E8EDF4', minimo: 4.5, seguro: true },
 };
 
 export function temaPorId(id) { return TEMAS.find(t => t.id === id) || TEMAS[0]; }

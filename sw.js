@@ -1,7 +1,7 @@
 // Espacio Molecular 3D · © 2026 Sebastián Ramírez · Todos los derechos reservados.
 // Guarda la aplicación en el equipo para que abra rápido y funcione sin internet.
 // Con internet siempre se busca primero la versión más nueva; sin internet, se usa la guardada.
-const CACHE = 'em3d-33a9ecb11e00';
+const CACHE = 'em3d-b8a2b1b9088e';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './iconos/icono-192.png', './iconos/icono-512.png', './iconos/icono-mascara-192.png', './iconos/icono-mascara-512.png', './iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

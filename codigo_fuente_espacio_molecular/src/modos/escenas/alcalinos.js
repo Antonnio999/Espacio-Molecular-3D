@@ -62,11 +62,12 @@ export function escenaAlcalinos(app, grupo) {
   });
 
   const filas = h('tbody');
+  const bReiniciar = boton('Volver a empezar', () => reiniciar()); bReiniciar.disabled = true; // hasta que se eche algún metal
   app.panel.append(
     texto('Los <b>metales alcalinos</b> (grupo 1) tienen un solo electrón en su último nivel y lo entregan con facilidad. Con agua forman una base e hidrógeno gaseoso.'),
     texto('2 M + 2 H₂O → 2 MOH + H₂ &nbsp;(M = Li, Na, K…)', 'suave'),
     seccion('Qué hacer', texto('Arrastre un trozo de metal al agua, o tóquelo. El agua tiene fenolftaleína: es <b>incolora</b> y se pone <b>rosada</b> solo cuando se forma la base. Cada vaso cambia por separado.')),
-    h('div', { class: 'acciones' }, boton('Volver a empezar', () => reiniciar())),
+    h('div', { class: 'acciones' }, bReiniciar),
     seccion('Lo observado', h('table', { class: 'tablita compacta' }, filas)),
     texto('<b>Cuidado:</b> estas reacciones son peligrosas. Solo se hacen en laboratorio, con trozos muy pequeños y pantalla protectora; por eso estos metales se guardan en aceite.', 'suave'));
 
@@ -74,10 +75,11 @@ export function escenaAlcalinos(app, grupo) {
   // la pregunta de predicción queda en el botón «Preguntas»; no se abre sola
   function echar(v) {
     if (v.t >= 0) return;
-    v.t = 0; v.k = 0; v.meta = null;
+    v.t = 0; v.k = 0; v.meta = null; bReiniciar.disabled = false;
     if (v.lento) v.lento.visible = true;
   }
   function reiniciar() {
+    bReiniciar.disabled = true;
     vasos.forEach(v => { v.t = -1; v.k = 0; v.matAgua.color.setRGB(...INCOLORO); v.matAgua.opacity = opacidadAgua(0); v.meta = null; v.obs.visible = false; if (v.lento) v.lento.visible = false; v.trozo.visible = true; v.trozo.scale.setScalar(0.36); v.trozo.position.set(v.x, -2.8, 1.4); });
     filas.innerHTML = ''; decir(); fin.preguntar('prediccion');
   }

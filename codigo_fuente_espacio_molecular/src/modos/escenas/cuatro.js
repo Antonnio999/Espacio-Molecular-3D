@@ -206,7 +206,7 @@ export function escenaCuatro(app, grupo) {
   ORDEN.forEach((a, i) => { const c = new THREE.Mesh(GEO.cil, matLinea); ponerCilindro(c, POS[a], POS[ORDEN[(i + 1) % 4]], 0.05); cuadro.add(c); });
   const etqCual = CUALIDADES.map(([t, a, b]) => {
     const s = letrero(t, 0.6, { color: '#5B3FA0', borde: '#CDBFEA' });
-    s.position.copy(POS[a]).add(POS[b]).multiplyScalar(0.5).multiplyScalar(1.12); cuadro.add(s); return s;
+    s.position.copy(POS[a]).add(POS[b]).multiplyScalar(0.5); s.userData.ancla = s.position.clone(); s.position.multiplyScalar(1.12); cuadro.add(s); return s;
   });
   const iconos = {};
   {
@@ -234,7 +234,7 @@ export function escenaCuatro(app, grupo) {
   ORDEN.forEach(k => { modernos[k].position.copy(POS[k]); cuadro.add(modernos[k]); });
   const etqNom = {};
   ORDEN.forEach(k => {
-    const s = letrero(NOMBRES.antigua[k], 0.56);
+    const s = letrero(NOMBRES.antigua[k], 0.56); s.userData.prio = 1;
     if (k === 'fuego' || k === 'agua') { s.center.set(0, 0.5); s.position.copy(POS[k]).add(V(k === 'fuego' ? 1.15 : 1.25, k === 'fuego' ? 0.55 : -0.3)); }
     else s.position.copy(POS[k]).add(V(0, -1.65));
     cuadro.add(s); etqNom[k] = s;
@@ -245,8 +245,8 @@ export function escenaCuatro(app, grupo) {
   {
     const gw = gota(); gw.scale.setScalar(0.85); gw.position.set(-1.3, -0.1, 0); inicio.add(gw);
     const gl = new THREE.Group(); gl.add(leno(1.7, 0.42)); gl.position.set(1.3, -0.35, 0); inicio.add(gl);
-    const a = letrero('Calentar agua', 0.5); a.position.set(-1.35, 1.65, 0); inicio.add(a);
-    const b = letrero('Quemar madera', 0.5); b.position.set(1.35, 1.65, 0); inicio.add(b);
+    const a = letrero('Calentar agua', 0.5); a.position.set(-1.35, 1.65, 0); a.userData.ancla = V(-1.3, 1.1, 0); inicio.add(a);
+    const b = letrero('Quemar madera', 0.5); b.position.set(1.35, 1.65, 0); b.userData.ancla = V(1.3, 0.1, 0.4); inicio.add(b);
     clics.agregar(gw, { nombre: 'Calentar agua', alClic: () => elegir('agua', true), punto: [0.75, 0.45, 0.9], tam: 0.6 });
     clics.agregar(gl, { nombre: 'Quemar madera', alClic: () => elegir('madera', true), punto: [0.6, 0.8, 0.6], tam: 0.6 });
   }

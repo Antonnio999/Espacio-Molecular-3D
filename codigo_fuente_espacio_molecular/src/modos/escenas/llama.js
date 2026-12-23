@@ -228,7 +228,8 @@ export function escenaLlama(app, grupo) {
   }
 
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // los espectros y sus pantallas se miran de frente
-  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-9.6, MESA - 1.4, -0.5), new THREE.Vector3(11.2, 7.8, 0.5)), new THREE.Vector3(0, 0.12, 1), 1.02);
+  // el mesón entero a la izquierda y, a la derecha, el letrero más largo del átomo
+  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-11, MESA - 1.4, -0.5), new THREE.Vector3(11.5, 7.8, 0.5)), new THREE.Vector3(0, 0.12, 1), 1.02);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.2);
   const _p = new THREE.Vector3();
   const tocaAsa = (ray) => ray.intersectObjects([alambre, mango, lazo, agarre, ...muestra.children], false).length > 0;

@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar, pestanasTeclado } from '../ui.js';
+import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar, pestanasTeclado, ACOSTADO } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -150,6 +150,7 @@ function panelAtomo(app) {
     h('div', { class: 'seg pda-pest', role: 'tablist' }, ...tabs),
     h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)), lados.volver);
   function poner(v) {
+    if (v && ACOSTADO.matches && app.plegarPanel) app.plegarPanel();
     abierto = v;
     el.classList.toggle('plegado', !v);
     plg.setAttribute('aria-expanded', String(v));
@@ -157,6 +158,7 @@ function panelAtomo(app) {
     if (app.ajustar) app.ajustar();
   }
   plg.addEventListener('click', () => poner(!abierto));
+  el.plegarRecuadro = () => poner(false);
   app.raiz.append(el); app.panelDer = el;
   pestanasTeclado(el.querySelector('.pda-pest'));
   el.querySelector('.pda-pest').setAttribute('aria-label', 'Detalle del átomo');

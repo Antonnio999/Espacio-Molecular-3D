@@ -1,0 +1,41 @@
+// Cola de avisos pasajeros (1.3.0): tiempo mínimo a la vista, alertas primero, repetidos y tope.
+//   node --no-warnings tools/pruebas/cola_avisos.mjs
+import assert from 'node:assert/strict';
+import { crearCola, MINIMO, TOPE } from '../../src/avisos_cola.js';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const av = (html, nivel = 'info', dura = 5000) => ({ html, nivel, dura });
+const ve = (c) => (c.actual() ? c.actual().html : null);
+
+let c = crearCola();
+ok(ve(c) === null && !c.pasar(200), 'vacía: nada a la vista');
+ok(c.poner(av('A')) && ve(c) === 'A', 'el primero sale de inmediato');
+c.pasar(100);
+ok(!c.poner(av('B')) && ve(c) === 'A', 'el nuevo no borra a uno recién puesto');
+ok(!c.pasar(MINIMO - 200) && ve(c) === 'A', 'antes del mínimo sigue el primero');
+ok(c.pasar(200) && ve(c) === 'B', 'cumplido el mínimo pasa al que esperaba');
+ok(!c.pasar(4900) && ve(c) === 'B', 'sin nadie esperando dura su tiempo completo');
+ok(c.pasar(100) && ve(c) === null, 'y después se va');
+
+c = crearCola(); c.poner(av('A')); c.pasar(MINIMO);
+ok(c.poner(av('B')) && ve(c) === 'B' && !c.enEspera().length, 'si el que se ve ya cumplió el mínimo, el nuevo sale al tiro');
+
+c = crearCola(); c.poner(av('A')); c.poner(av('B')); c.poner(av('¡ojo!', 'alerta'));
+ok(c.enEspera().join() === '¡ojo!,B', 'la alerta pasa adelante de los que esperan');
+c.poner(av('¡ojo 2!', 'alerta'));
+ok(c.enEspera().join() === '¡ojo!,¡ojo 2!', 'dos alertas respetan su orden y el tope descarta al que no es alerta');
+
+c = crearCola(); ['A', 'B', 'C', 'D', 'E'].forEach((t) => c.poner(av(t)));
+ok(1 + c.enEspera().length === TOPE && c.enEspera().join() === 'D,E', 'tope de 3: quedan los más nuevos');
+c.poner(av('D'));
+ok(c.enEspera().join() === 'E,D', 'un texto que ya esperaba no se duplica');
+
+c = crearCola(); c.poner(av('A')); c.pasar(1400); c.poner(av('B')); c.poner(av('A', 'ok'));
+ok(ve(c) === 'A' && c.actual().nivel === 'ok' && c.actual().queda === 5000 && !c.enEspera().length, 'el repetido reinicia su tiempo y no se encola');
+c = crearCola(); c.poner(av('A')); c.poner(av('Z', 'alerta')); c.poner(av('Y', 'alerta')); c.poner(av('B'));
+ok(c.enEspera().length === TOPE - 1, 'con puras alertas esperando tampoco pasa del tope');
+
+c = crearCola(); c.poner(av('A')); c.poner(av('B')); c.cerrar();
+ok(ve(c) === 'B', 'la × muestra el siguiente');
+c.poner(av('C')); c.vaciar();
+ok(ve(c) === null && !c.enEspera().length, 'al cambiar de sección se vacía');
+console.log(`Todo bien (${n} comprobaciones de la cola de avisos)`);

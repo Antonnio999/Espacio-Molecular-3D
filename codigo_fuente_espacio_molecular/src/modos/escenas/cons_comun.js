@@ -4,7 +4,7 @@ import { vidrio, agua } from './util.js';
 import { v3 } from './taller.js';
 
 export const COLOR_OK = { color: '#FFFFFF', fondo: '#1F8A4C', borde: '#1F8A4C' };
-export const PANTALLA = { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' };
+export const PANTALLA = { color: '#0F5132', fondo: '#E7F7EC', cara: true }; // la pantalla de la balanza es parte del objeto: conserva su fondo
 
 // balanza: su plato queda en y = alto del cuerpo + 0,12. El letrero de la pantalla va delante
 export function balanza(tl, x, y, { ancho = 3.6, padre = tl.raiz, plato: rp = 1.45 } = {}) {

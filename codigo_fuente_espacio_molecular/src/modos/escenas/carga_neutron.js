@@ -48,17 +48,19 @@ function millikan(app, fin) {
     const desliza = h('input', { type: 'range', min: '0', max: String(VMAX), step: '1', value: '0', 'aria-label': 'Voltaje entre las placas', style: { width: '190px', accentColor: 'var(--vivo)' } });
     const lectura = h('b', { class: 'dk-v' }, '0 V');
     desliza.addEventListener('input', () => ponerV(+desliza.value));
+    const menosV = boton('−1', () => ponerV(st.V - 1)), masV = boton('+1', () => ponerV(st.V + 1));
+    const topes = () => { menosV.disabled = st.V <= 0; masV.disabled = st.V >= VMAX; }; // en el tope el botón se ve apagado
     const tabla = h('tbody');
     zona.append(
       texto('En 1909 <b>Robert Millikan</b> y Harvey Fletcher rociaron gotitas de aceite cargadas y las equilibraron con un voltaje: la fuerza eléctrica sube y el peso baja.'),
-      h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Voltaje'), boton('−1', () => ponerV(st.V - 1)), desliza, boton('+1', () => ponerV(st.V + 1)), lectura),
+      h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Voltaje'), menosV, desliza, masV, lectura),
       h('div', { class: 'acciones' }, boton('Anotar carga', () => anotar(), 'primario'), boton('Otra gota', () => nueva())),
       seccion('Cargas medidas', h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Gota'), h('th', {}, 'Voltaje'), h('th', {}, 'Carga (10⁻¹⁹ C)'), h('th', {}, '÷ 1,6'))), tabla)),
       texto('Las gotas se suponen todas iguales para simplificar.', 'suave'));
 
     function ponerV(v) {
       st.V = Math.max(0, Math.min(VMAX, Math.round(v)));
-      desliza.value = String(st.V); lectura.textContent = `${st.V} V`;
+      desliza.value = String(st.V); lectura.textContent = `${st.V} V`; topes();
       tl.escribir(rotV, `Voltaje: ${st.V} V`);
     }
     const flota = () => Math.abs(st.V - vFlota(st.n)) <= Math.max(0.8, vFlota(st.n) * 0.006);
@@ -80,7 +82,7 @@ function millikan(app, fin) {
       if (st.medidas.length >= 3) fin.preguntar('millikan');
       else fin.decir('Anotada. Apriete <b>Otra gota</b> y repita.');
     }
-    nueva();
+    nueva(); topes();
 
     const P = new THREE.Plane(v3(0, 0, 1), 0), p = v3();
     const enPalanca = (ray) => ray.intersectObject(toque, false).length > 0;

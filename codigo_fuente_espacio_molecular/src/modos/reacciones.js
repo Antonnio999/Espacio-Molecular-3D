@@ -102,10 +102,12 @@ function letreros(lado, fantasma) {
     const nm = spriteTexto(nombre, 0.3 * k, { color: '#5B667A', contorno: '#FFFFFF', tam: 44, peso: 800, depthTest: false, orden: 20 });
     nm.position.set(b.x, top + 0.2 + 0.25 * k, 0);
     if (fantasma) [f, nm].forEach(s => { s.material.opacity = 0.75; });
+    f.userData.prio = nm.userData.prio = 1; // explican la escena: no se apagan aunque la pantalla sea baja
     est.etq.add(f, nm);
   });
   const cab = spriteTexto(lado === 'r' ? 'REACTANTES' : fantasma ? 'PRODUCTOS · LO QUE SE FORMARÁ' : 'PRODUCTOS', 0.34 * k, { color: lado === 'r' ? '#1E5AA8' : '#2E8B57', contorno: '#FFFFFF', tam: 44, peso: 900, depthTest: false, orden: 20 });
   cab.position.set((x0 + x1) / 2, alto + 0.6 + 1.15 * k, 0);
+  cab.userData.prio = 1;
   est.etq.add(cab);
 }
 function fantasmas() {
@@ -356,9 +358,9 @@ function ecuacion(app) {
       const val = h('b', { class: 'coef' }, String(est.coef[lado][i]));
       fila.append(h('span', { class: 'esp' },
         h('span', { class: 'coef-ctrl' },
-          h('button', { class: 'cb', 'aria-label': 'Subir coeficiente', onclick: () => cambiarCoef(app, lado, i, 1) }, '+'),
+          h('button', { class: 'cb', 'aria-label': 'Subir coeficiente', disabled: est.coef[lado][i] >= 9, onclick: () => cambiarCoef(app, lado, i, 1) }, '+'),
           val,
-          h('button', { class: 'cb', 'aria-label': 'Bajar coeficiente', onclick: () => cambiarCoef(app, lado, i, -1) }, '−')),
+          h('button', { class: 'cb', 'aria-label': 'Bajar coeficiente', disabled: est.coef[lado][i] <= 1, onclick: () => cambiarCoef(app, lado, i, -1) }, '−')),
         h('span', { class: 'form', html: `${formulaHTML(e.formula)}<small class="est" title="${ESTADOS}">(${est.reac.estados[lado][i]})</small>` })));
     });
   });
@@ -371,7 +373,8 @@ function ecuacion(app) {
     boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'),
     capas(app));
   cont.append(fila, acc);
-  if (ui.ec && ui.ec.isConnected) ui.ec.replaceWith(cont); else app.barra.append(cont);
+  // en el celular acostado la fila se desliza: al cambiar un coeficiente no vuelve al principio
+  if (ui.ec && ui.ec.isConnected) { const x = ui.ec.scrollLeft; ui.ec.replaceWith(cont); cont.scrollLeft = x; } else app.barra.append(cont);
   ui.ec = cont;
   app.refrescarBarra();
 }
