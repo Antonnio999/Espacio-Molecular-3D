@@ -128,7 +128,7 @@ export function escenaTierra(app, grupo) {
     else { const at = atomo(el, 0.38); at.position.set(x, BASE - 0.55, 0); tl.raiz.add(at); }
     const eL = rotulo(tl, ' ', x - DESV, 0, { alto: ALTO_CIFRA, prio: 2, z: ANCHO / 2 + 0.05, extra: { color: '#FFFFFF', fondo: COLOR.corteza, borde: COLOR.corteza } });
     const eC = rotulo(tl, ' ', x + DESV, 0, { alto: ALTO_CIFRA, prio: 2, z: ANCHO / 2 + 0.05, extra: { color: '#FFFFFF', fondo: COLOR.cuerpo, borde: COLOR.cuerpo } });
-    eL.userData.minPx = eC.userData.minPx = 18; // las cifras caben en su barra: no se agrandan de más
+    eL.userData.minPx = eC.userData.minPx = 23; // las cifras caben en su barra: no se agrandan de más
     return { el, x, a, b, eL, eC, de: [0, 0], ahora: [0, 0], forzada: [false, false] };
   });
   const titulo = rotulo(tl, ' ', 0, 3.45, { prio: 3 });
@@ -161,7 +161,7 @@ export function escenaTierra(app, grupo) {
     const extra = { color: '#FFFFFF', fondo: COLOR[v], borde: COLOR[v] };
     leyL.userData.extra = extra; leyL.userData.texto = null;
     escribir(tl, leyL, `${COMPOSICION[v].n.toLowerCase()} (barra izquierda)`);
-    columnas.forEach((c) => { c.eL.userData.extra = extra; c.eL.userData.texto = null; escribir(tl, c.eL, cifraPct(valorBarra(v, c.el))); escribir(tl, c.eC, cifraPct(valorBarra('cuerpo', c.el))); c.eL.userData.minPx = c.eC.userData.minPx = 18; });
+    columnas.forEach((c) => { c.eL.userData.extra = extra; c.eL.userData.texto = null; escribir(tl, c.eL, cifraPct(valorBarra(v, c.el))); escribir(tl, c.eC, cifraPct(valorBarra('cuerpo', c.el))); c.eL.userData.minPx = c.eC.userData.minPx = 23; });
     escribir(tl, titulo, `${COMPOSICION[v].n} y ser humano: % en masa`);
     idea.innerHTML = IDEA[v];
     fin.decir(`<b>${COMPOSICION[v].n}</b> comparada con el <b>ser humano</b>. ¿Qué elementos se repiten?`);

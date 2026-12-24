@@ -162,7 +162,7 @@ function paisajeCarbono(app, fin) {
     const fl = flecha(tl, [8.2, -1.5, 0], [6.4, 1.9, 0], { doble: true });
     // rótulos de los lugares: bajan al mínimo legible y se apagan mientras el átomo viaja (vuelven al pausar)
     const lugares = [];
-    const lugar = (t, x, y) => { const s = rotulo(tl, t, x, y, { alto: 0.42, prio: 2 }); s.userData.minPx = 16; lugares.push(s); return s; };
+    const lugar = (t, x, y) => { const s = rotulo(tl, t, x, y, { alto: 0.42, prio: 2 }); s.userData.minPx = 23; lugares.push(s); return s; };
     lugar('CO₂ en el aire', 5.6, 2.55);
     lugar('Plantas', X(-4.6), -2.15);
     lugar('Animales', X(-2.0), -2.15);

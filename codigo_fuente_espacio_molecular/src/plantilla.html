@@ -427,6 +427,13 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .resultado.t-metalico { background: color-mix(in srgb, var(--suave) 12%, var(--sup)); }
 .den { width: 100%; height: auto; }
 .tabla-env { overflow-x: auto; flex: none; }
+/* en «Leer» las tablas y las fórmulas entran enteras, sin deslizar hacia el lado */
+#panel .tabla-env :is(th, td) { padding-inline: var(--e-1); }
+#panel .tabla-env .compacta :is(th, td) { padding-inline: 2px; }
+#panel .tabla-env .tablita :is(th, td):first-child { padding-left: 0; }
+#panel .tabla-env .tablita :is(th, td):last-child { padding-right: 0; }
+#panel .nm-frac { margin-inline: 0.08em; }
+#panel :is(.nm-num, .nm-den) { padding-inline: 0.15em; }
 /* sin flex: none, dentro de un recuadro que se desliza la tabla se aplasta y quedan filas escondidas */
 .barras-mini { display: flex; flex-direction: column; gap: var(--e-1); }
 .bm-fila { display: grid; grid-template-columns: 74px 1fr 52px; align-items: center; gap: var(--e-2); font-size: var(--t-2); font-weight: 700; }
@@ -1272,6 +1279,7 @@ img, a { -webkit-user-drag: none; }
 #panel:not(.plegado) #panelCuerpo { border-top: 1px solid var(--borde); }
 #panel:not(.plegado) #btnPanel { align-self: stretch; margin: 0; border-width: 1px 0 0; border-color: var(--borde); border-radius: 0 0 var(--r-3) 0; min-height: 40px; background: none; }
 #panel:where(:not(.plegado):has(.pal-b, .nom-rejilla, [data-trabajo])) { width: max(var(--w-panel), 352px); }
+@media (min-width: 1600px) { #panel:where(:not(.plegado):has(.pal-b, .nom-rejilla, [data-trabajo])) { width: 412px; } } /* la letra de sala no cabía: se cortaban «Acciones» y la última columna */
 #panel.oculto { left: calc(var(--riel) + var(--si) + 8px); top: calc(8px + var(--st)); width: auto; max-width: 340px; padding: 0; border-width: 1px; border-radius: var(--r-full); box-shadow: var(--s-1); }
 #panel.oculto > :not(.panel-cab) { display: none; }
 #panel.oculto .panel-cab { min-height: 42px; padding: 0 var(--e-1); }
@@ -1354,7 +1362,7 @@ img, a { -webkit-user-drag: none; }
 .rp-paso + .rp-paso { margin-left: 10px; }
 .rp-paso + .rp-paso::before { content: ''; position: absolute; left: -10px; width: 12px; height: 2px; background: var(--borde-control); }
 .rp-paso.ok .rp-n { border-color: var(--ok); color: var(--ok); }
-.rp-paso[aria-current="step"] { color: var(--vivo); font-weight: 800; }
+.rp-paso[aria-current="step"] { color: var(--vivo); }
 .rp-paso[aria-current="step"] .rp-n { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); }
 /* si no caben todos los nombres queda el del paso actual (antes de empezar, el del primero) */
 .dock.corta .rp-paso:not([aria-current]) .rp-t { display: none; }
