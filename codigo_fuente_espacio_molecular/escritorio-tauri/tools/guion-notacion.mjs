@@ -96,7 +96,7 @@ export async function correr(h) {
       await js(`(()=>{const r=[...document.querySelectorAll('input[type=range]')].find((e)=>e.getBoundingClientRect().width>0 && !e.closest('[hidden]')); if(!r) return; const mn=+r.min, mx=+r.max; r.value=String(mn+(mx-mn)*0.6); r.dispatchEvent(new Event('input',{bubbles:true})); r.dispatchEvent(new Event('change',{bubbles:true}));})()`);
       await esperar(400);
     }
-    if (S.reproductor) { await clic('#barra .baccion', '', { pausa: 900 }); }
+    if (S.reproductor) { await clic('#barra .baccion', '', { pausa: 900 }); await panel('abierto'); } // al reproducir, «Leer» se achica a resumen
     if (S.campo) {
       await js(`(()=>{const e=[...document.querySelectorAll('#panel input[type=text]')].find((x)=>x.getBoundingClientRect().width>0); e.focus();})()`);
       await c.enviar('Input.insertText', { text: '2,0' });

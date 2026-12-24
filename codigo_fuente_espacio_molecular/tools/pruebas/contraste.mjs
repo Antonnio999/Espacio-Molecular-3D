@@ -76,6 +76,18 @@ for (const [nombre, p] of PALETAS) {
   console.log(`${nombre.padEnd(11)} ${linea.join('  ')}`);
 }
 
+// ---------- gráfico en vivo ----------
+// las reglas .gv-* salen de la paleta (nada escrito a mano) y cada curva se lee sobre el fondo del gráfico en todos los temas
+{
+  const reglas = css.split('\n').filter((l) => /^\.gv-/.test(l)), fijos = reglas.filter((l) => /#[0-9a-f]{3,8}\b|rgba?\(/i.test(l));
+  casos++; if (reglas.length < 15 || fijos.length) { malos++; console.log(`MAL  gráfico: ${reglas.length} reglas, ${fijos.length} con el color escrito a mano ${fijos.join(' ').slice(0, 120)}`); }
+  const curvas = new Set();
+  for (const f of readdirSync(new URL('../../src/modos/escenas/', import.meta.url))) for (const [, s] of readFileSync(new URL(`../../src/modos/escenas/${f}`, import.meta.url), 'utf8').matchAll(/series: \[(.*)\]/g)) for (const [c] of s.matchAll(/#[0-9A-F]{6}/gi)) curvas.add(c);
+  casos++; if (curvas.size < 8) { malos++; console.log(`MAL  gráfico: solo ${curvas.size} colores de curva`); }
+  const peor = PALETAS.map(([n, p]) => { let k = 99; for (const c of curvas) { casos++; const r = razon(estiloLetrero({ color: c }, { ...TEMA3D[n], halo: p['--sup'], fondo: p['--sup'], minimo: 4.5 }).color, p['--sup']); k = Math.min(k, r); if (r < 4.5) { malos++; console.log(`MAL  ${n}: curva ${c} = ${r.toFixed(2)} : 1`); } } return `${n} ${k.toFixed(1)}`; });
+  console.log(`\nCurvas del gráfico (${curvas.size} colores) sobre su fondo: ${peor.join(' · ')}`);
+}
+
 // ---------- letreros 3D ----------
 const mal = (m) => { malos++; console.log(`MAL  ${m}`); };
 // todos los estilos { color, fondo, borde } escritos en el código, más la letra oscura de siempre

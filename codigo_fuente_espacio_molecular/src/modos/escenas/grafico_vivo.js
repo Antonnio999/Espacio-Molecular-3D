@@ -4,9 +4,11 @@
 import { h, cerrarHojaCon, COMPACTO, IC } from '../../ui.js';
 import { tablaDeGrafico } from '../../cuaderno_calc.js';
 import { repartir } from '../../rotulos_1d.js';
+import { estiloLetrero } from '../../letreros_color.js';
+import { TEMA3D } from '../../temas.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const M0 = { izq: 36, der: 10, arr: 20, aba: 36 }; // márgenes del área de dibujo, en píxeles
+const M0 = { izq: 36, der: 10, arr: 27, aba: 36 }; // márgenes del área de dibujo, en píxeles
 const DER_GRANDE = 104; // con el gráfico grande, a la derecha queda una columna para los rótulos (A, B, predicción y final)
 const ALTO_ROTULO = 15;
 const SEP = 20; // distancia mínima entre los rótulos de las puntas: los subíndices (N₂, H₂) no tocan el de abajo
@@ -20,6 +22,13 @@ const attr = (e, a) => { for (const k in a) { const v = String(a[k]); if (e.getA
 const dec = (x, d = 1) => x.toFixed(d).replace('.', ',');
 const poco = (x) => dec(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
 
+// el color de una curva, aclarado u oscurecido sin cambiar de tono hasta que se lea sobre el fondo del gráfico en este tema
+// (al cambiar de tema la sección se vuelve a armar, y con ella el gráfico)
+const tono = (color) => {
+  const raiz = document.documentElement, t = TEMA3D[raiz.dataset.tema || 'claro'], sup = getComputedStyle(raiz).getPropertyValue('--sup').trim();
+  return estiloLetrero({ color }, { ...t, halo: sup, fondo: sup, minimo: 4.5 }).color;
+};
+
 /* series: [{ nombre, color }] · prediccion: { texto } · diferencia: sombrea entre las dos primeras curvas
    unidad y decimales: cómo se rotula cada valor (por omisión, °C con un decimal)
    alExplorar(x, valores) al pasar el mouse por un instante ya dibujado; alSalir() al sacarlo;
@@ -27,6 +36,7 @@ const poco = (x) => dec(x, Math.abs(x - Math.round(x)) < 0.05 ? 0 : 1);
 export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10], y = [0, 100], series, prediccion = null, diferencia = false, unidad = '°C', decimales = 1, alExplorar = null, alSalir = null, puedeExplorar = () => true, grande = false }) {
   // grande: el panel crece (420 px, 520 px desde 1600 px) y los rótulos del lado derecho se reparten en una columna sin pisarse
   const M = { ...M0, der: grande ? DER_GRANDE : M0.der };
+  series = series.map((q) => ({ ...q, color: tono(q.color) }));
   let rx = [...x], ry = [...y];
   let hist = [];           // [{ t, v: [...] }] desde que partió
   let cursor = null;       // { t, v } que se está mostrando
@@ -50,7 +60,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   const fondo = s('rect', { class: 'gv-fondo', rx: 8 }, lienzo);
   const rejilla = s('g', {}, lienzo);
   const sombra = s('path', { class: 'gv-sombra' }, lienzo);
-  const cRef = s('path', { class: 'gv-curva gv-ref', stroke: '#8A93A3', 'stroke-dasharray': '6 5' }, lienzo);
+  const cRef = s('path', { class: 'gv-curva gv-ref', 'stroke-dasharray': '6 5' }, lienzo);
   const curvas = series.map((q) => s('path', { class: 'gv-curva', stroke: q.color }, lienzo));
   const gFinal = s('g', { display: 'none' }, lienzo);
   const lFinal = s('line', { class: 'gv-final' }, gFinal), tFinal = s('text', { class: 'gv-rot gv-rot-final' }, gFinal);
@@ -62,8 +72,8 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   const guia = s('line', { class: 'gv-guia', display: 'none' }, lienzo);
   const puntas = series.map((q) => ({ c: s('circle', { class: 'gv-punto', r: 4.5, fill: q.color }, lienzo), t: s('text', { class: 'gv-rot', fill: q.color }, lienzo) }));
   // líneas finas que unen un rótulo de la columna derecha con su punto cuando el rótulo tuvo que correrse
-  const liderPuntas = series.map((q) => s('line', { class: 'gv-lider', stroke: q.color, display: 'none' }, lienzo));
-  const liderFinal = s('line', { class: 'gv-lider', stroke: '#17202E', display: 'none' }, lienzo), liderPred = s('line', { class: 'gv-lider', stroke: '#92400E', display: 'none' }, lienzo);
+  const liderPuntas = series.map((q) => s('line', { class: 'gv-lider', style: `stroke: ${q.color}`, display: 'none' }, lienzo));
+  const liderFinal = s('line', { class: 'gv-lider l-final', display: 'none' }, lienzo), liderPred = s('line', { class: 'gv-lider l-pred', display: 'none' }, lienzo);
   const tPredLado = s('text', { class: 'gv-rot gv-rot-pred', display: 'none' }, lienzo);
   const ejex = s('text', { class: 'gv-eje', 'text-anchor': 'middle' }, lienzo);
   const ejey = s('text', { class: 'gv-eje', 'text-anchor': 'start' }, lienzo);
@@ -85,7 +95,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     }
     s('path', { class: 'gv-marco', d: `M${M.izq} ${M.arr}V${H - M.aba}H${W - M.der}` }, rejilla);
     attr(ejex, { x: (M.izq + W - M.der) / 2, y: H - 6 }); ejex.textContent = ejeX;
-    attr(ejey, { x: 6, y: 9 }); ejey.textContent = ejeY;
+    attr(ejey, { x: 7, y: 14 }); ejey.textContent = ejeY;
   }
 
   // valores de las curvas en un instante ya dibujado (entre dos puntos, en línea recta)

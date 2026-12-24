@@ -254,8 +254,10 @@ export function escenaFormula(app, grupo) {
     ponerTexto(estado, mensaje(e));
     estado.hidden = false;
     pintarTabla(e);
-    dockMult.style.display = e.fin ? '' : 'none';
-    desl.style.display = e.fin && hayMolecular() ? '' : 'none';
+    // el control que toca usar ahora (primero el multiplicador, después las unidades) no se va a «Capas»
+    dockMult.hidden = !e.fin; desl.hidden = !(e.fin && hayMolecular());
+    dockMult.toggleAttribute('data-junto', desl.hidden);
+    desl.toggleAttribute('data-junto', !desl.hidden);
   }
 
   // lugar de la esfera número i de una pila

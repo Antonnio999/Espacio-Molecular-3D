@@ -255,21 +255,7 @@ export function abrirAjustes(app, origen) {
   caja.innerHTML = '';
   const a = app.ajustes;
   const cambiar = (k, v) => { a[k] = v; guardarAjustes(app); aplicarAjustes(app); };
-  const cerrarAj = () => cerrarDialogo();
-  const tocar = (id) => () => { cerrarAj(); const b = document.getElementById(id); if (b) b.click(); };
-  const enInicio = app.modoId === 'inicio';
-  const presentando = document.getElementById('app').classList.contains('presentar');
   caja.append(
-    h('p', { class: 'ptxt suave' }, 'La tecla Esc abre y cierra esta pantalla.'),
-    h('div', { class: 'acciones aj-acciones' },
-      boton(`${app.enPantallaCompleta && app.enPantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'} (${rotulo('completa')})`, () => { cerrarAj(); app.pantallaCompleta(); }),
-      enInicio ? null : boton(`Volver al inicio (${rotulo('inicio')})`, () => { cerrarAj(); app.irModo('inicio'); }),
-      enInicio ? null : boton('Centrar la vista (C)', tocar('btnCentrar')),
-      enInicio ? null : boton('Ocultar la interfaz (H)', () => { cerrarAj(); app.verInterfaz(false); }),
-      enInicio ? null : boton('Guardar una imagen', tocar('btnCaptura')),
-      enInicio ? null : boton(`${presentando ? 'Salir del modo presentación' : 'Modo presentación'} (${rotulo('presentar')})`, () => { cerrarAj(); presentar(app, !presentando); }),
-      boton(`Cómo se usa (${rotulo('ayuda')})`, tocar('btnAyuda')),
-      EN_EXE ? boton('Cerrar la aplicación', cerrarApp, 'pt-salir') : null),
     h('h3', {}, 'Paleta de colores'),
     h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
     selectorTemas(app, false),
@@ -283,10 +269,10 @@ export function abrirAjustes(app, origen) {
     h('p', { class: 'ptxt suave' }, 'Con 60 se ve fluido y el computador trabaja y se calienta menos. En pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos, siempre parejo.'),
     h('h3', {}, 'Letreros 3D'),
     segmentado(NIVELES, app.letreros.nivel, (v) => app.ponerLetreros(v)),
-    h('p', { class: 'ptxt suave' }, '“Al pasar” muestra cada letrero solo cuando el mouse (o el dedo) está cerca. También se cambia con el botón de etiqueta de arriba a la derecha.'),
-    h('h3', {}, 'Carteles de ayuda'),
-    h('div', { class: 'interrs' }, interruptor('Mostrar carteles de ayuda', app.anuncio.activas(), (v) => app.anuncio.activas(v))),
-    h('p', { class: 'ptxt suave' }, 'Son las indicaciones y preguntas de arriba al centro. Los avisos que explican un botón se muestran igual. También se muestran u ocultan con el botón del globo de diálogo, arriba a la derecha.'),
+    h('p', { class: 'ptxt suave' }, '“Al pasar” muestra cada letrero solo cuando el mouse (o el dedo) está cerca. También se cambia con el botón Letreros.'),
+    h('h3', {}, 'Frases de ayuda'),
+    h('div', { class: 'interrs' }, interruptor('Mostrar frases de ayuda', app.anuncio.activas(), (v) => app.anuncio.activas(v))),
+    h('p', { class: 'ptxt suave' }, 'Son las frases que acompañan a cada escena, sobre los controles. Los avisos que explican un botón se muestran igual. También se esconden y vuelven con «Frase de ayuda», en Más.'),
     h('h3', {}, 'Tamaño de los menús'),
     segmentado([['normal', 'Normal'], ['grande', 'Grande (para proyectar)']], a.escala, (v) => cambiar('escala', v)),
     h('h3', {}, 'Dos dedos en el trackpad'),
@@ -335,7 +321,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
   const tarjetas = MODOS.filter(m => m.grupo !== 'oculto' && m.id !== 'libre').map(m => {
     const g = GRUPOS.find(x => x.id === m.grupo);
     const tema = g ? (g.nombre.match(/^Tema \d/) || [g.id === 'exp' ? 'Experimentos' : 'Práctica'])[0] : '';
-    const el = h('button', { class: 'tarjeta', onclick: () => app.irModo(m.id) },
+    const el = h('button', { class: 'tarjeta', title: m.desc, onclick: () => app.irModo(m.id) },
       h('span', { class: 'tj-ico', html: m.icono }),
       h('span', { class: 'tj-txt' }, h('small', {}, tema, chipsOA(m.id)), h('b', {}, m.nombre), h('span', {}, m.desc), barraAvance(m)));
     return { el, modo: m.id };
@@ -377,70 +363,48 @@ export function construirPortada(app, MODOS, GRUPOS) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => encajarPortada(app));
 }
 
-// Ajusta la pantalla de inicio al tamaño de la ventana para que todo se vea sin bajar ni subir:
-// prueba con 3, 4 y 5 columnas de tarjetas y se queda con la que permite mostrar todo más grande
+// Ajusta la pantalla de inicio al tamaño de la ventana: prueba con 5, 4 y 3 columnas de tarjetas y se queda con la que
+// muestra todo más grande. La letra nunca baja de su tamaño normal: si no cabe entera, la pantalla se desliza (con-scroll)
 export function encajarPortada(app) {
   const p = document.getElementById('portada'), caja = p && p.querySelector('.pt-caja');
   if (!caja || p.hidden) return;
-  // celular: los derechos y la versión ocupan varias líneas; se les deja abajo el espacio que miden de verdad
-  p.style.paddingBottom = '';
   p.classList.remove('con-scroll');
-  const esq = p.querySelector('.pt-esquina');
-  if (p.clientWidth <= 640 && esq) {
-    const hueco = p.getBoundingClientRect().bottom - esq.getBoundingClientRect().top + 4;
-    if (hueco > (parseFloat(getComputedStyle(p).paddingBottom) || 0)) p.style.paddingBottom = Math.ceil(hueco) + 'px';
-  }
-  const cs = getComputedStyle(p);
-  const pl = parseFloat(cs.paddingLeft) || 0;
-  const aw = p.clientWidth - pl - (parseFloat(cs.paddingRight) || 0);
-  const ah = p.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+  const cs = getComputedStyle(p), num = (v) => parseFloat(v) || 0, pl = num(cs.paddingLeft);
+  const aw = p.clientWidth - pl - num(cs.paddingRight), ah = p.clientHeight - num(cs.paddingTop) - num(cs.paddingBottom);
   if (aw <= 40 || ah <= 40) return;
+  const enMapa = caja.classList.contains('en-mapa'), cel = app.compacto();
   // en pantallas grandes se agranda un poco (se lee mejor proyectado)
   const base = (app.ajustes.escala === 'grande' ? 1.18 : 1) * (p.clientWidth > 1500 && p.clientHeight > 820 ? 1.15 : 1);
-  const angosto = p.clientWidth <= 640;
+  caja.classList.remove('sin-desc', 'justa');
   const medir = (c, ancho) => { caja.style.width = ancho + 'px'; caja.style.setProperty('--cols', c); return caja.offsetHeight; };
-  let mejor = null;
   caja.style.zoom = '1';
-  const enMapa = caja.classList.contains('en-mapa');
   // al medir se cuentan todas las tarjetas: filtrar no cambia el tamaño de la pantalla
   caja.classList.add('midiendo');
-  if (angosto) {
-    // celular: dos columnas que ocupan todo el ancho; se busca el tamaño más grande que cabe de alto
-    for (let s = Math.min(1, base); s >= 0.5; s -= 0.04) {
-      const ancho = Math.floor(aw / s);
-      if (medir(2, ancho) * s <= ah || s < 0.54) { mejor = { c: 2, ancho, s }; break; }
-    }
-  } else if (enMapa) {
-    const ancho = 960;
-    mejor = { c: 3, ancho, s: Math.min(base, aw / ancho, ah / medir(3, ancho)) * 0.985 };
-  } else {
-    // 5 columnas (dos filas completas) si cabe igual de grande; si no, 4 o 3
-    for (const c of [5, 4, 3]) {
-      const ancho = c * 236 + (c - 1) * 10;
-      const s = Math.min(base, aw / ancho, ah / medir(c, ancho)) * 0.985;
-      if (!mejor || s > mejor.s + 0.03) mejor = { c, ancho, s };
-    }
+  let mejor = null;
+  if (cel) mejor = { c: aw > 520 ? 3 : 2, ancho: aw, s: 0 }; // celular: a todo el ancho y siempre se desliza
+  else {
+    const probar = () => {
+      mejor = null;
+      for (const [c, ancho] of enMapa ? [[3, Math.min(960, aw)]] : [5, 4, 3].map((c) => [c, c * 236 + (c - 1) * 10])) {
+        if (ancho > aw && c > 3) continue;
+        const s = Math.min(base, aw / ancho, ah / medir(c, ancho));
+        if (!mejor || s > mejor.s + 0.03) mejor = { c, ancho: Math.min(ancho, aw), s };
+      }
+    };
+    probar();
+    // si no cabe todo, las tarjetas dejan solo su tema y su nombre: así se ven los 19 módulos de una vez
+    if (mejor.s < 1 && !enMapa) { caja.classList.add('sin-desc'); probar(); }
+    if (mejor.s < 1) { caja.classList.add('justa'); probar(); } // y la cabecera se achica un poco
   }
   caja.classList.remove('midiendo');
+  const desliza = mejor.s < 1, s = desliza ? 1 : Math.floor(Math.max(1, mejor.s * 0.985) * 1000) / 1000;
   caja.style.width = mejor.ancho + 'px';
   caja.style.setProperty('--cols', mejor.c);
-  caja.style.zoom = String(Math.max(0.4, Math.floor(mejor.s * 1000) / 1000));
-  // celular: ya con zoom, una fila puede partirse en dos aunque al medir cabía; se prueba un paso más chico
-  while (angosto && mejor.s > 0.54 && caja.getBoundingClientRect().height > ah + 2) {
-    const s = mejor.s - 0.04;
-    mejor = { c: 2, ancho: Math.floor(aw / s), s };
-    caja.style.width = mejor.ancho + 'px';
-    caja.style.zoom = String(Math.floor(s * 1000) / 1000);
-  }
-  // celular muy chico: si ni con la letra más pequeña cabe, la portada se desliza en vez de cortar los botones
-  if (angosto && caja.getBoundingClientRect().height > ah + 2) {
-    p.classList.add('con-scroll');
-    // al deslizar, los derechos van al final: abajo solo hay que dejar libre la paleta, que sigue fija
-    const temas = p.querySelector('.pt-temas');
-    if (temas) p.style.paddingBottom = Math.ceil(temas.offsetHeight + 24) + 'px';
-  }
+  caja.style.zoom = String(s);
+  p.style.setProperty('--pt-w', mejor.ancho + 'px');
+  p.classList.toggle('con-scroll', desliza);
   // el fondo se aclara justo detrás de las tarjetas y deja ver las moléculas a la derecha
-  const cubre = Math.min(1, (pl + mejor.ancho * mejor.s) / p.clientWidth);
+  const cubre = Math.min(1, (pl + mejor.ancho * s) / p.clientWidth);
   p.style.setProperty('--pt-a', Math.round(cubre * 92) + '%');
   p.style.setProperty('--pt-b', Math.min(100, Math.round(cubre * 100 + 28)) + '%');
 }

@@ -86,6 +86,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+::placeholder { color: var(--suave); opacity: 1; }
 html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--tinta); font-family: var(--f); -webkit-font-smoothing: antialiased; }
 button, input, select { font-family: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -111,10 +112,19 @@ svg text { stroke: none; }
 .mtxt { display: flex; flex-direction: column; min-width: 0; }
 .mtxt b { font-size: var(--t-3); font-weight: 800; }
 .mtxt small { font-size: var(--t-1); color: var(--suave); font-weight: 700; }
-.msubs { display: flex; flex-wrap: wrap; gap: var(--e-2); padding: 0 var(--e-2) var(--e-3) 58px; }
-.msub { border: 1px solid var(--borde-control); background: var(--sup); border-radius: var(--r-full); padding: var(--e-1) var(--e-3); font-size: var(--t-1); font-weight: 700; }
-.msub:hover { border-color: var(--vivo); }
-.msub.activo { background: var(--vivo); color: var(--sobre-vivo); border-color: var(--vivo); }
+.mfila { display: flex; align-items: center; gap: var(--e-1); }
+.mfila .mbtn { flex: 1; min-width: 0; min-height: 44px; padding: var(--e-1) var(--e-2); }
+.m-plg { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: none; color: var(--suave); }
+.m-plg:hover { background: var(--gris); }
+.m-plg svg { width: 20px; height: 20px; }
+.m-plg[aria-expanded="true"] svg { transform: rotate(180deg); }
+.m-buscar { position: sticky; top: 0; z-index: 1; display: block; width: 100%; min-height: 44px; box-shadow: 0 -14px 0 14px var(--sup); } /* la sombra tapa lo que pasa por detrás al deslizar */
+.msubs { display: grid; gap: 2px; padding: 0 var(--e-1) var(--e-2) 54px; }
+.msubs[hidden], .mitem[hidden], .mgrupo[hidden] { display: none; }
+.msub { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 40px; padding: var(--e-1) var(--e-3); border: 0; border-radius: var(--r-2); background: none; color: inherit; font-size: var(--t-2); font-weight: 700; text-align: left; }
+.msub:hover { background: var(--gris); }
+.msub.activo { background: var(--vivo); color: var(--sobre-vivo); }
+.m-vacio { margin: 0; padding: var(--e-4) var(--e-3); font-weight: 700; color: var(--suave); }
 .mpie { display: flex; gap: var(--e-2); padding: var(--e-3) var(--e-2) var(--e-1); }
 .mpie .btn { flex: 1; }
 /* botón angosto para correr el recuadro hacia un lado y la pestaña que lo trae de vuelta */
@@ -352,10 +362,14 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 #portada .pt-inst { background: var(--dato-papel); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: calc(22px + env(safe-area-inset-right, 0px)); height: 64px; width: auto; max-width: 240px; object-fit: contain; user-select: none; }
 /* abajo a la derecha: derechos de autor y, a su lado, la versión instalada (en una pastilla que se lee en todas las paletas) */
 #portada .pt-esquina { position: fixed; z-index: var(--z-portada); right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: flex-end; gap: var(--e-3); max-width: calc(100vw - 32px); }
-#portada .pt-autor { margin: 0; min-width: 0; font-size: var(--t-1); font-weight: 700; color: var(--suave); opacity: 0.7; user-select: none; text-align: right; line-height: 1.3; }
+#portada .pt-autor { margin: 0; min-width: 0; font-size: var(--t-1); font-weight: 700; color: var(--suave); user-select: none; text-align: right; line-height: 1.3; }
 #portada .pt-version { flex: none; font-size: var(--t-1); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-full); padding: var(--e-1) var(--e-2); box-shadow: none; user-select: none; }
 #portada .pt-temas { position: fixed; z-index: var(--z-portada); left: calc(14px + env(safe-area-inset-left, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-full); padding: var(--e-1) var(--e-2) var(--e-1) var(--e-3); box-shadow: var(--s-1); }
-#portada .pt-temas .tema-p { width: 24px; height: 24px; }
+#portada .pt-temas .tema-p { width: 40px; height: 40px; }
+/* encajarPortada pone con-scroll cuando no cabe entera: se desliza, y los colores, la firma y la versión van al final */
+#portada.con-scroll { overflow-y: auto; flex-flow: row wrap; align-items: center; align-content: flex-start; justify-content: space-between; gap: var(--e-4); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+#portada.con-scroll .pt-caja { margin-right: calc(100% - var(--pt-w, 100%)); }
+#portada.con-scroll :is(.pt-temas, .pt-esquina) { position: static; }
 .chip.activo { background: var(--vivo); color: var(--sobre-vivo); border-color: var(--vivo); }
 .des-t { flex: 1 1 250px; display: flex; flex-direction: column; min-width: 0; }
 .des-t small { font-size: var(--t-1); font-weight: 800; color: var(--vivo); }
@@ -448,9 +462,7 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .des.hecho { background: var(--ok-suave); border-color: color-mix(in srgb, var(--ok) 40%, var(--sup)); }
 .des.hecho b { color: var(--ok); }
 /* ayuda */
-#ayuda, #guia, #ajustes { position: absolute; inset: 0; z-index: var(--z-dialogo); background: var(--velo); display: grid; place-items: center; padding: var(--e-4); }
 .ayuda-caja { background: var(--sup); border-radius: var(--r-3); max-width: 640px; width: 100%; max-height: calc(100% - 32px); overflow: auto; padding: var(--e-4) var(--e-5); box-shadow: var(--s-2); display: flex; flex-direction: column; gap: var(--e-3); }
-.ayuda-caja:not(.dlg-caja) > * { flex: none; }
 /* se desliza la caja entera: sin esto, la tabla de la guía se aplastaba hasta 0 */
 .ayuda-caja h2 { margin: 0; font-size: var(--t-5); font-weight: 800; }
 .ayuda-caja h3 { margin: 4px 0 0; font-size: var(--t-1); color: var(--suave); font-weight: 800; }
@@ -492,14 +504,19 @@ kbd { font-family: inherit; font-weight: 800; font-size: var(--t-1); background:
 .tj-txt small { font-size: var(--t-1); font-weight: 800; color: var(--vivo); }
 .tj-txt b { font-size: var(--t-3); font-weight: 800; line-height: 1.2; }
 .tj-txt span { font-size: var(--t-1); font-weight: 700; color: var(--suave); line-height: 1.3; }
+.justa { gap: var(--e-3); }
+.justa .pt-logo { width: 68px; height: 68px; }
+.justa .pt-marca h1 { font-size: var(--t-6); }
+.justa .pt-lab { padding: var(--e-3) var(--e-4); }
+.sin-desc .tj-txt > span:not(.tj-av) { display: none; } /* si con las descripciones no cabe todo, se ven al pasar el mouse */
 .pt-pie { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
 /* v2.0: filtro por curso, buscador por OA y mapa del currículum */
 .pt-filtro { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--e-2); }
 .pt-cursos { flex: none; background: var(--panel); border: 1px solid var(--borde-control); }
 .pt-cursos .segb { white-space: nowrap; }
 .pt-cursos .segb[aria-pressed="true"] { background: var(--vivo); color: var(--sobre-vivo); }
-.pt-buscar { flex: 1 1 220px; min-width: 0; border: 1px solid var(--borde-control); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); font: 700 var(--t-2) var(--f); background: var(--sup); color: var(--tinta); }
-.pt-buscar:focus { outline: 3px solid var(--foco); outline-offset: 2px; border-color: var(--vivo); }
+.pt-buscar, .m-buscar { flex: 1 1 220px; min-width: 0; border: 1px solid var(--borde-control); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); font: 700 var(--t-2) var(--f); background: var(--sup); color: var(--tinta); }
+:is(.pt-buscar, .m-buscar):focus { outline: 3px solid var(--foco); outline-offset: 2px; border-color: var(--vivo); }
 .pt-bmapa { flex: none; white-space: nowrap; }
 .pt-bmapa[aria-pressed="true"] { background: var(--solido); color: var(--sobre-solido); border-color: var(--solido); }
 .pt-res { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; }
@@ -507,7 +524,8 @@ kbd { font-family: inherit; font-weight: 800; font-size: var(--t-1); background:
 .pt-vacio { margin: 0; font-weight: 700; color: var(--suave); font-size: var(--t-2); }
 .pt-acc[hidden], .pt-tarjetas[hidden], .pt-mapa[hidden], .pt-res[hidden], .tarjeta[hidden] { display: none; }
 .pt-caja.midiendo .pt-tarjetas:not([hidden]) .tarjeta[hidden] { display: flex; }
-.tj-txt .tj-oas { display: inline-flex; flex-wrap: wrap; gap: var(--e-1); margin-left: 5px; vertical-align: 1px; }
+.tarjeta .tj-txt > small { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--e-1); }
+.tj-txt .tj-oas { display: contents; }
 .tj-txt .tj-oa { font-size: var(--t-1); font-weight: 800; color: var(--tinta); background: var(--gris); border-radius: var(--r-full); padding: 0 var(--e-1); white-space: nowrap; }
 .tarjeta .tj-txt { flex: 1; align-self: stretch; }
 .tj-av { display: flex; align-items: center; gap: var(--e-2); margin-top: auto; padding-top: 4px; }
@@ -740,8 +758,7 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
   .hb-sim { width: 24px; height: 24px; }
   .hb-ayuda { display: none; }
   #portada { padding: calc(62px + env(safe-area-inset-top, 0px)) 16px calc(64px + env(safe-area-inset-bottom, 0px)); background: color-mix(in srgb, var(--fondo) 90%, transparent); }
-  /* la paleta de abajo a la izquierda mide ~190 px: la esquina deja 14 px libres entre las dos */
-  #portada .pt-esquina { max-width: calc(100vw - 232px); gap: var(--e-2); }
+  #portada .pt-esquina { max-width: none; gap: var(--e-2); }
   #portada .pt-version { padding: 3px var(--e-2); }
   #portada .pt-temas > small, #portada .pt-temas .pt-tema-n { display: none; }
   #portada .pt-temas { padding: var(--e-1) var(--e-2); }
@@ -749,16 +766,10 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
   .pt-lab { min-width: 0; width: 100%; }
 }
 @media (max-width: 640px) {
-  /* encajarPortada pone "con-scroll" cuando la portada no cabe entera */
-  #portada.con-scroll { overflow-y: auto; align-items: flex-start; flex-direction: column; justify-content: flex-start; }
-  #portada.con-scroll .pt-caja { flex: none; }
-  /* al deslizar, la firma y la versión van al final de la portada: así no cruzan las tarjetas */
-  #portada.con-scroll .pt-esquina { position: static; flex: none; align-self: stretch; max-width: none; margin-top: 14px; justify-content: space-between; }
-  #portada.con-scroll .pt-autor { text-align: left; opacity: 0.95; }
   .tj-txt > span:not(.tj-av) { display: none; }
   .tj-txt .tj-oas { display: none; }
   .pt-mapa { grid-template-columns: 1fr; height: auto; }
-  .mp-oas { max-height: 190px; }
+  .mp-oas { max-height: 246px; }
   .mp-lista { grid-template-columns: 1fr; }
   .tarjeta { align-items: center; padding: var(--e-2) var(--e-3); gap: var(--e-2); }
   .tj-ico { width: 34px; height: 34px; }
@@ -805,28 +816,31 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 /* Temperatura de equilibrio: el gráfico crece (420 px; 520 px desde 1600 px) y deja una columna a la derecha para los rótulos */
 .gv-lider { stroke-width: 1; opacity: 0.7; }
 .gv-vasos { display: block; overflow: visible; width: 100%; height: 50px; margin: 0 0 4px; }
-.gv-vaso { fill: rgba(255, 255, 255, 0.35); stroke: #8C9BB8; stroke-width: 1.6; }
-.gv-vaso-t { font-size: var(--t-1); font-weight: 800; fill: #3A4558; text-anchor: middle; }
+.gv-vaso { fill: color-mix(in srgb, var(--sup) 35%, transparent); stroke: var(--borde-control); stroke-width: 1.6; }
+.gv-vaso-t { font-size: var(--t-1); font-weight: 800; fill: var(--tinta); text-anchor: middle; }
 .gv-cuerpo { padding: 0 var(--e-3) var(--e-2); }
-.gv-svg { display: block; width: 100%; touch-action: none; user-select: none; font-family: inherit; }
-.gv-fondo { fill: #FFFFFF; stroke: #D5DBE5; }
-.gv-raya { stroke: #E8ECF3; stroke-width: 1; }
-.gv-marco { fill: none; stroke: #8C9BB8; stroke-width: 1.5; }
-.gv-num { font-size: var(--t-1); font-weight: 700; fill: #5B667A; }
-.gv-eje { font-size: var(--t-1); font-weight: 700; fill: #3A4558; }
+.gv-ref, .gv-lider { stroke: var(--suave); }
+.gv-lider.l-final { stroke: var(--tinta); }
+.gv-lider.l-pred { stroke: var(--aviso); }
+.gv-svg { display: block; width: 100%; touch-action: pan-y; user-select: none; font-family: inherit; }
+.gv-fondo { fill: var(--sup); stroke: var(--borde); }
+.gv-raya { stroke: var(--borde); stroke-width: 1; }
+.gv-marco { fill: none; stroke: var(--borde-control); stroke-width: 1.5; }
+.gv-num { font-size: var(--t-1); font-weight: 700; fill: var(--suave); }
+.gv-eje { font-size: var(--t-1); font-weight: 700; fill: var(--tinta); }
 .gv-curva { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.gv-sombra { fill: rgba(140, 86, 196, 0.16); stroke: none; }
-.gv-punto { stroke: #FFFFFF; stroke-width: 1.5; }
-.gv-rot { font-size: var(--t-2); font-weight: 900; paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; }
-.gv-guia { stroke: #17202E; stroke-width: 1; stroke-dasharray: 3 3; }
-.gv-final { stroke: #17202E; stroke-width: 1.5; stroke-dasharray: 6 5; }
-.gv-rot-final { fill: #17202E; }
-.gv-pred-l { stroke: #B45309; stroke-width: 2.5; stroke-dasharray: 9 4; }
-.gv-rot-pred { fill: #92400E; }
+.gv-sombra { fill: color-mix(in srgb, var(--vivo) 16%, transparent); stroke: none; }
+.gv-punto { stroke: var(--sup); stroke-width: 1.5; }
+.gv-rot { font-size: var(--t-2); font-weight: 900; paint-order: stroke; stroke: var(--sup); stroke-width: 4px; stroke-linejoin: round; }
+.gv-guia { stroke: var(--tinta); stroke-width: 1; stroke-dasharray: 3 3; }
+.gv-final { stroke: var(--tinta); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.gv-rot-final { fill: var(--tinta); }
+.gv-pred-l { stroke: var(--aviso); stroke-width: 2.5; stroke-dasharray: 9 4; }
+.gv-rot-pred { fill: var(--aviso); }
 .gv-pred-toque { stroke: transparent; stroke-width: 20; pointer-events: none; }
-.gv-pred.activa .gv-pred-toque, .gv-pred.activa .gv-asa { pointer-events: all; cursor: ns-resize; }
-.gv-asa circle { fill: #F59E0B; stroke: #FFFFFF; stroke-width: 2; }
-.gv-asa path { fill: none; stroke: #FFFFFF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gv-pred.activa .gv-pred-toque, .gv-pred.activa .gv-asa { pointer-events: all; cursor: ns-resize; touch-action: none; }
+.gv-asa circle { fill: var(--aviso); stroke: var(--sup); stroke-width: 2; }
+.gv-asa path { fill: none; stroke: var(--sup); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gv-asa:focus { outline: none; }
 .gv-asa:focus-visible circle { stroke: var(--foco); stroke-width: 4; }
 .gv-dif { margin: 6px 0 0; font-size: var(--t-2); font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
@@ -927,6 +941,10 @@ button, .tarjeta, .hb-slot, .pal-b, .chip, .segb, .hito, .vbtn { -webkit-user-se
   .tj-av .tj-barra { display: none; }
   .tarjeta { align-items: center; padding: var(--e-2) var(--e-3); }
   #portada .pt-inst { height: 42px; top: 10px; right: 12px; padding: var(--e-1) var(--e-2); }
+  .pt-logo { width: 48px; height: 48px; }
+  .pt-marca { gap: var(--e-3); }
+  .pt-marca h1 { font-size: var(--t-6); }
+  .pt-marca p { margin-top: 2px; font-size: var(--t-1); }
   #portada { padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(50px + env(safe-area-inset-bottom, 0px)); }
 }
 /* aviso: el navegador dibuja sin tarjeta de video */
@@ -1088,7 +1106,7 @@ img, a { -webkit-user-drag: none; }
 .dlg { position: absolute; inset: 0; z-index: var(--z-dialogo); background: var(--velo); display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: var(--e-4); }
 .ayuda-caja.dlg-caja { max-width: 760px; max-height: 100%; overflow: hidden; padding: var(--e-4) var(--e-4) var(--e-3); gap: var(--e-3); }
 .dlg-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex: none; }
-.dlg-x { width: 34px; height: 34px; border-radius: var(--r-2); border: 1px solid var(--borde-control); background: var(--sup); color: var(--tinta); display: grid; place-items: center; flex: none; }
+.dlg-x { width: 40px; height: 40px; border-radius: var(--r-2); border: 1px solid var(--borde-control); background: var(--sup); color: var(--tinta); display: grid; place-items: center; flex: none; }
 .dlg-x svg { width: 18px; height: 18px; }
 .dlg-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--e-3); padding: 2px var(--e-1) 2px 2px; overscroll-behavior: contain; }
 .dlg-cuerpo > * { flex: none; }
@@ -1289,14 +1307,14 @@ img, a { -webkit-user-drag: none; }
 #panel:not(.plegado) #panelResumen, #panel.plegado #panelCuerpo { display: none; }
 #panel:not(.plegado) #panelCuerpo { border-top: 1px solid var(--borde); }
 #panel:not(.plegado) #btnPanel { align-self: stretch; margin: 0; border-width: 1px 0 0; border-color: var(--borde); border-radius: 0 0 var(--r-3) 0; min-height: 40px; background: none; }
-#panel:not(.plegado):has(.pal-b, .nom-rejilla, [data-trabajo]) { width: max(var(--w-panel), 352px); }
+#panel:where(:not(.plegado):has(.pal-b, .nom-rejilla, [data-trabajo])) { width: max(var(--w-panel), 352px); }
 #panel.oculto { left: calc(var(--riel) + var(--si) + 8px); top: calc(8px + var(--st)); width: auto; max-width: 340px; padding: 0; border-width: 1px; border-radius: var(--r-full); box-shadow: var(--s-1); }
 #panel.oculto > :not(.panel-cab) { display: none; }
 #panel.oculto .panel-cab { min-height: 42px; padding: 0 var(--e-1); }
 #panel.oculto #btnSecciones { border-radius: var(--r-full); min-height: 36px; padding-block: 0; }
 #panel.oculto #modoSub { display: none; }
 /* hojas de la derecha: Lewis, ficha, tablero, gráfico y lista de desafíos. Una a la vez */
-.panel-der, #graficoVivo, #ficha, #desLista { position: absolute; z-index: var(--z-hoja); top: calc(8px + var(--st)); right: calc(8px + var(--sd)); width: var(--w-hoja); max-height: calc(100% - var(--piso) - 16px - var(--st)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); overflow: hidden; }
+.panel-der, #graficoVivo, #ficha, #desLista { position: absolute; z-index: var(--z-hoja); top: calc(var(--hoja-top, 8px) + var(--st)); right: calc(8px + var(--sd)); width: var(--w-hoja); max-height: calc(100% - var(--piso) - var(--hoja-top, 8px) - 8px - var(--st)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); overflow: hidden; }
 .panel-der.oculto, #graficoVivo.oculto { display: none; }
 .pd-cab, .gv-cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); padding: var(--e-1) 6px var(--e-1) var(--e-4); min-height: 44px; }
 .pd-cab { border-bottom: 1px solid var(--borde); }
@@ -1398,7 +1416,9 @@ img, a { -webkit-user-drag: none; }
 .capas-caja .rp-vel::before { content: 'Velocidad'; }
 /* la frase de la escena: una línea sobre la barra, sin caja. Los avisos sí llevan fondo */
 #fraseCaja { align-self: stretch; display: flex; justify-content: center; margin: 0 calc(var(--fr-der, 0px) + var(--e-3)) var(--e-2) calc(var(--fr-izq, 0px) + var(--e-3)); pointer-events: none; }
-#fraseCaja:not(:has(> :not([hidden]))), #fraseCaja:has(#anuncio:not([hidden])) .relato { display: none; }
+#fraseCaja:not(:has(> :not([hidden]))), #fraseCaja:has(#anuncio:not([hidden], [data-tipo="guia"])) .relato, #fraseCaja:has(#anuncio:not([hidden])):not(:has(> .relato:not([hidden]) > .fr-extra:not([hidden]) .preg)) .relato { display: none; }
+/* una pregunta que espera respuesta manda sobre la guía: si no, quedaría tapada */
+#fraseCaja:has(> .relato:not([hidden]) > .fr-extra:not([hidden]) .preg) #anuncio[data-tipo="guia"] { display: none; }
 .franja { position: relative; max-width: min(760px, 100%); padding: var(--e-1) var(--e-3); }
 /* el relato de una escena (y su pregunta) usa el lugar de la frase */
 .relato { max-width: min(900px, 100%); pointer-events: auto; }
@@ -1439,6 +1459,7 @@ img, a { -webkit-user-drag: none; }
 #app:is(.en-portada, .sin-ui) :is(#arribaIzq, #panel, #inferior, #arribaCentro, #ficha, .panel-der, #graficoVivo, #desafio, #desLista, .ficha-enlace, .preguntas-caja, .tablero, .pista3d) { display: none; }
 #app.presentar :is(#arribaIzq, #panel, #pie, #ficha, .panel-der, .hotbar, #desLista, .preguntas-caja, .geo-flotante) { display: none; }
 #app.presentar #anuncio[data-tipo="guia"] { display: none; }
+#app.presentar { --hoja-top: 56px; } /* el gráfico parte bajo «Salir de la presentación» */
 #app.presentar.docente #arribaIzq { display: flex; bottom: auto; width: auto; padding: calc(8px + var(--st)) 0 0 calc(8px + var(--si)); background: none; border: 0; }
 #app.presentar.docente :is(#arribaIzq > :not(#vistaCtl), #vistaCtl > :not(#chipDocente)) { display: none; }
 #app.presentar.docente #chipDocente { width: auto; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-3); }
@@ -1496,6 +1517,7 @@ img, a { -webkit-user-drag: none; }
   .fr-mas, .nom-pb { min-height: 44px; min-width: 44px; }
   :is(#arribaCentro, .dock, .capas-caja, .panel-cuerpo, .pd-cuerpo) :is(.btn, .segb, .chip, .interr) { min-height: 44px; }
   :is(.dock, #arribaCentro) :is(.btn, .segb) { min-width: 44px; flex-shrink: 0; }
+  .hoja-abierta .lab-fila > :is(.btn-centro, .geo-flotante) { display: none; } /* con una hoja abierta, del laboratorio queda solo el buscador */
   #barra input[type="range"], .panel-cuerpo input[type="range"] { height: 44px; }
   .dock .seg { padding: 0; }
   .rp-paso { min-width: 44px; justify-content: center; }
@@ -1523,6 +1545,19 @@ img, a { -webkit-user-drag: none; }
   .tablero.cm:not(.jg) .cp-col { flex: 0 0 min(230px, 66%); scroll-snap-align: start; }
   .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; width: 212px; padding: var(--e-2); }
   .ficha-enlace dl { grid-template-columns: 84px 1fr; gap: 2px var(--e-2); }
+  /* portada, menú y diálogos: botones de 44 px y letra completa; lo que no cabe se desliza */
+  #portada :is(.btn, .chip, .segb, .interr, .pt-buscar, .mp-oa, .mp-sec), .dlg :is(.btn, .segb, .interr, select, input:not([type="checkbox"]):not([type="radio"])), #menu :is(.m-buscar, .mbtn, .msub) { min-height: 44px; }
+  #portada .pt-temas .tema-p, .dlg-x { width: 44px; height: 44px; }
+  #portada .tarjeta { min-height: 60px; }
+  .pt-pie .interr { flex: 1 1 100%; margin-left: 0; }
+  .ayuda-caja.dlg-caja { padding: var(--e-3); gap: var(--e-2); }
+  /* ayuda: primero los dedos, y cada gesto o tecla sobre su explicación */
+  .ay-dedos { order: -1; }
+  .ay-intro { order: -2; }
+  .ay-teclado { order: 1; }
+  .teclas { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .teclas dt { white-space: normal; }
+  .teclas dd { margin: 0 0 var(--e-2); }
 }
 /* vertical: las hojas suben desde abajo, con manija; una a la vez */
 @media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
@@ -1531,8 +1566,14 @@ img, a { -webkit-user-drag: none; }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 64px - var(--st))); }
   #panel::before, .panel-der::before, #graficoVivo::before, #ficha::before, .preguntas-caja::before { content: ''; flex: none; align-self: center; display: block; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
   #app.hoja-abierta #anuncio[data-tipo="guia"] { display: none; }
+  /* la tabla de la guía: cada módulo en su bloque, con el nombre arriba y su OA abajo */
+  #guia .tablita thead { display: none; }
+  #guia .tablita :is(tbody, tr, td) { display: block; border: 0; padding: 0; }
+  #guia .tablita tr { padding: var(--e-2) 0; border-bottom: 1px solid var(--borde); }
+  #guia .tablita td:first-child { font-size: var(--t-3); font-weight: 800; }
+  #guia .tablita td:last-child { color: var(--vivo); }
   /* la cápsula de controles: arriba los pasos (con el nombre del actual), al medio el ejemplo y la acción; «Capas» va con «Leer» */
-  #barra > :is(.dock, .ecuacion) { align-self: stretch; flex: 1 1 100%; gap: 2px 6px; }
+  #barra > :is(.dock, .ecuacion) { align-self: stretch; flex: 1 1 100%; gap: 2px 6px; padding-block: 3px; }
   #barra .dock > * { max-width: 100%; }
   .dock > [data-dock]:not(:has(input[type="range"])) { flex-wrap: wrap; justify-content: center; }
   .dock .seg, .dock .acciones { flex-wrap: wrap; justify-content: center; }
@@ -1637,6 +1678,7 @@ img, a { -webkit-user-drag: none; }
   #barra .sigue-izq::before { left: -6px; margin-right: -34px; background: linear-gradient(to right, var(--panel) 25%, transparent); }
   #barra .sigue-der::after { right: -6px; margin-left: -40px; background: linear-gradient(to left, var(--panel) 25%, transparent); }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { top: calc(58px + var(--st)); bottom: auto; width: min(320px, 44%); max-height: calc(100% - var(--piso) - 64px - var(--st)); }
+  #panel:has(.pal-b, .nom-rejilla, [data-trabajo]) { width: min(352px, 44%); }
   #panel, .preguntas-caja { left: calc(8px + var(--si)); }
   .centro-abajo #arribaCentro { top: calc(6px + max(var(--des-alto), 52px + var(--st))); }
   #arribaCentro { top: calc(6px + max(var(--des-alto), var(--st))); }
@@ -1687,6 +1729,7 @@ img, a { -webkit-user-drag: none; }
         <button class="vbtn" id="btnPiso" aria-pressed="false" title="Mostrar u ocultar un piso con sombras"><svg viewBox="0 0 24 24"><path d="M3 17l9 4 9-4-9-4z"/><path d="M12 13V3"/><circle cx="12" cy="6" r="2.5"/></svg><span class="vb-t">Piso con sombras</span></button>
         <button class="vbtn" id="btnCaptura" title="Guardar una imagen de la vista"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="vb-t">Guardar una imagen</span></button>
         <button class="vbtn" id="btnCompleta" title="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="vb-t">Pantalla completa</span></button>
+        <button class="vbtn" id="btnEsconder" title="Ocultar los botones y dejar solo el modelo (H)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/></svg><span class="vb-t">Ocultar los botones</span></button>
         <button class="vbtn" id="btnAjustes" title="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="vb-t">Ajustes</span></button>
         <button class="vbtn" id="btnAyuda" title="Cómo se usa (F1)" data-titulo-atajo="ayuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7M12 17h.01"/></svg><span class="vb-t">Cómo se usa</span></button>
       </div>
@@ -1713,27 +1756,36 @@ img, a { -webkit-user-drag: none; }
   <div id="inferior"><div id="fraseCaja"></div><div id="barra" hidden></div><div id="pie" hidden></div></div>
   <aside id="ficha" hidden aria-live="polite"></aside>
 
-  <div id="ayuda" hidden role="dialog" aria-modal="true" aria-label="Cómo se usa">
-    <div class="ayuda-caja" tabindex="-1" data-foco>
-      <h2>Cómo se usa Espacio Molecular 3D</h2>
-      <p class="ptxt">Es un espacio blanco y flotante. Puede recorrerlo libremente, dejar átomos y moléculas donde quiera y estudiarlos desde cualquier ángulo. Use el botón <b>Menú</b> de arriba a la izquierda para cambiar de tema, y toque el título de la sección para ir a otra parte del mismo módulo.</p>
+  <div id="ayuda" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Cómo se usa">
+    <div class="ayuda-caja dlg-caja" tabindex="-1" data-foco>
+      <div class="dlg-cab"><h2>Cómo se usa Espacio Molecular 3D</h2><button class="dlg-x" id="cerrarAyuda" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="dlg-cuerpo">
+      <p class="ptxt ay-intro">Es un espacio blanco y flotante. Puede recorrerlo libremente, dejar átomos y moléculas donde quiera y estudiarlos desde cualquier ángulo. Use el botón <b>Menú</b> de arriba a la izquierda para cambiar de tema, y toque el título de la sección para ir a otra parte del mismo módulo.</p>
+      <section class="ay-mouse">
       <h3>Con el mouse</h3>
       <dl class="teclas"><dt>Arrastrar el fondo</dt><dd>Girar la vista alrededor del centro</dd><dt>Clic derecho y arrastrar</dt><dd>Desplazarse hacia los lados</dd><dt>Rueda</dt><dd>Acercar y alejar (hacia donde apunta el mouse)</dd><dt>Arrastrar una pieza</dt><dd>Moverla (Mayús + arrastrar la gira)</dd><dt data-solo="mac">Pellizcar · dos dedos (trackpad)</dt><dd data-solo="mac">Pellizcar acerca y aleja; deslizar dos dedos gira la vista (se puede cambiar en Ajustes)</dd><dt data-solo="mac"><kbd>⌥</kbd> + arrastrar</dt><dd data-solo="mac">Desplazar la vista sin usar el clic derecho</dd><dt data-solo="mac"><kbd>⌃</kbd> + clic</dt><dd data-solo="mac">Menú rápido sobre el espacio, como el clic derecho</dd></dl>
+      </section>
+      <section class="ay-dedos">
       <h3>Con los dedos</h3>
       <dl class="teclas"><dt>Un dedo</dt><dd>Girar la vista o mover una pieza</dd><dt>Dos dedos</dt><dd>Desplazarse y acercar o alejar</dd></dl>
+      </section>
+      <section class="ay-teclado">
       <h3>Con el teclado</h3>
       <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt data-mac="&lt;kbd&gt;W&lt;/kbd&gt;&lt;kbd&gt;A&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;&lt;kbd&gt;D&lt;/kbd&gt; · &lt;kbd&gt;Espacio&lt;/kbd&gt; · &lt;kbd&gt;⌃&lt;/kbd&gt;"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt data-mac="&lt;kbd&gt;⌫&lt;/kbd&gt; · &lt;kbd&gt;⌘Z&lt;/kbd&gt; · &lt;kbd&gt;⇧⌘Z&lt;/kbd&gt;"><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer · rehacer</dd><dt data-mac="&lt;kbd&gt;⌘S&lt;/kbd&gt;"><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Guardar la construcción del Laboratorio libre en un archivo</dd><dt data-mac="&lt;kbd&gt;⌘?&lt;/kbd&gt; · &lt;kbd&gt;⌥R&lt;/kbd&gt;"><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · modo presentación (oculta los paneles)</dd><dt data-mac="&lt;kbd&gt;⌥T&lt;/kbd&gt; · &lt;kbd&gt;⌥←&lt;/kbd&gt; &lt;kbd&gt;⌥→&lt;/kbd&gt;"><kbd>F4</kbd> · <kbd>Re Pág</kbd> <kbd>Av Pág</kbd></dt><dd>Modo docente · en Modo docente, parada anterior o siguiente de la ruta</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt data-mac="&lt;kbd&gt;⌥I&lt;/kbd&gt; · &lt;kbd&gt;⌃⌘F&lt;/kbd&gt;"><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa) · menú rápido sobre el espacio</dd></dl>
+      </section>
       <h3>Para construir</h3>
       <p class="ptxt">En el Laboratorio libre, toque un elemento de la tabla para dejarlo en el espacio. Si antes tocó un átomo con electrones libres, el nuevo se une a él. También puede acercar dos átomos hasta que aparezca una línea punteada y soltar para unirlos. Las reglas de valencia impiden uniones imposibles y explican por qué.</p>
       <p class="ptxt suave">Los modelos son simplificaciones: los colores son una convención, los enlaces no son palitos y los átomos no tienen bordes nítidos.</p>
-      <div class="acciones"><button class="btn primario" id="cerrarAyuda">Entendido</button><button class="btn" id="abrirGuia">Guía para el docente</button></div>
+      </div>
+      <div class="acciones dlg-pie"><button class="btn" id="abrirGuia">Guía para el docente</button></div>
     </div>
   </div>
 
 
-  <div id="guia" hidden role="dialog" aria-modal="true" aria-label="Guía para el docente">
-    <div class="ayuda-caja" tabindex="-1" data-foco>
-      <h2>Guía para el docente</h2>
+  <div id="guia" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Guía para el docente">
+    <div class="ayuda-caja dlg-caja" tabindex="-1" data-foco>
+      <div class="dlg-cab"><h2>Guía para el docente</h2><button class="dlg-x" id="cerrarGuia" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="dlg-cuerpo">
       <p class="ptxt">Espacio Molecular 3D es un <b>simulador de química</b> para las clases de Ciencias Naturales. Cada modo se puede proyectar para todo el curso o usar en parejas. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes: solo recuerda, en el mismo computador, lo construido en el laboratorio y los ajustes.</p>
       <h3>Modos y objetivos de aprendizaje</h3>
       <div class="tabla-env"><table class="tablita">
@@ -1776,15 +1828,16 @@ img, a { -webkit-user-drag: none; }
         <li>Si la sala está oscura o el proyector es débil, cambie la paleta de colores en Ajustes (o abajo en la pantalla de inicio).</li>
         <li>La animación de las reacciones muestra el reordenamiento de los átomos, no el camino real ni la energía.</li>
       </ul>
-      <div class="acciones"><button class="btn primario" id="cerrarGuia">Cerrar</button></div>
+      </div>
     </div>
   </div>
 
-  <div id="ajustes" hidden role="dialog" aria-modal="true" aria-label="Ajustes">
-    <div class="ayuda-caja" tabindex="-1" data-foco>
-      <h2>Ajustes</h2>
+  <div id="ajustes" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Ajustes">
+    <div class="ayuda-caja dlg-caja" tabindex="-1" data-foco>
+      <div class="dlg-cab"><h2>Ajustes</h2><button class="dlg-x" id="cerrarAjustes" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="dlg-cuerpo">
       <div id="ajustesCuerpo"></div>
-      <div class="acciones"><button class="btn primario" id="cerrarAjustes">Listo</button></div>
+      </div>
     </div>
   </div>
   <button id="salirPres" class="btn" hidden>Salir de la presentación (Esc)</button>

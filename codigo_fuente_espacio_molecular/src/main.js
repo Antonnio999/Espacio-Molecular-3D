@@ -11,6 +11,7 @@ import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
 import { marcaAvance } from './portada_curriculo.js';
+import { buscarOA } from './curriculo.js';
 import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
@@ -328,33 +329,65 @@ function pintarAvance() {
   el.title = `Avance en esta sección: ${e.hechos} de ${e.total}`;
 }
 alCambiarProgreso(() => pintarAvance());
+// Menú de temas: arriba el buscador; cada módulo cerrado, salvo el que se está viendo
 function construirMenu() {
   menu.innerHTML = '';
+  const filas = [], grupos = [];
   for (const g of GRUPOS) {
     const sec = h('div', { class: 'mgrupo' }, h('div', { class: 'mgrupo-t' }, g.nombre));
+    grupos.push(sec);
     for (const m of MODOS.filter(x => x.grupo === g.id)) {
-      const item = h('div', { class: 'mitem' + (app.modoId === m.id ? ' activo' : '') },
-        h('button', { class: 'mbtn', onclick: () => { irModo(m.id, m.subs ? m.subs[0].id : null); cerrarMenu(); } },
+      const aqui = app.modoId === m.id, partes = (m.subs || []).filter(s => !s.en);
+      const botones = partes.map(s => h('button', {
+        class: 'msub' + (aqui && (m.subs.find(x => x.id === app.subId)?.en || app.subId) === s.id ? ' activo' : ''),
+        onclick: () => { irModo(m.id, s.id); cerrarMenu(); },
+      }, s.nombre, marcaAvance(claveProgreso(m.id, s.id))));
+      const lista = partes.length ? h('div', { class: 'msubs', hidden: !aqui }, ...botones) : null;
+      const abrir = (si) => { if (lista) { lista.hidden = !si; plg.setAttribute('aria-expanded', String(si)); } };
+      const plg = lista ? h('button', { class: 'm-plg', 'aria-expanded': String(aqui), 'aria-label': `Secciones de ${m.nombre}`, title: 'Ver sus secciones', html: IC.abajo, onclick: () => abrir(lista.hidden) }) : null;
+      const item = h('div', { class: 'mitem' + (aqui ? ' activo' : '') },
+        h('div', { class: 'mfila' }, h('button', { class: 'mbtn', onclick: () => { irModo(m.id, m.subs ? m.subs[0].id : null); cerrarMenu(); } },
           h('span', { class: 'mico', html: m.icono }),
-          h('span', { class: 'mtxt' }, h('b', {}, m.nombre, m.subs ? null : marcaAvance(claveProgreso(m.id))), h('small', {}, m.desc))),
-        m.subs ? h('div', { class: 'msubs' }, ...m.subs.filter(s => !s.en).map(s => h('button', {
-          class: 'msub' + (app.modoId === m.id && (m.subs.find(x => x.id === app.subId)?.en || app.subId) === s.id ? ' activo' : ''),
-          onclick: () => { irModo(m.id, s.id); cerrarMenu(); },
-        }, s.nombre, marcaAvance(claveProgreso(m.id, s.id))))) : null);
+          h('span', { class: 'mtxt' }, h('b', {}, m.nombre, m.subs ? null : marcaAvance(claveProgreso(m.id))), h('small', {}, m.desc))), plg), lista);
       sec.append(item);
+      filas.push({ m, item, sec, partes, botones, abrir, aqui });
     }
     menu.append(sec);
   }
+  // busca por nombre y, como en la pantalla de inicio, por objetivo de aprendizaje o tema
+  const vacio = h('p', { class: 'm-vacio', hidden: true }, 'No hay nada con ese nombre. Pruebe con otra palabra o con un número de OA.');
+  const limpio = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const filtrar = () => {
+    const q = limpio(buscar.value), deOA = new Set(q ? buscarOA(q, 'todos').flatMap(o => o.secciones.map(([id, s]) => `${id}/${s || ''}`)) : []);
+    let hay = false;
+    for (const f of filas) {
+      const porNombre = limpio(`${f.m.nombre} ${f.m.desc}`).includes(q) || deOA.has(`${f.m.id}/`);
+      const van = f.partes.map(s => limpio(s.nombre).includes(q) || deOA.has(`${f.m.id}/${s.id}`)), alguna = van.includes(true);
+      f.botones.forEach((b, i) => { b.hidden = alguna && !van[i]; });
+      f.item.hidden = !porNombre && !alguna; f.abrir(q ? alguna : f.aqui);
+      hay = hay || !f.item.hidden;
+    }
+    grupos.forEach(g => { g.hidden = ![...g.querySelectorAll('.mitem')].some(x => !x.hidden); });
+    vacio.hidden = hay;
+    if (q) menu.scrollTop = 0;
+  };
+  const buscar = h('input', { type: 'search', class: 'm-buscar', placeholder: 'Buscar una sección, un tema o un OA', 'aria-label': 'Buscar una sección, un tema o un OA', spellcheck: false, autocomplete: 'off', oninput: filtrar,
+    onkeydown: (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); if (buscar.value) { buscar.value = ''; filtrar(); } else { cerrarMenu(); btnMenu.focus(); } }
+      if (e.key === 'Enter') { const b = [...menu.querySelectorAll('.msub, .mbtn')].filter(x => x.getClientRects().length), s = b.find(x => x.matches('.msub')) || b[0]; if (s && buscar.value.trim()) s.click(); }
+    } });
+  menu.prepend(buscar); menu.append(vacio);
   menu.append(h('div', { class: 'mpie' },
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'tarjetas'); } }, 'Pantalla de inicio'),
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'mapa'); } }, 'Mapa del currículum'),
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirAjustes(app, btnMenu); } }, 'Ajustes'),
-  ), h('div', { class: 'mpie' },
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirDialogo($('guia'), { origen: btnMenu }); } }, 'Guía para el docente'),
-    h('button', { class: 'btn', onclick: () => { cerrarMenu(); abrirAyuda(btnMenu); } }, 'Cómo se usa')),
+    h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'mapa'); } }, 'Mapa del currículum')),
     ...(EN_EXE ? [h('div', { class: 'mpie' }, h('button', { class: 'btn peligro', onclick: cerrarApp }, 'Cerrar la aplicación'))] : []));
 }
-function abrirMenu() { construirMenu(); menu.hidden = false; btnMenu.setAttribute('aria-expanded', 'true'); }
+function abrirMenu() {
+  construirMenu(); menu.hidden = false; btnMenu.setAttribute('aria-expanded', 'true');
+  const aqui = menu.querySelector('.mitem.activo');
+  if (aqui) menu.scrollTop = Math.max(0, aqui.offsetTop - 60); // el módulo actual, a la vista bajo el buscador
+  if (!app.compacto()) menu.querySelector('.m-buscar').focus({ preventScroll: true }); // en el celular no se abre el teclado solo
+}
 function cerrarMenu() { menu.hidden = true; btnMenu.setAttribute('aria-expanded', 'false'); }
 btnMenu.addEventListener('click', () => (menu.hidden ? abrirMenu() : cerrarMenu()));
 
@@ -431,7 +464,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -471,6 +504,7 @@ app.pantallaCompleta = () => {
 };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { try { navigator.keyboard.unlock(); } catch (_) {} } });
 $('btnCompleta').addEventListener('click', () => app.pantallaCompleta());
+$('btnEsconder').addEventListener('click', () => { cerrarVentanitas(); app.verInterfaz(false); });
 const ayuda = $('ayuda');
 function abrirAyuda(origen) { abrirDialogo(ayuda, { origen: origen || document.activeElement, tecla: 'F1' }); }
 $('btnAyuda').addEventListener('click', () => abrirAyuda($('btnAyuda')));

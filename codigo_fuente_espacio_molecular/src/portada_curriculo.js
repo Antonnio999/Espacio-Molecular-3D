@@ -19,18 +19,19 @@ export function avanceModo(m) {
   if (m.id === 'desafios') {
     let n = 0;
     try { const d = JSON.parse(localStorage.getItem('em3d-desafios') || '{}'); n = DESAFIOS.filter(x => d[x.id]).length; } catch (_) {}
-    return { hechas: n, total: DESAFIOS.length, completo: n >= DESAFIOS.length, texto: n ? `${n} de ${DESAFIOS.length} retos` : 'Sin empezar' };
+    return { hechas: n, total: DESAFIOS.length, completo: n >= DESAFIOS.length, texto: `${n} de ${DESAFIOS.length} retos` };
   }
   const claves = m.subs ? [...new Set(m.subs.map(s => claveProgreso(m.id, s.id)))] : [claveProgreso(m.id)];
   const e = claves.map(estadoProgreso);
   const vistas = e.filter(x => x.visto).length, total = claves.length;
   const completo = vistas === total && e.every(x => !x.total || x.completo);
-  const texto = completo ? 'Completo' : !vistas ? 'Sin empezar' : total === 1 ? 'Visitado' : `${vistas} de ${total} partes vistas`;
+  const texto = completo ? 'Completo' : total === 1 ? 'Visitado' : `${vistas} de ${total} partes vistas`;
   return { hechas: vistas, total, completo, texto };
 }
 
 export function barraAvance(m) {
   const a = avanceModo(m);
+  if (!a.hechas) return null; // lo que no se ha empezado no dice nada
   return h('span', { class: 'tj-av' + (a.completo ? ' ok' : a.hechas ? ' medio' : '') },
     h('span', { class: 'tj-barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.round(100 * a.hechas / a.total)}%` } })),
     h('span', {}, (a.completo ? '✓ ' : '') + a.texto));
@@ -122,6 +123,8 @@ export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alE
     cont.hidden = enMapa; mapa.hidden = !enMapa; acciones.hidden = enMapa;
     caja.classList.toggle('en-mapa', enMapa);
     if (enMapa) pintarMapa(L);
+    const p = document.getElementById('portada');
+    if (p.dataset.vista !== estado.vista) { p.dataset.vista = estado.vista; p.scrollTop = 0; } // cada vista parte desde arriba
     alEncajar();
   }
   return { barra, res, mapa, pintar };

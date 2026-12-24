@@ -174,7 +174,7 @@ export function iniciarMarco(app) {
         const vc = rect(ctl), a = (c ? c.right - A.left : 0) + 8, b = vc ? A.right - vc.left + 8 : der;
         const ancho = Math.max(0, ...[...app.centro.children].filter((e) => rect(e)).map((e) => e.scrollWidth));
         const cabe = ACOSTADO.matches && !alta.length && ancho <= A.width - a - b;
-        raiz.classList.toggle('centro-abajo', !cabe && !!c);
+        raiz.classList.toggle('centro-abajo', !cabe && !!(c || sal));
         px('--centro-izq', cabe ? a : ACOSTADO.matches && p ? p.right - A.left + 8 : 8); px('--centro-der', cabe ? b : ACOSTADO.matches ? der : 8);
       } else { raiz.classList.remove('centro-abajo'); px('--centro-izq', finIzq + 12); px('--centro-der', der); }
       // tableros: bajo los selectores de arriba (o el título, si va suelto) y al lado de los recuadros

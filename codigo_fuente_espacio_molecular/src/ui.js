@@ -642,6 +642,7 @@ export function franja() {
 }
 
 // pone un relato propio de la escena en el lugar de la frase: mientras hay una guía o un aviso, se ve solo ese
+// (si el relato tiene una pregunta por responder, manda la pregunta sobre la guía)
 export function ponerRelato(el) { el.classList.add('relato'); document.getElementById('fraseCaja').prepend(el); }
 export function quitarRelatos() { document.querySelectorAll('#fraseCaja > .relato').forEach((e) => e.remove()); }
 

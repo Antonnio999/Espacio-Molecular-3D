@@ -133,7 +133,7 @@ export async function correr(h) {
   comprobar(!(await cartel()).visible, 'en modo presentación no salen guías');
   await clic('#salirPres', '', { pausa: 900 });
   await clic('#btnAjustes', '', { pausa: 700 });
-  await clic('#ajustes .interr', 'Mostrar carteles de ayuda');
+  await clic('#ajustes .interr', 'Mostrar frases de ayuda');
   await captura('4-ajustes');
   await clic('#cerrarAjustes');
   comprobar(!(await cartel()).visible, 'al desactivar las ayudas se quita la guía');
@@ -149,7 +149,7 @@ export async function correr(h) {
   await clic('#btnLetreros'); await clic('#btnLetreros'); // vuelven los letreros a como estaban
   await panel('abierto');
   await clic('#btnAjustes', '', { pausa: 700 });
-  await clic('#ajustes .interr', 'Mostrar carteles de ayuda');
+  await clic('#ajustes .interr', 'Mostrar frases de ayuda');
   await clic('#cerrarAjustes');
 
   /* ---------- 5. Con el recuadro oculto, los botones explican qué pasa ---------- */
