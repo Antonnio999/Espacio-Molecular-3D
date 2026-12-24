@@ -63,7 +63,7 @@ function juntarRotulos(d) {
 
 export function barraEnUnaFila(app) {
   const barra = app.barra;
-  let pedido = 0, nid = 0;
+  let pedido = 0, nid = 0, apretado = false;
   let vistos = new WeakMap(); // fila → la última cuenta que se acomodó
   // lo que ocupan los controles puestos en una sola fila, y lo que hay para ellos
   const medida = (d) => {
@@ -133,6 +133,7 @@ export function barraEnUnaFila(app) {
   }
   function mirar() {
     pedido = 0;
+    if (apretado) return; // al soltar se vuelve a pedir
     if (barra.hidden || !barra.clientWidth) return;
     for (const d of barra.querySelectorAll(':scope > .dock, :scope > .ecuacion')) {
       if (!seVe(d)) continue;
@@ -146,6 +147,14 @@ export function barraEnUnaFila(app) {
     }
   }
   const pedir = () => { if (!pedido) pedido = requestAnimationFrame(mirar); };
+  // la barra no se reordena con un botón apretado: se correría bajo el dedo y el toque se perdería (pasaba al apretar
+  // «Animar» con «Capas» abierta). Se espera un instante después de soltar porque el clic llega después
+  // (una lista desplegable no cuenta: el navegador no avisa cuando se suelta)
+  let espera = 0;
+  const soltar = () => { clearTimeout(espera); espera = setTimeout(() => { apretado = false; pedir(); }, 60); };
+  window.addEventListener('pointerdown', (e) => { clearTimeout(espera); apretado = e.button === 0 && !(e.target.closest && e.target.closest('select')); }, true);
+  for (const k of ['pointerup', 'pointercancel']) window.addEventListener(k, soltar, true);
+  window.addEventListener('blur', soltar); // sin captura: solo cuando se va de la ventana, no cuando un botón pierde el foco
   new ResizeObserver(pedir).observe(barra);
   new MutationObserver(pedir).observe(barra, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'aria-current'] });
   // las letras propias llegan un poco después de la página: se vuelve a medir con ellas
