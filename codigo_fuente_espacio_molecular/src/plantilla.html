@@ -1424,7 +1424,7 @@ img, a { -webkit-user-drag: none; }
 #app.presentar :is(#arribaIzq, #panel, #pie, #ficha, .panel-der, .hotbar, #desLista, .preguntas-caja, .geo-flotante) { display: none; }
 #app.presentar #anuncio[data-tipo="guia"] { display: none; }
 #app.presentar { --hoja-top: 56px; } /* el gráfico parte bajo «Salir de la presentación» */
-#app.presentar.docente #arribaIzq { display: flex; bottom: auto; width: auto; padding: calc(8px + var(--st)) 0 0 calc(8px + var(--si)); background: none; border: 0; }
+#app.presentar.docente #arribaIzq { display: flex; right: auto; bottom: auto; width: auto; padding: calc(8px + var(--st)) 0 0 calc(8px + var(--si)); background: none; border: 0; }
 #app.presentar.docente :is(#arribaIzq > :not(#vistaCtl), #vistaCtl > :not(#chipDocente)) { display: none; }
 #app.presentar.docente #chipDocente { width: auto; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-3); }
 #app.presentar.docente #chipDocente span { display: inline; }
@@ -1522,14 +1522,16 @@ img, a { -webkit-user-drag: none; }
   .teclas { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .teclas dt { white-space: normal; }
   .teclas dd { margin: 0 0 var(--e-2); }
+  #menu { top: calc(58px + var(--st)); max-height: calc(100% - 66px - var(--st) - var(--sb)); } /* el botón ☰ queda a la vista: el mismo que abre, cierra */
 }
 /* vertical: las hojas suben desde abajo, con manija; una a la vez */
 @media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
   #inferior { gap: 6px; padding: 0 calc(8px + var(--sd)) calc(6px + var(--sb)) calc(8px + var(--si)); }
   #fraseCaja { margin: 0; }
-  #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 64px - var(--st))); }
+  #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 12px - max(52px + var(--st), var(--tb-top, 0px)))); }
   #panel::before, .panel-der::before, #graficoVivo::before, #ficha::before, .preguntas-caja::before { content: ''; flex: none; align-self: center; display: block; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
   #app.hoja-abierta #anuncio[data-tipo="guia"] { display: none; }
+  #app.presentar.docente #chipDocente span { display: none; } /* al lado va «Salir de la presentación» */
   /* la tabla de la guía: cada módulo en su bloque, con el nombre arriba y su OA abajo */
   #guia .tablita thead { display: none; }
   #guia .tablita :is(tbody, tr, td) { display: block; border: 0; padding: 0; }
