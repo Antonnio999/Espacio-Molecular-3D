@@ -11,6 +11,7 @@ import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { rotulo, esDeshacer, esRehacer } from '../plataforma.js';
 
 const MAX_ATOMOS = 24;
+const T_SEATRAEN = 2.6; // segundos en que se dibuja la atracción entre los iones recién formados
 const C_PROPIO = '#1B2333', C_GANADO = '#E0A200', C_COMP = '#18B4D8', C_ATRAE = '#1F9E4D', C_REPELE = '#D64545';
 const C_ANILLO = { libre: '#8C97AB', falta: '#D08A00', completo: '#1F9E4D', noble: '#5AA6C8', metal: '#C9A227' };
 
@@ -182,7 +183,7 @@ function formar(a, b, r) {
     e.m = r.m; e.nm = r.nm; e.pend = r.n;
     const uno = () => {
       if (!enlaces.includes(e)) return;
-      if (e.pend <= 0) { e.listo = true; refrescar(); return; }
+      if (e.pend <= 0) { e.listo = true; e.atrae = T_SEATRAEN; refrescar(); return; } // recién ahora hay iones: se atraen
       volar(e.m, e.nm, () => { e.pend--; e.m.dio++; e.nm.gano++; uno(); });
     };
     uno();
@@ -239,7 +240,8 @@ function paso(dt) {
       const f = (d - e.d0) * 9;
       F.get(a).addScaledVector(u, f); F.get(b).addScaledVector(u, -f);
       if (d > e.d0 * 1.8) { romper(e); continue; }
-      if (d < e.d0 * 0.85) fuerzas.push({ a, b, u, k: -Math.min(1, (e.d0 - d) * 2) });
+      if (e.atrae > 0) { e.atrae -= dt; fuerzas.push({ a, b, u, k: 0.6 }); }
+      else if (d < e.d0 * 0.85) fuerzas.push({ a, b, u, k: -Math.min(1, (e.d0 - d) * 2) });
       continue;
     }
     const r = regla(a, b);
@@ -254,7 +256,8 @@ function paso(dt) {
       const k = 1 - (d - r.d0) / (captura - r.d0);
       const f = 2.2 + 4 * k;
       F.get(a).addScaledVector(u, f); F.get(b).addScaledVector(u, -f);
-      fuerzas.push({ a, b, u, k: Math.max(0.25, Math.min(1, k)) });
+      // un metal y un no metal todavía son átomos neutros: la atracción se dibuja recién con los iones (como en Enlace iónico)
+      if (r.t !== 'ion') fuerzas.push({ a, b, u, k: Math.max(0.25, Math.min(1, k)) });
     }
   }
   for (const a of atomos) { // los vecinos se reparten alrededor (geometría molecular)
@@ -348,18 +351,20 @@ function dibujar(fuerzas, dt) {
 /* ---------- ficha fija (abajo a la derecha) y panel ---------- */
 function estadoPar(a, b) {
   const d = a.p.distanceTo(b.p), e = enlaceEntre(a, b), r = regla(a, b);
-  if (e) return e.listo ? ['unidos', 'Unidos'] : ['unidos', 'Formando enlace…'];
+  if (e) return !e.listo ? ['falta', 'Pasa el electrón…'] : e.atrae > 0 ? ['atraen', 'Se atraen'] : ['unidos', 'Unidos'];
   if (r.t === 'noble') return ['nada', d < (a.rv + b.rv) * 0.86 ? 'Se repelen' : 'No se atraen'];
   if (!r.puede) return ['nada', d < (a.rv + b.rv) * 0.86 ? 'Se repelen' : 'Ya no se unen'];
   if (d < r.d0 * 0.8) return ['repelen', 'Se repelen'];
-  if (d < Math.max(r.d0, (a.rv + b.rv) * 0.86) * 2.1) return ['atraen', 'Se atraen'];
+  if (d < Math.max(r.d0, (a.rv + b.rv) * 0.86) * 2.1) return r.t === 'ion' ? ['cerca', 'Cerca, sin iones'] : ['atraen', 'Se atraen'];
   return ['lejos', 'Lejos'];
 }
 function frasePar(a, b, est) {
   const r = regla(a, b), e = enlaceEntre(a, b);
+  if (e && !e.listo) return `El ${nombre(e.m.s)} cede electrones y el ${nombre(e.nm.s)} los recibe: así quedan los iones.`;
   if (e) return e.t === 'ion' ? 'Las cargas opuestas mantienen unidos a los iones. Si los separa, el enlace se rompe.' : e.t === 'met' ? 'El mar de electrones mantiene unidos a los átomos.' : 'Cada par compartido es atraído por los dos núcleos. Si los separa, el enlace se rompe.';
   if (r.t === 'noble') return 'El gas noble ya tiene su capa completa.';
   if (!r.puede) { const x = [a, b].find(z => { const c = cuentas(z); return c.libres === 0 && c.dar === 0; }) || a; return `El ${nombre(x.s)} ya completó su capa: no forma otro enlace.`; }
+  if (est === 'cerca') { const [m, nm] = r.m === a ? [a, b] : [b, a]; return `Aún no hay iones que se atraigan. Suéltelo cerca: el ${nombre(m.s)} cederá ${r.n === 1 ? '1 electrón' : r.n + ' electrones'} al ${nombre(nm.s)}.`; }
   if (est === 'atraen') return 'Suéltelo cerca y se unirán.';
   if (est === 'repelen') return 'Las nubes de electrones se repelen.';
   return 'Acérquelos: aquí la fuerza es casi nula.';
