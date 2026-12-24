@@ -98,6 +98,8 @@ function estados(app) {
   const curva = graficoCurva();
   est.ui = { valor, nombre, desc, rango, meta, curva, nota: notaEstado() };
   destinoAvisos(est.ui.nota);
+  // Modo docente: el cambio de estado toma su tiempo; otro Av Pág lo completa
+  Object.assign(app.ganchos, { corriendo: () => Math.abs(uDe(est.meta) - est.u) > 1e-3, completar: () => { est.u = uDe(est.meta); app.despertar(600); } });
   app.panel.append(
     texto('A la izquierda, el agua como la vemos; a la derecha, 48 de sus moléculas.'),
     seccion('Curva de calentamiento (en vivo)', h('div', { class: 'cv-t' }, h('span', {}, 'Temperatura del agua'), valor), curva.el),

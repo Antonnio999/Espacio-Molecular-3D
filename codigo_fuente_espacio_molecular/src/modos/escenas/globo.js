@@ -122,7 +122,7 @@ export function escenaGlobo(app, grupo) {
     rojo.p.set(-1.4, 1.0, 0); azul.th = 0; azul.w = 0; lana.p.set(-7.4, MESA + LH, 0); st.frota = null; st.arrastre = null;
     papeles.forEach(p => { p.estado = 'mesa'; p.de = null; p.m.position.copy(p.p0); p.m.rotation.set(0, rnd(0, 3), 0); });
     st.acc = {}; st.pista = 0;
-    cambiarTexto(pista, TXT_PISTA, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.visible = !app.ajustes.docente; // en la sala mandan los momentos
+    cambiarTexto(pista, TXT_PISTA, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' });
     colocar(); ponerEtiquetas();
     electrones.forEach(e => { const o = e.dueño; e.m.position.copy(slotDe(o, o.e.indexOf(e))); });
   }
@@ -237,7 +237,7 @@ export function escenaGlobo(app, grupo) {
       if (k === 2) st.frota = { t: 0, hasta: 4 };
       if (k < 3) return;
       cargar(rojo, 4); cargar(azul, 3);
-      rojo.p.set(-0.2, 1.3, 0); st.pista = 2; pista.visible = false;
+      rojo.p.set(-0.2, 1.3, 0); st.pista = 2;
       colocar();
     },
     corriendo: () => !!st.frota,
@@ -265,6 +265,7 @@ export function escenaGlobo(app, grupo) {
     alSoltar() { st.arrastre = null; app.despertar(1500); },
     actualizar(dt, t) {
       st.t += dt;
+      pista.visible = st.pista < 2 && !app.ajustes.docente; // en la sala mandan los momentos
       dt = Math.min(dt, 0.05); // si la pestaña estuvo detenida, nada se teletransporta
       const arr = st.arrastre;
       const antesR = rojo.p.clone(), antesL = lana.p.clone();
@@ -351,7 +352,7 @@ export function escenaGlobo(app, grupo) {
         ponerEtiquetas();
         if (st.pista === 0) { st.pista = 1; cambiarTexto(pista, 'Ahora acerque el globo a los papelitos o al globo azul', { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); }
       }
-      if (st.pista === 1 && papeles.some(p => p.estado !== 'mesa')) { st.pista = 2; pista.visible = false; }
+      if (st.pista === 1 && papeles.some(p => p.estado !== 'mesa')) st.pista = 2;
 
       // electrones: son hijos de su objeto, así que ya van pegados a él; solo los que cambian de objeto viajan a su lugar
       // (con la misma rapidez que el globo, dt * 18) y los que se van por el metal

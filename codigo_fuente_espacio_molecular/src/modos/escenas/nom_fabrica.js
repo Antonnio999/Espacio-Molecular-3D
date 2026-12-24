@@ -267,7 +267,7 @@ export function escenaFabrica(app, grupo) {
     const c = listo ? res.c : null;
     if (c) {
       tablon.poner({ titulo: `<b>${txFormula(c.formula)}</b>${estado === 'ac' ? ' (ac)' : ''}`, nombres: c.nombres, meta: lineaMeta(c, res, c.nota || notaDe(cat, an)) });
-    } else tablon.poner({ titulo: porque ? 'No se forma' : `Carga neta <b>${q === 0 ? '0' : textoCarga(q)}</b>`, nombres: null, meta: porque || 'Los nombres aparecen cuando el compuesto queda neutro.' });
+    } else tablon.poner({ titulo: porque ? 'No se forma' : `Carga neta <b>${q === 0 ? '0' : textoCarga(q)}</b>`, nombres: null, meta: porque || 'Los nombres aparecen cuando el compuesto queda neutro.', repite: !porque });
 
     masTexto.innerHTML = !c ? 'Forme primero un compuesto.' : c.nombres.iupac2005 ? `IUPAC 2005: <b>${c.nombres.iupac2005}</b>. Las columnas de arriba usan la forma escolar, que es la más común en los textos.`
       : c.nombres.iupac ? `Nombre IUPAC propio: <b>${c.nombres.iupac}</b>.`

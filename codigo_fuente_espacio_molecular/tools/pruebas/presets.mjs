@@ -203,5 +203,20 @@ const val = (o) => P.validarPreset(JSON.parse(JSON.stringify(o)), CAT);
   ok(!r.ok && r.valores.a === 1 && r.errores.b && !r.errores.a, 'leerCampos informa el error por campo');
 }
 
+/* ===== 22. una clase guardada de verdad: la exportó la 1.3.0 publicada (clase-guardada-1.3.0.json) ===== */
+{
+  const texto = fs.readFileSync(new URL('clase-guardada-1.3.0.json', import.meta.url), 'utf8'), crudo = JSON.parse(texto);
+  const src = fs.readFileSync(new URL('../../src/modos/index.js', import.meta.url), 'utf8');
+  const existe = (m, s) => src.includes(`{ id: '${m}', grupo:`) && (s === null || src.includes(`{ id: '${s}', nombre`));
+  const cat = P.catalogoDe({ modos: [], oas: OAS.map((o) => o.id), moleculas: MOLECULAS.map((m) => m.k), compuestos: todos().map((c) => c.formula) });
+  const r = P.leerArchivo(texto, { ...cat, seccionExiste: existe });
+  ok(crudo.app === '1.3.0' && crudo.formato === 'em3d-preset' && crudo.version === 1, 'el archivo es de la 1.3.0, formato em3d-preset versión 1');
+  ok(r.ok && !r.avisos.length, 'abre sin errores ni avisos', JSON.stringify(r.errores || r.avisos));
+  const nucleo = (o) => JSON.stringify({ ficha: o.ficha, preguntas: o.preguntas, aula: o.aula });
+  igual(nucleo(r.preset), nucleo(crudo), 'no se pierde nada: ficha, preguntas de ticket y de cierre, ruta, Modo docente y contenido');
+  igual(P.huella(r.preset), '39b8473f', 'con la misma huella que tenía en la 1.3.0');
+  igual(nucleo(JSON.parse(P.serializarPreset(r.preset))), nucleo(crudo), 'y al volver a exportarla queda igual');
+}
+
 console.log(`${bien} bien · ${mal} mal · total ${bien + mal}`);
 process.exit(mal ? 1 : 0);

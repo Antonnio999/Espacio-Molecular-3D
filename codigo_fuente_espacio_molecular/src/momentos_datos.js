@@ -19,7 +19,6 @@ const explicar = (en, p) => ({ en, tipo: 'explicar', ...p });
 const TODO = ['tramo', 0, 'fin']; // la animación completa
 const comparar = (v) => ['pon', 'Comparar los 4', v], ordenar = (v) => ['pon', 'Ordenar para contar (tabla de 10 × 10)', v];
 const lugar = (n, p) => ({ m: [m(n, comparar(false), ordenar(false)), m('Ordenados para contar', comparar(false), ordenar(true)), m('Los 4 lugares lado a lado', ordenar(false), comparar(true))], p });
-const LEWIS = 'Transformar la molécula 3D en Lewis';
 
 export const MOMENTOS = {
   libre: {
@@ -215,12 +214,12 @@ export const MOMENTOS = {
   },
   'enlace-covalente': {
     ejemplo: true,
-    m: [m('Átomos separados', ['pon', LEWIS, false], ['tramo', 0]), m('Se acercan', ['pon', LEWIS, false], ['tramo', 1]), m('Comparten electrones', ['pon', LEWIS, false], ['tramo', 2, 'fin']), m('Como estructura de Lewis', ['fin'], ['pon', LEWIS, true])],
+    m: [m('Átomos separados', ['gancho', 'lewis', false], ['tramo', 0]), m('Se acercan', ['gancho', 'lewis', false], ['tramo', 1]), m('Comparten electrones', ['gancho', 'lewis', false], ['tramo', 2, 'fin']), m('Como estructura de Lewis', ['fin'], ['gancho', 'lewis', true])],
     p: explicar(3, { de: 'ticket:8-13#1' }),
   },
   'enlace-ionico': {
     ejemplo: true,
-    m: [m('Antes', ['tramo', 0]), m('Se transfiere el electrón', ['tramo', 1, 2]), m('Iones formados', ['tramo', 3]), m('Se atraen', ['tramo', 4]), m('Red cristalina', ['fin'], ['toca', 'Ver su red cristalina'])],
+    m: [m('Antes', ['gancho', 'sinRed'], ['tramo', 0]), m('Se transfiere el electrón', ['gancho', 'sinRed'], ['tramo', 1, 2]), m('Iones formados', ['gancho', 'sinRed'], ['tramo', 3]), m('Se atraen', ['gancho', 'sinRed'], ['tramo', 4]), m('Red cristalina', ['fin'], ['toca', 'Ver su red cristalina'])],
     p: predecir(1, { q: '¿Qué le pasará al electrón del sodio cuando se acerque el cloro?', r: 'Pasa al cloro: el sodio pierde un electrón y queda como catión.' }),
   },
   'enlace-metalico': {
@@ -274,7 +273,7 @@ export const MOMENTOS = {
     p: predecir(1, { q: '¿En cuál se derrite primero la mantequilla y se cae la lenteja?', r: 'En el alambre de cobre, que es el que mejor conduce de estos.' }),
   },
   'experimentos-conveccion': {
-    m: [m('Conducción', ['elige', 'Conducción'], ['toca', 'Reiniciar'], ['toca', 'Meter todos a la taza']), m('Convección con colorante', ['toca', 'Convección'], ['toca', 'Echar colorante']), m('Radiación', ['elige', 'Radiación'], ['pon', 'Lámpara', true]), m('Las tres juntas', ['elige', 'Comparar'])],
+    m: [m('Conducción', ['elige', 'Conducción'], ['toca', 'Reiniciar'], ['toca', 'Meter todos a la taza']), m('Convección con colorante', ['toca', 'Convección'], ['toca', 'Echar colorante']), m('Radiación', ['toca', 'Radiación'], ['pon', 'Lámpara', true]), m('Las tres juntas', ['toca', 'Comparar'])],
     p: explicar(2, { de: 'cierre:sube' }),
   },
   'experimentos-temperatura': {
@@ -433,7 +432,7 @@ export const MOMENTOS = {
     p: explicar(1, { de: 'cierre:clases' }),
   },
   'nomenclatura-nombres': {
-    m: [m('Un estado de oxidación', ['elige', '1 · Un estado']), m('Con número romano', ['elige', '2 · Romanos']), m('Ternarios', ['elige', '3 · Ternarios']), m('Ver la respuesta', ['elige', '3 · Ternarios'], ['gancho', 'verRespuesta'])],
+    m: [m('Un estado de oxidación', ['toca', '1 · Un estado']), m('Con número romano', ['toca', '2 · Romanos']), m('Ternarios', ['toca', '3 · Ternarios']), m('Ver la respuesta', ['elige', '3 · Ternarios'], ['gancho', 'verRespuesta'])],
     p: explicar(2, { q: '¿Qué nos dice el III en «óxido de hierro(III)»?', de: 'ticket:1m-19#5' }),
   },
   'nomenclatura-casa': {

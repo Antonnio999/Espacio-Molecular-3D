@@ -55,7 +55,12 @@ export function resolverPregunta(p, { ticket = [], cierre = [], ejemplo = null }
   return { en: p.en, tipo: p.tipo, q: p.q || x.q, r: p.r || punto(mayus(x.op[x.ok])), op: x.op.slice() };
 }
 // una clase guardada con preguntas propias para la sección manda sobre la de la app
-export const preguntaDeClase = (l, p) => (l && l.length ? { en: p ? p.en : 1, tipo: 'clase', q: l[0].q, r: punto(l[0].op[l[0].ok]), op: l[0].op.slice(), plana: true } : null);
+// (si trae varias, se pasa de una a otra con «Otra pregunta»: k dice cuál)
+export function preguntaDeClase(l, p, k = 0) {
+  if (!l || !l.length) return null;
+  const y = l[k % l.length], x = { en: p ? p.en : 1, tipo: 'clase', q: y.q, r: punto(y.op[y.ok]), op: y.op.slice(), plana: true };
+  return l.length > 1 ? { ...x, k: k % l.length, de: l.length } : x;
+}
 
 /* ---------- correr un tramo del reproductor ----------
    De un paso a otro ('fin': el último) y se detiene ahí. Para un pelo antes del corte: justo en él ya empieza el siguiente.

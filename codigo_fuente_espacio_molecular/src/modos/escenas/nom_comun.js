@@ -134,6 +134,8 @@ export function tablonNombres(app) {
   const titulo = h('div', { class: 'nom-tit' });
   const pestanas = h('div', { class: 'nom-pest', role: 'tablist', 'aria-label': 'Sistema de nombres' });
   const cols = {};
+  // en la sala, el celular muestra solo la pestaña elegida: tocarla pasa al sistema siguiente
+  const otras = () => !!pestanas.querySelector('[aria-selected="false"]').offsetWidth;
   const fila = h('div', { class: 'nom-cols' });
   for (const [k, t] of SISTEMAS) {
     const nombre = h('div', { class: 'nom-nombre' });
@@ -141,7 +143,7 @@ export function tablonNombres(app) {
     col.dataset.sis = k;
     cols[k] = { col, nombre };
     fila.append(col);
-    const b = h('button', { class: 'nom-pb', role: 'tab', 'aria-selected': String(k === visto), onclick: () => ver(k) }, t.replace(' sistemática', ''));
+    const b = h('button', { class: 'nom-pb', role: 'tab', 'aria-selected': String(k === visto), onclick: () => ver(k === visto && !otras() ? SISTEMAS[(SISTEMAS.findIndex(([s]) => s === k) + 1) % SISTEMAS.length][0] : k) }, t.replace(' sistemática', ''));
     b.dataset.sis = k;
     pestanas.append(b);
   }
@@ -167,11 +169,13 @@ export function tablonNombres(app) {
       cols[k].nombre.innerHTML = !t ? '<span class="nom-nada">no tiene</span>' : oculto ? '<span class="nom-nada">¿cómo se llama?</span>' : anatomiaHTML(t);
     }
     meta.innerHTML = datos.meta || '';
+    // en la sala: con los nombres a la vista sobra el detalle, y lo que solo repite la escena no se muestra
+    caja.classList.toggle('con-nombres', hay); el.classList.toggle('repite', !!datos.repite);
   }
   const pieza = sobreLaBarra(app, el);
   return {
     el,
-    // { titulo (HTML), nombres: { tradicional, stock, sistematica } | null, meta (HTML) }
+    // { titulo (HTML), nombres: { tradicional, stock, sistematica } | null, meta (HTML), repite (dice lo mismo que la escena) }
     poner(d) { datos = d; pintar(); },
     ocultar(v) { oculto = v; pintar(); },
     quitar: pieza.quitar,

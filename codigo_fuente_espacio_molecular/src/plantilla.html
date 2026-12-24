@@ -231,6 +231,7 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .ecf-p { padding: 1px var(--e-2); border-radius: var(--r-2); border: 2px solid transparent; }
 .ecf-p.on { background: var(--aviso-suave); border-color: var(--aviso); color: var(--tinta); }
 .ecf-nota { font-size: var(--t-1); font-weight: 700; color: var(--suave); }
+@media (max-width: 480px) { .ecf { padding-inline: var(--e-1); } .ecf-fila { font-size: var(--t-4); gap: 2px; } .ecf-p { padding-inline: 3px; } .docente .ecf-nota { display: none; } }
 .nuc { display: inline-flex; align-items: center; gap: 2px; }
 .nuc > span { display: inline-flex; flex-direction: column; align-items: flex-end; font-size: max(var(--t-1), 0.55em); line-height: 1.05; }
 .nuc > span b { font-weight: 800; }
@@ -1064,7 +1065,7 @@ img, a { -webkit-user-drag: none; }
 .clase-caja .interr { padding: var(--e-2) var(--e-3); font-size: var(--t-2); }
 /* Modo docente · pantalla de sala: título con la parada, franja de momentos, pregunta y pausa. La letra depende del ancho de la
    imagen (--t-doc-1 y --t-doc-2) y A− y A+ la multiplican (--k-doc) */
-.doc-ui { display: none; }
+#app .doc-ui { display: none; } /* con #app: si no, el display de .doc-b (más abajo) dejaba el botón de salir a la vista fuera del modo */
 #app.docente:not(.en-portada, .sin-ui) .doc-ui:not([hidden]) { display: flex; }
 .doc-b { display: flex; align-items: center; gap: var(--e-2); min-height: 56px; min-width: 56px; padding: var(--e-1) var(--e-3); border: 1px solid transparent; border-radius: var(--r-2); background: none; color: var(--tinta); font-size: var(--t-doc-1); font-weight: 700; line-height: 1.15; text-align: left; }
 .doc-b:hover { background: var(--gris); }
@@ -1106,7 +1107,8 @@ img, a { -webkit-user-drag: none; }
 #docMomentos { flex: none; display: flex; gap: 2px; }
 #docFranja > .doc-z:not(.doc-solo-cel) .doc-t, #docFranja > .doc-b, .doc-m { flex: none; white-space: nowrap; }
 #docPreg .preguntas-ico { width: 1.3em; height: 1.3em; font-size: var(--t-doc-1); }
-.doc-dos .doc-l { display: block; }
+.doc-dos .doc-l { display: block; line-height: 1.05; }
+.doc-dos .doc-b:not(.cl-op) { min-height: 48px; padding: 2px var(--e-2); }
 .doc-numeros .doc-m:not([aria-current]) .doc-t { display: none; }
 .doc-numeros .doc-m { justify-content: center; }
 .doc-m .doc-num { color: var(--suave); }
@@ -1120,7 +1122,7 @@ img, a { -webkit-user-drag: none; }
 .doc-apretada .doc-b { padding-inline: 6px; gap: 6px; }
 #app.doc-quieta #docFranja:not(:has(:focus-visible, .ventanita:not([hidden]))) { opacity: 0.4; }
 /* pregunta */
-#docPregunta { position: absolute; z-index: var(--z-aviso); top: calc(64px + var(--st)); left: 0; right: 0; width: fit-content; max-width: min(1180px, calc(100% - 16px)); max-height: calc(100% - var(--piso) - 72px); overflow: auto; margin: 0 auto; box-sizing: border-box; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-1) var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-4); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }
+#docPregunta { position: absolute; z-index: var(--z-aviso); top: var(--doc-tit, calc(64px + var(--st))); left: 0; right: 0; width: fit-content; max-width: min(1180px, calc(100% - 16px)); max-height: calc(100% - var(--piso) - 72px); overflow: auto; margin: 0 auto; box-sizing: border-box; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-1) var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-4); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }
 .doc-q, .doc-r p { margin: 0; font-size: var(--t-doc-2); line-height: 1.2; font-weight: 800; text-wrap: balance; }
 .doc-q { flex: 1 1 9em; }
 .doc-r { flex: 1 1 100%; padding-top: var(--e-2); border-top: 1px solid var(--borde); }
@@ -1128,7 +1130,7 @@ img, a { -webkit-user-drag: none; }
 .doc-ops { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: var(--e-1) var(--e-2); }
 .doc-op { border-color: var(--borde-control); }
 .doc-op[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
-.doc-acc { flex: none; display: flex; align-items: center; gap: var(--e-2); }
+.doc-acc { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-1) var(--e-2); }
 .doc-acc .doc-b { min-height: 48px; min-width: 48px; }
 .doc-acc .mostrar-resp { background: var(--vivo); color: var(--sobre-vivo); }
 .doc-acc .doc-alt { border-color: var(--borde-control); }
@@ -1512,18 +1514,40 @@ img, a { -webkit-user-drag: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra > :not(.ecuacion) { display: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ecuacion > :not(.ec-fila) { display: none; }
 /* la ecuación se lee: se cambia desde «Controles de la sección» */
-#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra { align-self: center; width: auto; min-height: 0; padding: 0 var(--e-4); margin-bottom: 6px; border: 1px solid var(--borde); border-radius: var(--r-3); }
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra { align-self: center; width: auto; min-height: 0; padding: 0; margin-bottom: 4px; background: none; border: 0; box-shadow: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra :is(.cb, .ec-acc) { display: none; }
-#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ec-fila :is(.est, .pill, .ec-estado, span, b) { font-size: max(var(--t-doc-1), 1em); }
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ec-fila, #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ec-fila :is(.est, span, b) { font-size: var(--t-doc-1); }
+/* si está balanceada ya lo dicen el nombre del momento y la balanza */
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .estado-ec { display: none; }
 /* el tablero de los tres nombres, para leerlo desde el fondo de la sala */
-#app.docente .nom-tablon { max-width: min(100%, 1180px); gap: 0 var(--e-2); padding: 4px var(--e-4); }
-#app.docente .nom-tablon :is(.nom-tit, .nom-col small, .nom-nombre) { font-size: var(--t-doc-1); line-height: 1.25; }
-#app.docente .nom-meta { display: none; }
+/* (sin caja: la cámara ya deja libre ese lugar, y así tapan solo las letras) */
+#app.docente .nom-tablon { flex-direction: row; align-items: center; max-width: min(100%, calc(56 * var(--t-doc-1))); gap: 0 var(--e-5); padding: 0 var(--e-4); background: none; border: 0; box-shadow: none; }
+#app.docente .nom-tablon :is(.nom-tit, .nom-col small, .nom-nombre, .nom-meta) { font-size: var(--t-doc-1); line-height: 1.15; }
+#app.docente :is(.nom-base.repite, .nom-tablon.con-nombres .nom-meta) { display: none; }
+/* la ecuación del experimento, sin caja: solo sus símbolos sobre la escena */
+#app.docente #inferior .ecuacion-fija > * { background: none; border-color: transparent; box-shadow: none; padding-block: 0; }
+#app.docente .ecf-p { padding-block: 0; }
+#app.docente .ecf-nota { line-height: 1.15; }
+/* los tableros (comparar modelos, armar la tabla) son la escena: se tocan de lejos, con botones y casilleros de 46 px */
+#app.docente .ecf-nota, #app.docente .tablero :is(.btn, .chip, .tb-cab h3, .at-carta small, .at-carta span), #app.docente .tablero .at-parte > p { font-size: var(--t-doc-1); }
+#app.docente .tablero .cm-col .btn { font-size: var(--t-3); }
+#app.docente .tablero .tb-cab p { display: none; }
+#app.docente .tablero :is(.btn, .chip) { min-height: 46px; }
+/* la tabla completa cabe sin deslizar; el nivel base deja fuera las filas que no usa y sus casilleros crecen */
+#app.docente .tablero .at-tabla :is(.at-celda, .at-marca) { min-height: clamp(34px, calc((100vh - 424px) / 10), 46px); }
+#app.docente .tablero .at-tabla.base .at-celda { min-height: clamp(44px, 8vh, 64px); }
+#app.docente .tablero .at-tabla.base :is(.at-per.at-medio, .at-cab-f.at-medio, .at-marca, .fuera) { display: none; }
+/* y todo lo que se toca en el recuadro de la sección mide al menos 46 px */
+#app.docente :is(#panel, #desLista) .btn, #app.docente #btnOcultar { min-width: 46px; min-height: 46px; }
 #app.docente:not(.en-portada, .doc-controles, .doc-centro) #arribaCentro { display: none; }
 #app.docente:not(.en-portada, .doc-hoja) :is(.panel-der, #graficoVivo) { display: none; }
 #app.docente:not(.en-portada, .doc-relato) .relato, #app.docente:not(.en-portada) #anuncio[data-tipo="guia"] { display: none; }
-#app.docente:not(.en-portada) { --hoja-top: calc(64px + var(--st)); }
+#app.docente:not(.en-portada) { --hoja-top: var(--doc-tit, calc(64px + var(--st))); }
+#app.docente.doc-controles:not(.en-portada) #arribaCentro { top: var(--hoja-top); left: calc(8px + var(--si)); right: calc(8px + var(--sd)); }
 #app.docente:not(.en-portada) #panel { top: var(--hoja-top); left: calc(8px + var(--si)); max-height: calc(100% - var(--piso) - var(--hoja-top) - 16px); border-width: 1px; border-radius: var(--r-3); }
+/* el Laboratorio libre muestra a la vez su recuadro y su buscador: lado a lado, o uno bajo el otro si no hay ancho */
+@media (min-width: 761px) { #app.docente.doc-controles.doc-leer:not(.en-portada) #arribaCentro { left: calc(376px + var(--si)); } }
+@media (max-width: 760px) { #app.docente.doc-controles.doc-leer:not(.en-portada) #panel { top: calc(var(--hoja-top) + 52px); max-height: calc(100% - var(--piso) - var(--hoja-top) - 68px); } }
 #app.docente #anuncio .fr-txt { font-size: var(--t-doc-1); }
 #arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja { transition: opacity var(--m-2); }
 #app.girando :is(#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #docTitulo, #docPregunta) { opacity: 0.18; }
@@ -1550,11 +1574,17 @@ img, a { -webkit-user-drag: none; }
   #docActual { min-width: 0; font-weight: 700; }
   #docActual .doc-t { line-height: 1.15; }
   #docPreg .doc-t { display: none; }
-  #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra { border: 0; padding: 0; }
+  #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra > .ecuacion { background: none; border: 0; box-shadow: none; padding: 0; }
+  #app.docente .nom-tablon { flex-flow: row wrap; width: fit-content; padding: 0 var(--e-3); gap: 0 var(--e-2); }
+  #app.docente .nom-pb { min-height: 44px; font-size: var(--t-doc-1); }
+  #app.docente .nom-pb[aria-selected="false"] { display: none; }
+  #app.docente .nom-pb::after { content: ' ›'; }
   #docTitulo { max-width: calc(100% - 72px); top: calc(6px + var(--st)); }
   #docSalir { top: calc(6px + var(--st)); }
   #docTitulo > .doc-b, #docSalir, .doc-acc .doc-b { min-height: 46px; }
-  #docPregunta { top: calc(58px + var(--st)); padding: 6px 6px 6px var(--e-3); }
+  .doc-acc { gap: 4px; }
+  .doc-acc .doc-b { padding-inline: var(--e-2); }
+  #docPregunta { padding: 6px 6px 6px var(--e-3); }
   .hoja-x, .an-x { width: var(--toque); height: var(--toque); }
   #arribaIzq { right: 0; bottom: auto; width: auto; flex-direction: row; gap: 6px; padding: calc(6px + var(--st)) calc(8px + var(--sd)) 0 calc(8px + var(--si)); background: none; border: 0; pointer-events: none; }
   #arribaIzq > * { pointer-events: auto; }
@@ -1766,7 +1796,7 @@ img, a { -webkit-user-drag: none; }
   .centro-abajo #arribaCentro { top: calc(6px + max(var(--des-alto), 52px + var(--st))); }
   #arribaCentro { top: calc(6px + max(var(--des-alto), var(--st))); }
   #desafio { top: calc(58px + var(--st)); max-width: 520px; padding: var(--e-2); }
-  .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; max-height: calc(100% - var(--piso) - 64px); overflow: auto; }
+  .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; max-height: calc(100% - var(--sobre) - 66px); overflow: auto; }
   .btn.btn-centro { height: 46px; }
   .tablero > * { flex-shrink: 0; }
   /* poco alto: la explicación queda en «Leer» y la carta va arriba, en una línea */

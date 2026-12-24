@@ -86,6 +86,8 @@ export function encuadrarVisible(app, obj, dir, margen = 1.05) {
 }
 
 // Etiqueta que siempre queda al frente (no la tapan órbitas ni moléculas)
+// Modo docente: ¿este letrero todavía tiene que guardarse la respuesta de la pregunta?
+export const guardaRespuesta = (app) => !!(app.guardaRespuesta && app.guardaRespuesta());
 export function letrero(t, alto = 0.5, extra = {}) {
   return spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20, ...extra });
 }

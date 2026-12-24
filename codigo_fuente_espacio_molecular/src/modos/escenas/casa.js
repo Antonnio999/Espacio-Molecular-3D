@@ -705,7 +705,7 @@ export function escenaCasa(app, grupo) {
       // en una situación, el corte se anuncia y abre su pregunta una sola vez
       if (st.guion && v.evento !== st.evento) {
         st.evento = v.evento;
-        if (v.evento) { aviso(v.aviso, 'alerta', 7000); fin.preguntar(v.evento); }
+        if (v.evento) { aviso(v.aviso, 'alerta', 7000, { explica: true }); fin.preguntar(v.evento); }
         else app.anuncio.quitarAviso(); // el paso siguiente ya no muestra ese corte
       }
       if (!st.guion) st.evento = null;

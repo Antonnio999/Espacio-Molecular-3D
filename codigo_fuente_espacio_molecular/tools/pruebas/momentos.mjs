@@ -54,7 +54,7 @@ for (const [s, x] of Object.entries(MOMENTOS)) x.m.forEach((m, i) => m.haz.filte
 /* ---------- ir directo es lo mismo que llegar de a poco ----------
    Un interruptor que mueve un momento lo tienen que fijar todos los de su misma vista (la primera opción que eligen);
    si no, al saltar quedaría como lo dejó el anterior. Se salvan las secciones que parten de nuevo. */
-const SE_REPONE = { 'circuitos-casa': '¿Y sin diferencial?' }; // cambiar de situación ya lo apaga (casa.js, preparar)
+const SE_REPONE = { 'circuitos-casa': '¿Y sin diferencial?', 'experimentos-conveccion': 'Lámpara' }; // cambiar de situación ya lo apaga (casa.js, preparar); tocar «Radiación» arma esa vista de nuevo
 for (const [s, x] of Object.entries(MOMENTOS)) {
   if (x.reabrir) continue;
   const vista = (m) => { const e = m.haz.find(([f]) => f === 'elige' || f === 'toca'); return e && ['Experimento', 'Modelo'].includes(e[1]) ? e[1] : m.haz[0][0] === 'elige' ? m.haz[0][1] : ''; };
@@ -121,6 +121,7 @@ igual('la del ejemplo a la vista', [res('cotidianas-evidencias', { cierre: casos
 ok('sin la pregunta de cierre no se inventa otra', res('vida-tierra', { cierre: [] }) === null);
 ok('la que depende de la escena se marca', res('tabla-propiedades').segun === true && res('tabla-propiedades').r === null);
 igual('la de una clase guardada manda y va como texto', C.preguntaDeClase([{ q: '¿<b>x</b>?', op: ['a', 'b'], ok: 1 }], { en: 3 }), { en: 3, tipo: 'clase', q: '¿<b>x</b>?', r: 'b.', op: ['a', 'b'], plana: true });
+{ const l = [0, 1, 2].map((k) => ({ q: `¿${k}?`, op: ['a', 'b'], ok: k % 2 })), v = [0, 1, 2, 3].map((k) => C.preguntaDeClase(l, null, k)); ok('con varias preguntas se llega a todas y vuelve a la primera', v.map((x) => x.q).join() === '¿0?,¿1?,¿2?,¿0?' && v.map((x) => x.r).join() === 'a.,b.,a.,a.' && v.every((x) => x.de === 3)); }
 ok('sin preguntas de clase: null', C.preguntaDeClase([], { en: 1 }) === null && C.preguntaDeClase(null) === null);
 
 /* ---------- Av Pág y Re Pág ---------- */
@@ -166,6 +167,11 @@ igual('el momento de un ejemplo', [C.momentoDeEjemplo(MOMENTOS['nomenclatura-cas
 /* ---------- nombres en dos líneas ---------- */
 igual('parte parejo', [C.dosLineas('Se transfiere el electrón'), C.dosLineas('Antes'), C.dosLineas('Se atraen')], [['Se transfiere', 'el electrón'], ['Antes'], ['Se', 'atraen']]);
 ok('partir no cambia ningún nombre', Object.values(MOMENTOS).every((x) => x.m.every((m) => C.dosLineas(m.n).join(' ') === m.n)));
+
+/* ---------- las piezas del modo solo se ven dentro del modo ---------- */
+const css = fs.readFileSync(new URL('../../src/plantilla.html', import.meta.url), 'utf8');
+ok('escondidas fuera del modo, con más fuerza que el display de .doc-b', /\n#app \.doc-ui \{ display: none; \}/.test(css) && /\n#app\.docente:not\(\.en-portada, \.sin-ui\) \.doc-ui:not\(\[hidden\]\) \{ display: flex; \}/.test(css));
+ok('sin restos del zoom ni de la presentación antigua', !/--zd|zoom:|\.presentar\b|salirPres|chipDocente|guionOA/.test(css));
 
 /* ---------- letra de sala ---------- */
 const g = C.tamLetra(1366), g19 = C.tamLetra(1920), cel = C.tamLetra(390);

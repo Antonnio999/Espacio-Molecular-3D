@@ -474,6 +474,7 @@ function cajaLewis(app, rotulo = 'Transformar la molécula 3D en Lewis') {
   pd.el.hidden = true;
   lewis3D = false;
   const sw = interruptor(rotulo, false, (v) => { lewis3D = v; mundo.setRep(v ? 'lewis' : 'kit'); mundo.setVer('electrones', true); });
+  app.ganchos.lewis = (v) => { if (lewis3D !== !!v) sw.click(); }; // Modo docente: sirve aunque la hoja todavía no se muestre
   est.txtLewis = { leyenda: h('p', { class: 'ptxt suave' }), compare: h('p', { class: 'ptxt suave' }) };
   pd.cuerpo.append(h('div', { class: 'lewis lewis-grande', id: 'lewis' }), est.txtLewis.leyenda, sw, est.txtLewis.compare);
   return null;
@@ -813,6 +814,7 @@ function ionico(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, electrones: true, auto: true, rotulos: true, fuerza: true } });
   est = { par: EJ_ION[0] };
   const nota = h('div', { class: 'resultado t-ionico' }), aclarar = aclaracionIonica(app);
+  app.ganchos.sinRed = () => { if (est.pel && est.pel.roto) rearmar(); }; // Modo docente: volver de la red cristalina al par de átomos
   const btnRed = boton('Ver su red cristalina', () => {
     const [c, a] = est.par;
     if (est.rep) est.rep.pausar();

@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { h, aviso, seccion, interruptor, num, formulaHTML, carrusel, controlesPantalla, sepDock, boton } from '../ui.js';
 import { EL, MOL, MOLECULAS, colorDe, radioCov } from '../quimica.js';
-import { GEO, matElemento, matColor, spriteTexto, spriteSimbolo, alFrente, ponerCilindro } from '../graficos.js';
+import { GEO, matElemento, matColor, spriteTexto, cambiarTexto, spriteSimbolo, alFrente, ponerCilindro } from '../graficos.js';
 import { Mundo } from '../mundo.js';
 import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
-import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, encuadrar, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, encuadrar, reenviarEscena, guardaRespuesta } from './comun.js';
 import { escenaLitio } from './escenas/litio.js';
 import { tableroLugares } from './escenas/comparar_lugares.js';
 let esc = null, tablero = null, lotes = null;
@@ -182,17 +182,21 @@ function barras(app, d) {
   });
 }
 
+let guardado = false;
 function chon(app) {
   centroClave = 'glucosa'; atomosCentro = []; fraseCentro = null;
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true } });
-  grandes = [];
+  grandes = []; guardado = false;
   for (const [s, d] of Object.entries(CHON)) {
     // esfera, símbolo, letrero y brazos van en un solo grupo: flotan juntos
     const g = new THREE.Group(); g.position.set(...d.pos);
     const m = new THREE.Mesh(GEO.esfera, matElemento(s));
     m.scale.setScalar(1.15);
     m.userData.chon = s;
-    const et = spriteTexto(`${EL[s].n} · ${ENLACES_TXT[s]}`, 0.62, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: colorDe(s), tam: 50, peso: 900, padding: 18 });
+    // en la sala, cuántos enlaces forma espera a la respuesta de la pregunta
+    const estilo = { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: colorDe(s), tam: 50, peso: 900, padding: 18 }, dice = (g) => (g ? EL[s].n : `${EL[s].n} · ${ENLACES_TXT[s]}`);
+    const et = spriteTexto(dice(false), 0.62, estilo);
+    m.userData.guardar = (g) => cambiarTexto(et, dice(g), estilo);
     et.position.set(0, 2.35, 0);
     brazos(s, g);
     // el símbolo va en la cara de la esfera que mira a la cámara
@@ -372,7 +376,10 @@ export const entorno = {
         if (u.escGas && Math.abs(p.scale.x - u.escGas) > 1e-3) p.scale.setScalar(THREE.MathUtils.lerp(p.scale.x, u.escGas, 1 - Math.exp(-dt * 4)));
       }
     }
-    if (sub === 'chon') grandes.forEach((m, i) => { m.parent.position.y = CHON[m.userData.chon].pos[1] + Math.sin(t * 0.8 + i) * 0.12; });
+    if (sub === 'chon') {
+      const g = guardaRespuesta(app); if (g !== guardado) { guardado = g; grandes.forEach((m) => m.userData.guardar(g)); }
+      grandes.forEach((m, i) => { m.parent.position.y = CHON[m.userData.chon].pos[1] + Math.sin(t * 0.8 + i) * 0.12; });
+    }
   },
   caja() {
     if (mundo && mundo.atomos.length) return mundo.caja().union(grupo ? new THREE.Box3().setFromObject(grupo) : new THREE.Box3());

@@ -1,0 +1,121 @@
+{
+  "formato": "em3d-preset",
+  "version": 1,
+  "app": "1.3.0",
+  "creado": "2026-12-24T18:11:49",
+  "ficha": {
+    "titulo": "Enlaces y sales",
+    "curso": "1.° medio",
+    "consigna": "En parejas, comparen la sal y el cobre.\nAnoten en el Cuaderno.",
+    "autor": "Docente de prueba",
+    "inicio": [
+      "enlace",
+      "ionico"
+    ]
+  },
+  "preguntas": {
+    "ticket": {
+      "1m-20": [
+        {
+          "id": "preset-0",
+          "q": "¿Qué átomo cede un electrón?",
+          "op": [
+            "El sodio",
+            "El cloro",
+            "Ninguno"
+          ],
+          "ok": 0,
+          "por": "El sodio tiene un electrón de valencia."
+        },
+        {
+          "id": "preset-1",
+          "q": "¿Qué ion forma el cloro?",
+          "op": [
+            "Cl⁻",
+            "Cl⁺"
+          ],
+          "ok": 0,
+          "por": "Gana un electrón."
+        }
+      ],
+      "8-13": [
+        {
+          "id": "preset-0",
+          "q": "¿Cómo quedan los iones en la sal?",
+          "op": [
+            "En una red",
+            "En moléculas"
+          ],
+          "ok": 0,
+          "por": "Cada ion queda rodeado de iones de carga opuesta."
+        },
+        {
+          "id": "preset-1",
+          "q": "¿Conduce la sal sólida?",
+          "op": [
+            "Sí",
+            "No"
+          ],
+          "ok": 1,
+          "por": "Sus iones no se pueden mover."
+        }
+      ]
+    },
+    "modoTicket": "reemplazar",
+    "cierre": {
+      "enlace/ionico": [
+        {
+          "id": "preset-0",
+          "q": "¿Cuál es la fórmula de la sal?",
+          "op": [
+            "NaCl",
+            "Na₂Cl"
+          ],
+          "ok": 0,
+          "por": "Un Na⁺ por cada Cl⁻."
+        },
+        {
+          "id": "preset-1",
+          "q": "¿Quién gana el electrón?",
+          "op": [
+            "El sodio",
+            "El cloro"
+          ],
+          "ok": 1,
+          "por": "Le falta uno para completar su última capa."
+        }
+      ]
+    },
+    "modoCierre": "agregar"
+  },
+  "aula": {
+    "ruta": [
+      [
+        "enlace",
+        "ionico"
+      ],
+      [
+        "enlace",
+        "redes"
+      ],
+      [
+        "reacciones",
+        null
+      ]
+    ],
+    "docente": {
+      "activo": true,
+      "respuestasOcultas": true
+    },
+    "contenido": {
+      "libre": [
+        "h2o",
+        "nh3"
+      ],
+      "nomenclatura": [
+        "NaCl",
+        "CaO"
+      ]
+    }
+  }
+}

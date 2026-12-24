@@ -123,7 +123,7 @@ export function escenaCasa(app, grupo) {
     app.despertar(600);
   }
   fin.decir('Toque un <b>frasco</b> de la repisa para ver qué compuesto es.');
-  tablon.poner({ titulo: 'Compuestos de la casa', nombres: null, meta: 'Toque un frasco: aparecen sus nombres, su modelo y sus cuidados.' });
+  tablon.poner({ titulo: 'Compuestos de la casa', nombres: null, meta: 'Toque un frasco: aparecen sus nombres, su modelo y sus cuidados.', repite: true });
   app.extra.vida = { actual: () => actual, vistos: () => vistos.size, total: () => COSAS.length, lugar: (id) => { const f = frascos.find((q) => q.x.id === id); return { x: f.g.position.x, y: f.g.position.y + 0.45 }; } };
   return {
     caja: () => caja,

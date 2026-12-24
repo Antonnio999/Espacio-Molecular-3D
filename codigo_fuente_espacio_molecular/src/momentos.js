@@ -20,12 +20,15 @@ export function iniciarMomentos(app) {
   let activo = false, x = null, clave = '', i = -1, reabriendo = false;
   let anunciado = 0, tAnuncio = 0;              // cambio de sección ya avisado: 1, −1 o 0
   let preg = null, abierta = false, revelada = false, conOp = false, elegida = null;
+  let cual = 0, vista = false;                  // cuál de las preguntas de la clase guardada, y si su respuesta ya se mostró
   let elegido = null, puesto = null;            // ejemplo que eligió el docente y último que puso un momento
   let muestra = null, negro = false, tQuieta = 0; // muestra: 'controles' | 'leer' | 'hoja' | null (lo pedido desde «⋯»)
   const fallas = [];
   const enSala = () => activo && app.modoId !== 'inicio';
   const n = () => (x ? x.m.length : 0);
   const ocultas = () => respuestaOculta(app) && !!preg && !(abierta && revelada);
+  // un letrero de la escena que dice la respuesta espera a «Mostrar respuesta» o al momento siguiente (la pregunta es opcional)
+  app.guardaRespuesta = () => enSala() && respuestaOculta(app) && !!preg && preg.tipo !== 'clase' && !vista && i < preg.en;
 
   /* ---------- lo que hace un momento ---------- */
   const rep = () => [...raiz.querySelectorAll('.reproductor')].find(disponible) || null;
@@ -59,7 +62,7 @@ export function iniciarMomentos(app) {
     return true;
   }
   // el docente pudo cambiar el ejemplo en el selector de la sección: ese es el suyo
-  function mirarEjemplo() { const c = selector(); if (c && c.valor() !== puesto) { elegido = c.valor(); puesto = elegido; } if (c && x.parte && elegido === null) { ponerEjemplo(x.parte); elegido = puesto; } }
+  function mirarEjemplo() { const c = selector(); if (c && c.valor() !== puesto) { elegido = c.valor(); puesto = elegido; } }
   function correr(pasos) {
     app.anuncio.callar(true);
     try { for (const [f, ...a] of pasos) if (HACE[f]) HACE[f](...a); else falta(`no existe el paso «${f}»`); } finally { app.anuncio.callar(false); }
@@ -78,6 +81,7 @@ export function iniciarMomentos(app) {
     reabriendo = true;
     try { app.irModo(app.modoId, app.subId); } finally { reabriendo = false; }
     if (ej !== null && selector()) ponerEjemplo(ej);
+    if (muestra === 'leer' || (muestra === 'controles' && trabajo())) app.panelEn('completo'); // lo que se estaba leyendo sigue abierto
   }
   function ir(j) {
     if (!x || !x.m[j]) return;
@@ -89,6 +93,7 @@ export function iniciarMomentos(app) {
   }
   // al llegar a una sección: el primer momento, quieto. Si es una acción (echar litio al agua), la escena espera
   function entrada() {
+    if (x.parte && elegido === null && ponerEjemplo(x.parte)) elegido = puesto; // solo al llegar: después manda lo que elija el docente
     mirarEjemplo();
     if (x.espera) { i = -1; return; }
     correr(pasosDeEntrada(x.m[0].haz));
@@ -152,7 +157,7 @@ export function iniciarMomentos(app) {
       h('div', { class: 'doc-cab' }, h('b', {}, c.rotulo), h('span', {}, c.corto)),
       ...c.secciones.map(([m, s], k) => h('button', { class: 'cl-op doc-parada', 'aria-current': k === c.pos ? 'true' : null, onclick: () => { cerrarVentanitas(); app.clase.irParada(k); } }, h('span', { class: 'ec-n' }, String(k + 1)), h('b', {}, app.nombreSeccion(m, s)))),
       h('button', { class: 'cl-op doc-otra', onclick: () => { cerrarVentanitas(); app.elegirClase(bParada); } }, h('b', {}, 'Elegir otra clase…')));
-    requestAnimationFrame(() => { const a = cParadas.querySelector('[aria-current]'); if (a) a.scrollIntoView({ block: 'nearest' }); });
+    requestAnimationFrame(() => { const a = cParadas.querySelector('[aria-current]'); if (a) a.scrollIntoView({ block: 'center' }); });
   }
 
   /* ---------- ejemplo: el mismo selector de la sección ---------- */
@@ -200,7 +205,7 @@ export function iniciarMomentos(app) {
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
     const letraB = (t, d, nom, tope) => h('button', { class: 'doc-b', 'aria-label': nom, 'aria-disabled': String(k === tope), onclick: () => { cambia(d); cMas.querySelector(`[aria-label="${nom}"]`).focus({ preventScroll: true }); } }, t);
     l.push(h('div', { class: 'doc-letra', role: 'group', 'aria-label': 'Tamaño de la letra' }, h('b', {}, 'Letra'), letraB('A−', -1, 'Letra más chica', ESCALAS[0]), letraB('A+', 1, 'Letra más grande', ESCALAS[ESCALAS.length - 1])));
-    l.push(interruptor('Mostrar las respuestas de inmediato', app.ajustes.ocultarRespuestas === false, (v) => { app.ajustes.ocultarRespuestas = !v; escribir('ajustes', app.ajustes); if (v && abierta) revelar(); app.anuncio.retener(ocultas()); }));
+    l.push(interruptor('Mostrar las respuestas de inmediato', app.ajustes.ocultarRespuestas === false, (v) => { app.ajustes.ocultarRespuestas = !v; escribir('ajustes', app.ajustes); if (v && abierta) revelar(); retener(ocultas()); }));
     l.push(op('Oscurecer la pantalla', () => ponerNegro(true), { tecla: 'B' }), op('Ayuda', () => abrirDialogo($('ayuda'), { origen: bMas, tecla: 'F1' }), { tecla: rotulo('ayuda') }), op('Salir del Modo docente', () => app.ponerDocente(false), { tecla: rotulo('docente') }));
     cMas.replaceChildren(...l);
   }
@@ -226,36 +231,44 @@ export function iniciarMomentos(app) {
   raiz.addEventListener('click', (e) => { if (enSala() && muestra === 'hoja' && e.target.closest('.hoja-x') && !e.target.closest('#panel')) { muestra = null; clases(); acomodar(); } });
 
   /* ---------- pregunta ---------- */
+  // los avisos que explican esperan a «Mostrar respuesta»; los que ya estaban guardados no se pierden al volver a preguntar
+  let guardando = false;
+  function retener(v) { if (v && guardando) return; app.anuncio.retener(v); guardando = !!v; }
+  let respuestaVista = '';
   function buscarPregunta() {
     const deClase = app.presetCierre && app.modoId ? app.presetCierre(`${app.modoId}/${app.subId || ''}`) : null;
-    preg = deClase ? preguntaDeClase(deClase.preguntas, x && x.p) : x ? resolverPregunta(x.p, { ticket: BANCO, cierre: app.cierresAqui || [], ejemplo: selector() ? selector().valor() : null }) : null;
+    preg = deClase ? preguntaDeClase(deClase.preguntas, x && x.p, cual) : x ? resolverPregunta(x.p, { ticket: BANCO, cierre: app.cierresAqui || [], ejemplo: selector() ? selector().valor() : null }) : null;
     if (x && x.p && !preg) falta('no se encontró su pregunta');
   }
   // la escena cambió: si la pregunta depende del ejemplo a la vista, se busca la que corresponde
   function otraPregunta() {
     if (!preg || !(preg.segun || (x && x.p && x.p.de === 'cierre:*'))) return;
-    const antes = preg.q; buscarPregunta();
-    if (preg && preg.q !== antes) { revelada = false; conOp = false; elegida = null; }
+    const antes = preg.q + respuestaVista; buscarPregunta(); respuestaVista = preg ? String(respuesta()) : '';
+    if (preg && preg.q + respuestaVista !== antes) deVuelta();
     if (abierta) pintarPregunta();
   }
   const respuesta = () => (preg.segun && app.ganchos && app.ganchos.respuesta ? app.ganchos.respuesta() : preg.r);
-  function revelar() { revelada = true; app.anuncio.soltarGuardados(); }
+  // otra pregunta, o la misma con otra respuesta: parte sin alternativas ni respuesta
+  function deVuelta() { revelada = vista = false; conOp = false; elegida = null; if (abierta && !respuestaOculta(app)) revelar(); retener(ocultas()); }
+  function revelar() { revelada = vista = true; app.anuncio.soltarGuardados(); guardando = false; app.despertar(); }
   function ponerPregunta(v) {
     if (v && !preg) return;
-    abierta = !!v; revelada = false; conOp = false; elegida = null;
+    abierta = !!v; revelada = false; conOp = false; elegida = null; respuestaVista = preg ? String(respuesta()) : '';
     if (abierta && !respuestaOculta(app)) revelar();
-    app.anuncio.retener(ocultas());
+    retener(ocultas());
     pintarPregunta(); pintar();
   }
   // lo que viene de una clase guardada se escribe siempre como texto, nunca como HTML
   const escribe = (tag, clase, t) => (preg.plana ? h(tag, { class: clase }, t) : h(tag, { class: clase, html: t }));
   function pintarPregunta() {
+    if (!preg) abierta = false; // se quitó la clase guardada que la traía
     caja.hidden = !(abierta && enSala());
     bPreg.setAttribute('aria-expanded', String(!caja.hidden));
     if (caja.hidden) { acomodar(); return; }
     caja.replaceChildren(escribe('p', 'doc-q', preg.q),
       h('div', { class: 'doc-acc' },
         preg.op && !conOp && !revelada ? h('button', { class: 'doc-b doc-alt', onclick: () => { conOp = true; pintarPregunta(); caja.querySelector('.doc-op').focus({ preventScroll: true }); } }, 'Ver alternativas') : null,
+        preg.de > 1 && preg.tipo === 'clase' ? h('button', { class: 'doc-b doc-alt doc-otra-p', onclick: () => { cual++; buscarPregunta(); deVuelta(); pintarPregunta(); caja.querySelector('.doc-otra-p').focus({ preventScroll: true }); } }, `Otra pregunta (${preg.k + 1} de ${preg.de})`) : null,
         revelada ? null : h('button', { class: 'doc-b mostrar-resp', onclick: () => { revelar(); pintarPregunta(); caja.querySelector('.doc-x').focus({ preventScroll: true }); } }, 'Mostrar respuesta'),
         h('button', { class: 'doc-b doc-ico doc-x', title: 'Cerrar la pregunta (Esc)', 'aria-label': 'Cerrar la pregunta', html: IC.x, onclick: () => { ponerPregunta(false); bPreg.focus({ preventScroll: true }); } })),
       conOp && preg.op ? h('div', { class: 'doc-ops', role: 'group', 'aria-label': 'Alternativas' }, ...preg.op.map((t, k) => { const b = escribe('button', 'doc-b doc-op', t); b.setAttribute('aria-pressed', String(elegida === k)); b.addEventListener('click', () => { elegida = k; pintarPregunta(); caja.querySelectorAll('.doc-op')[k].focus({ preventScroll: true }); }); return b; })) : '',
@@ -306,7 +319,13 @@ export function iniciarMomentos(app) {
     const hoy = 0.6 * ROTULO_ENLACE * app.renderer.domElement.clientHeight / (2 * Math.tan(app.camera.fov * Math.PI / 360));
     app.letraSala = activo && hoy > 0 ? Math.max(1, Math.min(2.4, alto / hoy)) : 1;
   }
+  // un nombre largo ocupa dos líneas en el celular: la pregunta y las hojas parten debajo de él
+  function bajoTitulo() {
+    if (enSala() && titulo.offsetHeight) raiz.style.setProperty('--doc-tit', `${Math.round(titulo.getBoundingClientRect().bottom - raiz.getBoundingClientRect().top + 6)}px`);
+  }
+  new ResizeObserver(bajoTitulo).observe(titulo);
   function acomodar() {
+    bajoTitulo();
     // con la pregunta a la vista, la explicación y las hojas parten debajo de ella
     const bajo = enSala() && !caja.hidden ? caja.getBoundingClientRect().bottom - raiz.getBoundingClientRect().top + 8 : 0;
     if (bajo) raiz.style.setProperty('--hoja-top', `${Math.round(bajo)}px`); else raiz.style.removeProperty('--hoja-top');
@@ -345,14 +364,14 @@ export function iniciarMomentos(app) {
   }
 
   /* ---------- entrar a una sección y al modo ---------- */
-  function limpio() { soltarAnuncio(); abierta = false; revelada = false; conOp = false; elegida = null; muestra = null; i = -1; ponerNegro(false); }
+  function limpio() { soltarAnuncio(); abierta = false; revelada = vista = false; cual = 0; conOp = false; elegida = null; muestra = null; i = -1; ponerNegro(false); }
   function leerSeccion() { clave = claveSeccion(app.modoId, app.subId); x = MOMENTOS[clave] || null; elegido = puesto = null; }
   function entrar() {
     if (reabriendo) return;
     limpio(); leerSeccion();
     if (!activo) return;
-    if (enSala() && x) entrada();
-    buscarPregunta(); app.anuncio.retener(enSala() && ocultas());
+    buscarPregunta(); guardando = false; retener(enSala() && ocultas()); // antes del primer momento: lo que explique también espera
+    if (enSala() && x) { entrada(); buscarPregunta(); }
     pintarPregunta(); pintar(); mover();
   }
   function aplicar(v) {
@@ -365,7 +384,7 @@ export function iniciarMomentos(app) {
       limpio();
       // en medio de una sección, el modo no toca lo que se tenía armado: el primer Av Pág muestra el momento 1
       if (app.modoId) { leerSeccion(); buscarPregunta(); }
-      app.anuncio.retener(v && enSala() && ocultas());
+      retener(v && enSala() && ocultas());
       if (!v) { raiz.classList.remove('doc-quieta'); clearTimeout(tQuieta); }
       if (app.modoId && app.modoId !== 'inicio') app.entradaMarco(); // los recuadros vuelven a como estaban
     }

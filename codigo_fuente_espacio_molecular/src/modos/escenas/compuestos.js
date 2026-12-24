@@ -98,7 +98,7 @@ export function escenaCompuestos(app, grupo) {
     else if (!st.res[st.sel].cal && !st.calentando) { t = 'Toque el mechero para calentar'; p = new THREE.Vector3(CX, Y0 + 4.8, 0); }
     else if (!PRUEBAS.every(([q]) => st.res[st.sel][q])) t = '';
     else { t = 'Toque otro frasco para probar otra sustancia'; p = new THREE.Vector3(3.3, Y0 - 0.85, 2.6); }
-    pista.visible = !!t && !app.ajustes.docente; if (t) { cambiarTexto(pista, t, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.position.copy(p); }
+    st.conPista = !!t; if (t) { cambiarTexto(pista, t, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.position.copy(p); }
   }
 
   /* panel */
@@ -246,6 +246,7 @@ export function escenaCompuestos(app, grupo) {
     actualizar(dt, t) {
       grupoL.quaternion.copy(app.camera.quaternion);
       st.t += dt; st.k += dt;
+      pista.visible = st.conPista && !app.ajustes.docente; // en la sala mandan los momentos
       if (st.arrastre && st.mv) st.mv.position.lerp(st.arrastre.meta, Math.min(1, dt * 16));
       const d = SUST[st.sel];
       // disolver: la muestra cae al agua y se deshace; en la lupa, las partículas se separan

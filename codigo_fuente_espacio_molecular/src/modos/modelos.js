@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasTeclado, ponerTexto, enTope } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
-import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
+import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena, guardaRespuesta } from './comun.js';
 import { escenaCuatro } from './escenas/cuatro.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
@@ -307,9 +307,13 @@ function balanza(app) {
     const mol = modeloFila(lado < 0 ? [['C', 0.42, -0.42], ['O', 0.47, 0.42]] : [['O', 0.47, -0.85], ['C', 0.42, 0], ['O', 0.47, 0.85]]);
     mol.position.set(lado * 5.6, 3.1, 0); mol.userData.gira = true; g.add(mol);
     const t = etq(lado < 0 ? 'Monóxido de carbono (CO)' : 'Dióxido de carbono (CO₂)', 0.5); t.position.set(lado * 5.6, 4.25, 0); g.add(t);
-    return { p, lado, oxigenos };
+    // la pregunta del Modo docente es cuánto oxígeno lleva este plato: hasta mostrar la respuesta va un solo bloque
+    let tapa = null;
+    if (lado > 0) { tapa = bloque('#D9362B', '? g O'); tapa.position.set(0.85, -1.19, 0); tapa.children[0].scale.y *= 2.07; tapa.visible = false; p.add(tapa); }
+    return { p, lado, oxigenos, tapa };
   });
   est.lectura = etq('Plato del CO: 28 g · Plato del CO₂: 44 g', 0.55); est.lectura.position.set(0, -4.9, 0); g.add(est.lectura);
+  est.guarda = false;
   pesar(true);
   actBalanza(0);
   encuadrar(app, [-8.4, -5.3, -1], [8.4, 4.7, 1], [0, 0.1, 1], 1.02); // con el brazo inclinado para cualquiera de los dos lados
@@ -317,8 +321,9 @@ function balanza(app) {
 function pesar(inicio) {
   const k = est.extra;
   est.platos[0].oxigenos.forEach((o, i) => { o.visible = i <= k; });
-  est.platos[1].oxigenos.forEach((o, i) => { o.visible = i <= 1; });
-  cambiarTexto(est.lectura, `Plato del CO: ${28 + 16 * k} g · Plato del CO₂: 44 g`);
+  est.platos[1].oxigenos.forEach((o, i) => { o.visible = i <= 1 && !est.guarda; });
+  est.platos[1].tapa.visible = est.guarda;
+  cambiarTexto(est.lectura, `Plato del CO: ${28 + 16 * k} g · Plato del CO₂: ${est.guarda ? '?' : 44} g`);
   if (est.filaCO) est.filaCO.textContent = `${16 * (k + 1)} g`;
   enTope(est.masO, k >= 2); enTope(est.menosO, k <= 0);
   if (inicio) return;
@@ -1058,7 +1063,7 @@ export const modelos = {
     if (!est.g) return;
     const exp = est.vista === 'experimento';
     if (sub === 'democrito') { if (est.cubos) actDemocrito(dt); else actFormas(dt, t); }
-    else if (sub === 'dalton') { if (est.platos) actBalanza(dt); est.g.children.forEach(c => { if (c.userData.gira) c.rotation.y += dt * 0.5; }); }
+    else if (sub === 'dalton') { if (est.platos) { const g = guardaRespuesta(app); if (g !== est.guarda) { est.guarda = g; pesar(true); } actBalanza(dt); } est.g.children.forEach(c => { if (c.userData.gira) c.rotation.y += dt * 0.5; }); }
     else if (sub === 'thomson') actThomson(dt, t);
     else if (sub === 'rutherford') actRutherford(dt, t);
     else if (sub === 'bohr') { if (exp) actEspectro(t); else actBohr(dt, t); }

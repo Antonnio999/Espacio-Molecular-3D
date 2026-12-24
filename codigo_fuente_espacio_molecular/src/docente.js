@@ -74,7 +74,7 @@ export function iniciarDocente(app) {
     d.cuerpo.replaceChildren(...partes);
     if (abierta) { const b = d.cuerpo.querySelector(`[data-oa="${abierta}"]`); b.focus({ preventScroll: true }); d.cuerpo.scrollTop = Math.max(0, b.offsetTop - d.cuerpo.offsetTop - 8); }
   }
-  d.pie.append(boton('Cerrar', () => cerrarDialogo()));
+  d.pie.append(boton('Salir del Modo docente', () => { cerrarDialogo(); poner(false); }), boton('Cerrar', () => cerrarDialogo()));
   app.elegirClase = (origen, id = null) => { app.antesDeVentana(); abierta = id; pintarDialogo(); abrirDialogo(d.el, { origen: origen || document.activeElement }); };
 
   /* ---------- entrar y salir ---------- */

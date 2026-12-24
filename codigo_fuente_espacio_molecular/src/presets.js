@@ -436,7 +436,6 @@ export function iniciarPresets(app) {
   /* ---------- arranque: nada activo, salvo lo que ya estaba guardado en este equipo ---------- */
   cargarReg();
   if (activo()) { pintarChip(); if (app.refrescarRutaAula) app.refrescarRutaAula(true); }
-  app.hayPresetGuardado = () => !!reg;
   return {
     activo,
     detalle: () => (activo() ? `Activo: ${recortar(reg.preset.ficha.titulo, 30)}` : reg ? 'Desactivado: se puede volver a activar' : 'Ficha, preguntas y ruta de la clase'),

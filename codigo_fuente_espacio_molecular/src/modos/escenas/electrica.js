@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, rnd, guardaRespuesta } from '../comun.js';
 import { suave } from './util.js';
 
 const N = 10; // electrones (y protones) que se dibujan en cada objeto neutro
@@ -156,7 +156,9 @@ export function escenaElectrica(app, grupo) {
   poner('frotar'); ponerCargas();
 
   const _v = new THREE.Vector3();
-  return {
+  // Modo docente: el frotado dura un momento; otro Av Pág lo completa
+  Object.assign(app.ganchos, { corriendo: () => st.frotando > 0, completar: () => { for (let g = 0; g < 200 && st.frotando > 0; g++) escena.actualizar(1 / 60, st.t); app.despertar(600); } });
+  const escena = {
     actualizar(dt, t) {
       st.t += dt;
       const m = st.modo;
@@ -201,7 +203,7 @@ export function escenaElectrica(app, grupo) {
           globo.position.set(pivote.x - Math.sin(st.ang) * L, pivote.y - Math.cos(st.ang) * L, 0);
           globo2.position.set(pivote.x + Math.sin(st.ang) * L, pivote.y - Math.cos(st.ang) * L, 0);
           qGlobo.position.set(0, -2.6, 0);
-          cambiarTexto(qGlobo, st.q ? `Cada globo: carga ${st.q} → se repelen` : 'Globos neutros: cuelgan juntos', OPT_Q);
+          cambiarTexto(qGlobo, st.q ? `Cada globo: carga ${st.q}${guardaRespuesta(app) ? '' : ' → se repelen'}` : 'Globos neutros: cuelgan juntos', OPT_Q);
         } else {
           lana.position.set(4.6, -0.8, 0); lana.rotation.z = Math.PI / 2;
           const meta = st.q ? 0.32 : 0;
@@ -235,4 +237,5 @@ export function escenaElectrica(app, grupo) {
     salir() { des.forEach(x => x.dispose()); },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };
+  return escena;
 }
