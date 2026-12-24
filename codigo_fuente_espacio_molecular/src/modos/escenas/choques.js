@@ -20,15 +20,20 @@ function montaje(app, fin, tipo) {
       .forEach(([x, y, w, al]) => tl.caja(w, al, 0.6, marco, x, y, 0));
     const fondo = tl.basico({ color: '#FF8A1F', transparent: true, opacity: 0, depthWrite: false });
     tl.caja(W, H, 0.05, fondo, cx, cy, -0.5);
-    const mA = tl.mat({ color: '#2563D9', roughness: 0.35 }), mB = tl.mat({ color: '#F08A24', roughness: 0.35 }), mP = tl.mat({ color: '#1F8A4C', roughness: 0.3 });
+    const mA = tl.mat({ color: '#2563D9', roughness: 0.35 }), mB = tl.mat({ color: '#F08A24', roughness: 0.35 }), mHalo = tl.basico({ color: '#1F8A4C', transparent: true, opacity: 0.3, depthWrite: false });
     const N = 40;
     const bolas = Array.from({ length: N }, () => tl.bola(RADIO, mA, 0, 0, 0));
-    const socios = Array.from({ length: N }, () => tl.bola(RADIO * 0.82, mP, 0, 0, 0));
     const geoCubo = tl.guardar(new THREE.BoxGeometry(LADO * 0.92, LADO * 0.92, LADO * 0.92));
+    // el producto es la A y la B que chocaron, ahora unidas: cada una conserva su color. El halo verde, detrás, solo avisa «producto»
+    const socios = Array.from({ length: N }, () => (gas ? tl.bola(RADIO, mB, 0, 0, 0) : tl.malla(geoCubo, mB, 0, 0, 0)));
+    const halos = Array.from({ length: N }, () => { const o = tl.bola(1, mHalo, 0, 0, 0); o.scale.set(RADIO * 2.35, RADIO * 1.8, 0.01); return o; });
     const piezas = gas ? [] : Array.from({ length: 64 }, () => tl.malla(geoCubo, mB, 0, 0, 0));
     // leyenda de colores sobre la caja
-    const ley = (x, m, t) => { tl.bola(0.2, m, x, 3.2, 0); tl.cartel(t, 0.5, x + 0.35, 3.2, 0).center.set(0, 0.5); };
-    ley(CAJA.x0 + 0.3, mA, 'A'); ley(CAJA.x0 + 2, mB, gas ? 'B' : 'B (sólido)'); ley(CAJA.x0 + 5.2, mP, gas ? 'producto AB' : 'producto');
+    const cuboB = (x) => { const o = tl.malla(geoCubo, mB, x, 3.2, 0); o.scale.setScalar(0.9); return o; };
+    const ley = (x, dibujar, t, ancho = 0.35) => { dibujar(x); tl.cartel(t, 0.5, x + ancho, 3.2, 0).center.set(0, 0.5); };
+    ley(CAJA.x0 + 0.3, (x) => tl.bola(0.2, mA, x, 3.2, 0), 'A');
+    ley(CAJA.x0 + 2, (x) => (gas ? tl.bola(0.2, mB, x, 3.2, 0) : cuboB(x)), gas ? 'B' : 'B (sólido)');
+    ley(CAJA.x0 + 5.2, (x) => { tl.bola(0.2, mA, x - 0.13, 3.2, 0); if (gas) tl.bola(0.2, mB, x + 0.15, 3.2, 0.04); else cuboB(x + 0.2); const o = tl.bola(1, mHalo, x + 0.02, 3.2, -0.3); o.scale.set(0.54, 0.38, 0.01); }, gas ? 'producto AB' : 'producto', 0.6);
     const contador = tl.cartel(' ', 0.52, 0, -3.55, 0);
 
     let sim = null, antes = null, t = 0, listo = false, mirando = null;
@@ -82,11 +87,16 @@ function montaje(app, fin, tipo) {
         const f = sim.fotos[Math.min(sim.fotos.length - 1, Math.round(e.t / PASO))];
         bolas.forEach((b, i) => {
           const est = i < sim.n ? f.est[i] : 3;
-          b.visible = est !== 3; socios[i].visible = gas && est === 2;
+          b.visible = est !== 3; socios[i].visible = halos[i].visible = est === 2;
           if (est === 3) return;
-          b.material = est === 0 ? mA : est === 1 ? mB : mP;
-          b.position.set(f.pos[2 * i], f.pos[2 * i + 1], 0);
-          if (socios[i].visible) { b.position.x -= RADIO * 0.55; socios[i].position.set(f.pos[2 * i] + RADIO * 0.75, f.pos[2 * i + 1], 0.05); }
+          // al unirse nadie cambia de color: la que sigue moviéndose es la misma A (o B) de la partida
+          const eraB = sim.fotos[0].est[i] === 1, x = f.pos[2 * i], y = f.pos[2 * i + 1];
+          b.material = eraB ? mB : mA;
+          b.position.set(x, y, 0);
+          if (est !== 2) return;
+          b.position.x -= RADIO * 0.65; halos[i].position.set(x, y, -RADIO - 0.03); // detrás: así no tiñe a A ni a B
+          if (gas) socios[i].material = eraB ? mA : mB;
+          socios[i].position.set(x + RADIO * (gas ? 0.65 : 0.85), y, 0.05);
         });
         piezas.forEach((c, k) => { c.visible = f.vivos ? f.vivos[k] : true; });
         fondo.opacity = st.temp === 'caliente' ? 0.12 : 0;

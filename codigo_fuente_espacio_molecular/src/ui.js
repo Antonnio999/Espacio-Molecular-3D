@@ -695,6 +695,8 @@ export function crearAnuncios(app) {
   }
   const destello = () => { if (!visible || visible.tipo !== 'aviso') return; fr.classList.remove('nueva'); void fr.offsetWidth; fr.classList.add('nueva'); };
   x.addEventListener('click', () => { x.blur(); if (visible) cerrar(visible); });
+  // una frase puede llevar un botón hacia otra sección: <button class="fr-ir" data-ir="modo/sección">
+  fr.addEventListener('click', (e) => { const b = e.target.closest('[data-ir]'); if (b) app.irModo(...b.dataset.ir.split('/')); });
   fr.addEventListener('keydown', (e) => { if (e.key === 'Escape' && visible) { e.preventDefault(); e.stopPropagation(); cerrar(visible); } });
 
   /* ----- botón «Preguntas» y su caja ----- */

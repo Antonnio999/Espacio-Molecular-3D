@@ -167,7 +167,7 @@ function crearMacro() {
   const geoB = new THREE.SphereGeometry(1, 12, 8), matB = new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.6, roughness: 0.02, metalness: 0.2, depthWrite: false });
   const burb = new THREE.InstancedMesh(geoB, matB, 80); burb.count = 0; burb.renderOrder = 3;
   des.push(geoB, matB);
-  // vapor que sale del agua caliente y niebla cuando todo es gas
+  // gotitas sobre el agua caliente y al enfriarse el vapor. El vapor mismo no se ve: con todo en gas la niebla es casi nula
   const nubes = [];
   for (let i = 0; i < 40; i++) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaNube(), color: '#AFC0D6', transparent: true, opacity: 0, depthWrite: false }));
@@ -175,6 +175,7 @@ function crearMacro() {
     s.renderOrder = 4; des.push(s.material);
     g.add(s); nubes.push(s);
   }
+  const noSeVe = spriteTexto('Vapor de agua (no se ve)', 0.62, OPT_ETQ); noSeVe.visible = false; g.add(noSeVe);
   // termómetro al costado
   const term = new THREE.Group(); term.position.set(-CAJA.x - 1.15, 0, 0);
   const matRojo = new THREE.MeshStandardMaterial({ color: '#E5484D', roughness: 0.35, emissive: new THREE.Color('#A0181E'), emissiveIntensity: 0.25 });
@@ -190,7 +191,7 @@ function crearMacro() {
     term.add(raya, e);
   });
   g.add(agua, sup, burb, term);
-  return { g, agua, sup, cubos, burb, bb: [], acum: 0, nubes, col, W, P, fr: { h: 0, l: 1, v: 0 }, t: 0, des };
+  return { g, agua, sup, cubos, burb, bb: [], acum: 0, nubes, noSeVe, niebla: 0, col, W, P, fr: { h: 0, l: 1, v: 0 }, t: 0, des };
 }
 const _m4 = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q0 = new THREE.Quaternion();
 function actMacro(dt) {
@@ -242,7 +243,10 @@ function actMacro(dt) {
   M.bb = M.bb.filter(q => { q.y += q.v * dt; q.r = Math.min(0.26, q.r + dt * 0.03); return q.y < piso + nivel - q.r * 0.5 && fr.l > 0.012; });
   M.bb.forEach((q, i) => { _p.set(q.x + Math.sin(t * 5 + q.f) * 0.05, q.y, q.z); _s.setScalar(q.r); _m4.compose(_p, _q0, _s); M.burb.setMatrixAt(i, _m4); });
   M.burb.count = M.bb.length; M.burb.instanceMatrix.needsUpdate = true;
-  // vapor: penachos sobre el agua caliente y, cuando todo es gas, niebla en todo el recipiente
+  // la nube blanca son gotitas: hay cerca del agua caliente y cuando el vapor se enfría. Con todo en gas casi no queda nada que ver
+  M.niebla += ((sentido < 0 && m.tramo === 'ebullicion' ? 1 : 0) - M.niebla) * Math.min(1, dt * 1.6);
+  const nieblaGas = fr.v * (0.03 + 0.97 * M.niebla);
+  M.noSeVe.visible = fr.v > 0.98 && M.niebla < 0.3;
   const sobre = piso + nivel;
   const humo = fr.l > 0.05 && T > 55 ? Math.min(1, (T - 55) / 45) : 0;
   M.nubes.forEach(n => {
@@ -252,12 +256,12 @@ function actMacro(dt) {
       if (u.vida >= 1) { u.vida = 0; u.x = rnd(-M.W / 2 + 0.8, M.W / 2 - 0.8); u.z = rnd(-M.P / 2 + 0.6, M.P / 2 - 0.6); }
       n.position.set(u.x + Math.sin(t + u.t) * 0.3, Math.min(CAJA.y - 0.5, sobre + 0.3 + u.vida * 2.6), u.z);
       n.scale.setScalar(0.9 + u.vida * 1.6);
-      n.material.opacity = humo * 0.5 * Math.sin(Math.PI * u.vida) + fr.v * 0.12;
+      n.material.opacity = humo * 0.5 * Math.sin(Math.PI * u.vida) + nieblaGas * 0.12;
     } else {
       u.x += Math.sin(t * 0.3 + u.t * 3) * dt * 0.25; u.y += Math.cos(t * 0.25 + u.t) * dt * 0.2;
       u.x = THREE.MathUtils.clamp(u.x, -M.W / 2 + 0.9, M.W / 2 - 0.9); u.y = THREE.MathUtils.clamp(u.y, Math.max(sobre + 0.6, -CAJA.y + 0.9), CAJA.y - 0.9);
       n.position.set(u.x, u.y, u.z); n.scale.setScalar(2.6);
-      n.material.opacity = fr.v * 0.38;
+      n.material.opacity = nieblaGas * 0.38;
     }
     n.visible = n.material.opacity > 0.005;
   });
@@ -273,7 +277,7 @@ function actMacro(dt) {
 const ESTADOS = {
   solido: ['Sólido (hielo)', 'Las moléculas están muy juntas y ordenadas. Solo vibran en su lugar. El sólido tiene forma y volumen propios.'],
   liquido: ['Líquido (agua)', 'Las moléculas siguen juntas, pero se deslizan unas sobre otras. El líquido toma la forma del recipiente y mantiene su volumen.'],
-  gas: ['Gas (vapor de agua)', 'Las moléculas están muy separadas y se mueven rápido en todas direcciones. El gas ocupa todo el recipiente.'],
+  gas: ['Gas (vapor de agua)', 'Las moléculas están muy separadas y se mueven rápido en todas direcciones. El gas ocupa todo el recipiente. El <b>vapor de agua no se ve</b>: la “nube” blanca son gotitas que aparecen cuando se enfría.'],
 };
 // el termómetro deslizable dice hasta dónde calentar o enfriar; la temperatura del agua cambia de a poco
 function ponerT(T) {
@@ -295,7 +299,7 @@ function ponerEstado() {
   if (txt + nombre === est.letrero) return;
   est.letrero = txt + nombre; est.estado = e;
   est.ui.valor.textContent = grados(t);
-  est.ui.nombre.textContent = nombre; est.ui.desc.textContent = desc;
+  est.ui.nombre.textContent = nombre; est.ui.desc.innerHTML = desc;
   cambiarTexto(est.term, txt, OPT_ETQ);
 }
 const CAMBIOS = {

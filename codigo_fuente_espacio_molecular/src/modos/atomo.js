@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, cerrarHojaCon, pestanasTeclado, enTope, COMPACTO, IC } from '../ui.js';
+import { h, aviso, boton, interruptor, num, controlesPantalla, quitarPanelDer, cerrarHojaCon, pestanasTeclado, enTope, COMPACTO, IC } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -241,9 +241,13 @@ export const atomo = {
     est = { p: 6, n: 6, e: 6, g: null };
     app.panel.append(
       texto('Agregue o quite partículas y mire cómo cambia el átomo. Los <b>protones</b> definen qué elemento es; los <b>neutrones</b>, el isótopo; y los <b>electrones</b>, si es un átomo neutro o un ion.'),
+      h('p', { class: 'ptxt', id: 'modeloCapas', html: 'Es el <b>modelo de capas</b>: sirve para contar electrones. En la realidad no giran en anillos y el núcleo es muchísimo más chico.' }),
+      h('div', { class: 'acciones', 'data-quedar': true }, boton('Ver el modelo actual ›', () => app.irModo('modelos', 'cuantico'), 'mini')),
       texto('Arrastre una partícula desde su bandeja hasta el átomo, o use los botones − y +.', 'suave'),
     );
     controlesPantalla(app, ...bandejas(app));
+    // con el panel cerrado (celular) la aclaración también se lee en la escena, y lleva al modelo actual
+    app.anuncio.guia('Es el <b>modelo de capas</b>: sirve para contar electrones. <button class="fr-ir" data-ir="modelos/cuantico">Ver el modelo actual ›</button>');
     panelAtomo(app);
     construir3D(app); actualizarPanel(app);
     verAtomo(app);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h, aviso, seccion, segmentado, interruptor, boton, num, carrusel, menuCapas, controlesPantalla, sepDock, instruccion, IC } from '../ui.js';
 import { EL, MOL } from '../quimica.js';
 import { GEO, MAT, spriteTexto, cambiarTexto, lineaPuntos, ponerLineaPuntos } from '../graficos.js';
-import { arcoAngulo, anguloEntre } from '../enlace_geom.js';
+import { arcoAngulo, anguloEntre, perpendicular } from '../enlace_geom.js';
 import { Mundo } from '../mundo.js';
 import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
@@ -22,6 +22,17 @@ const GEOS = [
   ['h2o', 'Angular', 'H₂O', '2 enlaces, 2 pares libres', '≈ 104,5°'],
 ];
 const SEPARACION = 4.3;
+// El amoníaco se gira entero (sus coordenadas no cambian): el par libre, que en los datos apunta hacia atrás, queda arriba y
+// un poco hacia quien mira. Así se ve la pirámide y no se confunde con el trifluoruro de boro, que es plano.
+// El primer hidrógeno queda adelante y los otros dos a los lados: se ven los tres.
+const GIRO_NH3 = (() => {
+  const base = (a, b) => new THREE.Matrix4().makeBasis(a, b, a.clone().cross(b));
+  const par = new THREE.Vector3(0.08, 0.9, 0.42).normalize();
+  const frente = new THREE.Vector3(-0.35, 0, 1).addScaledVector(par, -(par.z - 0.35 * par.x)).normalize();
+  const [, x, y] = MOL.nh3.at[1];
+  return new THREE.Quaternion().setFromRotationMatrix(base(par, frente).multiply(base(new THREE.Vector3(0, 0, -1), new THREE.Vector3(x, y, 0).normalize()).transpose()));
+})();
+const SOBRE_NUBE = 1.62; // el nombre del amoníaco va sobre la nube de su par libre, no encima de ella
 function geometria(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true, electrones: false, auto: false } });
   est = { arcos: [], lobulos: [], lp: true, verArcos: true, items: [], foco: null, firma: '' };
@@ -101,7 +112,7 @@ function enfocar(app, foco) {
   GEOS.forEach(([k, forma, f], i) => {
     if (foco != null && i !== foco) return;
     const x = foco != null ? 0 : (i - 2) * SEPARACION;
-    const A = mundo.agregarMolecula(k, new THREE.Vector3(x, 0, 0));
+    const A = mundo.agregarMolecula(k, new THREE.Vector3(x, 0, 0), k === 'nh3' ? { rot: GIRO_NH3 } : {});
     const t = etq(foco != null ? `${f} · ${forma}` : forma, foco != null ? 0.42 : 0.5);
     t.position.set(x, foco != null ? -2.2 : -2.6, 0); grupo.add(t);
     est.items.push({ i, c: mundo.compDe(A[0]), t });
@@ -113,8 +124,8 @@ function enfocar(app, foco) {
   if (foco != null) est.ins.ocultar();
   app.renderer.domElement.style.cursor = '';
   const caja = foco != null
-    ? new THREE.Box3(new THREE.Vector3(-2.2, -2.6, -1), new THREE.Vector3(2.2, 1.9, 1))
-    : new THREE.Box3(new THREE.Vector3(-2 * SEPARACION - 1.8, -3, -1), new THREE.Vector3(2 * SEPARACION + 1.8, 1.9, 1));
+    ? new THREE.Box3(new THREE.Vector3(-2.2, -2.6, -1), new THREE.Vector3(2.2, GEOS[foco][0] === 'nh3' ? 2.2 : 1.9, 1))
+    : new THREE.Box3(new THREE.Vector3(-2 * SEPARACION - 1.8, -3, -1), new THREE.Vector3(2 * SEPARACION + 1.8, 2, 1));
   app.encuadrarLibre(caja, new THREE.Vector3(0, 0.15, 1), foco != null ? 1.1 : 1.02);
 }
 // Los arcos y letreros se rehacen solo cuando algo cambió (otra molécula en foco, un átomo movido o una capa): antes se
@@ -145,7 +156,9 @@ function actGeometria() {
       const et = spriteTexto(texto, 0.34, { color: '#FFFFFF', fondo: '#E0571F', tam: 40, peso: 800, padding: 12, depthTest: false, orden: 9 });
       et.userData.ocluible = true;
       const medio = new THREE.Vector3(...ar.medio);
-      et.position.copy(medio).addScaledVector(medio.clone().sub(ce.p).normalize(), 0.45);
+      // en una molécula recta (180°) el arco pasa por delante del átomo: el rótulo va debajo, para no quedar sobre el enlace
+      const haciaR = ar.angulo > 175 ? new THREE.Vector3(...perpendicular(p0, p1, [0, -1, 0])) : medio.clone().sub(ce.p).normalize();
+      et.position.copy(ar.angulo > 175 ? ce.p.clone().addScaledVector(haciaR, R) : medio).addScaledVector(haciaR, 0.45);
       grupo.add(linea, et);
       est.arcos.push({ linea, et, centro, p0: ar.puntos[0], p1: ar.puntos[ar.puntos.length - 1], real: anguloEntre(p0.map((v, i) => v - centro[i]), p1.map((v, i) => v - centro[i])), texto });
     }
@@ -323,6 +336,7 @@ export const fuerzas = {
     if (!mundo) return;
     if (sub === 'puentes' || sub === 'dipolo') actInteracciones(app, dt);
     mundo.actualizar(dt);
+    if (sub === 'geometria' && est.lp) est.items.forEach(({ i, c }) => { if (GEOS[i][0] === 'nh3' && c.eti) c.eti.position.y = Math.max(c.eti.position.y, mundo.centro(c).p.y + SOBRE_NUBE); });
     if (sub === 'geometria') { est.tArco = (est.tArco || 0) + dt; if (est.tArco > 0.12) { est.tArco = 0; actGeometria(); } }
   },
   caja() { return mundo ? mundo.caja() : null; },

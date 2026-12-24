@@ -62,7 +62,7 @@ const CONCEPTOS = [
   ['kelvin', 'Escala Kelvin', '8-11', ['experimentos/temperatura'], 'Escala de temperatura que parte en el cero absoluto. Los grados Celsius se pasan a kelvin sumando 273,15.', { claves: 'celsius fahrenheit cero absoluto' }],
 
   /* ---------- OA 12: modelos atómicos ---------- */
-  ['atomo', 'Átomo', '8-12', ['atomo/armar', 'modelos/comparar'], 'La partícula más pequeña de un elemento que conserva sus propiedades: un núcleo con protones y neutrones, rodeado de electrones.', { ver: ['nucleo', 'electron', 'proton', 'neutron'], curso: ['8', '1m'] }],
+  ['atomo', 'Átomo', '8-12', ['atomo/armar', 'modelos/comparar'], 'La unidad más pequeña de un elemento: un núcleo con protones y neutrones, rodeado de electrones. El color, el brillo o la dureza no son de un átomo solo: aparecen cuando hay muchísimos juntos.', { ver: ['nucleo', 'electron', 'proton', 'neutron'], curso: ['8', '1m'] }],
   ['modelo-atomico', 'Modelo atómico', '8-12', ['modelos/comparar'], 'Representación que explica cómo es un átomo según la evidencia disponible; se cambia cuando aparecen datos que no encajan.', { ver: ['dalton-m', 'thomson-m', 'rutherford-m', 'bohr-m', 'cuantico-m'] }],
   ['dalton-m', 'Modelo de Dalton', '8-12', ['modelos/dalton'], 'Los átomos son esferas indivisibles; los de un mismo elemento son iguales y se combinan en proporciones fijas.', { ver: ['modelo-atomico', 'proporciones-definidas'] }],
   ['thomson-m', 'Modelo de Thomson', '8-12', ['modelos/thomson'], 'El átomo es una esfera de carga positiva con electrones incrustados, propuesta tras descubrir el electrón con rayos catódicos.', { ver: ['electron'], claves: 'budin pasas rayos catodicos' }],

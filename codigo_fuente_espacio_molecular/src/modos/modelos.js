@@ -884,6 +884,7 @@ function dibujarOrbital(app) {
 }
 // doble rendija: los electrones llegan de a uno y entre todos dibujan franjas
 const MAXI = 2600;
+const SALE = 0.12; // fracción del viaje en que se ve cada electrón cuando no se mira la rendija: apenas asoma del cañón
 function rendija(app) {
   const g = lienzo({ vista: 'experimento', mirar: false, n: 0, acum: 0, vuelo: [], marca: null });
   const canon = propia(new THREE.BoxGeometry(2.2, 1.2, 1.2), matColor('#6B7280')); canon.position.x = -9; g.add(canon);
@@ -911,8 +912,9 @@ function actRendija(dt) {
     v.t += dt * 1.1;
     if (v.t >= 1) { v.t -= 1; v.y = Math.random() < 0.5 ? 0.95 : -0.95; }
     const k = v.t / 0.6;
-    v.e.visible = v.t < 0.95;
-    if (k < 1) v.e.position.set(-7.9 + k * 4.9, v.y * k, 0.2);
+    // sin mirar no se sabe por dónde va: solo se lo ve salir del cañón y, después, su punto en la pantalla
+    v.e.visible = est.mirar ? v.t < 0.95 : v.t < SALE;
+    if (k < 1) v.e.position.set(-7.9 + k * 4.9, est.mirar ? v.y * k : 0, 0.2);
     else v.e.position.set(-3 + (v.t - 0.6) / 0.4 * 5, v.y * (1 + (v.t - 0.6)), 0.2);
   });
   est.acum += dt * 90;
@@ -954,10 +956,10 @@ function cuantico(app) {
         est.marca = h('b', {}, '0');
         caja.append(
           seccion('Doble rendija',
-            interruptor('Mirar por cuál rendija pasa', false, (on) => { est.mirar = on; limpiarPantalla(); aviso(on ? 'Al averiguar por dónde pasa cada electrón, las franjas desaparecen: quedan solo dos bandas.' : 'Sin mirar, vuelven las franjas: cada electrón se comporta como una onda.', on ? 'info' : 'ok', 4600); }),
+            interruptor('Mirar por cuál rendija pasa', false, (on) => { est.mirar = on; limpiarPantalla(); aviso(on ? 'Al averiguar por dónde pasa cada electrón, las franjas desaparecen: quedan solo dos bandas.' : 'Sin mirar, solo se sabe dónde llegó cada electrón. Su camino no se conoce. Vuelven las franjas, como las de una onda.', on ? 'info' : 'ok', 4600); }),
             h('div', { class: 'acciones' }, boton('Limpiar pantalla', limpiarPantalla))),
           h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Electrones en la pantalla', est.marca)),
-          texto('Cada electrón deja un solo punto, pero entre miles forman <b>franjas</b>, como lo harían dos ondas. Por eso no se puede decir por dónde va: solo dónde es probable hallarlo.'),
+          texto('Sin mirar, solo se sabe <b>dónde llegó</b> cada electrón. Su camino no se conoce. Cada uno deja un solo punto, pero entre miles forman <b>franjas</b>, como lo harían dos ondas.'),
           texto('Esquema: los electrones y las rendijas no están a escala.', 'suave'));
         return;
       }
