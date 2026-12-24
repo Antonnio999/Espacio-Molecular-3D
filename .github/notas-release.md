@@ -4,14 +4,15 @@ Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no p
 
 Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
-### Novedades de la {VERSION} (pulido visual y uso en celular)
+### Novedades de la {VERSION} (Modo docente 2.0 y pantalla nueva)
 
-- **Letreros sin caja:** texto con un borde fino que se lee en las 6 paletas, cada uno junto a lo que nombra. Con «Ninguno» también se ocultan sus líneas guía.
-- **Escenas más grandes y centradas:** *La casa*, los modelos atómicos, los enlaces, la inducción eléctrica y la llama aprovechan mejor la pantalla.
-- **Avisos en orden:** se muestran de a uno, sin borrarse entre ellos ni tapar los paneles.
-- **Botones que responden:** los que no tienen nada que hacer se ven apagados o explican qué falta.
-- **Celular acostado:** el panel parte plegado, se abre un recuadro a la vez y la barra de abajo se desliza en una sola fila.
-- Se corrigió una pérdida de memoria en *Iónicos y covalentes en la práctica* que podía poner lenta la app.
+- **Modo docente 2.0:** el modelo ocupa casi toda la pantalla y abajo quedan los momentos de la sección. Se recorren con Av Pág y Re Pág o con el control remoto. F2 y F4 abren el mismo modo.
+- **Pregunta para proyectar:** aparece sin alternativas ni respuesta, para dar tiempo de pensar. La respuesta sale recién con «Mostrar respuesta».
+- **Pantalla más despejada:** botones en un riel angosto, controles en una sola fila y lo secundario guardado en «Capas».
+- **Celular:** botones más grandes para el dedo y recuadros que se abren de a uno, con el celular vertical o acostado.
+- **Explicaciones más precisas:** en el enlace iónico se ve primero el paso del electrón, después los iones y recién entonces la atracción. «Límites del modelo» llega a 20 temas más.
+- **Nombres nuevos:** «Preset de clase» ahora es «Clase guardada», y «Guía para el docente», «Ideas para la clase». Las clases guardadas con la 1.3.0 se abren igual.
+- Desde la 1.3.0: letreros sin caja, escenas más grandes, avisos de a uno y celular acostado ordenado.
 - Desde la 1.2.0: letreros que no se pisan, cámara que gira 360°, botón «Preguntas», mapa de Chile con las 16 regiones y circuitos con clic directo.
 - Desde la 1.1.0: app liviana para **Windows, Mac y Linux**, tabla periódica 3D con colores nuevos y "Guardar como" nativo.
 

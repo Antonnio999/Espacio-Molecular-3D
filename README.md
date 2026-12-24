@@ -8,32 +8,32 @@ Funciona en el computador, la tableta y el celular. Funciona sin internet una ve
 
 ## Descargas: ¿qué archivo es para mi computador?
 
-Versión actual: **1.3.0** (edición liviana, hecha con Tauri). Todos los archivos están en la página del **[Release v1.3.0](https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.3.0)**. Descargue solo el de su sistema:
+Versión actual: **1.4.0** (edición liviana, hecha con Tauri). Todos los archivos están en la página del **[Release v1.4.0](https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.4.0)**. Descargue solo el de su sistema:
 
 | Sistema | Versión | Archivo | Notas |
 |---|---|---|---|
-| 🪟 **Windows 10 / 11** (recomendada) | 1.3.0 | [`Espacio-Molecular-3D_1.3.0_Windows_Instalador.exe`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.3.0/Espacio-Molecular-3D_1.3.0_Windows_Instalador.exe) | ~2 MB. Usa WebView2, que ya viene en Windows. No pide permisos de administrador. |
-| 🍎 **Mac con chip Apple (M1, M2, M3, M4) o Intel** | 1.3.0 | [`Espacio-Molecular-3D_1.3.0_macOS-Universal_AppleSilicon-e-Intel.dmg`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.3.0/Espacio-Molecular-3D_1.3.0_macOS-Universal_AppleSilicon-e-Intel.dmg) | Un solo archivo "universal" para todos los Mac. La primera vez se abre con clic derecho → Abrir (ver abajo). |
-| 🐧 **Linux** (casi cualquier distribución) | 1.3.0 | [`Espacio-Molecular-3D_1.3.0_Linux_x86-64.AppImage`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.3.0/Espacio-Molecular-3D_1.3.0_Linux_x86-64.AppImage) | No se instala: se le da permiso de ejecución y se abre con doble clic. |
-| 🐧 **Ubuntu, Debian, Linux Mint** | 1.3.0 | [`Espacio-Molecular-3D_1.3.0_Linux_Ubuntu-Debian-Mint_amd64.deb`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.3.0/Espacio-Molecular-3D_1.3.0_Linux_Ubuntu-Debian-Mint_amd64.deb) | Se instala con doble clic, como cualquier programa. |
+| 🪟 **Windows 10 / 11** (recomendada) | 1.4.0 | [`Espacio-Molecular-3D_1.4.0_Windows_Instalador.exe`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.4.0/Espacio-Molecular-3D_1.4.0_Windows_Instalador.exe) | ~2 MB. Usa WebView2, que ya viene en Windows. No pide permisos de administrador. |
+| 🍎 **Mac con chip Apple (M1, M2, M3, M4) o Intel** | 1.4.0 | [`Espacio-Molecular-3D_1.4.0_macOS-Universal_AppleSilicon-e-Intel.dmg`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.4.0/Espacio-Molecular-3D_1.4.0_macOS-Universal_AppleSilicon-e-Intel.dmg) | Un solo archivo "universal" para todos los Mac. La primera vez se abre con clic derecho → Abrir (ver abajo). |
+| 🐧 **Linux** (casi cualquier distribución) | 1.4.0 | [`Espacio-Molecular-3D_1.4.0_Linux_x86-64.AppImage`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.4.0/Espacio-Molecular-3D_1.4.0_Linux_x86-64.AppImage) | No se instala: se le da permiso de ejecución y se abre con doble clic. |
+| 🐧 **Ubuntu, Debian, Linux Mint** | 1.4.0 | [`Espacio-Molecular-3D_1.4.0_Linux_Ubuntu-Debian-Mint_amd64.deb`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.4.0/Espacio-Molecular-3D_1.4.0_Linux_Ubuntu-Debian-Mint_amd64.deb) | Se instala con doble clic, como cualquier programa. |
 | 🌐 **Web / app instalable (PWA)** | siempre la última | https://antonnio999.github.io/Espacio-Molecular-3D/ | Computador, tableta y celular. Se puede instalar como app desde el navegador (ver abajo). |
-| 📄 **Archivo suelto, sin instalar** | 1.3.0 | [`Espacio_Molecular_3D_1.3.0.html`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.3.0/Espacio_Molecular_3D_1.3.0.html) | Se abre con doble clic en cualquier navegador. Sirve para pendrives y salas sin internet. |
+| 📄 **Archivo suelto, sin instalar** | 1.4.0 | [`Espacio_Molecular_3D_1.4.0.html`](https://github.com/antonnio999/Espacio-Molecular-3D/releases/download/v1.4.0/Espacio_Molecular_3D_1.4.0.html) | Se abre con doble clic en cualquier navegador. Sirve para pendrives y salas sin internet. |
 | 🗄️ Windows, versión anterior (Electron) | 1.0.0 / 1.0.2 | `Instalar Espacio Molecular 3D 1.0.0.exe` (enlace de OneDrive y código QR de siempre) | Se mantiene como respaldo. Las novedades salen desde la 1.1.0. |
 
-### Novedades de la 1.3.0 (pulido visual y uso en celular)
+### Novedades de la 1.4.0 (Modo docente 2.0 y pantalla nueva)
 
-- **Letreros sin caja:** texto con un borde fino que se lee en las 6 paletas, cada uno junto a lo que nombra. Con «Ninguno» también se ocultan sus líneas guía.
-- **Escenas más grandes y centradas:** *La casa*, los modelos atómicos, los enlaces, la inducción eléctrica y la llama aprovechan mejor la pantalla.
-- **Avisos en orden:** se muestran de a uno, sin borrarse entre ellos ni tapar los paneles.
-- **Botones que responden:** los que no tienen nada que hacer se ven apagados o explican qué falta.
-- **Celular acostado:** el panel parte plegado, se abre un recuadro a la vez y la barra de abajo se desliza en una sola fila.
-- Se corrigió una pérdida de memoria en *Iónicos y covalentes en la práctica* que podía poner lenta la app.
+- **Modo docente 2.0:** el modelo ocupa casi toda la pantalla y abajo quedan los momentos de la sección. Se recorren con Av Pág y Re Pág o con el control remoto. F2 y F4 abren el mismo modo.
+- **Pregunta para proyectar:** aparece sin alternativas ni respuesta, para dar tiempo de pensar. La respuesta sale recién con «Mostrar respuesta».
+- **Pantalla más despejada:** botones en un riel angosto, controles en una sola fila y lo secundario guardado en «Capas».
+- **Celular:** botones más grandes para el dedo y recuadros que se abren de a uno, con el celular vertical o acostado.
+- **Explicaciones más precisas:** en el enlace iónico se ve primero el paso del electrón, después los iones y recién entonces la atracción. «Límites del modelo» llega a 20 temas más.
+- **Nombres nuevos:** «Preset de clase» ahora es «Clase guardada», y «Guía para el docente», «Ideas para la clase». Las clases guardadas con la 1.3.0 se abren igual.
 
 ### ¿Cómo la uso?
 
 - **Windows:** descargue el `.exe` y ábralo (ver «Primera vez» más abajo). Se instala solo para su usuario.
 - **Mac:** descargue el `.dmg` desde el Release. *Sin instalar:* abra la web en **Safari** y use **Archivo → Añadir al Dock** (macOS Sonoma 14 o más nuevo), o en Chrome/Edge el botón «Instalar como app». Con el archivo `.html` también se puede usar sin instalar nada.
-- **Navegador, sin conexión:** descargue `Espacio_Molecular_3D_1.3.0.html` y ábralo con doble clic; todo va dentro de ese archivo. La web instalada como app también funciona sin internet después de abrirla una vez con conexión.
+- **Navegador, sin conexión:** descargue `Espacio_Molecular_3D_1.4.0.html` y ábralo con doble clic; todo va dentro de ese archivo. La web instalada como app también funciona sin internet después de abrirla una vez con conexión.
 
 ### Primera vez en cada sistema
 
@@ -47,7 +47,7 @@ Hace falta porque la app no está firmada con una cuenta de Apple. En macOS 15 o
 
 **Linux:**
 - `.AppImage`: clic derecho → *Propiedades* → *Permisos* → "Permitir ejecutar como programa" (o `chmod +x` en la terminal) y doble clic.
-- `.deb`: doble clic, o en la terminal `sudo apt install ./Espacio-Molecular-3D_1.3.0_Linux_Ubuntu-Debian-Mint_amd64.deb`.
+- `.deb`: doble clic, o en la terminal `sudo apt install ./Espacio-Molecular-3D_1.4.0_Linux_Ubuntu-Debian-Mint_amd64.deb`.
 
 ### Instalarla desde el navegador (PWA)
 
