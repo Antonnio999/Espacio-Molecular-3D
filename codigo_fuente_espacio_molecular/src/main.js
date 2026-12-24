@@ -784,7 +784,7 @@ app.zonaCambio = () => {
   if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) app.encuadrarLibre(c.caja, c.dir, c.margen, { suave: true });
   else ajustar(true);
 };
-{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); }
+{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); ojo.observe(fichaEl); }
 // vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
 app.reencuadrar = () => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); };
 ajustar();

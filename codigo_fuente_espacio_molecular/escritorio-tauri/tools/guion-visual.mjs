@@ -216,7 +216,8 @@ export async function correr(h) {
   await entrar('estequiometria/limitante');
   await clic('.segb', 'Valla de hierro', { pausa: 900 });
   const dice = () => js(`(()=>{const t=[]; __em3d.scene.traverseVisible(o=>{ if(o.isSprite && o.userData.dice) t.push(o.userData.dice.replace(/\\n/g,' ')); }); return t.join(' | ');})()`);
-  const eF = (await js(`[...document.querySelectorAll('input[type=range]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('aria-label'))`))[0];
+  const eF = await js(`document.querySelector('#barra input[type=range]').getAttribute('aria-label')`); // puede estar en «Capas»
+  await panel('abierto');
   const bl = await bloques();
   comprobar(/150\/1117|0,134|0,13/.test(bl), `valla: 10 g de Fe → 150/1117 mol o 0,134 de O₂ (${bl.slice(0, 120)})`);
   await mover(eF, 0); await esperar(500);
@@ -226,6 +227,7 @@ export async function correr(h) {
   await clic('.segb', '0,05 mol', { pausa: 400 });
   await clic('#barra .baccion', '', { pausa: 200 }); // Oxidar
   await esperar(7500);
+  await panel('abierto'); // al reproducir, «Leer» se achica a resumen
   const fin = await dice() + ' ' + await textoPanel();
   comprobar(/reactivo limitante/i.test(fin), 'valla 60 g y 0,05 mol de O₂: dice cuál es el reactivo limitante');
   comprobar(/O₂ es el reactivo limitante/.test(fin), 'valla: con poco O₂ el limitante es el O₂');

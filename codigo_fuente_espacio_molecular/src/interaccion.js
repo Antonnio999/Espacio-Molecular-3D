@@ -168,8 +168,9 @@ export class Interaccion {
     const normal = new THREE.Vector3(); cam.getWorldDirection(normal);
     const plano = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, t.punto);
     const tomar = () => { this.app.controls.enabled = false; try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} };
-    if (t.atomo) { m.seleccionar(t.atomo); this.alSeleccionar && this.alSeleccionar(t.atomo); }
     const herr = this.herr;
+    // la ficha se abre al soltar: si se abriera al tocar, la vista se correría con el átomo en la mano. Midiendo no se abre
+    if (t.atomo) { m.seleccionar(t.atomo); this.porMostrar = herr === 'medir' || herr === 'borrar' ? null : t.atomo; }
     if (herr === 'mover' && t.atomo && this.mundo.editable !== 'nada') {
       const c = m.compDe(t.atomo);
       this.estado = { tipo: e.shiftKey ? 'girar' : 'mover', comp: c, plano, ultimo: t.punto.clone(), x: e.clientX, y: e.clientY, movio: false };
@@ -304,6 +305,8 @@ export class Interaccion {
         this.alSeleccionar && this.alSeleccionar(m.sel);
       }
     }
+    const a = this.porMostrar; this.porMostrar = null;
+    if (a && m && m.sel === a && this.alSeleccionar) this.alSeleccionar(a);
     this.guia.visible = false;
     this.estado = null;
     this.inicio = null;
