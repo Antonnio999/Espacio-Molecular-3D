@@ -194,7 +194,7 @@ export function escenaCadenas(app, grupo) {
   const fin = cierre(app, 'vida/cadenas', [
     { id: 'base', q: '¿Por qué el carbono es la base de las moléculas de la vida?', op: ['Forma 4 enlaces y cadenas estables de muchas formas', 'Es el elemento más abundante de la Tierra', 'Es un metal muy resistente'], ok: 0,
       si: 'Cadenas, ramas, anillos, enlaces dobles: millones de moléculas distintas.', no: 'Mire las formas: ¿cuántas cosas distintas puede armar con carbono?' },
-    { id: 'sio2', q: '¿Qué forma el silicio cuando se une con el oxígeno?', op: ['SiO₂, un sólido en red (arena, cuarzo)', 'Un gas como el CO₂ que las plantas respiran', 'Nada: el silicio no reacciona'], ok: 0,
+    { id: 'sio2', q: '¿Qué forma el silicio cuando se une con el oxígeno?', op: ['SiO₂, un sólido en red (arena, cuarzo)', 'Un gas como el CO₂ que las plantas usan en la fotosíntesis', 'Nada: el silicio no reacciona'], ok: 0,
       si: 'El CO₂ es un gas que entra y sale de los seres vivos; el SiO₂ se queda como roca.', no: 'Mire lo que queda a la derecha después de arder.' },
   ], { unaVez: true });
   const esc = conPartes(app, grupo, [['formas', 'Formas', formas(app, fin)], ['si', 'Carbono o silicio', silicio(app, fin)]], { titulo: 'Ver' });

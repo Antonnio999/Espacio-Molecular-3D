@@ -211,11 +211,11 @@ export function completarH(mundo, comp) {
   return n;
 }
 
-// Agrega un elemento: si hay un átomo seleccionado con electrones libres, lo une a él
+// Agrega un elemento: si hay un átomo seleccionado con electrones sin pareja, lo une a él
 export function agregarElemento(app, mundo, s, alSel) {
   const sel = mundo.sel;
   if (sel && mundo.atomos.includes(sel) && mundo.electrones(sel).libres < 1) {
-    aviso(`El ${EL[sel.s].n.toLowerCase()} seleccionado ya no tiene electrones libres: el nuevo átomo queda suelto.`, 'info', 3200);
+    aviso(`El ${EL[sel.s].n.toLowerCase()} seleccionado ya no tiene electrones sin pareja: el nuevo átomo queda suelto.`, 'info', 3200);
   }
   if (sel && mundo.atomos.includes(sel)) {
     const r = mundo.puedeEnlazar(sel, { s, enl: [], qx: 0 });
@@ -263,9 +263,9 @@ export function accionesMundo(app, mundo, alSel) {
       if (!a) { aviso('Primero toque un átomo de la molécula que quiere completar.', 'alerta'); return; }
       mundo.guardar();
       const n = completarH(mundo, mundo.compDe(a));
-      aviso(n ? `Se agregaron ${n} hidrógeno${n > 1 ? 's' : ''}.` : 'Esta molécula no tiene electrones libres para unir hidrógenos.', n ? 'ok' : 'info');
+      aviso(n ? `Se agregaron ${n} hidrógeno${n > 1 ? 's' : ''}.` : 'Esta molécula no tiene electrones sin pareja para unir hidrógenos.', n ? 'ok' : 'info');
       alSel && alSel(a);
-    }, '', 'Une hidrógenos a todos los electrones libres de la molécula seleccionada'),
+    }, '', 'Une hidrógenos a todos los electrones sin pareja de la molécula seleccionada'),
     boton('Duplicar', () => {
       const a = mundo.sel; if (!a) { aviso('Toque una molécula para duplicarla.', 'alerta'); return; }
       mundo.guardar();

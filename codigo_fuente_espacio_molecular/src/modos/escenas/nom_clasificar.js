@@ -69,7 +69,8 @@ export function escenaClasificar(app, grupo) {
     botones,
     aviso,
     h('div', { 'data-quedar': '' }, leyendaCPK(['H', 'O', 'C', 'N', 'S', 'Cl', 'Br', 'Li', 'Na', 'K', 'Ca', 'Ba', 'Fe', 'Cu', 'Sn'])),
-    texto('Binario: 2 elementos distintos. Ternario: 3. El NH₄Cl tiene nitrógeno, hidrógeno y cloro: es ternario.', 'suave'));
+    texto('Binario: 2 elementos distintos. Ternario: 3. El NH₄Cl tiene nitrógeno, hidrógeno y cloro: es ternario.', 'suave'),
+    texto('En los compuestos iónicos se dibuja la proporción de iones; el sólido es una red.', 'suave'));
 
   const nota = (tipo, t) => { aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; };
 

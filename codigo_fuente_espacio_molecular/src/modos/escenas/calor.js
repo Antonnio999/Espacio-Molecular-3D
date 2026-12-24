@@ -147,13 +147,14 @@ export function escenaCalor(app, grupo, zona = app.panel) {
     seccion('Pruebe con el mouse', lista([
       'Arrastre un objeto a la taza con agua caliente, o meta todos.',
       'Prediga: ¿en cuál se derrite primero la mantequilla y se cae la lenteja?',
-      'Use la cámara térmica para ver cómo sube el calor.',
+      'Use la cámara térmica para ver cómo aumenta la <b>temperatura</b> a lo largo de cada objeto.',
     ])),
     h('div', { class: 'acciones' }, boton('Meter todos a la taza', () => { OBJETOS.forEach(o => { if (!o.enTaza) meter(o); }); st.ultimo = OBJETOS[0]; }, 'primario')),
     interruptor('Cámara térmica', false, (v) => { st.termica = v; }),
     interruptor('Lupa de partículas', true, (v) => { st.particulas = v; lupa.visible = v; etLupa.visible = v; etLupa2.visible = v; }),
     h('div', { class: 'acciones' }, boton('Reiniciar', () => reiniciar())),
     seccion('Tiempos', h('div', { class: 'tabla-env' }, h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Objeto'), h('th', {}, 'Material'), h('th', {}, 'Se cayó'))), tbody))),
+    texto('El color indica la temperatura; las partículas no cambian de color ni de tamaño: solo se mueven más.', 'suave'),
     texto('Los metales son <b>buenos conductores</b> del calor; la madera y el plástico son <b>aislantes</b>. Por eso las ollas son de metal y sus mangos, de madera o plástico.', 'suave'),
   );
   const ESPERA = 30; // segundos sin derretirse para darlo por aislante

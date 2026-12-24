@@ -67,6 +67,26 @@ export function molecula(k, escala = 1, conSimbolos = true, nitido = false) {
   return g;
 }
 
+/* ---------- los tres pasos de una reacción y su energía ----------
+   El rótulo de la barra es corto; la frase de cada paso sale sobre la barra y en la línea de estado de «Leer». */
+export const PASOS_ENLACES = [
+  { t: 'Se rompen enlaces', dur: 2.5, frase: 'Se rompen enlaces: eso <b>absorbe</b> energía.' },
+  { t: 'Los átomos se reordenan', dur: 3.5, frase: 'Los átomos se reordenan: ninguno aparece ni desaparece.' },
+  { t: 'Se forman enlaces nuevos', dur: 2.5, frase: 'Se forman enlaces nuevos: eso <b>libera</b> energía.' },
+];
+export function relatoEnlaces(fin) {
+  let inicio = '', antes = -1;
+  return {
+    partir(html) { inicio = html; antes = -1; fin.decir(html); },
+    seguir(e) {
+      const paso = e.nuevo ? -1 : e.paso;
+      if (paso === antes) return;
+      antes = paso;
+      fin.decir(paso < 0 ? inicio : PASOS_ENLACES[paso].frase, '', { conservar: true }); // una pregunta sin contestar sigue en la lista
+    },
+  };
+}
+
 /* ---------- una reacción por dentro ----------
    Los mismos átomos parten como reactantes y terminan como productos. poner(k), de 0 a 1:
    0–0,3 se rompen los enlaces · 0,3–0,75 los átomos se reordenan · 0,75–1 se forman los enlaces nuevos.

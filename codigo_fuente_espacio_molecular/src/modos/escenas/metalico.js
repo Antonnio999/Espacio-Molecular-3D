@@ -134,7 +134,7 @@ export function escenaMetalico(app, grupo) {
   const sw = interruptor('Conectar a una pila', false, (v) => {
     st.pila = v; pila.visible = v;
     if (v) rep.reiniciar(); // con la pila puesta, el metal está ordenado
-    aviso(v ? 'Los electrones libres avanzan desde el polo − hacia el polo +: eso es la corriente eléctrica. La ampolleta se enciende.' : 'Sin pila, los electrones se mueven al azar y la ampolleta se apaga.', 'info');
+    aviso(v ? 'Los electrones móviles avanzan desde el polo − hacia el polo +: eso es la corriente eléctrica. La ampolleta se enciende.' : 'Sin pila, los electrones se mueven al azar y la ampolleta se apaga.', 'info');
   });
   const relato = h('div', { class: 'resultado t-metalico', hidden: true, 'aria-live': 'polite' });
   const notaRed = h('p', { class: 'ptxt suave' });
@@ -146,7 +146,7 @@ export function escenaMetalico(app, grupo) {
       aviso(`${EL[v].n}: cada átomo aporta ${METALES[v].e} ${METALES[v].e > 1 ? 'electrones' : 'electrón'} al mar de electrones.`, 'info');
     }), notaRed),
     seccion('Experimentos', sw, h('div', { 'data-dock': '' }, rep), relato, estado),
-    lista(['<b>Conducen</b> la electricidad y el calor gracias a los electrones libres.', '<b>Brillan</b> porque esos electrones reflejan la luz.', 'Son <b>maleables</b> (se hacen láminas) y <b>dúctiles</b> (se hacen hilos): las capas se deslizan sin romperse.']),
+    lista(['<b>Conducen</b> la electricidad y el calor gracias a los electrones móviles (el “mar” de electrones).', '<b>Brillan</b> porque esos electrones reflejan la luz.', 'Son <b>maleables</b> (se hacen láminas) y <b>dúctiles</b> (se hacen hilos): las capas se deslizan sin romperse.']),
   );
 
   armar(st.s);

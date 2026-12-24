@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { h, seccion, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, lista, crearClickeables } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
-import { enTramo, reordenar, nube, azar } from './reac_comun.js';
+import { enTramo, reordenar, nube, azar, PASOS_ENLACES, relatoEnlaces } from './reac_comun.js';
 import { ecuacion } from './reac_datos.js';
 import { vidrio, agua } from './util.js';
 
@@ -153,8 +153,8 @@ function dentro(app, fin) {
     const flecha = tl.cartel('levadura →', 0.46, -1, 0, 0);
     const despues = tl.cartel('2 etanol (C₂H₅OH) + 2 CO₂', 0.46, 3.9, -3, 0.5);
     tl.cartel(ecuacion('fermentacion'), 0.56, 0, 3.2, 0);
-    const rep = reproductor({ pasos: [{ t: 'Se rompen enlaces', dur: 2.5 }, { t: 'Los átomos se reordenan', dur: 3.5 }, { t: 'Se forman enlaces nuevos', dur: 2.5 }], accion: { texto: 'Fermentar', icono: IC.play } });
-    const estado = h('p', { class: 'nota-estado', role: 'status' });
+    const rep = reproductor({ pasos: PASOS_ENLACES, accion: { texto: 'Fermentar', icono: IC.play } });
+    const estado = h('p', { class: 'nota-estado', role: 'status' }), relato = relatoEnlaces(fin);
     zona.append(
       texto('La levadura usa la <b>glucosa</b> para obtener energía cuando no hay oxígeno suficiente.'),
       h('div', { 'data-dock': '' }, rep), estado,
@@ -163,7 +163,7 @@ function dentro(app, fin) {
         h('div', { class: 'ley' }, 'Hidrógeno', h('b', {}, '12 = 12')),
         h('div', { class: 'ley' }, 'Oxígeno', h('b', {}, '6 = 6'))),
       texto('Átomos antes y después: los mismos. El gas del globo es ese CO₂.', 'suave'));
-    fin.decir('Apriete <b>Fermentar</b> y siga los átomos de la glucosa.');
+    relato.partir('Apriete <b>Fermentar</b> y siga los átomos de la glucosa.');
     let listo = false;
     app.extra.vida = { parte: 'dentro', t: () => rep.estado().t };
     return {
@@ -171,9 +171,10 @@ function dentro(app, fin) {
       actualizar(dt) {
         const e = rep.actualizar(Math.min(dt, 1 / 20));
         const k = e.total ? e.t / e.total : 0;
+        relato.seguir(e);
         reac.poner(k);
         antes.visible = k < 0.3; despues.visible = k > 0.86; flecha.visible = k < 0.3 || k > 0.86;
-        ponerTexto(estado, e.fin ? 'Salieron 2 moléculas de etanol y 2 de dióxido de carbono.' : e.nuevo ? 'Antes: una molécula de glucosa.' : 'Ningún átomo aparece ni desaparece.');
+        ponerTexto(estado, e.fin ? 'Salieron 2 moléculas de etanol y 2 de dióxido de carbono.' : e.nuevo ? 'Antes: una molécula de glucosa.' : PASOS_ENLACES[e.paso].frase.replace(/<[^>]+>/g, ''));
         estado.hidden = false;
         if (e.fin && !listo) { listo = true; fin.preguntar('atomos'); }
         if (!e.fin) listo = false;

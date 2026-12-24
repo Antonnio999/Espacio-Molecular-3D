@@ -13,7 +13,7 @@ import { escenaMillikan, escenaChadwick } from './escenas/carga_neutron.js';
 const ESCENAS = { cuatro: escenaCuatro, leyes: escenaLeyes, millikan: escenaMillikan, chadwick: escenaChadwick };
 
 const LINEA = [
-  ['cuatro', 'Los cuatro elementos', 'Empédocles · Aristóteles'], ['democrito', 'Demócrito y Leucipo', 's. V a. C.'], ['leyes', 'Lavoisier y Proust', '1789 · 1799'], ['dalton', 'Dalton', '1808'], ['thomson', 'Thomson', '1897'],
+  ['cuatro', 'Los cuatro elementos', 'Empédocles · Aristóteles'], ['democrito', 'Demócrito y Leucipo', 's. V a. C.'], ['leyes', 'Lavoisier y Proust', '1789 · 1799'], ['dalton', 'Dalton', '1808'], ['thomson', 'Thomson', '1897-1904'],
   ['millikan', 'Millikan', '1909'],
   ['rutherford', 'Rutherford', '1911'], ['bohr', 'Bohr', '1913'], ['cuantico', 'Mecanocuántico', '1926'], ['chadwick', 'Chadwick', '1932'],
   ['comparar', 'Comparar modelos', 'Resumen'],
@@ -236,7 +236,7 @@ function actDemocrito(dt) {
 function terminarCorte() {
   const n = est.nivel, total = est.fin.length;
   cambiarTexto(est.contador, `División ${n} de ${CORTES} · ${n >= CORTES ? 'átomos' : `${total} trozos`}`, { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
-  if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito.', 'ok');
+  if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito. En la realidad harían falta unas 27 divisiones seguidas, no 4.', 'ok');
   else aviso(`Ahora hay ${total} trozos. Cada uno sigue siendo la misma materia.`, 'info', 2400);
 }
 function cortarOtraVez() {
@@ -348,7 +348,7 @@ function dalton(app) {
           'Los compuestos se forman al unirse átomos en proporciones de números enteros sencillos (1:1, 1:2…).',
           'En una reacción química los átomos no se crean ni se destruyen: solo se reordenan.',
         ])),
-        texto('Dalton creía que el agua era HO. Hoy sabemos que es H₂O, y que el átomo sí se puede dividir en partículas más pequeñas.', 'suave'));
+        texto('Dalton creía que el agua era HO, pero es H₂O. Además, el átomo sí se puede dividir en partículas más pequeñas. Y hoy sabemos que un mismo elemento puede tener átomos de distinta masa: los isótopos.', 'suave'));
     },
   });
 }
@@ -486,7 +486,7 @@ function rutherford(app) {
   const nums = [h('b', {}, '0'), h('b', {}, '0'), h('b', {}, '0')];
   const cont = h('div', { class: 'contadores' }, ['pasan casi derecho', 'se desvían', 'rebotan'].map((t, i) => h('div', {}, nums[i], h('span', {}, t))));
   conPar(app, {
-    antes: [texto('En 1911 <b>Ernest Rutherford</b> y su equipo lanzaron partículas alfa (con carga positiva) contra una lámina de oro muy delgada.')],
+    antes: [texto('Desde 1909, el equipo de <b>Ernest Rutherford</b> lanzó partículas alfa (con carga positiva) contra una lámina de oro muy delgada. En 1911 propuso que el átomo tiene un núcleo.')],
     despues: [
       texto('Conclusión: el átomo tiene un <b>núcleo</b> muy pequeño, con casi toda la masa y la carga positiva. Los electrones se mueven alrededor, en un espacio casi vacío.'),
       texto('Faltaba una pieza: en 1932 <b>James Chadwick</b> descubrió que el núcleo también tiene partículas sin carga, los <b>neutrones</b>, con una masa parecida a la del protón.', 'suave'),
@@ -498,7 +498,7 @@ function rutherford(app) {
         caja.append(
           seccion('Resultados', cont),
           interruptor('Predicción con el modelo de Thomson', est.thomson, (v) => { est.thomson = v; est.cuenta = { recto: 0, desv: 0, rebote: 0 }; aviso(v ? 'Si la carga positiva estuviera repartida, ninguna partícula alfa debería desviarse mucho.' : 'Resultado real: casi todas pasan, algunas se desvían y unas pocas rebotan.', 'info', 4200); }),
-          texto('En el experimento real solo 1 de cada 8000 partículas rebotaba. Aquí se exagera la cantidad para que se alcance a ver.', 'suave'),
+          texto('En el experimento real solo 1 de cada 8000 partículas rebotaba. Aquí se exagera la cantidad para que se alcance a ver. Las que rebotan se marcan en rosado.', 'suave'),
         );
       } else caja.append(texto('Si el núcleo fuera una bolita de 1 cm en el centro de un estadio, los electrones estarían en las graderías más lejanas. Casi todo el átomo es espacio vacío.'));
     },
@@ -708,7 +708,7 @@ function bohr(app) {
   energias.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tocarNivel(ev); });
   dibBohr = dib;
   conPar(app, {
-    antes: [texto('En 1913 <b>Niels Bohr</b> propuso que los electrones giran en órbitas fijas, llamadas <b>niveles de energía</b>. Mientras está en un nivel, el electrón no gana ni pierde energía.')],
+    antes: [texto('En 1913 <b>Niels Bohr</b> propuso que los electrones giran en órbitas fijas. A cada órbita le corresponde un <b>nivel de energía</b>. Mientras está en un nivel, el electrón no gana ni pierde energía. El modelo actual conserva los niveles, pero no las órbitas.')],
     dibujar: (a, v) => (v === 'experimento' ? espectro(a) : bohrEscena(a, z)),
     extra: (caja, v) => {
       if (v === 'experimento') {

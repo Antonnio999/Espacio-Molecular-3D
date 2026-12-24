@@ -34,7 +34,7 @@ export function escenaFabrica(app, grupo) {
     { id: 'alumina', q: '¿Por qué el óxido de aluminio es Al₂O₃ y no AlO?', op: ['Para que la carga neta sea 0: 2 × (+3) + 3 × (−2)', 'Porque el aluminio pesa más que el oxígeno', 'Porque el oxígeno siempre va de a tres'], ok: 0,
       si: 'Se necesitan 2 Al³⁺ (+6) por cada 3 O²⁻ (−6).', no: 'Mire el medidor: ¿cuánto suma un Al³⁺ con un O²⁻?' },
     { id: 'ternario', q: 'Este compuesto tiene un ion de varios átomos. ¿Qué enlaces hay?', op: ['Iónico entre los iones y covalente dentro del ion', 'Solo enlaces iónicos', 'Solo enlaces covalentes'], ok: 0,
-      si: 'Los átomos del ion comparten electrones y el ion completo se atrae con el de carga opuesta.', no: 'Mire los palitos: ¿dónde están y dónde no?' },
+      si: 'Los átomos del ion comparten electrones y el ion completo se atrae con el de carga opuesta.', no: 'Mire las varillas, que son los enlaces covalentes: ¿dónde hay y dónde no?' },
   ], { unaVez: true });
 
   let idCat = 'Al3', idAn = 'O', nC = 1, nA = 1, estado = 'g', verFuerzas = false;

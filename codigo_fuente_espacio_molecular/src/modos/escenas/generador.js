@@ -129,7 +129,7 @@ export function escenaGenerador(app, grupo) {
   const des = deslizador({ etiqueta: 'Vueltas por segundo', min: 0, max: F_MAX, paso: 0.5, valor: f, texto: (v) => String(v).replace('.', ','), alCambiar: (v) => { f = v; graf.limpiar(); ultimo = 0; } });
   const datos = h('p', { class: 'ptxt' });
   app.panel.append(
-    texto('Si un <b>imán se mueve</b> cerca de una bobina de cobre, aparece un voltaje en el cable. Así funciona casi toda la electricidad que usamos.'),
+    texto('Si un <b>imán se mueve</b> cerca de una bobina de cobre, aparece un voltaje en el cable. Así se produce la mayor parte de la electricidad que usamos; los paneles solares funcionan de otra manera.'),
     h('div', { 'data-dock': '' }, car), des, h('div', { 'data-dock': '' }, rep), datos,
     texto('La corriente cambia de sentido en cada media vuelta: es <b>corriente alterna</b>. El voltaje se muestra como porcentaje del máximo de este modelo.', 'suave'));
 

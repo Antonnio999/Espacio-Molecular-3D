@@ -110,7 +110,7 @@ export function escenaCompuestos(app, grupo) {
     seccion('Resultados', h('div', { class: 'tabla-env' }, h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, ''), ...PRUEBAS.map(([, n]) => h('th', {}, n)), h('th', {}, 'Enlace'))), tbody))),
     seccion('Para recordar', lista([
       '<b>Iónicos</b> (sal): sólidos con punto de fusión alto; disueltos o fundidos <b>conducen</b>, porque sus iones se mueven.',
-      '<b>Covalentes</b> (azúcar, alcohol): sólidos, líquidos o gases; se funden o hierven a menor temperatura y <b>no conducen</b>.',
+      '<b>Covalentes formados por moléculas</b> (azúcar, alcohol): se funden o hierven a menor temperatura, porque basta con separar unas moléculas de otras; sus enlaces no se rompen. En agua <b>no conducen</b>.',
     ])),
   );
 

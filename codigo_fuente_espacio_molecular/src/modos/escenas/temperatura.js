@@ -152,6 +152,7 @@ function equilibrio(app, fin) {
       h('div', { 'data-dock': '' }, rep),
       h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Calor que pasó de A a B', calor), h('div', { class: 'ley' }, 'Calor total al equilibrarse', total)),
       bTf,
+      texto('El color indica la temperatura; las partículas no cambian de color ni de tamaño: solo se mueven más.', 'suave'),
       texto('Se supone que nada de calor se va al aire. El tiempo va acelerado.', 'suave'));
     zona.querySelectorAll('.psec').forEach(s => { s.dataset.rotulo = ''; }); // “Vaso A” y “Vaso B” también en la barra de abajo
     armar(); limpiar();
@@ -166,7 +167,7 @@ function equilibrio(app, fin) {
         const error = Math.abs(p - s.Tf);
         return `Equilibrio en ${dec(s.Tf)} °C. Usted predijo ${Math.round(p)} °C: ${error <= 3 ? '¡muy cerca!' : `quedó a ${dec(error)} °C.`}`;
       }
-      return dif < dif0 * 0.35 ? 'Cada vez más lento: queda poca diferencia.' : 'A pierde calor y B lo gana.';
+      return dif < dif0 * 0.35 ? 'Cada vez más lento: queda poca diferencia.' : 'A entrega energía y B la recibe.';
     }
 
     return {

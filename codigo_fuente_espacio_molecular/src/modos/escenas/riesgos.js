@@ -230,7 +230,7 @@ export function escenaRiesgos(app, grupo) {
   const P = crearPiezas(app); // materiales con vetas y la persona de dos brazos (se liberan al salir)
   const fin = cierre(app, 'cargas/riesgos', [
     { id: 'rayo', q: 'Hay tormenta eléctrica y usted está al aire libre. ¿Qué conviene?', op: ['Entrar a una casa o a un auto cerrado', 'Ponerse bajo un árbol alto', 'Quedarse de pie en un lugar despejado'], ok: 0,
-      si: 'El rayo busca lo más alto y el camino más fácil a la tierra.', no: 'Mire dónde queda la persona del árbol: ¿qué es lo más alto a su lado?' },
+      si: 'El rayo suele caer en lo más alto, porque ahí el camino por el aire hasta la tierra es más corto.', no: 'Mire dónde queda la persona del árbol: ¿qué es lo más alto a su lado?' },
     { id: 'auto', q: '¿Qué protege a quienes van dentro del auto?', op: ['La carrocería de metal, que lleva la corriente por fuera', 'Las ruedas de goma', 'Los vidrios'], ok: 0,
       si: 'Es una jaula de Faraday: la corriente pasa por el metal de afuera.', no: 'El rayo ya cruzó kilómetros de aire: unos centímetros de goma no lo detienen.' },
     { id: 'bencina', q: 'Antes de tomar la manguera en una bencinera, ¿qué conviene?', op: ['Tocar una parte metálica del auto, lejos de la boca del estanque', 'Frotarse la ropa', 'Volver a sentarse mientras carga'], ok: 0,

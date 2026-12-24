@@ -6,6 +6,7 @@ import { crearPiezas } from '../../piezas.js';
 import { texto, crearClickeables } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { montar, atomo, molecula, enTramo, nube, azar } from './reac_comun.js';
+import { especie } from './reac_datos.js';
 import { rotulo, escribir, flecha, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { co2En } from './atomos_datos.js';
@@ -113,13 +114,14 @@ function enRuta(out, ruta, k) {
 /* ---------- ciclo del carbono ---------- */
 // Los lugares se reparten a lo ancho (SX estira las x del diseño original) para llenar el área libre.
 const SX = 1.28;
+// cambia: en qué molécula va nuestro átomo durante el paso ([modelo, rótulo]) · en: en qué parte del camino cambia (como en el nitrógeno)
 const PASOS_C0 = [
-  { t: 'Fotosíntesis', ruta: [[-1.6, 2.3], [-3.4, 2.0], [-4.6, 0.2]], frase: 'La planta toma CO₂ del aire y con luz fabrica glucosa. El carbono queda en la planta.' },
-  { t: 'Alimentación', ruta: [[-4.6, 0.2], [-3.2, 0.3], [-1.6, -0.7]], frase: 'El animal come la planta: el carbono pasa a su cuerpo.' },
-  { t: 'Respiración', ruta: [[-1.6, -0.7], [-1.2, 1.1], [-0.4, 2.3]], frase: 'Al respirar, animales y plantas devuelven CO₂ al aire.' },
-  { t: 'Restos y descomposición', ruta: [[-1.6, -0.7], [0.8, -1.35], [1.0, -0.2], [1.6, 2.3]], frase: 'Los restos quedan en el suelo; hongos y bacterias los descomponen y sale CO₂.' },
-  { t: 'Millones de años', ruta: [[0.8, -1.35], [2.1, -1.55], [2.6, -2.75]], frase: 'Una parte queda enterrada y, en millones de años, se vuelve petróleo, carbón o gas.' },
-  { t: 'Combustión', ruta: [[2.4, -2.8], [4.2, -1.2], [4.1, 0.9], [2.4, 2.3]], frase: 'Al quemar esos combustibles, el carbono enterrado vuelve de golpe al aire como CO₂.' },
+  { t: 'Fotosíntesis', ruta: [[-1.6, 1.15], [-3.0, 1.4], [-4.6, 0.2]], cambia: [['co2', 'CO₂'], ['glucosa', 'glucosa']], en: [0.8], frase: 'La planta toma CO₂ del aire y con luz fabrica glucosa. El carbono queda en la planta.' },
+  { t: 'Alimentación', ruta: [[-4.6, 0.2], [-3.2, 0.3], [-1.6, -0.7]], cambia: [['glucosa', 'glucosa']], en: [], frase: 'El animal come la planta: el carbono pasa a su cuerpo.' },
+  { t: 'Respiración', ruta: [[-1.6, -0.7], [-1.2, 0.5], [-0.4, 1.15]], cambia: [['glucosa', 'glucosa'], ['co2', 'CO₂']], en: [0.2], frase: 'Al respirar, animales y plantas devuelven CO₂ al aire.' },
+  { t: 'Restos y descomposición', ruta: [[-1.6, -0.7], [0.8, -1.35], [1.0, -0.2], [1.6, 1.15]], cambia: [['alanina', 'proteínas'], ['co2', 'CO₂']], en: [0.45], frase: 'Los restos quedan en el suelo; hongos y bacterias los descomponen y sale CO₂.' },
+  { t: 'Millones de años', ruta: [[0.8, -1.35], [2.1, -1.55], [2.6, -2.75]], cambia: [['alanina', 'restos'], ['ch4', 'gas natural']], en: [0.7], frase: 'Una parte queda enterrada y, en millones de años, se vuelve petróleo, carbón o gas.' },
+  { t: 'Combustión', ruta: [[2.4, -2.8], [4.2, -1.2], [4.1, 0.9], [2.4, 1.15]], cambia: [['ch4', 'gas natural'], ['co2', 'CO₂']], en: [0.5], frase: 'Al quemar esos combustibles, el carbono enterrado vuelve de golpe al aire como CO₂.' },
 ];
 const PASOS_C = PASOS_C0.map((p) => ({ ...p, ruta: p.ruta.map(([x, y]) => [x * SX, y]) }));
 const FICHAS_C = {
@@ -131,6 +133,15 @@ const FICHAS_C = {
   mar: ['Mar', 'El mar disuelve parte del CO₂ del aire. Si disuelve mucho, el agua se vuelve un poco más ácida.'],
 };
 
+// Molécula en que viaja nuestro átomo: queda corrida para que su primer carbono esté en el centro. Ese carbono no se
+// dibuja aquí, porque es siempre el mismo: el átomo marcado del viajero.
+function companeros(k, escala) {
+  const g = molecula(k, escala, false), at = especie(k).at, c = g.children[at.findIndex(([s]) => s === 'C')];
+  g.position.copy(c.position).negate(); c.visible = false;
+  g.userData.alto = Math.max(0.42, ...at.map((_, i) => g.children[i].position.y + g.children[i].scale.y - c.position.y));
+  return g;
+}
+
 function paisajeCarbono(app, fin) {
   return (tl, zona) => {
     const P = crearPiezas(app);
@@ -139,7 +150,7 @@ function paisajeCarbono(app, fin) {
     // lista de pasos: cada uno lleva al inicio de ese paso (en pausa) y se marca en cuál va
     const lista = h('ol', { class: 'plista' }, ...PASOS_C.map((p, i) => h('li', {}, h('button', { class: 'paso-ir', title: `Ir al paso ${i + 1}`, onclick: () => rep.ir(i) }, p.t))));
     zona.append(
-      texto('Siga <b>un átomo de carbono</b> por el paisaje. No se crea ni se destruye: cambia de compañeros. Toque cada lugar para saber más.'),
+      texto('Siga <b>un átomo de carbono</b> (el del aro amarillo) por el paisaje. No se crea ni se destruye: cambia de compañeros. Toque cada lugar para saber más.'),
       h('div', { 'data-dock': '' }, rep),
       h('div', { 'data-quedar': '' }, h('h3', {}, 'Pasos del ciclo'), lista),
       estado);
@@ -158,7 +169,7 @@ function paisajeCarbono(app, fin) {
     tocar(mar(tl, P, 8.45, Y), 'mar', [0.3, -1.2, 1]);
     const humo = nube(tl, 16, tl.mat({ color: '#9AA3B4', transparent: true, opacity: 0.7 }));
     // CO₂ quieto en el aire
-    [[-3.3, 2.55], [-1.3, 2.15], [0.8, 2.6], [2.6, 2.15]].forEach(([x, y], i) => { const m = molecula('co2', 0.55, false); m.position.set(x, y, 0); m.rotation.z = azar(i, 3) * 2 - 1; tl.raiz.add(m); });
+    [[-3.3, 2.7], [-1.3, 2.6], [0.8, 2.68], [2.6, 2.6]].forEach(([x, y], i) => { const m = molecula('co2', 0.55, false); m.position.set(x, y, 0); m.rotation.z = azar(i, 3) * 2 - 1; tl.raiz.add(m); });
     const fl = flecha(tl, [8.2, -1.5, 0], [6.4, 1.9, 0], { doble: true });
     // rótulos de los lugares: bajan al mínimo legible y se apagan mientras el átomo viaja (vuelven al pausar)
     const lugares = [];
@@ -171,12 +182,16 @@ function paisajeCarbono(app, fin) {
     lugar('Industria y autos', X(3.9), -2.15);
     lugar('Mar', 8.45, -3.9);
     const titulo = rotulo(tl, 'El ciclo del carbono', 0, 3.55, { prio: 3, extra: COLOR_FUERTE });
-    const viajero = atomo('C', 0.36); tl.raiz.add(viajero);
-    const eViajero = rotulo(tl, 'nuestro átomo', 0, 0, { prio: 3, z: 1.6 });
+    const viajero = new THREE.Group(); tl.raiz.add(viajero);
+    viajero.add(atomo('C', 0.32));
+    const modelos = { co2: companeros('co2', 0.55), glucosa: companeros('glucosa', 0.3), alanina: companeros('alanina', 0.36), ch4: companeros('ch4', 0.5) };
+    Object.values(modelos).forEach((m) => viajero.add(m));
+    const eViajero = rotulo(tl, 'nuestro átomo: CO₂', 0, 0, { prio: 3, z: 1.6 });
     P.sombrear(tl.raiz);
+    tl.bola(0.42, tl.basico({ color: '#FFC21A', side: THREE.BackSide }), 0, 0, 0, viajero); // aro: solo se ve el borde
     fin.decir('Apriete <b>Seguir un átomo</b> y mire por dónde pasa.');
-    let listo = false, antes = -1, vis = 1;
-    app.extra.vida = { parte: 'ciclo', paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso), t: () => rep.estado().t, andando: () => rep.estado().andando,
+    let listo = false, antes = -1, vis = 1, especieC = 'co2';
+    app.extra.vida = { parte: 'ciclo', paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso), t: () => rep.estado().t, andando: () => rep.estado().andando, especie: () => especieC,
       rotulosLugares: () => lugares.map((s) => (s.visible ? +s.material.opacity.toFixed(2) : 0)), pasos: PASOS_C.length };
     return {
       dir: v3(0, 0.08, 1),
@@ -184,8 +199,13 @@ function paisajeCarbono(app, fin) {
       actualizar(dt, t) {
         const e = rep.actualizar(Math.min(dt, 1 / 20));
         const p = PASOS_C[e.nuevo ? 0 : e.paso];
-        enRuta(viajero.position, p.ruta, e.nuevo ? 0 : enTramo(e.k, 0.08, 0.85));
-        eViajero.position.set(viajero.position.x, viajero.position.y + 0.68, 1.6);
+        const k = e.nuevo ? 0 : enTramo(e.k, 0.08, 0.85);
+        enRuta(viajero.position, p.ruta, k);
+        const [especieAhora, nombre] = p.cambia[p.en.filter((u) => k >= u).length];
+        especieC = especieAhora;
+        Object.entries(modelos).forEach(([id, m]) => { m.visible = id === especieC; });
+        escribir(tl, eViajero, `nuestro átomo: ${nombre}`);
+        eViajero.position.set(viajero.position.x, viajero.position.y + modelos[especieC].userData.alto + 0.38, 1.6);
         const quema = !e.nuevo && e.paso === 5, mover = !menosMovimiento();
         // el humo corre solo mientras algo se mueve; en pausa y con «Movimiento reducido» queda quieto
         const reloj = mover && (e.andando || quema) ? e.t : 0;
@@ -264,7 +284,7 @@ export function escenaCarbono(app, grupo) {
     { id: 'saca', q: '¿Qué proceso saca CO₂ del aire y lo guarda en la planta?', op: ['La fotosíntesis', 'La respiración', 'La combustión'], ok: 0,
       si: 'La fotosíntesis es la entrada del carbono a las cadenas alimentarias.', no: 'Mire el primer paso: ¿hacia dónde va el carbono?' },
     { id: 'extra', q: '¿De dónde viene sobre todo el carbono “extra” que hay hoy en el aire?', op: ['De quemar petróleo, carbón y gas (y de talar bosques)', 'De que ahora respiramos más', 'Del agujero de la capa de ozono'], ok: 0,
-      si: 'Ese carbono llevaba millones de años enterrado. Más CO₂ retiene más calor.', no: 'Piense en qué cambió desde 1750: las máquinas, las fábricas y los vehículos.' },
+      si: 'Ese carbono llevaba millones de años enterrado. Con más CO₂ en el aire, vuelve más calor al suelo.', no: 'Piense en qué cambió desde 1750: las máquinas, las fábricas y los vehículos.' },
   ], { unaVez: true });
   const esc = conPartes(app, grupo, [['ciclo', 'El ciclo', paisajeCarbono(app, fin)], ['aire', 'El aire cambia', aireCambia(app, fin)]], { titulo: 'Ver' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
@@ -291,7 +311,7 @@ export function escenaNitrogeno(app, grupo) {
   const tl = montar(app, grupo, caja, [0, 0.08, 1], 40);
   const fin = cierre(app, 'vida/nitrogeno', [
     { id: 'triple', q: 'El aire es 78 % N₂. ¿Por qué las plantas no lo usan directamente?', op: ['Sus dos átomos están unidos por un triple enlace muy difícil de romper', 'Porque en el aire hay muy poco', 'Porque es un veneno'], ok: 0,
-      si: 'Romper ese enlace cuesta mucha energía; lo logran ciertas bacterias y los rayos.', no: 'Mire la molécula de N₂: ¿cuántos palitos unen a sus átomos?' },
+      si: 'Romper ese enlace cuesta mucha energía; lo logran ciertas bacterias y los rayos.', no: 'Mire la molécula de N₂: cada varilla es un enlace, un par de electrones compartido. ¿Cuántas hay?' },
     { id: 'fija', q: '¿Quién convierte en la naturaleza casi todo el N₂ en compuestos útiles?', op: ['Bacterias, como las de las raíces de las legumbres', 'Las plantas solas', 'Los animales al respirar'], ok: 0,
       si: 'Por eso se rotan cultivos con porotos o lentejas: dejan nitrógeno en el suelo.', no: 'Mire el primer paso del ciclo.' },
   ], { unaVez: true });

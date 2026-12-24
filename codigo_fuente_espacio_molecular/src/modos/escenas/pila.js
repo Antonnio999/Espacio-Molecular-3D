@@ -138,7 +138,7 @@ export function escenaPila(app, grupo) {
   const tl = montar(app, grupo, cajaDe(-6.9, -3.95, 6.7, 2.85), [0, 0.08, 1], 30);
   const fin = cierre(app, 'generacion/pila', [
     { id: 'energia', q: '¿De dónde sale la energía eléctrica de una pila?', op: ['De una reacción química entre los metales y la solución', 'De electricidad que estaba guardada en el cable', 'Del calor del ambiente'], ok: 0,
-      si: 'El zinc entrega electrones y el cobre los recibe: energía química que pasa a eléctrica.', no: 'Mire qué le pasa a cada metal mientras corren los electrones.' },
+      si: 'El zinc entrega electrones; en el cobre los reciben los iones Cu²⁺ de la solución. Es energía química que pasa a eléctrica.', no: 'Mire qué le pasa a cada metal mientras corren los electrones.' },
     { id: 'serie', q: '¿Por qué 4 limones encienden el LED y 1 no?', op: ['Porque en serie se suman sus voltajes', 'Porque 4 limones tienen más jugo en total', 'Porque el LED se calienta'], ok: 0,
       si: '4 × 0,9 V = 3,6 V, más que los 1,8 V que pide el LED.', no: 'Compare los voltajes de 1 limón y de 4.' },
   ], { unaVez: true });
@@ -149,7 +149,7 @@ export function escenaPila(app, grupo) {
   const nota = h('p', { class: 'ptxt suave' });
   const bSerie = bloqueCalculo(null); // voltaje de los limones en serie, con la notación de Ajustes
   app.panel.append(
-    texto('Una <b>pila</b> transforma energía química en eléctrica: un metal entrega electrones y otro los recibe.'),
+    texto('Una <b>pila</b> transforma energía química en eléctrica: en un metal salen electrones y en el otro llegan y reaccionan con iones de la solución.'),
     h('div', { 'data-dock': '' }, car), h('div', { 'data-dock': '' }, rep), estadoTxt, nota, bSerie,
     h('table', { class: 'tablita compacta', 'data-quedar': '' }, h('thead', {}, h('tr', {}, h('th', {}, 'Pila de uso diario'), h('th', {}, 'Voltaje'))),
       h('tbody', {}, h('tr', {}, h('td', {}, 'Alcalina (AA, AAA)'), h('td', {}, '1,5 V')), h('tr', {}, h('td', {}, 'Batería de litio (celular)'), h('td', {}, 'cerca de 3,7 V')))),

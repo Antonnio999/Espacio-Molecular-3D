@@ -22,7 +22,7 @@ export const MUESTRAS = [
   { id: 'co2', n: 'Dióxido de carbono (CO₂)', clase: 'compuesto', part: 'moleculas', especies: [['co2', 9, { C: 1, O: 2 }]], por: 'Una sola clase de molécula, formada por dos elementos: C y O.' },
   { id: 'gases', n: 'Hidrógeno y oxígeno sin reaccionar', clase: 'mezcla', part: null, especies: [['h2', 9, { H: 2 }], ['o2', 4, { O: 2 }]], por: 'Los átomos son los del agua, pero no están unidos: son dos elementos mezclados, no agua. H₂ y O₂ son sustancias puras simples (elementos en forma molecular).' },
   { id: 'diamante', n: 'Diamante (C)', clase: 'elemento', part: 'redatomos', especies: [['diamante', 1, { C: 0 }]], por: 'Solo carbono, unido en una red. No hay moléculas.' },
-  { id: 'salada', n: 'Agua con sal', clase: 'mezcla', part: null, especies: [['h2o', 8, { H: 2, O: 1 }], ['Na', 3, { Na: 1 }], ['Cl', 3, { Cl: 1 }]], por: 'El agua y la sal no se unen: los iones quedan repartidos entre las moléculas de agua.' },
+  { id: 'salada', n: 'Agua con sal', clase: 'mezcla', part: null, especies: [['h2o', 8, { H: 2, O: 1 }], ['Na', 3, { Na: 1 }], ['Cl', 3, { Cl: 1 }]], por: 'El agua y la sal no forman una sustancia nueva: los iones quedan repartidos y rodeados por moléculas de agua.' },
 ];
 // elementos distintos que aparecen en una muestra
 export const elementosDe = (m) => [...new Set(m.especies.flatMap(([, , a]) => Object.keys(a)))];

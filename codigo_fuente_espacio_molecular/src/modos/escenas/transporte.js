@@ -56,7 +56,7 @@ function conveccion(app, fin) {
     zona.append(
       texto('En un líquido o un gas el calor viaja también con la materia que se mueve: eso es la <b>convección</b>.'),
       seccion('Montaje', sw, h('div', { class: 'acciones' }, boton('Echar colorante', () => { pt.x = st.bx + 0.3; pt.y = BASE + 0.3; st.tinta = 0; nr = 0; rastro.forEach(b => { b.visible = false; }); }))),
-      texto('Rojo: agua más caliente. Azul: más fría.', 'suave'));
+      texto('Rojo: agua más caliente. Azul: más fría. Cada bolita es una porción de agua, no una molécula. Al calentarse, las partículas del agua se separan un poco; no se agrandan.', 'suave'));
     fin.decir('Mire hacia dónde se mueve el agua sobre el mechero. Puede arrastrarlo o echar colorante.');
 
     // velocidad de la corriente: sube sobre el mechero y baja por las paredes (dos remolinos)

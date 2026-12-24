@@ -17,7 +17,7 @@ export function escenaPanel(app, grupo) {
   let espera = 0;
   const fin = cierre(app, 'generacion/panel', [
     { id: 'transforma', q: '¿Qué transforma un panel fotovoltaico?', op: ['La luz del Sol directamente en electricidad', 'El calor en vapor que mueve una turbina', 'El viento en electricidad'], ok: 0,
-      si: 'No tiene partes que giren: la luz suelta electrones en el silicio.', no: 'Mire el corte: ¿qué es lo que mueve a los electrones?', alAcertar: () => { espera = 0.001; } },
+      si: 'No tiene partes que giren: la luz libera electrones en el silicio.', no: 'Mire el corte: ¿qué es lo que mueve a los electrones?', alAcertar: () => { espera = 0.001; } },
     { id: 'noche', q: '¿Y de noche?', op: ['No produce: hay que usar baterías u otras fuentes', 'Produce lo mismo', 'Produce más porque hace frío'], ok: 0,
       si: 'Por eso se guarda energía en baterías o se combina con otras fuentes.', no: 'Vea la potencia a las 20:00 en el gráfico.' },
   ], { unaVez: true });
@@ -63,7 +63,7 @@ export function escenaPanel(app, grupo) {
   const fotones = Array.from({ length: 9 }, () => { const g = new THREE.Group(); tl.raiz.add(g); tl.bola(0.11, foton, 0, 0, 0, g); tl.varilla(v3(0, 0, 0), v3(-0.14, 0.34, 0), 0.035, foton, g); return g; });
   const matE = tl.mat({ color: '#2B6FE0', emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.6 });
   const electrones = Array.from({ length: 12 }, () => tl.bola(0.13, matE, 0, 0, 0.6));
-  rotulo(tl, 'la luz suelta electrones', X - 0.4, 2.25, { prio: 2 });
+  rotulo(tl, 'la luz libera electrones', X - 0.4, 2.25, { prio: 2 });
   const ePot = rotulo(tl, ' ', X + 0.3, -3.1, { prio: 3, extra: COLOR_FUERTE });
 
   const pts = ruta.map((p) => v3(...p));
@@ -77,7 +77,7 @@ export function escenaPanel(app, grupo) {
   const graf = graficoVivo(app, { titulo: 'Potencia durante el día', ejeX: 'hora', ejeY: 'W', x: [SALE, SE_PONE], y: [0, 500], series: [{ nombre: 'potencia', color: '#F08A24' }], unidad: 'W', decimales: 0, puedeExplorar: () => !rep.estado().andando });
   const des = deslizador({ etiqueta: 'Hora del día', min: SALE, max: SE_PONE, paso: 0.5, valor: SALE, texto: txHora, alCambiar: (v) => rep.fijar(v - SALE) });
   app.panel.append(
-    texto('Un <b>panel fotovoltaico</b> está hecho de silicio. La luz suelta electrones y el panel los obliga a salir por el cable.'),
+    texto('Un <b>panel fotovoltaico</b> está hecho de silicio. La luz libera electrones y el campo eléctrico del panel los empuja hacia el cable.'),
     des, h('div', { 'data-dock': '' }, rep),
     h('div', { 'data-dock': '' }, interruptor('Nublado', false, (v) => { nublado = v; horaAntes = null; graf.limpiar(); ultimo = SALE; })),
     texto(`Modelo simple: panel de ejemplo de ${P_PANEL} W (unos 2 m²), sale el sol a las ${SALE}:00, se pone a las ${SE_PONE}:00 y con nubes llega la cuarta parte de la luz.`, 'suave'),

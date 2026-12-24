@@ -16,7 +16,7 @@ const ICONOS = {
 const NOMBRES = { mover: 'Mover', girar: 'Girar', enlazar: 'Enlazar', medir: 'Medir', borrar: 'Borrar' };
 const TECLAS = { mover: 'V', girar: 'R', enlazar: 'L', medir: 'M', borrar: 'X' };
 const AYUDAS = {
-  mover: 'Arrastre una molécula para moverla. Si acerca un átomo con un electrón libre a otro, se unen. Mayús + arrastrar la gira.',
+  mover: 'Arrastre una molécula para moverla. Si acerca un átomo con un electrón sin pareja a otro, se unen. Mayús + arrastrar la gira.',
   girar: 'Arrastre una molécula para girarla sobre sí misma.',
   enlazar: 'Arrastre desde un átomo hasta otro para unirlos. Toque un enlace para hacerlo doble o triple.',
   medir: 'Toque dos átomos para medir la distancia, o tres para medir el ángulo.',

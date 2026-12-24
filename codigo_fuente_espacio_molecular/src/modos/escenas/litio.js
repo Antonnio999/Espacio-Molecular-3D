@@ -179,7 +179,7 @@ export function escenaLitio(app, grupo) {
   const cuerpo = h('div');
   const seg = segmentado([['salar', '1 · Salar'], ['planta', '2 · Planta'], ['bateria', '3 · Batería']], st.paso, (v) => poner(v));
   app.panel.append(
-    texto('El <b>litio</b> es el metal más liviano (grupo 1). En 1969 se descubrió en el <b>salar de Atacama</b>, que hoy aporta cerca del 29 % de la producción mundial.'),
+    texto('El <b>litio</b> (grupo 1) es el metal menos denso: flota en el agua. En 1969 se descubrió en el <b>salar de Atacama</b>, que hoy aporta cerca del 29 % de la producción mundial.'),
     cuerpo,
   );
   // controles en pantalla

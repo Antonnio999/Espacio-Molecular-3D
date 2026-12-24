@@ -425,6 +425,8 @@ let lewis3D = false;
 // Un compuesto iónico no tiene moléculas ni pares compartidos entre sus iones: la caja lo dice con sus propias palabras
 const PROPORCION = 'Se dibuja la proporción mínima de iones, no una molécula.';
 const enLaSal = (f) => (f === 'NaCl' ? `${PROPORCION} En la sal real cada Na⁺ está rodeado por 6 Cl⁻, y cada Cl⁻ por 6 Na⁺` : `${PROPORCION} En el sólido real cada ion está rodeado por varios iones de carga contraria`);
+// con otra proporción de iones, el botón muestra como ejemplo la red del cloruro de sodio
+const verRed = () => (est.par && valencia(est.par[0]) !== valencia(est.par[1]) ? ': vea un ejemplo de red cristalina' : ': vea su red cristalina');
 const PUNTOS_LEWIS = '<span style="color:#2B6FE0">●●</span> pares libres · <span style="color:#C98A00">●</span> electrones sin pareja';
 const LEYENDA_LEWIS = {
   cov: `Cada línea es un par de electrones compartido. ${PUNTOS_LEWIS}.`,
@@ -435,7 +437,8 @@ function textosLewis() {
   const L = est.txtLewis; if (!L || !mundo) return;
   const hayIon = mundo.enlaces.some((x) => x.t === 'ion'), hayCov = mundo.enlaces.some((x) => x.t === 'cov');
   const de = hayIon ? (hayCov ? 'mixto' : 'ion') : 'cov';
-  const html = LEYENDA_LEWIS[de], cmp = hayIon ? `${enLaSal(formulaTexto(contar(mundo.atomos.map((a) => a.s))))}${sub === 'ionico' ? ': vea su red cristalina' : ''}.` : 'Compare: la estructura de Lewis es un dibujo plano; la molécula 3D muestra cómo se ubican de verdad los átomos.';
+  const f = hayIon ? formulaTexto(contar(mundo.atomos.map((a) => a.s))) : '';
+  const html = LEYENDA_LEWIS[de], cmp = hayIon ? `${enLaSal(f)}${sub === 'ionico' ? verRed() : ''}.` : 'Compare: la estructura de Lewis es un dibujo plano; la molécula 3D muestra cómo se ubican de verdad los átomos.';
   if (L.leyenda.dataset.de !== de) { L.leyenda.dataset.de = de; L.leyenda.innerHTML = html; }
   if (L.compare.textContent !== cmp) L.compare.textContent = cmp;
 }
@@ -803,7 +806,7 @@ function ionico(app) {
     const f = formulaTexto(pr.cuenta);
     const vc = valencia(x[0]), va = valencia(x[1]);
     const nc = pr.cuenta[x[0]], na = pr.cuenta[x[1]];
-    nota.innerHTML = `<b>${x[2]} (${formulaHTML(f)})</b><p>Cada ${EL[x[0]].n.toLowerCase()} cede ${vc} ${vc > 1 ? 'electrones' : 'electrón'} y queda como <b>${x[0]}${cargaTexto(vc)}</b>; cada ${EL[x[1]].n.toLowerCase()} recibe ${va} y queda como <b>${x[1]}${cargaTexto(-va)}</b>.</p><p>Cargas: ${nc} × (+${vc}) + ${na} × (−${va}) = 0, por eso la fórmula es ${formulaHTML(f)}.</p><p>${enLaSal(f)}: vea su red cristalina.</p>${vidaHTML(f)}`;
+    nota.innerHTML = `<b>${x[2]} (${formulaHTML(f)})</b><p>Cada ${EL[x[0]].n.toLowerCase()} cede ${vc} ${vc > 1 ? 'electrones' : 'electrón'} y queda como <b>${x[0]}${cargaTexto(vc)}</b>; cada ${EL[x[1]].n.toLowerCase()} recibe ${va} y queda como <b>${x[1]}${cargaTexto(-va)}</b>.</p><p>Cargas: ${nc} × (+${vc}) + ${na} × (−${va}) = 0, por eso la fórmula es ${formulaHTML(f)}.</p><p>${enLaSal(f)}${verRed()}.</p>${vidaHTML(f)}`;
     aclarar(f);
     pelicula(() => { mundo.setRep(lewis3D ? 'lewis' : 'kit'); return construirCompuesto(pr); });
   };

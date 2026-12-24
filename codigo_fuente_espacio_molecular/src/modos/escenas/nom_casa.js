@@ -38,7 +38,7 @@ export const COSAS = [
   { id: 'CaSO4', f: 'CaSO4·2H2O', lugar: 2, comun: 'yeso', geo: yeso, color: '#F7F5EF', uso: 'Yeso para muros y para inmovilizar.',
     fijo: { familia: 'oxosal hidratada', clase: 'ternario con agua', nombres: { tradicional: 'sulfato de calcio dihidratado', stock: 'sulfato de calcio dihidratado', sistematica: 'tetraoxosulfato(VI) de calcio dihidratado' } } },
   { id: 'Fe2O3', f: 'Fe2O3', lugar: 2, comun: 'herrumbre', ...deIones('Fe3', 'O'), color: '#A8462E', uso: 'El óxido de las herramientas; también es pigmento rojo.' },
-  { id: 'CuSO4', f: 'CuSO4', lugar: 3, comun: 'sulfato de cobre', ...deIones('Cu2', 'SO4'), color: '#2B7FD4', uso: 'Contra las algas de las piscinas y en la agricultura.', cuidado: 'Es tóxico si se traga y daña a los peces.' },
+  { id: 'CuSO4', f: 'CuSO4', lugar: 3, comun: 'sulfato de cobre', ...deIones('Cu2', 'SO4'), color: '#2B7FD4', uso: 'Contra las algas de las piscinas y en la agricultura. El azul es la forma con agua, CuSO₄·5H₂O.', cuidado: 'Es tóxico si se traga y daña a los peces.' },
   { id: 'NaNO3', f: 'NaNO3', lugar: 3, comun: 'salitre (Chile)', ...deIones('Na1', 'NO3'), color: '#E7E2D2', uso: 'Fertilizante; Chile fue su gran productor mundial.', cuidado: 'Aviva el fuego: guardar lejos de llamas.' },
   { id: 'SiO2', f: 'SiO2', lugar: 3, comun: 'arena', ...deIones('Si4', 'O'), color: '#D9C08A', uso: 'La arena y el cuarzo; materia prima del vidrio.' },
 ];

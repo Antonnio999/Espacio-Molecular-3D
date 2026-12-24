@@ -186,9 +186,9 @@ export class Mundo {
     const xe = (x, y) => (x.s === 'Xe' || x.s === 'Kr') && (y.s === 'F' || y.s === 'O');
     if ((esNoble(a.s) || esNoble(b.s)) && !xe(a, b) && !xe(b, a)) {
       const n = esNoble(a.s) ? ea : eb;
-      return { ok: false, msg: `El ${n.n.toLowerCase()} es un gas noble: ya tiene su capa de valencia completa y no forma enlaces.` };
+      return { ok: false, msg: `El ${n.n.toLowerCase()} es un gas noble: ya tiene su capa de valencia completa y casi nunca forma enlaces.` };
     }
-    if (esMetal(a.s) && esMetal(b.s)) return { ok: false, msg: 'Entre dos metales se forma un enlace metálico. Míralo en Enlace químico → Enlace metálico.' };
+    if (esMetal(a.s) && esMetal(b.s)) return { ok: false, msg: 'Entre dos metales se forma un enlace metálico. Mírelo en Enlace químico → Enlace metálico.' };
     if (valencia(a.s) === null || valencia(b.s) === null) {
       const n = valencia(a.s) === null ? ea : eb;
       return { ok: false, msg: `En esta aplicación el ${n.n.toLowerCase()} no forma enlaces en el laboratorio. Pruebe con los elementos de los períodos 1 a 3.` };
@@ -830,7 +830,8 @@ export class Mundo {
           const hacia = _e.subVectors(cam.position, cen).normalize();
           let fw = 0, bw = 0, frente = 0;
           for (const a of c.atomos) { _d.subVectors(a.p, cen); const k = _d.dot(dir), r = this.radio(a); fw = Math.max(fw, k + r); bw = Math.max(bw, -k + r); frente = Math.max(frente, _d.dot(hacia) + r); }
-          const punta = Math.min(L / 2, fw - 0.08), cola = Math.min(L / 2, bw - 0.08);
+          // en las moléculas chicas se corre hacia afuera, hasta el borde del último átomo: así su símbolo no tapa la punta (HCl)
+          const borde = fw - 0.02, punta = borde <= L ? borde : Math.min(L / 2, fw - 0.08), cola = Math.min(L - punta, bw - 0.08);
           if (punta + cola < 0.4) c.flecha.visible = false;
           else { c.flecha.visible = true; const base = cen.clone().addScaledVector(hacia, frente + 0.1); ponerFlecha(c.flecha, base.clone().addScaledVector(dir, -cola), base.clone().addScaledVector(dir, punta)); }
         }

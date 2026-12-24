@@ -39,7 +39,7 @@ export const CASOS = [
   { id: 'hielo', n: 'Derretir hielo', mini: ['H', 'O'], verbo: 'Dejar al aire', quimica: false, ve: [],
     antes: 'Cubos de hielo en un vaso, en una sala tibia.',
     despues: 'El hielo se derrite y queda agua. No aparece ninguna sustancia nueva.',
-    si: 'Es la misma sustancia en otro estado: un cambio físico, y se puede volver a congelar.',
+    si: 'Sigue siendo agua (H₂O), solo que en otro estado: no apareció ninguna sustancia nueva. Por eso es un cambio físico.',
     ec: 'H₂O(s) → H₂O(l)' },
 ];
 

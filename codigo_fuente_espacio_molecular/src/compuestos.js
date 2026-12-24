@@ -24,7 +24,7 @@ function unir(G, i, j, o = 1) {
 const libres = (G) => G.libre.reduce((a, b) => a + b, 0);
 const en = (s) => EL[s].en ?? 2;
 
-// Átomo con más electrones libres (que no sea H)
+// Átomo con más electrones sin pareja (que no sea H)
 function mejorAncla(G) {
   let k = -1;
   G.at.forEach((s, i) => { if (s !== 'H' && G.libre[i] > 0 && (k < 0 || G.libre[i] > G.libre[k])) k = i; });
@@ -54,7 +54,7 @@ function completarConH(G, cuantos = Infinity, ordenPor = 'en') {
   for (const i of idx) while (G.libre[i] > 0 && n < cuantos) { const h = agregar(G, 'H'); unir(G, i, h); n++; }
 }
 
-// Sube órdenes de enlace entre vecinos que tienen electrones libres (enlaces dobles y triples)
+// Sube órdenes de enlace entre vecinos que tienen electrones sin pareja (enlaces dobles y triples)
 function subirOrdenes(G) {
   let cambio = true;
   while (cambio) {
@@ -84,7 +84,7 @@ export function planCompuesto(lista) {
     if (nm.includes('H')) completarConH(G);
     else {
       subirOrdenes(G);
-      // si aún quedan electrones libres, se agregan átomos terminales (primero los que forman 1 enlace)
+      // si aún quedan electrones sin pareja, se agregan átomos terminales (primero los que forman 1 enlace)
       const term = nm.filter(s => s !== central && valencia(s) === 1);
       let t = 0, guard = 0;
       while (term.length && libres(G) > 0 && guard++ < 12) {
@@ -105,7 +105,7 @@ export function planCompuesto(lista) {
     return {
       ok: true, tipo: 'covalente', at: G.at, en: G.en, central,
       formula: f, formulaVis: ex ? ex[0] : sub(f), nombre: ex ? ex[1] : nombreDe(f, 2) || null,
-      explica: `El ${EL[central].n.toLowerCase()} queda al centro porque es el que forma más enlaces (${valencia(central)}). ${nm.includes('H') ? 'Los electrones que quedaron libres se completan con hidrógeno.' : 'Los electrones libres que quedan forman enlaces dobles o se unen a más átomos.'}`,
+      explica: `El ${EL[central].n.toLowerCase()} queda al centro porque es el que forma más enlaces (${valencia(central)}). ${nm.includes('H') ? 'Los electrones que quedaron sin pareja se completan con hidrógeno.' : 'Los electrones sin pareja que quedan forman enlaces dobles o se unen a más átomos.'}`,
     };
   }
 

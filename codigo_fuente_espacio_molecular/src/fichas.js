@@ -44,7 +44,7 @@ export function mostrarFichaMundo(app, mundo, a, extra = {}) {
   const enl = Object.entries(info.enlaces).map(([k, n]) => `${n} ${k}`).join('<br>');
   const m = infoMol(info.formula, info.carga);
   app.ficha.mostrar({
-    titulo: `${info.nombre || (info.carga ? 'Ion' : 'Molécula')} <span class="sim">${formulaHTML(info.formulaVis)}</span>`,
+    titulo: `${info.nombre || (c.ionica ? 'Compuesto iónico' : info.carga ? 'Ion' : 'Molécula')} <span class="sim">${formulaHTML(info.formulaVis)}</span>`,
     html: filas([
       ['Átomos', cuenta],
       ['Masa molar', `${num(info.masa, 2)} g/mol`],

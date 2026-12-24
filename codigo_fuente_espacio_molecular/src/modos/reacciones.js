@@ -11,7 +11,7 @@ import { texto, letrero, liberarGrupo, propia, ecuacionFija } from './comun.js';
 
 export const REACCIONES = [
   { id: 'agua', n: 'Formación de agua', r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]], estados: { r: ['g', 'g'], p: ['l'] }, t: 'El hidrógeno arde en presencia de oxígeno y forma agua. Se usa como combustible limpio en algunos cohetes y buses.' },
-  { id: 'metano', n: 'Combustión del metano', r: [['ch4', 1], ['o2', 2]], p: [['co2', 1], ['h2o', 2]], estados: { r: ['g', 'g'], p: ['g', 'g'] }, t: 'Es lo que ocurre en la llama de una cocina a gas natural: el metano reacciona con oxígeno y libera energía.' },
+  { id: 'metano', n: 'Combustión del metano', r: [['ch4', 1], ['o2', 2]], p: [['co2', 1], ['h2o', 2]], estados: { r: ['g', 'g'], p: ['g', 'g'] }, t: 'Es lo que ocurre en la llama de una cocina a gas natural: el metano reacciona con oxígeno. Se libera energía porque formar los enlaces del CO₂ y del H₂O entrega más de la que cuesta romper los del combustible y del O₂.' },
   { id: 'amoniaco', n: 'Síntesis del amoníaco', r: [['n2', 1], ['h2', 3]], p: [['nh3', 2]], estados: { r: ['g', 'g'], p: ['g'] }, t: 'Con esta reacción (proceso de Haber) se fabrican los fertilizantes nitrogenados.' },
   { id: 'hcl', n: 'Formación de cloruro de hidrógeno', r: [['h2', 1], ['cl2', 1]], p: [['hcl', 2]], estados: { r: ['g', 'g'], p: ['g'] }, t: 'El cloruro de hidrógeno disuelto en agua es el ácido clorhídrico, presente en el jugo gástrico.' },
   { id: 'nacl', n: 'Formación de cloruro de sodio', r: [['Na', 2], ['cl2', 1]], p: [['NaCl', 2]], estados: { r: ['s', 'g'], p: ['s'] }, t: 'El sodio (un metal) reacciona con el cloro (un gas tóxico) y forma la sal común. Aquí se muestra cada par de iones Na⁺ Cl⁻.' },
@@ -23,7 +23,8 @@ export const REACCIONES = [
 
 const ESTADOS = '(s) sólido · (l) líquido · (g) gaseoso · (ac) disuelto en agua';
 // los tres momentos de la animación (segundos a velocidad ×1)
-const PASOS = [{ t: 'Se rompen los enlaces', dur: 2.5 }, { t: 'Los átomos se reordenan', dur: 3 }, { t: 'Se forman enlaces nuevos', dur: 2.5 }];
+// `t` es el rótulo corto de la barra; `largo` va en «Leer» y la misma idea sale en la ecuación fija durante cada paso
+const PASOS = [{ t: 'Se rompen enlaces', largo: 'Se rompen enlaces (absorbe energía)', dur: 2.5 }, { t: 'Los átomos se reordenan', dur: 3 }, { t: 'Se forman enlaces nuevos', largo: 'Se forman enlaces nuevos (libera energía)', dur: 2.5 }];
 const T_UNIDOS = PASOS[0].dur + PASOS[1].dur;
 
 export function especie(k) {
@@ -170,7 +171,7 @@ function ubicarBalanza() {
   const mR = masa(conteo('r')), mP = masa(conteo('p')), igual = Math.abs(mR - mP) < 0.01;
   cambiarTexto(bal.platos[0].t, `Reactantes: ${num(mR, 2)} u`, OPT_BAL(bal.platos[0].color));
   cambiarTexto(bal.platos[1].t, `Productos: ${num(mP, 2)} u`, OPT_BAL(bal.platos[1].color));
-  cambiarTexto(bal.veredicto, igual ? 'La masa se conserva' : 'Así no se conserva la masa', OPT_BAL(igual ? '#1F7A47' : '#B23A1E'));
+  cambiarTexto(bal.veredicto, igual ? 'La masa se conserva' : 'Ecuación sin balancear', OPT_BAL(igual ? '#1F7A47' : '#B23A1E'));
   bal.meta = igual ? 0 : THREE.MathUtils.clamp((mR - mP) / Math.max(mR, mP) * 0.35, -0.16, 0.16);
 }
 function moverBalanza(dt) {
@@ -273,9 +274,9 @@ function ponerInstante(app, t) {
 function marcarEcuacion(i) {
   const E = ui.fija; if (!E) return;
   const P = est.plan, n = (x) => `${x} ${x === 1 ? 'enlace' : 'enlaces'}`;
-  if (i === 0 && P) E.marcar(E.reactantes, `Se ${P.rotos === 1 ? 'rompe' : 'rompen'} ${n(P.rotos)}`);
+  if (i === 0 && P) E.marcar(E.reactantes, `Se ${P.rotos === 1 ? 'rompe' : 'rompen'} ${n(P.rotos)}: eso absorbe energía`);
   else if (i === 1) E.marcar([E.flecha], 'Los átomos se reordenan: no aparece ni desaparece ninguno');
-  else if (i === 2 && P) E.marcar(E.productos, `Se ${P.formados === 1 ? 'forma' : 'forman'} ${n(P.formados)}`);
+  else if (i === 2 && P) E.marcar(E.productos, `Se ${P.formados === 1 ? 'forma' : 'forman'} ${n(P.formados)}: eso libera energía`);
   else if (i === 3) E.marcar([], 'Hay los mismos átomos antes y después: la masa se conserva');
   else E.marcar([], 'Antes de reaccionar');
 }
@@ -292,7 +293,7 @@ const problema = () => {
 function irFase(app, fase) {
   if (fase === 'ver' && !balanceada()) {
     est.selector.poner('armar');
-    aviso(`Así la reacción no puede ocurrir: no coinciden los átomos de ${problema()}. Los átomos no se crean ni se destruyen, solo se reordenan.`, 'alerta', 6500);
+    aviso(`Así escrita, la ecuación describe algo que no puede ocurrir: no coinciden los átomos de ${problema()}. Cambie los coeficientes.`, 'alerta', 6500);
     if (ui.ec) { ui.ec.classList.remove('sacudir'); void ui.ec.offsetWidth; ui.ec.classList.add('sacudir'); }
     return;
   }
@@ -419,8 +420,9 @@ export const reacciones = {
       ui.desc,
       texto('<b>Primero arme la ecuación:</b> ajuste los coeficientes con + y − hasta que haya los mismos átomos de cada elemento a ambos lados. <b>Después mire la animación</b> y compare.'),
       seccion('Conteo de átomos y masa', ui.tabla, ui.masa),
-      (ui.etapas = h('div', { class: 'etapas', 'aria-label': 'Etapas de la reacción' }, ...PASOS.map((p, i) => h('span', { class: 'etapa' }, `${i + 1} · ${p.t}`)))),
+      (ui.etapas = h('div', { class: 'etapas', 'aria-label': 'Etapas de la reacción' }, ...PASOS.map((p, i) => h('span', { class: 'etapa' }, `${i + 1} · ${p.largo || p.t}`)))),
       (ui.cuenta = h('p', { class: 'ptxt' })),
+      texto('Separar todos los átomos es una forma de contarlos: en la reacción real no quedan todos sueltos a la vez.', 'suave'),
       texto(`<b>Estados:</b> ${ESTADOS}.`, 'suave'),
       texto('El <b>coeficiente</b> dice cuántas moléculas hay; el <b>subíndice</b>, cuántos átomos tiene cada una. Para balancear solo se cambian los coeficientes: si cambiara un subíndice, sería otra sustancia.', 'suave'),
     );

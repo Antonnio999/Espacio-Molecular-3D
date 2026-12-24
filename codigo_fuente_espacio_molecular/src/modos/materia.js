@@ -362,7 +362,7 @@ function actEstados(dt) {
 const CAJAS = [
   { id: 'he', t: 'Elemento', ej: 'Helio (He)', s: 'Sustancia pura', parts: [['He', 14]], d: 'Un elemento formado por átomos sueltos de un solo tipo. El helio es el gas de los globos que flotan.' },
   { id: 'o2', t: 'Elemento', ej: 'Oxígeno (O₂)', s: 'Sustancia pura', parts: [['O2', 10]], d: 'También es un elemento: todas las partículas son moléculas O₂, formadas por dos átomos del mismo tipo.' },
-  { id: 'agua', t: 'Compuesto', ej: 'Agua (H₂O)', s: 'Sustancia pura', parts: [['H2O', 12]], d: 'Un compuesto: cada molécula une dos elementos distintos (H y O) siempre en la misma proporción, 2 a 1. Solo se separan con una reacción química.' },
+  { id: 'agua', t: 'Compuesto', ej: 'Vapor de agua (H₂O)', s: 'Sustancia pura', parts: [['H2O', 12]], d: 'Un compuesto: cada molécula une dos elementos distintos (H y O) siempre en la misma proporción, 2 a 1. Solo se separan con una reacción química.' },
   { id: 'aire', t: 'Mezcla homogénea', ej: 'Aire', s: 'Mezcla', parts: [['N2', 9], ['O2', 3], ['Ar', 1]], d: 'Varias sustancias juntas pero sin unirse químicamente. Están repartidas de forma pareja: a simple vista no se distinguen. Se pueden separar por métodos físicos.' },
   { id: 'aceite', t: 'Mezcla heterogénea', ej: 'Agua y aceite', s: 'Mezcla', parts: [['H2O', 10], ['aceite', 5]], d: 'Las sustancias no se reparten de forma pareja y se distinguen sus partes: el aceite queda arriba y el agua abajo. El aceite se representa con cadenas de carbono.' },
 ];
@@ -392,7 +392,7 @@ function mezclas(app) {
   });
   app.panel.append(
     texto('La materia se clasifica según cuántos tipos de partículas tiene y cómo se combinan. Toque cada caja para ver por qué está en su grupo.'),
-    seccion('Clasificación', h('div', { class: 'arbol', html: '<b>Materia</b><ul><li><b>Sustancias puras</b>: un solo tipo de partícula<ul><li><b>Elementos</b>: un solo tipo de átomo (He, O₂)</li><li><b>Compuestos</b>: dos o más elementos unidos en proporción fija (H₂O)</li></ul></li><li><b>Mezclas</b>: dos o más sustancias sin unirse químicamente<ul><li><b>Homogéneas</b>: no se distinguen sus partes (aire, agua con sal)</li><li><b>Heterogéneas</b>: se distinguen sus partes (agua y aceite)</li></ul></li></ul>' })),
+    seccion('Clasificación', h('div', { class: 'arbol', html: '<b>Materia</b><ul><li><b>Sustancias puras</b>: una sola sustancia, siempre con la misma composición<ul><li><b>Elementos</b>: un solo tipo de átomo (He, O₂)</li><li><b>Compuestos</b>: dos o más elementos unidos en proporción fija (H₂O)</li></ul></li><li><b>Mezclas</b>: dos o más sustancias sin unirse químicamente<ul><li><b>Homogéneas</b>: no se distinguen sus partes (aire, agua con sal)</li><li><b>Heterogéneas</b>: se distinguen sus partes (agua y aceite)</li></ul></li></ul>' })),
     texto('Las mezclas se separan con métodos físicos, como filtrar, decantar o evaporar. Los compuestos solo se separan con reacciones químicas.', 'suave'),
   );
   [['SUSTANCIAS PURAS', 7.35, '#1E5AA8'], ['MEZCLAS', -1.45, '#9A4A12']].forEach(([t, y, col]) => {

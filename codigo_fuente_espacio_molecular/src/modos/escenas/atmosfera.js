@@ -46,10 +46,10 @@ function invernadero(app, fin) {
       if (probados.size >= 3) fin.preguntar('inver');
     };
     zona.append(
-      texto('El CO₂ de las <b>combustiones</b> se acumula en el aire. Deja pasar la luz del Sol, pero <b>atrapa parte del calor</b> que devuelve el suelo.'),
+      texto('El CO₂ de las <b>combustiones</b> se acumula en el aire. Deja pasar la luz del Sol. El suelo devuelve energía como calor, y el CO₂ <b>absorbe parte de esa energía y la reenvía en todas direcciones</b>, también hacia el suelo.'),
       seccion('CO₂ en el aire', segmentado(Object.entries(AIRES).map(([k]) => [k, { sin: 'Sin gases', antes: '1850', hoy: 'Hoy', doble: 'El doble' }[k]]), 'hoy', poner)),
       dato,
-      lista(['El efecto invernadero es natural y necesario; el problema es que se está <b>reforzando</b>.', 'También atrapan calor el vapor de agua y el metano. No es lo mismo que el agujero de la capa de ozono.']),
+      lista(['El efecto invernadero es natural y necesario; el problema es que se está <b>reforzando</b>.', 'También lo hacen el vapor de agua y el metano. No es lo mismo que el agujero de la capa de ozono.']),
       texto('Valores redondeados. El efecto invernadero en sí no es una reacción química: el CO₂ sí se forma en reacciones.', 'suave'));
     fin.decir('Cambie la cantidad de CO₂ y mire cuánto calor vuelve al suelo.');
     poner('hoy');
@@ -244,8 +244,8 @@ function smog(app, fin) {
 export function escenaAtmosfera(app, grupo) {
   app.limitarGiro(v3(0, 0.12, 1), 45);
   const fin = cierre(app, 'cotidianas/atmosfera', [
-    { id: 'inver', q: '¿Qué hace el CO₂ en el efecto invernadero?', op: ['Atrapa parte del calor que sale del suelo', 'Tapa la luz del Sol', 'Produce calor por sí solo'], ok: 0,
-      si: 'Deja entrar la luz, pero devuelve parte del calor hacia abajo.', no: 'Compare qué pasa con los puntos rojos al agregar CO₂.' },
+    { id: 'inver', q: '¿Qué hace el CO₂ en el efecto invernadero?', op: ['Absorbe parte del calor que sale del suelo y devuelve una parte', 'Tapa la luz del Sol', 'Produce calor por sí solo'], ok: 0,
+      si: 'Deja entrar la luz y reenvía el calor en todas direcciones: una parte vuelve al suelo.', no: 'Compare qué pasa con los puntos rojos al agregar CO₂.' },
     { id: 'acida', q: '¿De dónde salen los ácidos de la lluvia ácida?', op: ['De gases como SO₂ y NO₂ que reaccionan con agua', 'Del CO₂ que respiramos', 'De la sal del mar'], ok: 0,
       si: 'Por eso los filtros en chimeneas y los convertidores catalíticos ayudan.', no: 'Mire qué moléculas salen de la chimenea.' },
     { id: 'smog', q: '¿Por qué en invierno se junta más esmog en Santiago?', op: ['La inversión térmica y la cordillera no dejan escapar el aire', 'Porque el sol es más fuerte', 'Porque hay más viento'], ok: 0,

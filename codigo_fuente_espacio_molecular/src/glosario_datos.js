@@ -29,7 +29,7 @@ const CONCEPTOS = [
 
   /* ---------- OA 9: generación de electricidad ---------- */
   ['pila', 'Pila o batería', '8-9', ['generacion/pila'], 'Dispositivo que transforma energía química en eléctrica: en un electrodo un metal entrega electrones que viajan por el cable hacia el otro.', { ver: ['electrodo', 'oxidacion'], claves: 'baterias daniell limon' }],
-  ['electrodo', 'Electrodo', '8-9', ['generacion/pila'], 'Pieza conductora por donde entran o salen los electrones de una pila: en la de zinc y cobre, el zinc los entrega y el cobre los recibe.', { ver: ['pila'], claves: 'anodo catodo' }],
+  ['electrodo', 'Electrodo', '8-9', ['generacion/pila'], 'Pieza conductora por donde entran o salen los electrones de una pila: en la de zinc y cobre, el zinc los entrega y en el cobre los reciben los iones de la solución.', { ver: ['pila'], claves: 'anodo catodo' }],
   ['panel', 'Panel fotovoltaico', '8-9', ['generacion/panel'], 'Láminas de silicio que, al recibir luz, liberan electrones y producen corriente sin partes móviles.', { ver: ['semiconductor'], claves: 'solar paneles celda' }],
   ['semiconductor', 'Semiconductor', '8-9', ['generacion/panel'], 'Material, como el silicio, que conduce más que un aislante y menos que un metal, y cuya conducción se puede controlar.', { claves: 'silicio' }],
   ['generador', 'Generador eléctrico', '8-9', ['generacion/generador'], 'Máquina que convierte movimiento en electricidad: un imán que gira frente a bobinas empuja a los electrones del alambre.', { ver: ['turbina', 'induccion-em'] }],
@@ -43,7 +43,7 @@ const CONCEPTOS = [
   ['serie', 'Circuito en serie', '8-10', ['circuitos/circuito'], 'Los componentes van uno tras otro en un solo camino: la corriente es la misma en todos y, si uno se abre, se apagan todos.', { ver: ['paralelo'] }],
   ['paralelo', 'Circuito en paralelo', '8-10', ['circuitos/circuito', 'circuitos/casa'], 'Cada componente tiene su propio camino entre los mismos dos puntos: reciben el mismo voltaje y funcionan por separado.', { ver: ['serie'] }],
   ['voltaje', 'Voltaje', '8-10', ['circuitos/circuito'], 'Energía que la fuente entrega a cada carga eléctrica; es lo que empuja la corriente. Se mide en volts (V).', { ver: ['corriente', 'resistencia'], claves: 'diferencia de potencial tension volt' }],
-  ['corriente', 'Corriente eléctrica', '8-10', ['circuitos/circuito'], 'Cantidad de carga que pasa por un punto del circuito cada segundo. Se mide en amperes (A).', { ver: ['voltaje', 'resistencia'], claves: 'intensidad ampere amper' }],
+  ['corriente', 'Corriente eléctrica', '8-10', ['circuitos/circuito'], 'Cantidad de carga que pasa por un punto del circuito cada segundo. Se mide en amperes (A). No se gasta: en serie es la misma en todo el circuito.', { ver: ['voltaje', 'resistencia'], claves: 'intensidad ampere amper' }],
   ['resistencia', 'Resistencia eléctrica', '8-10', ['circuitos/circuito'], 'Dificultad que opone un material al paso de la corriente. Se mide en ohms (Ω); con igual voltaje, a más resistencia, menos corriente.', { ver: ['ohm'] }],
   ['ohm', 'Ley de Ohm', '8-10', ['circuitos/circuito'], 'En muchos conductores, el voltaje es igual a la corriente multiplicada por la resistencia: V = I · R.', { ver: ['voltaje', 'corriente', 'resistencia'] }],
   ['potencia', 'Potencia eléctrica', '8-10', ['circuitos/casa'], 'Energía que un aparato usa cada segundo. Se mide en watts (W) y es el voltaje por la corriente.', { ver: ['kwh', 'eficiencia'], claves: 'watt vatio' }],
@@ -105,12 +105,12 @@ const CONCEPTOS = [
 
   /* ---------- OA 14: tabla periódica ---------- */
   ['tabla-periodica', 'Tabla periódica', '8-14', ['tabla/tabla3d', 'tabla/historia'], 'Organización de los elementos por número atómico, en la que se repiten propiedades por columnas y permite predecirlas.', { ver: ['grupo', 'periodo'], curso: ['8', '1m'] }],
-  ['grupo', 'Grupo (familia)', '8-14', ['tabla/tabla3d'], 'Cada columna de la tabla periódica: sus elementos tienen electrones de valencia parecidos y se comportan de forma similar.', { ver: ['periodo', 'valencia'] }],
+  ['grupo', 'Grupo (familia)', '8-14', ['tabla/tabla3d'], 'Cada columna de la tabla periódica: sus elementos tienen la misma cantidad de electrones de valencia (en los grupos principales) y se comportan de forma similar.', { ver: ['periodo', 'valencia'] }],
   ['periodo', 'Período', '8-14', ['tabla/tabla3d'], 'Cada fila de la tabla periódica; indica cuántos niveles de energía ocupan los electrones.', { ver: ['grupo', 'nivel'] }],
   ['metal', 'Metal', '8-14', ['tabla/propiedades'], 'Elemento que suele brillar, conducir electricidad y calor, moldearse y ceder electrones.', { ver: ['no-metal', 'metaloide'] }],
   ['no-metal', 'No metal', '8-14', ['tabla/propiedades'], 'Elemento que conduce poco el calor y la electricidad, es frágil si es sólido y tiende a ganar o compartir electrones.', { ver: ['metal'] }],
   ['metaloide', 'Metaloide', '8-14', ['tabla/propiedades'], 'Elemento con propiedades intermedias entre metal y no metal, como el silicio.', { ver: ['semiconductor', 'metal'] }],
-  ['gas-noble', 'Gas noble', '8-14', ['tabla/tabla3d'], 'Elementos del grupo 18: tienen el último nivel completo y casi no forman enlaces.', { ver: ['octeto'], claves: 'helio neon argon inerte' }],
+  ['gas-noble', 'Gas noble', '8-14', ['tabla/tabla3d'], 'Elementos del grupo 18: tienen 8 electrones en su último nivel (2 en el helio) y casi no forman enlaces.', { ver: ['octeto'], claves: 'helio neon argon inerte' }],
   ['alcalinos', 'Metales alcalinos', '8-14', ['tabla/alcalinos'], 'Elementos del grupo 1 (Li, Na, K…): ceden con facilidad su único electrón de valencia y reaccionan con el agua.', { claves: 'litio sodio potasio grupo 1' }],
   ['radio-atomico', 'Radio atómico', '8-14', ['tabla/propiedades'], 'Tamaño aproximado de un átomo. Disminuye de izquierda a derecha en un período y aumenta al bajar en un grupo.', { claves: 'tamano' }],
   ['energia-ionizacion', 'Energía de ionización', '8-14', ['tabla/propiedades'], 'Energía necesaria para quitar un electrón a un átomo aislado (en estado gaseoso).', { ver: ['cation'] }],
@@ -135,7 +135,7 @@ const CONCEPTOS = [
   ['fermentacion', 'Fermentación', '1m-17', ['cotidianas/fermentacion'], 'Proceso en que microorganismos como la levadura transforman azúcar sin oxígeno, en alcohol y CO₂.', { claves: 'levadura pan globo' }],
   ['combustion-completa', 'Combustión completa', '1m-17', ['cotidianas/combustion'], 'Un combustible reacciona con suficiente oxígeno y da CO₂ y agua, liberando calor y luz.', { ver: ['combustion-incompleta'], claves: 'calefactor motor mechero' }],
   ['combustion-incompleta', 'Combustión incompleta', '1m-17', ['cotidianas/combustion'], 'Ocurre con poco oxígeno: además de agua se forma monóxido de carbono (tóxico) u hollín.', { ver: ['combustion-completa'], claves: 'monoxido hollin' }],
-  ['oxidacion', 'Oxidación y corrosión', '1m-17', ['cotidianas/oxidacion'], 'Reacción en que un metal se combina con oxígeno, como el hierro, que se oxida (herrumbre) cuando tiene agua y aire.', { ver: ['estado-oxidacion'], claves: 'corrosion herrumbre clavo' }],
+  ['oxidacion', 'Oxidación y corrosión', '1m-17', ['cotidianas/oxidacion'], 'Reacción en que un metal se combina con oxígeno, como el hierro, que se oxida (herrumbre) cuando tiene agua y aire. El metal pierde electrones y el oxígeno los recibe. La herrumbre pesa más que el hierro que había, porque incluye ese oxígeno.', { ver: ['estado-oxidacion'], claves: 'corrosion herrumbre clavo' }],
   ['rapidez', 'Rapidez de reacción', '1m-17', ['cotidianas/rapidez'], 'Cuán pronto se consumen los reactantes. Aumenta con la temperatura, la concentración, la superficie de contacto y los catalizadores.', { ver: ['catalizador', 'choques'] }],
   ['choques', 'Teoría de las colisiones', '1m-17', ['cotidianas/rapidez'], 'Las partículas reaccionan cuando chocan con energía suficiente y en una posición favorable.', { ver: ['rapidez'], claves: 'choques colisiones' }],
   ['catalizador', 'Catalizador', '1m-17', ['cotidianas/rapidez'], 'Sustancia que acelera una reacción sin consumirse, porque ofrece un camino que necesita menos energía.', { ver: ['rapidez'] }],
@@ -146,7 +146,7 @@ const CONCEPTOS = [
   ['ph', 'pH', '1m-17', ['cotidianas/neutralizacion'], 'Escala que indica cuán ácida o básica es una disolución: 7 es neutra a 25 °C, menor es ácida y mayor, básica.', { ver: ['acido', 'base', 'indicador'] }],
   ['indicador', 'Indicador', '1m-17', ['cotidianas/neutralizacion'], 'Sustancia que cambia de color según el pH, como el jugo de repollo morado.', { ver: ['ph'], claves: 'repollo' }],
   ['neutralizacion', 'Neutralización', '1m-17', ['cotidianas/neutralizacion'], 'Reacción entre un ácido y una base que forma agua y una sal.', { ver: ['acido', 'base'] }],
-  ['invernadero', 'Efecto invernadero', '1m-17', ['cotidianas/atmosfera'], 'Gases como el CO₂ y el vapor de agua retienen parte del calor de la Tierra; en exceso, la calientan de más.', { claves: 'calentamiento global cambio climatico' }],
+  ['invernadero', 'Efecto invernadero', '1m-17', ['cotidianas/atmosfera'], 'Gases como el CO₂ y el vapor de agua absorben parte del calor que sale del suelo y devuelven una parte; en exceso, calientan de más la Tierra.', { claves: 'calentamiento global cambio climatico' }],
   ['lluvia-acida', 'Lluvia ácida', '1m-17', ['cotidianas/atmosfera'], 'Lluvia con pH más bajo de lo normal porque óxidos de azufre y de nitrógeno forman ácidos en el aire.', { ver: ['ph'] }],
   ['esmog', 'Esmog', '1m-17', ['cotidianas/atmosfera'], 'Contaminación visible del aire de una ciudad por humo, gases y ozono cercano al suelo.', { claves: 'smog contaminacion ozono' }],
 

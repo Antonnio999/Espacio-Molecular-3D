@@ -27,7 +27,7 @@ const BOTONES = {
   term: { t: 'Calor', ayuda: 'Calentar un extremo', icono: ic('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.4-5 .1 2 1 3 2.1 3C12 12 10 8 12 3z"/>') },
   mal: { t: 'Golpe', ayuda: 'Golpear con el martillo', icono: ic('<path d="M14 5l5 5-3 3-5-5z"/><path d="M12.5 9.5 4 18l2 2 8.5-8.5"/>') },
 };
-// "Predice y prueba": qué se pregunta antes de cada prueba y cuál es la respuesta correcta de cada muestra
+// "Prediga y pruebe": qué se pregunta antes de cada prueba y cuál es la respuesta correcta de cada muestra
 const PREGUNTAS = {
   brillo: { q: '¿Cuánto brillará?', op: ['Mucho', 'Poco', 'Nada'], ok: (d) => (d.metal > 0.5 ? 0 : d.metal > 0.2 ? 1 : 2) },
   elec: { q: '¿Se encenderá la ampolleta?', op: ['Sí, fuerte', 'Débil', 'No'], ok: (d) => (d.elec >= 0.5 ? 0 : d.elec >= 0.15 ? 1 : 2) },
@@ -146,18 +146,18 @@ export function escenaMetales(app, grupo) {
       h('thead', {}, h('tr', {}, h('th', {}, ''), ...PRUEBAS.map(([, n]) => h('th', {}, n)), h('th', {}, 'Tipo'))), tablaRes))),
     seccion('Resumen', lista([
       '<b>Metales</b>: brillo metálico, buenos conductores del calor y la electricidad, dúctiles (forman hilos) y maleables (forman láminas).',
-      '<b>No metales</b>: sin brillo, malos conductores y frágiles en estado sólido. (El grafito es una excepción: conduce la electricidad.)',
+      '<b>No metales</b>: sin brillo metálico (el grafito y el yodo brillan un poco), malos conductores y frágiles en estado sólido. (El grafito es una excepción: conduce la electricidad.)',
       '<b>Metaloides</b>: tienen propiedades intermedias. Son semiconductores, como el silicio.',
     ])),
   );
 
-  // barra: solo las 4 pruebas; en “Predice y prueba”, además la pregunta
+  // barra: solo las 4 pruebas; en “Prediga y pruebe”, además la pregunta
   const botones = {};
   PRUEBAS.forEach(([k]) => { const b = BOTONES[k]; botones[k] = botonAccion({ icono: b.icono, texto: b.t, titulo: b.ayuda, alPresionar: () => pulsar(k) }); });
   const preg = franja(); preg.hidden = true;
   controlesPantalla(app, ...Object.values(botones));
   ponerRelato(preg);
-  const selector = segmentado([['explorar', 'Explorar'], ['predecir', 'Predice y prueba']], st.modo, (v) => cambiarModo(v), 'selector-grande');
+  const selector = segmentado([['explorar', 'Explorar'], ['predecir', 'Prediga y pruebe']], st.modo, (v) => cambiarModo(v), 'selector-grande');
   app.centro.append(h('div', { class: 'fila-centro', 'data-reserva': true }, selector));
   const ins = instruccion(app, 'Toque una <b>muestra</b> de la mesa y luego una de las 4 pruebas.');
 
@@ -224,18 +224,18 @@ export function escenaMetales(app, grupo) {
     const s = st.sel, d = MUESTRAS[s], P = PREGUNTAS[k];
     st.prueba = null; st.pausa = false; colocar(s); mostrarEquipo(k); etqRes.visible = false; estadoBotones();
     preg.hidden = false;
-    preg.contenido(h('div', { class: 'preg' }, h('b', {}, `${d.n}: ${P.q}`), ...opciones(P.op, (i) => { st.eleccion = { s, k, i }; preg.contenido(h('div', { class: 'preg' }, `Predijiste: “${P.op[i]}”. Veamos…`)); probar(k); })));
+    preg.contenido(h('div', { class: 'preg' }, h('b', {}, `${d.n}: ${P.q}`), ...opciones(P.op, (i) => { st.eleccion = { s, k, i }; preg.contenido(h('div', { class: 'preg' }, `Usted predijo: “${P.op[i]}”. Veamos…`)); probar(k); })));
   }
   function preguntarTipo() {
     const s = st.sel, d = MUESTRAS[s];
     preg.hidden = false;
-    preg.contenido(h('div', { class: 'preg' }, h('b', {}, `Con lo que viste, ¿qué es el ${d.n.split(' (')[0].toLowerCase()}?`), ...opciones(CLASES.map(c => TIPO[c]), (i) => {
+    preg.contenido(h('div', { class: 'preg' }, h('b', {}, `Con lo que vio, ¿qué es el ${d.n.split(' (')[0].toLowerCase()}?`), ...opciones(CLASES.map(c => TIPO[c]), (i) => {
       const bien = CLASES[i] === d.tipo;
       st.clase[s] = i; st.total++; if (bien) st.ok++;
       pintarTabla();
       const respuesta = () => preg.contenido(h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Correcto' : '✗ No'}: es ${TIPO[d.tipo].toLowerCase()}. ${d.nota}`));
       if (!respuestaOculta(app)) { respuesta(); return; }
-      preg.contenido(h('div', { class: 'preg' }, `Respondiste: “${TIPO[CLASES[i]]}”.`, botonMostrar(() => { st.vistas[`${s}-tipo`] = true; pintarTabla(); respuesta(); })));
+      preg.contenido(h('div', { class: 'preg' }, `Usted respondió: “${TIPO[CLASES[i]]}”.`, botonMostrar(() => { st.vistas[`${s}-tipo`] = true; pintarTabla(); respuesta(); })));
     })));
   }
   function cambiarModo(v) {
@@ -268,9 +268,9 @@ export function escenaMetales(app, grupo) {
     notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` }), h('p', { class: 'suave', html: d.nota })));
     if (e) {
       const entonces = () => (tieneTodas(s) ? h('button', { class: 'btn primario', onclick: preguntarTipo }, '¿Qué es entonces?') : null);
-      const respuesta = () => preg.contenido(h('div', { class: 'preg' }, h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Acertaste' : '✗ No fue así'}: ${txt}`), entonces()));
+      const respuesta = () => preg.contenido(h('div', { class: 'preg' }, h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Acertó' : '✗ No fue así'}: ${txt}`), entonces()));
       if (!respuestaOculta(app)) respuesta();
-      else preg.contenido(h('div', { class: 'preg' }, `Predijiste: “${PREGUNTAS[k].op[e.i]}”.`, botonMostrar(() => { st.vistas[`${s}-${k}`] = true; pintarTabla(); respuesta(); })));
+      else preg.contenido(h('div', { class: 'preg' }, `Usted predijo: “${PREGUNTAS[k].op[e.i]}”.`, botonMostrar(() => { st.vistas[`${s}-${k}`] = true; pintarTabla(); respuesta(); })));
     }
     if (tieneTodas(s)) {
       hito(PROGRESO, s);

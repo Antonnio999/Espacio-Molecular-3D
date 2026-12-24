@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, lista } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
-import { enTramo, reordenar, molecula, fuego, nube, azar } from './reac_comun.js';
+import { enTramo, reordenar, molecula, fuego, nube, azar, PASOS_ENLACES, relatoEnlaces } from './reac_comun.js';
 import { ecuacion } from './reac_datos.js';
 import { vidrio } from './util.js';
 
@@ -43,8 +43,8 @@ function mechero(app, fin) {
     const ec = tl.cartel(ecuacion('completa'), 0.54, 3.1, -3.05, 0);
     let elegido = 'mucho', reac = null, sub = null, t = 0, listo = false;
     const probadas = new Set();
-    const rep = reproductor({ pasos: [{ t: 'Se rompen enlaces', dur: 2.5 }, { t: 'Los átomos se reordenan', dur: 3.5 }, { t: 'Se forman enlaces nuevos', dur: 2.5 }], accion: { texto: 'Reaccionar', icono: IC.play } });
-    const que = h('p', { class: 'ptxt' });
+    const rep = reproductor({ pasos: PASOS_ENLACES, accion: { texto: 'Reaccionar', icono: IC.play } });
+    const que = h('p', { class: 'ptxt' }), relato = relatoEnlaces(fin);
     const poner = (id) => {
       elegido = id;
       const a = AIRE[id];
@@ -58,12 +58,13 @@ function mechero(app, fin) {
       hueco.visible = id !== 'casi'; hueco.scale.setScalar(id === 'mucho' ? 0.15 : 0.08);
       ponerTexto(que, a.que);
       rep.reiniciar(); listo = false;
-      fin.decir(`<b>${a.t}.</b> Apriete <b>Reaccionar</b> y mire qué moléculas se forman.`);
+      relato.partir(`<b>${a.t}.</b> Apriete <b>Reaccionar</b> y mire qué moléculas se forman.`);
     };
     zona.append(
       texto('Una <b>combustión</b> necesita combustible (aquí metano, el gas natural), <b>oxígeno</b> y calor para partir. Cambie cuánto aire entra.'),
       seccion('Aire que entra', segmentado([['mucho', 'Mucho'], ['poco', 'Poco'], ['casi', 'Muy poco']], 'mucho', poner)),
       h('div', { 'data-dock': '' }, rep), que,
+      texto('Se libera energía porque formar los enlaces del CO₂ y del H₂O entrega más de la que cuesta romper los del combustible y del O₂.'),
       texto('El <b>CO</b> no tiene color ni olor: por eso los artefactos a gas necesitan ventilación y mantención.', 'suave'));
     zona.querySelectorAll('.psec').forEach((s) => { s.dataset.rotulo = ''; });
     poner('mucho');
@@ -73,6 +74,7 @@ function mechero(app, fin) {
       actualizar(dt) {
         dt = Math.min(dt, 1 / 20); t += dt;
         const e = rep.actualizar(dt);
+        relato.seguir(e);
         reac.poner(e.total ? e.t / e.total : 0);
         const a = AIRE[elegido];
         llama.vivir(t, a.alto);

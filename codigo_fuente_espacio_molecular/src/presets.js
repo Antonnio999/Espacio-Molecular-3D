@@ -203,7 +203,7 @@ export function iniciarPresets(app) {
   /* ----- “Volver a los valores por defecto”: pide confirmación y no borra respuestas de estudiantes ----- */
   function vistaConfirmar() {
     const p = reg && reg.preset;
-    const msg = p ? `Se quitará el preset «${p.ficha.titulo}». Las respuestas de tus estudiantes no se borran.` : 'Se deshará lo que editó en esta sesión. Las respuestas de tus estudiantes no se borran.';
+    const msg = p ? `Se quitará el preset «${p.ficha.titulo}». Las respuestas de sus estudiantes no se borran.` : 'Se deshará lo que editó en esta sesión. Las respuestas de sus estudiantes no se borran.';
     llenar(d.cuerpo, h('p', { class: 'pr-confirma', role: 'alert' }, msg),
       h('p', { class: 'ptxt suave' }, 'La edición de datos de las secciones también vuelve a lo de siempre. Si quiere conservar el preset, exporte antes el archivo.'), estado, lista);
     llenar(d.pie, 

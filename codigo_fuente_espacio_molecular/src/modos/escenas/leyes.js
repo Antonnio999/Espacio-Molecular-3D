@@ -64,7 +64,7 @@ function lavoisier(app, fin) {
 
     const rep = reproductor({ pasos: [{ t: 'Pesar antes', dur: 2 }, { t: 'Calentar', dur: 6 }, { t: 'Pesar después', dur: 2 }], accion: { texto: 'Calentar', icono: IC.play } });
     zona.append(
-      texto('En 1789 <b>Antoine Lavoisier</b> calentó metales dentro de recipientes cerrados y pesó todo antes y después, con mucha precisión.'),
+      texto('En 1774 <b>Antoine Lavoisier</b> calentó estaño en un recipiente cerrado y pesó todo antes y después, con mucha precisión. En 1789 lo publicó como ley.'),
       seccion('El recipiente', segmentado([['cerrado', 'Cerrado'], ['abierto', 'Abierto']], 'cerrado', (v) => { abierto = v === 'abierto'; rep.reiniciar(); fin.decir(aviso()); })),
       h('div', { 'data-dock': '' }, rep),
       texto('Sn + O₂ → SnO₂. El estaño y el oxígeno forman un polvo blanco: óxido de estaño.', 'suave'),

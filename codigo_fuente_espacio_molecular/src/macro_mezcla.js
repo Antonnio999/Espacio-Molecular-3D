@@ -135,7 +135,7 @@ export function crearMacroMezcla(app) {
     if (m.sinSoluto) { t = `Solo hay agua: ${num(m.mL, 0)} mL pesan ${num(m.n.masaAgua, 0)} g. Agregue ${m.S.nombre.toLowerCase()} con el deslizador.`; corto = 'Solo agua'; }
     else if (T < DUR && est.nDis > 0) { t = 'Los cristales se están disolviendo: se separan y se reparten entre las moléculas de agua.'; corto = 'Se disuelve…'; }
     else if (m.saturada) {
-      t = `Ya no cabe más: en ${num(m.mL, 0)} mL de agua se disuelven como máximo ${num(m.n.disuelto, 1)} g y ${num(m.n.sedimento, 1)} g quedan en el fondo sin disolver.`; corto = 'Solución saturada';
+      t = `Ya no se disuelve más: en ${num(m.mL, 0)} mL de agua se disuelven como máximo ${num(m.n.disuelto, 1)} g y ${num(m.n.sedimento, 1)} g quedan en el fondo sin disolver.`; corto = 'Solución saturada';
     } else { t = 'Se disolvió todo: la solución es transparente y el soluto sigue ahí, repartido, aunque ya no se vea.'; corto = 'Se disolvió todo'; }
     ponerTexto(aviso, t); aviso.hidden = false;
     escribirG(tl, lEstado, corto);

@@ -205,10 +205,10 @@ export function octeto(app, grupo) {
   const modos = h('div');
   const relato = h('div', { class: 'resultado', hidden: true, 'aria-live': 'polite' });
   const porque = h('div', { class: 'resultado t-apolar oct-porque', hidden: true });
-  const rep = reproductor({ pasos: [{ t: 'Cómo parte', dur: 3 }], accion: { texto: 'Ver cómo lo logra', icono: IC.play } });
+  const rep = reproductor({ pasos: [{ t: 'Cómo parte', dur: 3 }], accion: { texto: 'Ver qué pasa con sus electrones', icono: IC.play } });
   const paleta = paletaElementos((s) => elegir(s), { filas: FILAS, transicion: false, desactivar: NO_DISP, sel: st.s });
   app.panel.append(
-    texto('Los <b>gases nobles</b> (grupo 8A) casi no reaccionan: su última capa está llena, con <b>8 electrones</b> (octeto) o <b>2</b> en el helio (dueto). Los demás átomos <b>pierden, ganan o comparten</b> electrones de valencia hasta quedar con la misma cantidad de electrones que el gas noble más cercano.'),
+    texto('Los <b>gases nobles</b> (grupo 8A) casi no reaccionan: su última capa está llena, con <b>8 electrones</b> (octeto) o <b>2</b> en el helio (dueto). Los demás átomos <b>pierden, ganan o comparten</b> electrones de valencia hasta quedar con la misma cantidad de electrones que el gas noble más cercano. Los átomos no <i>quieren</i> completar su capa: se unen porque juntos quedan con menos energía que separados.'),
     seccion('Elija un elemento', paleta, texto('Atrás, en la tabla, cada punto azul es un electrón de valencia. Fíjese: el número del grupo A es la cantidad de puntos.', 'suave')),
     seccion('¿Qué le pasa?', pasos, modos, h('div', { 'data-dock': '' }, rep), relato, porque),
     seccion('Antes y después', cuenta),
@@ -383,11 +383,11 @@ export function octeto(app, grupo) {
     const nobleTxt = `el ${N.n.toLowerCase()} (${plan.noble})`;
     const total = E.z, objetivo = N.z;
     let html = `<ol class="oct-lista"><li><b>${E.n}</b> tiene <b>${plan.ve} ${plan.ve === 1 ? 'electrón' : 'electrones'} de valencia</b> (los puntos de su ficha) y ${total} electrones en total.</li>`;
-    if (esNoble(s)) html += `<li>Es un gas noble: su última capa ya está llena (${s === 'He' ? '2 electrones: dueto' : '8 electrones: octeto'}). <b>No necesita ganar, perder ni compartir.</b> Por eso casi no reacciona.</li>`;
-    else if (st.modo === 'pierde') html += `<li>El gas noble más cercano es ${nobleTxt}, con ${objetivo} electrones. Le cuesta menos <b>perder ${plan.k}</b> que ganar ${8 - plan.ve}.</li><li>Al perder ${plan.k} ${plan.k > 1 ? 'electrones' : 'electrón'} queda como el ion <b>${s}${cargaTexto(plan.k)}</b>: ${objetivo} electrones, igual que ${nobleTxt}. Sigue teniendo ${total} protones: sigue siendo ${E.n.toLowerCase()}.</li>`;
-    else if (st.modo === 'gana') html += `<li>El gas noble más cercano es ${nobleTxt}, con ${objetivo} electrones. Le faltan <b>${plan.k}</b>: le conviene <b>ganarlos</b> (por ejemplo, de un metal).</li><li>Queda como el ion <b>${s}${cargaTexto(-plan.k)}</b>, con ${objetivo} electrones como ${nobleTxt}.</li>`;
+    if (esNoble(s)) html += `<li>Es un gas noble: su última capa ya está llena (${s === 'He' ? '2 electrones: dueto' : '8 electrones: octeto'}). <b>Así ya es estable:</b> rara vez gana, pierde o comparte electrones. Por eso casi no reacciona.</li>`;
+    else if (st.modo === 'pierde') html += `<li>El gas noble más cercano es ${nobleTxt}, con ${objetivo} electrones. <b>Perder ${plan.k}</b> requiere mucha menos energía que ganar ${8 - plan.ve}.</li><li>Al perder ${plan.k} ${plan.k > 1 ? 'electrones' : 'electrón'} queda como el ion <b>${s}${cargaTexto(plan.k)}</b>: ${objetivo} electrones, igual que ${nobleTxt}. Sigue teniendo ${total} protones: sigue siendo ${E.n.toLowerCase()}.</li>`;
+    else if (st.modo === 'gana') html += `<li>El gas noble más cercano es ${nobleTxt}, con ${objetivo} electrones. ${plan.k > 1 ? 'Le faltan' : 'Le falta'} <b>${plan.k}</b>: puede <b>${plan.k > 1 ? 'recibirlos' : 'recibirlo'}</b>, por ejemplo, de un metal.</li><li>Queda como el ion <b>${s}${cargaTexto(-plan.k)}</b>, con ${objetivo} electrones como ${nobleTxt}.</li>`;
     else if (plan.excepcion) html += `<li>El boro tiene solo 3 electrones de valencia: los <b>comparte</b> con 3 átomos (como en el BH₃ o el BF₃).</li><li>Queda con <b>6 electrones</b> a su alrededor, no 8: es una <b>excepción</b> a la regla del octeto.</li>`;
-    else html += `<li>El gas noble más cercano es ${nobleTxt}. Le faltan <b>${plan.k}</b> electrones: los consigue <b>compartiendo</b> ${plan.k} ${plan.k > 1 ? 'pares' : 'par'} con otros átomos (${s === 'C' ? `aquí, en el ${ejC().nombre} ${sub(ejC().f)}: ${ejC().nota}` : `aquí, con ${plan.k} hidrógeno${plan.k > 1 ? 's' : ''}`}).</li><li>Así cuenta ${s === 'H' ? '2 electrones a su alrededor (dueto), como el helio' : `8 electrones a su alrededor (octeto), como ${nobleTxt}`}. No queda con carga: forma enlaces covalentes.</li>`;
+    else html += `<li>El gas noble más cercano es ${nobleTxt}. ${plan.k > 1 ? 'Le faltan' : 'Le falta'} <b>${plan.k}</b> ${plan.k > 1 ? 'electrones: los completa' : 'electrón: lo completa'} <b>compartiendo</b> ${plan.k} ${plan.k > 1 ? 'pares' : 'par'} con otros átomos (${s === 'C' ? `aquí, en el ${ejC().nombre} ${sub(ejC().f)}: ${ejC().nota}` : `aquí, con ${plan.k} hidrógeno${plan.k > 1 ? 's' : ''}`}).</li><li>Así cuenta ${s === 'H' ? '2 electrones a su alrededor (dueto), como el helio' : `8 electrones a su alrededor (octeto), como ${nobleTxt}`}. No queda con carga: forma enlaces covalentes.</li>`;
     html += '</ol>';
     pasos.innerHTML = html;
     // cuenta de partículas: antes, después y el gas noble
@@ -429,7 +429,7 @@ export function octeto(app, grupo) {
   function porQue() {
     const plan = st.plan;
     if (st.modo === 'comparte') {
-      return `<b>¿Por qué queda estable?</b><p>${plan.excepcion ? 'El boro queda con solo 6 electrones alrededor: por eso sus compuestos suelen reaccionar para recibir más.' : 'Con la última capa completa ya no queda lugar en ella para otro electrón.'}</p><p class="suave">Aclaración: los átomos no <i>quieren</i> completar su capa. La molécula es estable sobre todo porque los dos núcleos atraen a la vez el par compartido.</p>`;
+      return `<b>¿Por qué queda estable?</b><p>${plan.excepcion ? 'El boro queda con solo 6 electrones alrededor: por eso sus compuestos suelen reaccionar para recibir más.' : st.s === 'H' ? 'Con 2 electrones su primera capa está completa: otro electrón tendría que ubicarse más lejos del núcleo.' : 'Con 8 electrones en la última capa, agregar otro requiere mucha energía.'}</p><p class="suave">Aclaración: los átomos no <i>quieren</i> completar su capa. La molécula es estable sobre todo porque los dos núcleos atraen a la vez el par compartido.</p>`;
     }
     const aclara = '<p class="suave">Aclaración: los átomos no <i>quieren</i> completar su capa. El compuesto es estable sobre todo porque los iones de carga contraria se atraen.</p>';
     if (st.modo === 'gana') return `<b>¿Por qué queda estable?</b><p>Otro electrón más tendría que ubicarse en una capa nueva, más lejos del núcleo.</p>${aclara}`;

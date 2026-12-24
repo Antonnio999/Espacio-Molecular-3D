@@ -14,7 +14,7 @@ import { ELEMENTOS_BARRA, COMPOSICION, valorBarra } from './atomos_datos.js';
 const COLOR = { corteza: '#8A5A2E', oceano: '#1F5FB0', aire: '#4C7586', cuerpo: '#B8343A' };
 const LUGARES = [['corteza', 'Corteza'], ['oceano', 'Océano'], ['aire', 'Aire']];
 const IDEA = {
-  corteza: 'En la corteza mandan el <b>oxígeno</b>, el <b>silicio</b> y los metales: forman rocas y minerales. Hay muy poco carbono.',
+  corteza: 'En la corteza abundan el <b>oxígeno</b>, el <b>silicio</b> y los metales: forman rocas y minerales. Hay muy poco carbono.',
   oceano: 'El océano es sobre todo <b>agua</b>: oxígeno e hidrógeno. Lo que falta para llegar a 100 son las sales disueltas.',
   aire: 'El aire es sobre todo <b>N₂</b> y <b>O₂</b>. El carbono está como CO₂, en muy poca cantidad.',
 };

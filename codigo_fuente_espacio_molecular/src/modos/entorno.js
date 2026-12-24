@@ -59,7 +59,7 @@ function barraLugares(app, s) {
   controlesPantalla(app, carrusel(app, { items: LUGARES, valor: s, alCambiar: (id) => app.irModo('entorno', id), etiqueta: 'Lugar', unidad: 'lugares' }), sepDock(), comparar);
 }
 
-// enlaces que forma cada uno: se dibujan como "brazos" alrededor de la esfera grande
+// enlaces que suele formar cada uno: varillas alrededor de la esfera grande, sin bolita en la punta (se confundía con un hidrógeno)
 const BRAZOS = {
   C: [35, 145, 225, 315], N: [150, 30, 270], O: [218, 322], H: [270],
 };
@@ -73,8 +73,7 @@ function brazos(s, padre) {
     const fin = centro.clone().addScaledVector(dir, 2.05);
     const palo = new THREE.Mesh(GEO.cil, matColor('#8C9BB8'));
     ponerCilindro(palo, centro.clone().addScaledVector(dir, 1.05), fin, 0.13);
-    const punta = new THREE.Mesh(GEO.esfera, matColor('#C7CFDD')); punta.scale.setScalar(0.27); punta.position.copy(fin);
-    padre.add(palo, punta);
+    padre.add(palo);
   });
 }
 
@@ -176,7 +175,7 @@ function barras(app, d) {
     const col = new THREE.Mesh(GEO.cil, matElemento(s));
     col.scale.set(0.55, alto, 0.55); col.position.set(x, alto / 2, 0);
     const at = new THREE.Mesh(GEO.esfera, matElemento(s));
-    const r = radioVis(s) * 1.1; at.scale.setScalar(r); at.position.set(x, alto + r, 0);
+    const r = radioVis('O') * 1.1; /* todas iguales: lo que se compara es la altura */ at.scale.setScalar(r); at.position.set(x, alto + r, 0);
     const et = spriteTexto(`${s} · ${num(pct, 1)} %`, 0.5, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
     et.position.set(x, alto + 2 * r + 0.55, 0);
     grupo.add(col, at, et);
@@ -258,6 +257,7 @@ function panel(app, d) {
       cont.push(texto(d.tipo === 'moleculas'
         ? 'El aire es un gas: sus moléculas están muy separadas entre sí, con mucho espacio vacío, y se mueven al azar chocando con las paredes del recipiente. Al ordenarlas en una tabla de 10 × 10 se ve que 78 de cada 100 son de nitrógeno.'
         : 'Es una muestra de 100 átomos. Al ordenarlos en una tabla de 10 × 10 se puede contar cuántos hay de cada elemento.', 'suave'));
+      if (sub === 'cuerpo') cont.push(texto('En el cuerpo estos átomos están unidos: forman agua, proteínas y grasas. Aquí se cuentan <b>átomos</b>; si se compara la masa, el primero es el oxígeno.', 'suave'));
     }
   }
   app.panel.append(...cont);
@@ -278,7 +278,7 @@ function entrarSub(app, s) {
     chon(app);
     app.panel.append(texto('Cuatro elementos forman casi toda la materia de los seres vivos: <b>carbono, hidrógeno, oxígeno y nitrógeno</b>. Toque cada esfera grande para ver su función en la naturaleza.'),
       seccion('Enlaces que forma cada uno', h('div', { class: 'enl-chon', html: Object.entries({ C: 4, N: 3, O: 2, H: 1 }).map(([k, n]) => `<span><i style="background:${colorDe(k)}"></i><b>${k}: ${n}</b></span>`).join('') })),
-      texto('Los “brazos” de cada esfera son los enlaces que puede formar. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'),
+      texto('Las varillas muestran cuántos enlaces suele formar cada átomo. En la realidad no hay varillas: son pares de electrones compartidos. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'),
       seccion('Molécula del centro',
         carrusel(app, { items: CENTRO.map((k) => ({ id: k, t: MOL[k].n, sub: MOL[k].f })), valor: centroClave, etiqueta: 'Molécula del centro', unidad: 'moléculas', alCambiar: (k) => { cambiarCentro(k); app.despertar(); } }),
         (fraseCentro = h('p', { class: 'ptxt', html: `<b>${MOL[centroClave].n}</b> (${formulaHTML(MOL[centroClave].f)}): ${MOL[centroClave].v}` }))),

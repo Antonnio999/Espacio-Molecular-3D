@@ -161,6 +161,7 @@ export function escenaCircuito(app, grupo) {
   const bMas = boton('+ Ampolleta', () => agregar()), bMenos = boton('− Ampolleta', () => sacar());
   app.panel.append(
     texto('La <b>corriente</b> (A) es la carga que pasa cada segundo; el <b>voltaje</b> (V) la empuja; la <b>resistencia</b> (Ω) la frena. La <b>potencia</b> (W = V · A) es la energía que se usa cada segundo.'),
+    texto('En serie, mida la corriente (<b>A</b>) en la pila y en cada ampolleta: es la misma. La corriente no se gasta; lo que sale como luz y calor es <b>energía</b>.'),
     seccion('Conexión', segmentado([['serie', 'Serie'], ['paralelo', 'Paralelo']], st.tipo, (v) => { st.tipo = v; st.puestas.fill(true); st.medido = null; cambio(); })),
     seccion('Montaje', segV,
       h('div', { class: 'acciones' }, bMas, bMenos), swInt),

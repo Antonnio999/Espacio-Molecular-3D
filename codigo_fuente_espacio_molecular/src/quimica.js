@@ -169,8 +169,8 @@ export function regla(s) {
   if (esNoble(s)) return `${e.n} ya tiene ${s === 'He' ? '2 electrones (dueto)' : '8 electrones de valencia (octeto)'}: es estable y casi no reacciona.`;
   if (s === 'H') return 'El hidrógeno tiene 1 electrón. Para quedar como el helio (dueto) comparte 1 electrón o, frente a un metal, gana 1.';
   if (esMetal(s) && ve <= 3) return `${e.n} tiene ${ve} ${ve > 1 ? 'electrones' : 'electrón'} de valencia. Tiende a perder${ve > 1 ? 'los' : 'lo'} y queda como ion ${s}${cargaSup(ve)}, con la configuración del gas noble anterior.`;
-  if (ve === 4) return `${e.n} tiene 4 electrones de valencia. Le cuesta ganar o perder 4, así que comparte 4 electrones formando 4 enlaces covalentes.`;
-  if (ve >= 5) return `${e.n} tiene ${ve} electrones de valencia. Le faltan ${8 - ve} para el octeto: los gana frente a un metal (ion ${s}${cargaSup(-(8 - ve))}) o los comparte con otro no metal.`;
+  if (ve === 4) return `${e.n} tiene 4 electrones de valencia. Ganar o perder 4 requiere demasiada energía: por eso comparte 4 electrones y forma 4 enlaces covalentes.`;
+  if (ve >= 5) return `${e.n} tiene ${ve} electrones de valencia. ${ve === 7 ? 'Le falta 1' : `Le faltan ${8 - ve}`} para el octeto: ${ve === 7 ? 'lo' : 'los'} gana frente a un metal (ion ${s}${cargaSup(-(8 - ve))}) o ${ve === 7 ? 'lo' : 'los'} comparte con otro no metal.`;
   return `${e.n} tiene ${ve} electrones de valencia.`;
 }
 export function cargaSup(q) { return sup((Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '-')); }

@@ -6,21 +6,22 @@ export const TITULO_LIMITES = 'Límites del modelo';
 
 export const AVISOS = {
   'enlace/formacion': [
-    'Los átomos son esferas de colores y los enlaces son palitos: es una maqueta. En la realidad los átomos no tienen bordes ni color.',
+    'Los átomos son esferas de colores y los enlaces se dibujan como varillas: es una maqueta. En la realidad los átomos no tienen bordes ni color.',
     'Aquí los átomos se unen al acercarlos; en la naturaleza el enlace depende de la energía y de los electrones, no de “encajar” piezas.',
     'Los tamaños y las distancias son aproximados y están agrandados para poder verlos.',
+    'Los anillos sirven para contar electrones; los electrones reales no giran en círculos.',
   ],
   'libre': [
-    'Las moléculas se arman con esferas y palitos para entender su forma; un átomo real no es una bolita con bordes.',
+    'Las moléculas se arman con esferas y varillas para entender su forma; un átomo real no es una bolita con bordes.',
     'La app acomoda los átomos con un cálculo simple de distancias y ángulos. No resuelve la mecánica cuántica, así que los ángulos son aproximados.',
     'Se pueden armar combinaciones que no existen en la naturaleza: que se pueda dibujar no significa que sea estable.',
   ],
   'materia/mezclas': [
-    'Las partículas de las cajas son pocas y están agrandadas millones de veces; en un vaso real hay billones de ellas.',
+    'Las partículas de las cajas son pocas y están agrandadas millones de veces; en un vaso de agua real hay unos 7 cuatrillones de moléculas (un 7 con 24 ceros).',
     'Se dibujan en cajas separadas para poder compararlas; en la realidad las partículas se mueven y chocan todo el tiempo.',
   ],
   'materia/mezclas#agua': [
-    'Los cristales están agrandados millones de veces: un grano real de sal o de azúcar tiene billones de partículas.',
+    'Los cristales están agrandados millones de veces: un grano real de sal tiene cerca de un trillón de iones (un 1 con 18 ceros).',
     'El agua real es transparente y la sal o el azúcar disueltos no se ven; aquí los cristalitos se achican para mostrar que se disuelven.',
     'El agua tiene densidad fija de 1,00 g/mL y las solubilidades (sal ≈ 36 g, sacarosa ≈ 200 g por 100 mL a 20 °C) son aproximadas.',
     'El azúcar de mesa es sacarosa (C₁₂H₂₂O₁₁), no la glucosa que arma el Laboratorio libre; esa molécula no se dibuja aquí.',
@@ -65,11 +66,95 @@ export const AVISOS = {
   ],
   'conservacion/asado': [
     'Los gases se dibujan como esferas que se escapan; en la realidad son invisibles y se reparten por todo el aire.',
-    'Las cantidades son aproximadas: la masa del carbón y de las cenizas se redondea para que se vea que la masa se conserva.',
+    'Las cantidades son un ejemplo: se supone que todo el carbono se quema y forma solo CO₂. En un asado real también salen humo y monóxido de carbono.',
   ],
   'conservacion/datos': [
     'Los datos son ejemplos preparados, con pocos decimales. En un laboratorio real las mediciones traen un pequeño error.',
     'Que la suma no cuadre por unas décimas suele ser error de medición o de redondeo, no que la masa deje de conservarse.',
+  ],
+  'atomo/armar': [
+    'Este dibujo es el modelo de capas: sirve para contar electrones. Los electrones reales no giran en anillos; se describen con zonas de probabilidad (vea Mecanocuántico).',
+    'El núcleo está muy agrandado: en un átomo real es entre 10 000 y 100 000 veces más chico que el átomo.',
+    'El color solo indica la capa: todos los electrones son iguales.',
+  ],
+  'atomo/isotopos': [
+    'Se dibuja sobre todo el núcleo, muy agrandado. En los átomos grandes los electrones no se dibujan, aunque el rótulo diga cuántos son.',
+    'Los isótopos de un elemento tienen el mismo número de protones; solo cambian los neutrones y, con ellos, la masa.',
+  ],
+  'tabla/alcalinos': [
+    'Los anillos sirven para contar electrones por capa: los electrones reales no giran en círculos.',
+    'La reacción está resumida y acelerada; la llama y las chispas dependen del tamaño del trozo.',
+  ],
+  'enlace/octeto': [
+    'La regla del octeto ayuda a predecir muchas fórmulas, pero no es la causa del enlace: lo que une son atracciones eléctricas.',
+    'Hay excepciones: por ejemplo, el boro queda con 6 electrones y el azufre puede tener más de 8.',
+    'Los anillos sirven para contar electrones; los electrones reales no giran en círculos.',
+  ],
+  'enlace/ionico': [
+    'Se dibuja la proporción mínima de iones, no una molécula. En el sólido cada ion está rodeado por varios de carga contraria.',
+    'El paso del electrón explica cómo aparecen los iones; lo que mantiene unido al sólido es la atracción entre todos ellos.',
+  ],
+  'enlace/prediccion': [
+    'El tipo de enlace se predice con una regla escolar: hay muchos casos intermedios y excepciones.',
+    'Si el enlace es iónico, se dibuja la proporción mínima de iones, no una molécula.',
+    'Si es metálico, se dibuja un trozo pequeño del metal; el tamaño de los iones y de los electrones móviles no está a escala.',
+  ],
+  'enlace/covalente': [
+    'Las varillas y los puntos son una forma de contar: los electrones compartidos forman una nube que rodea a los dos núcleos.',
+    'Los átomos no tienen bordes ni color. Los tamaños son aproximados.',
+  ],
+  'enlace/redes': [
+    'Se dibuja un trozo pequeño: la red real continúa en todas direcciones, con muchísimos más iones o átomos.',
+    'Las esferas se dibujan separadas o juntas para poder ver el orden; no tienen bordes ni color.',
+  ],
+  'materia/estados': [
+    'Las moléculas están agrandadas millones de veces y son muy pocas. Entre ellas no hay aire ni otra cosa: hay espacio vacío.',
+    'Al calentar no cambia el tamaño de las moléculas: cambia cuánto se mueven y qué tan separadas están.',
+    'El vapor de agua real no se ve. La niebla que aparece sobre el agua caliente o al enfriarse el vapor representa gotitas de agua líquida.',
+  ],
+  'fuerzas/geometria': [
+    'Las nubes de los pares libres se dibujan como globos para mostrar el espacio que ocupan; no son objetos.',
+    'La forma se predice contando pares de electrones. Los ángulos reales pueden variar un poco.',
+  ],
+  'fuerzas/puentes': [
+    'Las líneas punteadas son atracciones entre moléculas, mucho más débiles que el enlace O–H, que no se rompe al derretir ni al hervir.',
+    'En el agua líquida los puentes se forman y se rompen todo el tiempo.',
+  ],
+  'experimentos/llama': [
+    'El dibujo de niveles es el modelo de Bohr: explica bien los colores, pero los electrones reales no giran en órbitas.',
+  ],
+  'experimentos/calor': [
+    'El color de las partículas indica la temperatura: en la realidad no cambian de color ni de tamaño, solo se mueven más.',
+    'Las partículas están agrandadas millones de veces.',
+  ],
+  'experimentos/conveccion': [
+    'Cada bolita representa una porción de agua, no una molécula. El color indica la temperatura.',
+    'El movimiento está acelerado y simplificado.',
+  ],
+  'circuitos/circuito': [
+    'Los puntos que se mueven muestran el sentido de los electrones; los reales avanzan muy lento y son muchísimos más.',
+    'Los electrones ya están en el cable: la pila los pone en movimiento, no los fabrica ni los gasta la ampolleta.',
+  ],
+  'cotidianas/rapidez': [
+    'A y B son partículas de ejemplo y son pocas; en un gas real hay muchísimas más y cada una choca miles de millones de veces por segundo.',
+    'Aquí solo importa la energía del choque. En la realidad también importa por qué lado chocan.',
+  ],
+  'cotidianas/atmosfera': [
+    'La luz y el calor se dibujan como bolitas para seguirlos: no son partículas de materia.',
+    'Solo se dibuja CO₂. En el aire real la mayoría es N₂ y O₂, y el CO₂ es cerca de 4 de cada 10 000 moléculas.',
+  ],
+  'reacciones': [
+    'Separar todos los átomos es una forma de contarlos: en la reacción real no quedan todos sueltos a la vez.',
+    'Los colores distinguen elementos; los átomos no cambian de tipo durante la reacción.',
+    'La animación no muestra la energía: romper enlaces la absorbe y formar enlaces la libera.',
+  ],
+  'entorno/chon': [
+    'Las varillas muestran cuántos enlaces suele formar cada átomo. En la realidad no hay varillas, sino pares de electrones compartidos.',
+    'Las esferas grandes no están a escala con las moléculas de al lado.',
+  ],
+  'vida/carbono': [
+    'Nuestro átomo lleva un aro amarillo y se dibuja más grande para poder seguirlo. Siempre viaja unido a otros: en CO₂, glucosa, proteínas o gas natural.',
+    'Un recorrido real puede durar desde días hasta millones de años y no sigue siempre el mismo orden.',
   ],
 };
 

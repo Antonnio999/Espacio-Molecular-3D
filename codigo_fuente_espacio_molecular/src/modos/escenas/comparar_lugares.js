@@ -4,7 +4,7 @@ import { pegarSobreBarra } from '../comun.js';
 import { EL, colorDe } from '../../quimica.js';
 
 const SEGUIR = ['H', 'O', 'C', 'N', 'Si'];
-const MANDA = { universo: 'Manda el hidrógeno', cuerpo: 'Mandan el hidrógeno y el oxígeno (agua)', aire: 'Manda el nitrógeno (N₂)', corteza: 'Manda el oxígeno, unido a rocas' };
+const MANDA = { universo: 'Abunda más el hidrógeno', cuerpo: 'Abundan más el hidrógeno y el oxígeno (agua)', aire: 'Abunda más el nitrógeno (N₂)', corteza: 'Abunda más el oxígeno, unido a rocas' };
 
 // datos: el mismo DATOS de la sección · lugares: [[id, nombre]] · alIr(id): abrir ese lugar
 export function tableroLugares(app, datos, lugares, alIr) {
@@ -33,7 +33,7 @@ export function tableroLugares(app, datos, lugares, alIr) {
       h('button', { class: 'btn mini', onclick: () => alIr(id) }, 'Ver en 3D')));
   }
   const el = h('section', { class: 'tablero cp', 'aria-label': 'Comparación de los cuatro lugares' },
-    h('div', { class: 'tb-cab' }, h('div', {}, h('h3', {}, '¿Qué elemento manda en cada lugar?'), h('p', {}, 'Toque un elemento para seguirlo en los cuatro lugares.'))),
+    h('div', { class: 'tb-cab' }, h('div', {}, h('h3', {}, '¿Qué elemento abunda más en cada lugar?'), h('p', {}, 'Toque un elemento para seguirlo en los cuatro lugares.'))),
     h('div', { class: 'cp-chips' }, ...chips), cols, nota);
 
   function pintar() {
@@ -45,7 +45,7 @@ export function tableroLugares(app, datos, lugares, alIr) {
     const falta = seguido ? lugares.filter(([id]) => !datos[id].items.some(([s, , , e]) => (e || s) === seguido)).map(([, n]) => n.toLowerCase()) : [];
     nota.textContent = seguido && falta.length
       ? `${EL[seguido].n} no aparece entre los principales de: ${falta.join(', ')}.`
-      : 'Ojo: universo y cuerpo cuentan átomos, el aire cuenta moléculas y la corteza mide masa. Compare qué elemento manda en cada lugar, no los números entre sí.';
+      : 'Ojo: universo y cuerpo cuentan átomos, el aire cuenta moléculas y la corteza mide masa. Compare qué elemento abunda más en cada lugar, no los números entre sí.';
   }
   pintar();
   return pegarSobreBarra(app, el);

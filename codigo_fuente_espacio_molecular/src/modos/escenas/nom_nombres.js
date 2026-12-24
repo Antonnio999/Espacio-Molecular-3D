@@ -78,6 +78,7 @@ export function escenaNombres(app, grupo) {
     h('div', { 'data-dock': '' }, entrada, comprobar, ver, sigue),
     aviso,
     texto(`Nivel 1: metales de un solo estado. Nivel 2: con números romanos o prefijos. Nivel 3: hidróxidos, oxoácidos y sales.${deClase.length ? ' Nivel 4: los compuestos que eligió su profesor.' : ''}`, 'suave'),
+    texto('En los compuestos iónicos se dibuja la proporción de iones; el sólido es una red.', 'suave'),
     texto('Los tildes y las mayúsculas de los nombres no cuentan; en las fórmulas, sí: <b>Co</b> no es <b>CO</b>.', 'suave'),
     h('div', { 'data-quedar': '' }, boton('Ver la anatomía en la Fábrica ›', () => app.irModo('nomenclatura', 'fabrica'))));
 

@@ -126,9 +126,9 @@ function empezarColocarLab(s, modo = 'clic') {
   if (!p && modo === 'clic') p = (ultimoEsp && planoL(ultimoEsp)) || appL.controls.target.clone();
   if (p) { g.position.copy(p); g.visible = true; }
   aviso(modo === 'arrastre'
-    ? `Suelte el ${EL[s].n.toLowerCase()} donde quiera dentro del espacio. Si lo suelta junto a un átomo con electrones libres, se unen.`
-    : TACTIL ? `Toque el espacio donde quiera dejar el ${EL[s].n.toLowerCase()}. Si lo deja junto a un átomo con electrones libres, se unen.`
-      : `Mueva el ${EL[s].n.toLowerCase()} y haga clic donde quiera soltarlo. Si lo suelta junto a un átomo con electrones libres, se unen. Esc cancela.`, 'info');
+    ? `Suelte el ${EL[s].n.toLowerCase()} donde quiera dentro del espacio. Si lo suelta junto a un átomo con electrones sin pareja, se unen.`
+    : TACTIL ? `Toque el espacio donde quiera dejar el ${EL[s].n.toLowerCase()}. Si lo deja junto a un átomo con electrones sin pareja, se unen.`
+      : `Mueva el ${EL[s].n.toLowerCase()} y haga clic donde quiera soltarlo. Si lo suelta junto a un átomo con electrones sin pareja, se unen. Esc cancela.`, 'info');
 }
 function terminarColocarLab(desmarcar = true) {
   if (coloc) { appL.scene.remove(coloc.g); coloc.esf.geometry.dispose(); coloc.esf.material.dispose(); coloc.g.children[1].material.dispose(); coloc = null; }
@@ -236,7 +236,7 @@ export const libre = {
     const cuerpo = h('div', { class: 'tab-cuerpo', id: 'lib-cuerpo', role: 'tabpanel' });
     const vistas = {
       elementos: () => [
-        parrafo('Toque un elemento para dejarlo en el espacio. Si antes tocó un átomo con electrones libres, el nuevo se une a él.'),
+        parrafo('Toque un elemento para dejarlo en el espacio. Si antes tocó un átomo con electrones sin pareja, el nuevo se une a él.'),
         paletaElementos((s) => agregarElemento(app, mundo, s, alSel)),
         parrafo('Consejo: toque un carbono y luego cuatro veces el H para armar metano.', 'suave'),
       ],

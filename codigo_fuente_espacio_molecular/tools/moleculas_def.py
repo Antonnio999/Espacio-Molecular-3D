@@ -20,7 +20,7 @@ CATEGORIAS = [
 MOL = [
     # ---------------- elementos ----------------
     ('h2', 'Hidrógeno', 'H2', 'elementos', ('smi', '[H][H]'), 'Dos átomos de hidrógeno comparten un par de electrones. Es el gas más liviano.', 'El Sol está hecho principalmente de hidrógeno. También se usa como combustible limpio: al quemarse solo produce agua.'),
-    ('n2', 'Nitrógeno', 'N2', 'elementos', ('smi', 'N#N'), 'Un triple enlace muy fuerte une a los dos nitrógenos: por eso casi no reacciona.', 'Es casi 4 de cada 5 partes del aire que respiras. Líquido, a −196 °C, se usa para congelar muy rápido.'),
+    ('n2', 'Nitrógeno', 'N2', 'elementos', ('smi', 'N#N'), 'Un triple enlace muy fuerte une a los dos nitrógenos: por eso casi no reacciona.', 'Es casi 4 de cada 5 partes del aire que respiramos. Líquido, a −196 °C, se usa para congelar muy rápido.'),
     ('o2', 'Oxígeno', 'O2', 'elementos', ('smi', 'O=O'), 'Dos oxígenos unidos por un doble enlace.', 'Lo respiramos y lo producen las plantas en la fotosíntesis. Sin oxígeno no hay fuego.'),
     ('o3', 'Ozono', 'O3', 'elementos', ('smi', '[O-][O+]=O'), 'Tres oxígenos en forma angular (117°): el oxígeno del centro conserva un par libre.', 'La capa de ozono, a unos 25 km de altura, nos protege de los rayos ultravioleta del Sol.'),
     ('f2', 'Flúor', 'F2', 'elementos', ('smi', 'FF'), 'El elemento más electronegativo, unido a otro flúor por un enlace simple.', 'Gas amarillo pálido muy reactivo. Sus compuestos, los fluoruros, están en la pasta de dientes.'),
@@ -31,7 +31,7 @@ MOL = [
     ('s8', 'Azufre', 'S8', 'elementos', ('smi', 'S1SSSSSSS1'), 'Ocho átomos de azufre forman un anillo con forma de corona.', 'Sólido amarillo que se encuentra cerca de los volcanes, como en el norte de Chile.'),
 
     # ---------------- con hidrógeno ----------------
-    ('h2o', 'Agua', 'H2O', 'hidruros', ('smi', 'O'), 'Un oxígeno unido a dos hidrógenos. Es angular (104,5°) por los dos pares libres del oxígeno.', 'Cubre el 71 % de la Tierra y forma cerca del 60 % de tu cuerpo.'),
+    ('h2o', 'Agua', 'H2O', 'hidruros', ('smi', 'O'), 'Un oxígeno unido a dos hidrógenos. Es angular (104,5°) por los dos pares libres del oxígeno.', 'Cubre el 71 % de la Tierra y forma cerca del 60 % de nuestro cuerpo.'),
     ('h2o2', 'Peróxido de hidrógeno', 'H2O2', 'hidruros', ('smi', 'OO'), 'Tiene un enlace O–O y se descompone fácilmente en agua y oxígeno.', 'Es el agua oxigenada del botiquín: hace espuma al limpiar una herida.'),
     ('nh3', 'Amoníaco', 'NH3', 'hidruros', ('smi', 'N'), 'Tres hidrógenos y un par libre alrededor del nitrógeno: forma de pirámide (107°).', 'Tiene olor picante. Está en limpiadores de vidrios y se usa para fabricar fertilizantes.'),
     ('n2h4', 'Hidracina', 'N2H4', 'hidruros', ('smi', 'NN'), 'Dos nitrógenos unidos; cada uno tiene dos hidrógenos y un par libre.', 'Es el combustible de muchos satélites y sondas espaciales.'),
@@ -40,13 +40,13 @@ MOL = [
     ('ph3', 'Fosfina', 'PH3', 'hidruros', ('smi', 'P'), 'Piramidal como el amoníaco, pero con ángulos más cerrados (unos 94°).', 'Gas muy tóxico que se usa para fumigar granos guardados en silos.'),
     ('h2s', 'Sulfuro de hidrógeno', 'H2S', 'hidruros', ('smi', 'S'), 'Angular como el agua, con un ángulo más cerrado (92°).', 'Es el olor a huevo podrido de las aguas termales y de los volcanes.'),
     ('hf', 'Fluoruro de hidrógeno', 'HF', 'hidruros', ('smi', 'F'), 'Enlace covalente muy polar. Sus moléculas forman puentes de hidrógeno.', 'Disuelto en agua ataca el vidrio: se usa para grabar dibujos en él.'),
-    ('hcl', 'Cloruro de hidrógeno', 'HCl', 'hidruros', ('smi', 'Cl'), 'Molécula polar: el cloro atrae con más fuerza el par compartido.', 'Disuelto en agua es el ácido clorhídrico, el mismo ácido de tu estómago.'),
+    ('hcl', 'Cloruro de hidrógeno', 'HCl', 'hidruros', ('smi', 'Cl'), 'Molécula polar: el cloro atrae con más fuerza el par compartido.', 'Disuelto en agua es el ácido clorhídrico, el mismo ácido de nuestro estómago.'),
     ('hbr', 'Bromuro de hidrógeno', 'HBr', 'hidruros', ('smi', 'Br'), 'Lineal y polar, como el HCl pero con un enlace más largo.', 'Disuelto en agua forma un ácido fuerte que se usa en la industria química.'),
     ('hi', 'Yoduro de hidrógeno', 'HI', 'hidruros', ('smi', 'I'), 'El más grande de los halogenuros de hidrógeno: su enlace es el más largo y débil.', 'Se usa en laboratorios para preparar otros compuestos de yodo.'),
 
     # ---------------- óxidos ----------------
     ('co', 'Monóxido de carbono', 'CO', 'oxidos', ('smi', '[C-]#[O+]'), 'Triple enlace entre carbono y oxígeno. Las cargas indican cómo se reparten los electrones (cargas formales).', 'Muy tóxico, sin color ni olor. Se forma cuando algo se quema con poco aire, como un brasero en una pieza cerrada.'),
-    ('co2', 'Dióxido de carbono', 'CO2', 'oxidos', ('smi', 'O=C=O'), 'Lineal (180°) con dos dobles enlaces: el carbono no tiene pares libres.', 'Lo exhalas al respirar, da las burbujas a las bebidas y las plantas lo usan para crecer.'),
+    ('co2', 'Dióxido de carbono', 'CO2', 'oxidos', ('smi', 'O=C=O'), 'Lineal (180°) con dos dobles enlaces: el carbono no tiene pares libres.', 'Lo exhalamos al respirar, da las burbujas a las bebidas y las plantas lo usan para crecer.'),
     ('no', 'Monóxido de nitrógeno', 'NO', 'oxidos', ('smi', '[N]=O'), 'Tiene un número impar de electrones: queda un electrón sin pareja (es un radical).', 'Se forma en los motores de los autos y en los rayos. En el cuerpo actúa como mensajero químico.'),
     ('no2', 'Dióxido de nitrógeno', 'NO2', 'oxidos', ('smi', '[O-][N+]=O'), 'Angular (134°) y con un electrón sin pareja.', 'Gas café rojizo que forma parte del smog de las ciudades.'),
     ('n2o', 'Óxido nitroso', 'N2O', 'oxidos', ('smi', 'N#[N+][O-]'), 'Lineal: N–N–O.', 'El “gas de la risa”: se usa como anestésico suave en el dentista y en los sifones de crema.'),
@@ -102,7 +102,7 @@ MOL = [
     ('hco3', 'Bicarbonato', 'HCO3⁻', 'iones', ('smi', 'OC(=O)[O-]'), 'Carbonato con un hidrógeno: carga 1−.', 'Está en el polvo de hornear y en el bicarbonato contra la acidez.'),
     ('so4', 'Sulfato', 'SO4²⁻', 'iones', ('smi', '[O-]S(=O)(=O)[O-]'), 'Tetraédrico, con carga 2−.', 'El yeso es sulfato de calcio; el sulfato de cobre se usa en la agricultura.'),
     ('so3m', 'Sulfito', 'SO3²⁻', 'iones', ('smi', '[O-]S(=O)[O-]'), 'Piramidal: el azufre conserva un par libre.', 'Se agrega al vino y a frutas secas para conservarlos.'),
-    ('po4', 'Fosfato', 'PO4³⁻', 'iones', ('smi', '[O-]P(=O)([O-])[O-]'), 'Tetraédrico, con carga 3−.', 'Está en tus huesos y dientes, en el ADN y en los fertilizantes.'),
+    ('po4', 'Fosfato', 'PO4³⁻', 'iones', ('smi', '[O-]P(=O)([O-])[O-]'), 'Tetraédrico, con carga 3−.', 'Está en los huesos y los dientes, en el ADN y en los fertilizantes.'),
     ('clo', 'Hipoclorito', 'ClO⁻', 'iones', ('smi', '[O-]Cl'), 'Un oxígeno con carga 1− unido al cloro.', 'Blanquea y desinfecta: es el “cloro” de la casa (hipoclorito de sodio).'),
 
     # ---------------- compuestos iónicos ----------------
@@ -133,7 +133,7 @@ MOL = [
     ('kno3', 'Nitrato de potasio', 'KNO3', 'ionicos', ('ion', [('K', 1)], ['[O-][N+](=O)[O-]']), 'Un K⁺ y un nitrato (NO₃⁻).', 'Fertilizante que en Chile se produce a partir del caliche.'),
     ('na2so4', 'Sulfato de sodio', 'Na2SO4', 'ionicos', ('ion', [('Na', 1), ('Na', 1)], ['[O-]S(=O)(=O)[O-]']), 'Dos Na⁺ y un sulfato (SO₄²⁻).', 'Se usa en detergentes en polvo y en la fabricación de papel.'),
     ('caso4', 'Sulfato de calcio', 'CaSO4', 'ionicos', ('ion', [('Ca', 2)], ['[O-]S(=O)(=O)[O-]']), 'Un Ca²⁺ y un sulfato (SO₄²⁻).', 'Es el yeso: se usa en tabiques, moldes y para inmovilizar fracturas.'),
-    ('cuso4', 'Sulfato de cobre(II)', 'CuSO4', 'ionicos', ('ion', [('Cu', 2)], ['[O-]S(=O)(=O)[O-]']), 'Un Cu²⁺ y un sulfato (SO₄²⁻).', 'Forma cristales azules. Se usa en la agricultura contra los hongos y se fabrica en Chile a partir del cobre.'),
+    ('cuso4', 'Sulfato de cobre(II)', 'CuSO4', 'ionicos', ('ion', [('Cu', 2)], ['[O-]S(=O)(=O)[O-]']), 'Un Cu²⁺ y un sulfato (SO₄²⁻).', 'Con agua forma cristales azules. Se usa en la agricultura contra los hongos y se fabrica en Chile a partir del cobre.'),
     ('naclo', 'Hipoclorito de sodio', 'NaClO', 'ionicos', ('ion', [('Na', 1)], ['[O-]Cl']), 'Un Na⁺ y un hipoclorito (ClO⁻).', 'Es el cloro de la casa: blanquea la ropa y desinfecta.'),
     ('na3po4', 'Fosfato de sodio', 'Na3PO4', 'ionicos', ('ion', [('Na', 1), ('Na', 1), ('Na', 1)], ['[O-]P(=O)([O-])[O-]']), 'Tres Na⁺ y un fosfato (PO₄³⁻).', 'Se usa en limpiadores fuertes y para ablandar el agua.'),
 
@@ -152,7 +152,7 @@ MOL = [
     # ---------------- biomoléculas ----------------
     ('glucosa', 'Glucosa', 'C6H12O6', 'bio', ('smi', 'OC[C@H]1O[C@@H](O)[C@H](O)[C@@H](O)[C@@H]1O'), 'Azúcar simple. Las células la usan como fuente de energía.', 'La producen las plantas en la fotosíntesis y está en la fruta y la miel.'),
     ('glicina', 'Glicina', 'C2H5NO2', 'bio', ('smi', 'NCC(=O)O'), 'El aminoácido más pequeño. Los aminoácidos se unen para formar proteínas.', 'Abunda en la gelatina y en el colágeno de la piel.'),
-    ('alanina', 'Alanina', 'C3H7NO2', 'bio', ('smi', 'C[C@H](N)C(=O)O'), 'Aminoácido con un grupo metilo (CH₃) como cadena lateral.', 'Forma parte de las proteínas de tu cuerpo y de los alimentos.'),
+    ('alanina', 'Alanina', 'C3H7NO2', 'bio', ('smi', 'C[C@H](N)C(=O)O'), 'Aminoácido con un grupo metilo (CH₃) como cadena lateral.', 'Forma parte de las proteínas de nuestro cuerpo y de los alimentos.'),
     ('glicerol', 'Glicerol', 'C3H8O3', 'bio', ('smi', 'OCC(O)CO'), 'Forma parte de los lípidos: se une a tres ácidos grasos.', 'Es la glicerina de jabones y cremas.'),
     ('butirico', 'Ácido butanoico', 'C4H8O2', 'bio', ('smi', 'CCCC(=O)O'), 'Ácido graso de cadena corta.', 'Le da el olor a la mantequilla rancia.'),
     ('adenina', 'Adenina', 'C5H5N5', 'bio', ('smi', 'Nc1ncnc2[nH]cnc12'), 'Una de las cuatro bases nitrogenadas del ADN.', 'Es una de las “letras” del ADN: A, T, C y G.'),

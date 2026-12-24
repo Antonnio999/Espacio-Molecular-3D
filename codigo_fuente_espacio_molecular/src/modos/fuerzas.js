@@ -185,7 +185,7 @@ function polaridad(app) {
     texto('Un enlace es <b>polar</b> cuando un átomo atrae más los electrones compartidos. La flecha naranja (dipolo) apunta hacia el lado con carga parcial negativa (δ−).'),
     lista(['Arriba: moléculas <b>polares</b>. Sus cargas parciales no se compensan.', 'Abajo: moléculas <b>apolares</b>. El CO₂ y el CCl₄ tienen enlaces polares, pero su forma simétrica hace que se anulen.']),
     seccion('Ver', interruptor('Cargas parciales y dipolo', true, (v) => mundo.setVer('polaridad', v)), interruptor('Compacto', false, (v) => mundo.setRep(v ? 'compacto' : 'kit'))),
-    texto('Las moléculas polares se disuelven bien en agua (“lo semejante disuelve lo semejante”). Las apolares, como el aceite, no.', 'suave'),
+    texto('Muchas sustancias de moléculas polares se disuelven bien en agua (“lo semejante disuelve lo semejante”). Las de moléculas apolares, como el aceite, no.', 'suave'),
   );
   app.interaccion.activar(mundo, { herramientas: ['girar', 'mover', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
   app.barra.append(app.interaccion.barraHerramientas());
@@ -234,7 +234,7 @@ function puentes(app) {
   app.panel.append(
     texto('En el agua, el hidrógeno (δ+) de una molécula es atraído por un par libre del oxígeno (δ−) de otra. Esta atracción se llama <b>puente de hidrógeno</b> (líneas punteadas).'),
     seccion('Puentes de hidrógeno', est.cont),
-    seccion('Experimentos', interruptor('Agitar (calentar)', false, (v) => { est.agitar = v; if (!v) restaurarBase(); aviso(v ? 'Con más temperatura las moléculas se mueven más y se rompen algunos puentes de hidrógeno.' : 'Las moléculas vuelven a ordenarse, como en el hielo.', 'info'); }),
+    seccion('Experimentos', interruptor('Agitar (calentar)', false, (v) => { est.agitar = v; if (!v) restaurarBase(); aviso(v ? 'Con más temperatura las moléculas se mueven más y se rompen algunos puentes de hidrógeno. Las moléculas siguen enteras: los enlaces O–H no se rompen.' : 'Las moléculas vuelven a ordenarse, como en el hielo.', 'info'); }),
       interruptor('Ver como modelo compacto', false, (v) => mundo.setRep(v ? 'compacto' : 'kit'))),
     texto('Gracias a estos puentes el agua hierve a 100 °C. El metano, de tamaño parecido pero sin puentes de hidrógeno, hierve a −162 °C.'),
     texto('Aquí el agua está ordenada como en el hielo: cada molécula forma hasta 4 puentes de hidrógeno. Mueva una molécula para ver cómo se rompen.', 'suave'),
@@ -257,7 +257,7 @@ function dipolo(app) {
   guardarBase();
   est.cont = h('div', { class: 'contadores' });
   app.panel.append(
-    texto('Las moléculas polares, como el cloruro de hidrógeno (HCl), se ordenan para que el extremo δ+ de una quede cerca del extremo δ− de la vecina. Esta atracción es una <b>fuerza dipolo-dipolo</b>.'),
+    texto('Las moléculas polares, como el cloruro de hidrógeno (HCl), se orientan de modo que el extremo δ+ de una queda cerca del extremo δ− de la vecina. Esta atracción es una <b>fuerza dipolo-dipolo</b>.'),
     seccion('Atracciones dipolo-dipolo', est.cont),
     seccion('Experimentos', interruptor('Agitar (calentar)', false, (v) => { est.agitar = v; if (!v) restaurarBase(); })),
     texto('Son más débiles que un enlace químico y que un puente de hidrógeno, pero mantienen unidas a las moléculas en líquidos y sólidos.', 'suave'),
