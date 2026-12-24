@@ -200,6 +200,8 @@ export function respuestasALaVista(app) {
   document.addEventListener('keydown', anota, true);
   new MutationObserver((cambios) => {
     if (!toque || panelALaVista() || donde !== seccionDe()) return;
+    // la escena ya está contestando en ese lugar (una pregunta o su respuesta): un aviso la taparía
+    if (document.querySelector('#fraseCaja > .relato:not([hidden]) > .fr-extra:not([hidden])')) return;
     const hace = performance.now() - toque, lineas = new Set();
     for (const m of cambios) {
       const n = m.target.nodeType === 1 ? m.target : m.target.parentElement, l = n && n.closest(LINEA);

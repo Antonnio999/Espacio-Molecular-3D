@@ -1,7 +1,7 @@
 // La barra de abajo, siempre en una fila (1.4.0). Orden: ejemplo, acción principal, pasos y, al final, «Capas».
 // Los interruptores sueltos y lo que no cabe se guardan en la ventanita «Capas»; en su lugar queda una marca (.dk-hueco) que
 // recuerda el control (marca._de) para devolverlo cuando haya espacio. Nunca se guardan el ejemplo ni la acción principal.
-import { h, ventanita, cerrarVentanitas, ACOSTADO, IC } from './ui.js';
+import { h, ventanita, cerrarVentanitas, ACOSTADO, VERTICAL, IC } from './ui.js';
 
 const FIJOS = '.capas, .carrusel, .ventanita, .baccion, .rp-pasos, .ec-fila, .bandeja', EJEMPLO = '.carrusel, .baccion, .ec-fila, .bandeja';
 const PIEZAS = '.interr, .btn, .seg, .chips, .contador, select, input[type="range"], .rp-b';
@@ -107,6 +107,14 @@ export function barraEnUnaFila(app) {
     if (app.compacto()) tomar('.rp-vel').forEach((f) => f());
     const cola = [...tomar('.rp-vel'), ...tomar('.interr'), () => d.classList.add('corta'), ...tomar('.btn:not(.primario)'), ...tomar('.contador, .chips, select, input, .term-barra, [data-dock]:not([data-junto])'), ...tomar('.seg'), ...tomar('.rp-b:not(.rp-vel)'), () => d.classList.add('solo-n'), ...tomar('[data-junto]')];
     for (const f of cola) { if (cabe(d)) break; f(); }
+    // en el celular vertical, ↺ no ocupa una fila para él solo
+    if (VERTICAL.matches) {
+      const alto = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+      for (const e of piezas(d).filter((p) => p.matches('.rp-b:not(.rp-vel)'))) {
+        const y = alto(e), otros = [...d.querySelectorAll('.baccion, .carrusel, .rp-paso, ' + PIEZAS)].filter((o) => o !== e && !o.closest('.capas') && seVe(o));
+        if (!otros.some((o) => Math.abs(alto(o) - y) < 20)) guardar(d, e);
+      }
+    }
     // un grupo que se quedó sin nada a la vista no deja su hueco
     for (const g of d.children) g.classList.toggle('dk-vacio', !g.matches('.dk-sep, .capas') && !!g.querySelector('.dk-hueco') && ![...g.querySelectorAll('*')].some(seVe));
     ordenarSeparadores(d); juntarRotulos(d);

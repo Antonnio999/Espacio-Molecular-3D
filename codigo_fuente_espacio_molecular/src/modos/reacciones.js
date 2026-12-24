@@ -149,7 +149,7 @@ function crearBalanza(app) {
     const p = new THREE.Group();
     const disco = propia(new THREE.CylinderGeometry(1.15, 1.0, 0.14, 40), mat(color)); disco.position.y = -0.85;
     const hilo = propia(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 8), mat('#8A93A3')); hilo.position.y = -0.42;
-    const t = spriteTexto('0 u', 0.5, OPT_BAL(color)); t.position.y = -1.45;
+    const t = spriteTexto('0 u', 0.5, OPT_BAL(color)); t.position.y = -1.62; // bajo el plato, sin pisarlo
     p.add(disco, hilo, t); g.add(p);
     return { p, t, color };
   });

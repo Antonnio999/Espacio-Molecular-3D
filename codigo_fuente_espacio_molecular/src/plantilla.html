@@ -1376,7 +1376,8 @@ img, a { -webkit-user-drag: none; }
 .dk-guardado input[type="range"] { flex: 1 1 140px; min-width: 140px; min-height: var(--ctl); }
 .dk-guardado > :is(.interr, .btn) { flex: 1; }
 .dk-guardado > :is(.dk-t, .contador) { padding-inline: var(--e-2); }
-.capas-caja .rp-vel { width: 100%; height: 40px; display: flex; justify-content: space-between; padding: 0 var(--e-2); font-size: var(--t-2); font-weight: 700; }
+.capas-caja .rp-b { width: 100%; height: var(--ctl); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--e-2); font-size: var(--t-2); font-weight: 700; }
+.capas-caja .rp-b::before { content: 'Volver al principio'; }
 .capas-caja .rp-vel::before { content: 'Velocidad'; }
 /* la frase de la escena: una línea sobre la barra, sin caja. Los avisos sí llevan fondo */
 #fraseCaja { align-self: stretch; display: flex; justify-content: center; margin: 0 calc(var(--fr-der, 0px) + var(--e-3)) var(--e-2) calc(var(--fr-izq, 0px) + var(--e-3)); pointer-events: none; }
