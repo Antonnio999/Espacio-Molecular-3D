@@ -183,7 +183,16 @@ export function firmar(lienzo) {
   const cx = lienzo.getContext('2d');
   const t = Math.max(11, Math.round(lienzo.height * 0.014));
   cx.font = `700 ${t}px Nunito, sans-serif`; cx.textAlign = 'right'; cx.textBaseline = 'bottom';
-  cx.fillStyle = 'rgba(23, 32, 46, 0.45)';
+  // letra oscura o clara según lo que haya debajo (la paleta puede ser oscura), con un borde del tono contrario por si cruza el modelo
+  const ancho = Math.min(lienzo.width, Math.ceil(cx.measureText(AUTORIA).width) + t), alto = Math.ceil(t * 1.6);
+  const px = cx.getImageData(lienzo.width - ancho, Math.max(0, lienzo.height - Math.ceil(t * 2.2)), ancho, alto).data;
+  let luz = 0;
+  for (let i = 0; i < px.length; i += 4) luz += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+  const oscuro = luz / (px.length / 4) < 128;
+  cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, t * 0.24);
+  cx.strokeStyle = oscuro ? 'rgba(12, 18, 28, 0.6)' : 'rgba(255, 255, 255, 0.7)';
+  cx.strokeText(AUTORIA, lienzo.width - t, lienzo.height - t * 0.8);
+  cx.fillStyle = oscuro ? 'rgba(255, 255, 255, 0.86)' : 'rgba(23, 32, 46, 0.78)';
   cx.fillText(AUTORIA, lienzo.width - t, lienzo.height - t * 0.8);
   return lienzo;
 }
@@ -201,7 +210,14 @@ export function presentar(app, v) {
   const on = v === undefined ? !app.raiz.classList.contains('presentar') : v;
   app.raiz.classList.toggle('presentar', on);
   document.getElementById('salirPres').hidden = !on;
-  setTimeout(() => app.ajustar(), 30);
+  // al irse los recuadros queda más espacio (y al volver, menos): se encuadra de nuevo, no solo se corre el centro
+  setTimeout(() => {
+    app.ajustar();
+    if (app.libreCfg) { app.reencuadrar(); return; }
+    // el Laboratorio libre no guarda un encuadre: se acerca a lo construido, desde donde se está mirando
+    const caja = app.modoId === 'libre' && app.modoActivo.caja();
+    if (caja && !caja.isEmpty()) app.encuadrar(caja, undefined, on ? 1 : undefined);
+  }, 30);
 }
 
 /* ---------- notación de los cálculos (Fase 9A) ---------- */

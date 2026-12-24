@@ -364,6 +364,9 @@ export function escenaCasa(app, grupo) {
     h('p', { class: 'tb-idea', html: '<b>El automático protege los cables.</b><br><b>El diferencial protege a las personas.</b>' }));
 
   function boleta() {
+    // la lista se arma de nuevo (cambia el orden): el foco del teclado vuelve al mismo botón del mismo aparato
+    const foco = lista.contains(document.activeElement) ? document.activeElement : null;
+    const volver = foco && { id: foco.closest('.bo-fila').dataset.id, n: [...foco.closest('.bo-fila').querySelectorAll('button')].indexOf(foco) };
     const g = gastoDelMes(ap), mayor = g[0].kwh || 1;
     const sel = de(st.sel);
     lista.textContent = '';
@@ -371,16 +374,20 @@ export function escenaCasa(app, grupo) {
     g.forEach((a) => {
       suma += a.kwh;
       const x = de(a.id);
-      const cambiar = (d) => { x.horas = Math.max(0, Math.min(24, x.horas + d)); st.sel = a.id; boleta(); };
+      const cambiar = (d) => {
+        if (d < 0 ? x.horas <= 0 : x.horas >= 24) { aviso(d < 0 ? 'Ya está en 0 horas al día: no se puede bajar más.' : 'El día tiene 24 horas: no se puede subir más.', 'info'); return; }
+        x.horas = Math.max(0, Math.min(24, x.horas + d)); st.sel = a.id; boleta();
+      };
       lista.append(h('div', { class: `bo-fila${a.id === st.sel ? ' sel' : ''}`, 'data-id': a.id },
         h('button', { class: 'bo-nom', 'aria-pressed': String(a.id === st.sel), onclick: () => { st.sel = a.id; boleta(); } }, a.n),
         h('span', { class: 'horas' },
-          h('button', { class: 'btn', 'aria-label': `Menos horas: ${a.n}`, onclick: () => cambiar(x.horas <= 1 ? -0.5 : -1) }, '−'),
+          h('button', { class: 'btn', 'aria-label': `Menos horas: ${a.n}`, 'aria-disabled': String(x.horas <= 0), onclick: () => cambiar(x.horas <= 1 ? -0.5 : -1) }, '−'),
           h('b', {}, `${dec(x.horas, x.horas % 1 ? 1 : 0)} h`),
-          h('button', { class: 'btn', 'aria-label': `Más horas: ${a.n}`, onclick: () => cambiar(x.horas < 1 ? 0.5 : 1) }, '+')),
+          h('button', { class: 'btn', 'aria-label': `Más horas: ${a.n}`, 'aria-disabled': String(x.horas >= 24), onclick: () => cambiar(x.horas < 1 ? 0.5 : 1) }, '+')),
         h('span', { class: 'bo-barra' }, h('i', { style: { width: `${Math.max(1, a.kwh / mayor * 100)}%` } })),
         h('b', { class: 'bo-kwh' }, `${dec(a.kwh, a.kwh % 1 ? 1 : 0)} kWh`)));
     });
+    if (volver) { const f = lista.querySelector(`[data-id="${volver.id}"]`), b = f && f.querySelectorAll('button')[volver.n]; if (b) b.focus({ preventScroll: true }); }
     const k = sel.w * sel.horas * 30 / 1000;
     ponerCalculo(formula, cociente(producto(D(sel.w, 'W'), D(dec(sel.horas, sel.horas % 1 ? 1 : 0), 'h'), D(30, 'días')), D(1000)),
       { d: k % 1 ? (k * 10 % 1 ? 2 : 1) : 0, titulo: sel.n, unidadFinal: 'kWh' });

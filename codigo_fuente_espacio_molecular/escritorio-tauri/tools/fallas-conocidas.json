@@ -32,10 +32,6 @@
   ],
   "modelos-thomson": [
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ]
  },
  "1366x768-docente": {
@@ -114,9 +110,6 @@
   "experimentos-temperatura": [
    "presentar · solape · linea-env ∩ salirPres"
   ],
-  "fuerzas-geometria": [
-   "abierto · aplastada · #panelCuerpo › .tabla-env"
-  ],
   "materia-estados": [
    "presentar · solape · dock ∩ salirPres"
   ],
@@ -127,10 +120,7 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-comparar": [
-   "abierto · inalcanzable · .tablero.cp › .tb-cab",
    "oculto · solape · btnMenu ∩ tablero",
-   "plegado · inalcanzable · .tablero.cp › .cp-chips",
-   "plegado · inalcanzable · .tablero.cp › .tb-cab",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuantico": [
@@ -175,33 +165,19 @@
   ],
   "tabla-tabla3d": [
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
-  ]
- },
- "1920x1080": {
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ]
  },
  "390x844": {
   "atomo-armar": [
-   "abierto · solape · panel ∩ panel-der",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "atomo-isotopos": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "atomo-particulas": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "cargas-electroscopio": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "cargas-riesgos": [
@@ -211,15 +187,12 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "circuitos-circuito": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "conservacion-abierto": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "conservacion-asado": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "conservacion-datos": [
@@ -244,7 +217,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "cotidianas-rapidez": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -253,15 +225,12 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "enlace-covalente": [
-   "abierto · solape · panel ∩ panel-der",
    "presentar · solape · dock ∩ salirPres"
   ],
   "enlace-formacion": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ ficha-enlace"
   ],
   "enlace-ionico": [
-   "abierto · solape · panel ∩ panel-der",
    "presentar · solape · dock ∩ salirPres"
   ],
   "enlace-metalico": [
@@ -317,11 +286,9 @@
    "presentar · solape · dock ∩ salirPres"
   ],
   "estequiometria-formula": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-fotosintesis": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-limitante": [
@@ -334,13 +301,11 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-proporciones": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-rendimiento": [
    "abierto · cortado · ×1",
    "abierto · principal-fuera · Hacer el experimento",
-   "abierto · solape · panel ∩ dock",
    "oculto · cortado · ×1",
    "oculto · principal-fuera · Hacer el experimento",
    "plegado · cortado · ×1",
@@ -350,7 +315,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-calor": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-conveccion": [
@@ -366,7 +330,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-temperatura": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -375,7 +338,6 @@
    "presentar · solape · herramientas ∩ salirPres"
   ],
   "fuerzas-geometria": [
-   "abierto · aplastada · #panelCuerpo › .tabla-env",
    "presentar · solape · dock ∩ salirPres"
   ],
   "fuerzas-polaridad": [
@@ -385,7 +347,6 @@
    "presentar · solape · herramientas ∩ salirPres"
   ],
   "generacion-generador": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -394,13 +355,11 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "generacion-panel": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "generacion-pila": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -418,27 +377,13 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-comparar": [
-   "abierto · inalcanzable · .tablero.cp › .cp-chips",
-   "abierto · inalcanzable · .tablero.cp › .cp-cols",
-   "abierto · inalcanzable · .tablero.cp › .tb-cab",
    "abierto · solape · panel ∩ tablero",
-   "oculto · inalcanzable · .tablero.cp › .cp-chips",
-   "oculto · inalcanzable · .tablero.cp › .cp-cols",
-   "oculto · inalcanzable · .tablero.cp › .tb-cab",
-   "plegado · inalcanzable · .tablero.cp › .cp-chips",
-   "plegado · inalcanzable · .tablero.cp › .cp-cols",
-   "plegado · inalcanzable · .tablero.cp › .tb-cab",
-   "presentar · inalcanzable · .tablero.cp › .cp-chips",
-   "presentar · inalcanzable · .tablero.cp › .cp-cols",
-   "presentar · inalcanzable · .tablero.cp › .tb-cab",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuantico": [
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuatro": [
-   "abierto · solape · panel ∩ dock",
-   "abierto · solape · panel ∩ franja",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-dalton": [
@@ -466,17 +411,14 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "nomenclatura-estados": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ nom-tablon",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "nomenclatura-fabrica": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ nom-tablon",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "nomenclatura-formacion": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ nom-tablon",
    "presentar · solape · linea-env ∩ salirPres"
   ],
@@ -484,7 +426,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "reacciones": [
-   "abierto · solape · panel ∩ ecuacion",
    "presentar · solape · ecuacion ∩ salirPres"
   ],
   "sustancias-alotropos": [
@@ -512,17 +453,14 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "tabla-historia": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "tabla-propiedades": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "tabla-tabla3d": [
    "abierto · cortado · Familia",
    "abierto · cortado · Propiedad",
-   "abierto · solape · panel ∩ dock",
    "oculto · cortado · Familia",
    "oculto · cortado · Propiedad",
    "plegado · cortado · Familia",
@@ -530,10 +468,6 @@
    "presentar · cortado · Familia",
    "presentar · cortado · Propiedad",
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ],
   "vida-cadenas": [
    "presentar · solape · linea-env ∩ salirPres"
@@ -567,7 +501,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "vida-traza": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -575,21 +508,17 @@
  },
  "390x844-tactil": {
   "atomo-armar": [
-   "abierto · solape · panel ∩ panel-der",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "atomo-isotopos": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "atomo-particulas": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "cargas-electroscopio": [
    "abierto · cortado · ×1",
    "abierto · principal-fuera · Hacer el experimento",
-   "abierto · solape · panel ∩ dock",
    "oculto · cortado · ×1",
    "oculto · principal-fuera · Hacer el experimento",
    "plegado · cortado · ×1",
@@ -613,15 +542,12 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "circuitos-circuito": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "conservacion-abierto": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "conservacion-asado": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "conservacion-datos": [
@@ -646,7 +572,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "cotidianas-rapidez": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -663,15 +588,12 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "enlace-covalente": [
-   "abierto · solape · panel ∩ panel-der",
    "presentar · solape · dock ∩ salirPres"
   ],
   "enlace-formacion": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ ficha-enlace"
   ],
   "enlace-ionico": [
-   "abierto · solape · panel ∩ panel-der",
    "presentar · solape · dock ∩ salirPres"
   ],
   "enlace-metalico": [
@@ -697,7 +619,6 @@
    "presentar · solape · dock ∩ salirPres"
   ],
   "enlace-prediccion": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · dock ∩ salirPres"
   ],
   "enlace-propiedades": [
@@ -728,11 +649,9 @@
    "presentar · solape · dock ∩ salirPres"
   ],
   "estequiometria-formula": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-fotosintesis": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-limitante": [
@@ -745,14 +664,12 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-proporciones": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "estequiometria-rendimiento": [
    "abierto · cortado · Paso 6",
    "abierto · cortado · ×1",
    "abierto · principal-fuera · Hacer el experimento",
-   "abierto · solape · panel ∩ dock",
    "oculto · cortado · Paso 6",
    "oculto · cortado · ×1",
    "oculto · principal-fuera · Hacer el experimento",
@@ -765,14 +682,12 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-calor": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-conveccion": [
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-electrica": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-globo": [
@@ -782,7 +697,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "experimentos-temperatura": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -791,7 +705,6 @@
    "presentar · solape · herramientas ∩ salirPres"
   ],
   "fuerzas-geometria": [
-   "abierto · aplastada · #panelCuerpo › .tabla-env",
    "presentar · solape · dock ∩ salirPres"
   ],
   "fuerzas-polaridad": [
@@ -801,7 +714,6 @@
    "presentar · solape · herramientas ∩ salirPres"
   ],
   "generacion-generador": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -810,13 +722,11 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "generacion-panel": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "generacion-pila": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -834,27 +744,13 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-comparar": [
-   "abierto · inalcanzable · .tablero.cp › .cp-chips",
-   "abierto · inalcanzable · .tablero.cp › .cp-cols",
-   "abierto · inalcanzable · .tablero.cp › .tb-cab",
    "abierto · solape · panel ∩ tablero",
-   "oculto · inalcanzable · .tablero.cp › .cp-chips",
-   "oculto · inalcanzable · .tablero.cp › .cp-cols",
-   "oculto · inalcanzable · .tablero.cp › .tb-cab",
-   "plegado · inalcanzable · .tablero.cp › .cp-chips",
-   "plegado · inalcanzable · .tablero.cp › .cp-cols",
-   "plegado · inalcanzable · .tablero.cp › .tb-cab",
-   "presentar · inalcanzable · .tablero.cp › .cp-chips",
-   "presentar · inalcanzable · .tablero.cp › .cp-cols",
-   "presentar · inalcanzable · .tablero.cp › .tb-cab",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuantico": [
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuatro": [
-   "abierto · solape · panel ∩ dock",
-   "abierto · solape · panel ∩ franja",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-dalton": [
@@ -882,17 +778,14 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "nomenclatura-estados": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ nom-tablon",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "nomenclatura-fabrica": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ nom-tablon",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "nomenclatura-formacion": [
-   "abierto · solape · panel ∩ dock",
    "abierto · solape · panel ∩ nom-tablon",
    "presentar · solape · linea-env ∩ salirPres"
   ],
@@ -900,7 +793,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "reacciones": [
-   "abierto · solape · panel ∩ ecuacion",
    "presentar · solape · ecuacion ∩ salirPres"
   ],
   "sustancias-alotropos": [
@@ -936,17 +828,14 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "tabla-historia": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "tabla-propiedades": [
-   "abierto · solape · panel ∩ dock",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "tabla-tabla3d": [
    "abierto · cortado · Familia",
    "abierto · cortado · Propiedad",
-   "abierto · solape · panel ∩ dock",
    "oculto · cortado · Familia",
    "oculto · cortado · Propiedad",
    "plegado · cortado · Familia",
@@ -954,10 +843,6 @@
    "presentar · cortado · Familia",
    "presentar · cortado · Propiedad",
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ],
   "vida-cadenas": [
    "presentar · solape · linea-env ∩ salirPres"
@@ -995,7 +880,6 @@
   "vida-recursos": [
    "abierto · cortado · ×1",
    "abierto · principal-fuera · Del mineral al uso",
-   "abierto · solape · panel ∩ dock",
    "oculto · cortado · ×1",
    "oculto · principal-fuera · Del mineral al uso",
    "plegado · cortado · ×1",
@@ -1008,7 +892,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "vida-traza": [
-   "abierto · solape · anuncio ∩ graficoVivo",
    "oculto · solape · anuncio ∩ graficoVivo",
    "plegado · solape · anuncio ∩ graficoVivo",
    "presentar · solape · linea-env ∩ salirPres"
@@ -1186,9 +1069,6 @@
    "presentar · principal-fuera · Juntar",
    "presentar · solape · linea-env ∩ salirPres"
   ],
-  "fuerzas-geometria": [
-   "abierto · aplastada · #panelCuerpo › .tabla-env"
-  ],
   "fuerzas-polaridad": [
    "presentar · solape · herramientas ∩ salirPres"
   ],
@@ -1225,18 +1105,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-comparar": [
-   "abierto · inalcanzable · .tablero.cp › .cp-chips",
-   "abierto · inalcanzable · .tablero.cp › .cp-cols",
-   "abierto · inalcanzable · .tablero.cp › .tb-cab",
-   "oculto · inalcanzable · .tablero.cp › .cp-chips",
-   "oculto · inalcanzable · .tablero.cp › .cp-cols",
-   "oculto · inalcanzable · .tablero.cp › .tb-cab",
-   "plegado · inalcanzable · .tablero.cp › .cp-chips",
-   "plegado · inalcanzable · .tablero.cp › .cp-cols",
-   "plegado · inalcanzable · .tablero.cp › .tb-cab",
-   "presentar · inalcanzable · .tablero.cp › .cp-chips",
-   "presentar · inalcanzable · .tablero.cp › .cp-cols",
-   "presentar · inalcanzable · .tablero.cp › .tb-cab",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuantico": [
@@ -1316,10 +1184,6 @@
   ],
   "tabla-tabla3d": [
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ],
   "vida-cadenas": [
    "presentar · solape · linea-env ∩ salirPres"
@@ -1530,7 +1394,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "fuerzas-geometria": [
-   "abierto · aplastada · #panelCuerpo › .tabla-env",
    "presentar · solape · dock ∩ salirPres"
   ],
   "fuerzas-polaridad": [
@@ -1571,19 +1434,7 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-comparar": [
-   "abierto · inalcanzable · .tablero.cp › .cp-chips",
-   "abierto · inalcanzable · .tablero.cp › .cp-cols",
-   "abierto · inalcanzable · .tablero.cp › .tb-cab",
-   "oculto · inalcanzable · .tablero.cp › .cp-chips",
-   "oculto · inalcanzable · .tablero.cp › .cp-cols",
-   "oculto · inalcanzable · .tablero.cp › .tb-cab",
-   "plegado · inalcanzable · .tablero.cp › .cp-chips",
-   "plegado · inalcanzable · .tablero.cp › .cp-cols",
-   "plegado · inalcanzable · .tablero.cp › .tb-cab",
    "plegado · solape · panel ∩ tablero",
-   "presentar · inalcanzable · .tablero.cp › .cp-chips",
-   "presentar · inalcanzable · .tablero.cp › .cp-cols",
-   "presentar · inalcanzable · .tablero.cp › .tb-cab",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuantico": [
@@ -1666,10 +1517,6 @@
   ],
   "tabla-tabla3d": [
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ],
   "vida-cadenas": [
    "presentar · solape · linea-env ∩ salirPres"
@@ -1868,9 +1715,6 @@
    "presentar · principal-fuera · Juntar",
    "presentar · solape · linea-env ∩ salirPres"
   ],
-  "fuerzas-geometria": [
-   "abierto · aplastada · #panelCuerpo › .tabla-env"
-  ],
   "fuerzas-polaridad": [
    "presentar · solape · herramientas ∩ salirPres"
   ],
@@ -1906,18 +1750,6 @@
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-comparar": [
-   "abierto · inalcanzable · .tablero.cp › .cp-chips",
-   "abierto · inalcanzable · .tablero.cp › .cp-cols",
-   "abierto · inalcanzable · .tablero.cp › .tb-cab",
-   "oculto · inalcanzable · .tablero.cp › .cp-chips",
-   "oculto · inalcanzable · .tablero.cp › .cp-cols",
-   "oculto · inalcanzable · .tablero.cp › .tb-cab",
-   "plegado · inalcanzable · .tablero.cp › .cp-chips",
-   "plegado · inalcanzable · .tablero.cp › .cp-cols",
-   "plegado · inalcanzable · .tablero.cp › .tb-cab",
-   "presentar · inalcanzable · .tablero.cp › .cp-chips",
-   "presentar · inalcanzable · .tablero.cp › .cp-cols",
-   "presentar · inalcanzable · .tablero.cp › .tb-cab",
    "presentar · solape · linea-env ∩ salirPres"
   ],
   "modelos-cuantico": [
@@ -1996,10 +1828,6 @@
   ],
   "tabla-tabla3d": [
    "presentar · solape · linea-env ∩ salirPres"
-  ],
-  "ventana-guia": [
-   "ventana · aplastada · .ayuda-caja › .tabla-env",
-   "ventana · filas-ocultas · tabla de modos y objetivos"
   ],
   "vida-cadenas": [
    "presentar · solape · linea-env ∩ salirPres"

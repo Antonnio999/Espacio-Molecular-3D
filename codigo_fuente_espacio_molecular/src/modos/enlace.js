@@ -105,7 +105,7 @@ function rearmar() {
   const P = est.pel;
   silencio = true; P.armar(); silencio = false;
   P.simT = 0; P.roto = false; seg.cortar(); // volver a empezar no cuenta como un salto
-  if (P.cerca) { P.cerca = false; appRef.cambiarEncuadre(P.caja); } // al final la cámara se había acercado
+  if (P.cerca || P.abierta) { P.cerca = P.abierta = false; appRef.cambiarEncuadre(P.caja); } // la cámara había cambiado de encuadre en el camino
 }
 const FRENTE = new THREE.Vector3(0.1, 0.25, 1);
 const comoda = (caja) => cajaMinima(caja.clone().expandByScalar(-0.15), 3.2, 2.6); // mundo.caja() ya trae 0,4 de aire
@@ -118,7 +118,11 @@ function pelicula(armar) {
   const caja = new THREE.Box3(), alto = new THREE.Vector3(0, 1, 0); // todo lo que se recorre, para que nada salga de la vista
   const medir = () => { caja.union(mundo.caja()); vuelos.forEach((v) => caja.expandByPoint(v.m.position.clone().add(alto))); };
   if (ok) medir();
+  // la película se encuadra en dos etapas: hasta que algo se desliza a su lugar final, y todo el recorrido. En NaCl los átomos se
+  // acercan de lado y al final uno queda sobre el otro: guardar ese alto desde el principio dejaba chico el modelo
+  let tDesliz = null, ida = null;
   for (let n = 1; ok && (cola.length || vuelos.length || desliz.length) && t < 90; n++) {
+    if (!ida && desliz.length) { tDesliz = t; ida = caja.clone(); }
     if (n % 10 === 0) medir();
     if (cola[0]) { if (tAcercar === null && cola[0].tipo === 'acercar') tAcercar = t; if (tEnlazar === null && cola[0].tipo === 'enlazar') tEnlazar = t; }
     avanzarSim(H); t += H;
@@ -127,7 +131,11 @@ function pelicula(armar) {
   est.rep.hidden = !ok;
   if (!ok) { est.pel = null; return false; }
   const d1 = Math.max(0.3, tAcercar ?? Math.min(0.8, tEnlazar ?? 0.8)), d2 = Math.max(0.3, (tEnlazar ?? d1 + 0.8) - d1);
-  est.pel = { armar, simT: 0, caja: comoda(caja), cerca: false };
+  est.pel = { armar, simT: 0, caja: comoda(caja), cerca: false, abierta: false };
+  if (ida) {
+    const a = comoda(ida), alto1 = a.max.y - a.min.y;
+    if (alto1 < 0.8 * (est.pel.caja.max.y - est.pel.caja.min.y)) Object.assign(est.pel, { todo: est.pel.caja, caja: a, tDesliz });
+  }
   rearmar();
   est.rep.configurar([{ t: 'Átomos separados', dur: d1 }, { t: 'Se acercan', dur: d2 }, { t: 'Quedan unidos', dur: Math.max(0.3, t - d1 - d2) }]);
   appRef.encuadrarLibre(est.pel.caja, FRENTE);
@@ -144,6 +152,7 @@ function actPelicula(dt) {
   if (silencio) seg.cortar();
   while (P.simT + H <= e.t + 1e-6) { avanzarSim(H); P.simT += H; }
   silencio = false;
+  if (P.todo && !P.abierta && !P.cerca && P.simT >= P.tDesliz) { P.abierta = true; appRef.cambiarEncuadre(P.todo); }
   if (e.fin) for (let g = 0; g < 600 && (cola.length || vuelos.length || desliz.length); g++) avanzarSim(H);
 }
 function quitarPelicula() { est.pel = null; if (est.rep) { est.rep.pausar(); est.rep.hidden = true; } }

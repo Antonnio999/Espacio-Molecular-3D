@@ -2,7 +2,8 @@
 // Guarda la aplicación en el equipo para que abra rápido y funcione sin internet.
 // Con internet siempre se busca primero la versión más nueva; sin internet, se usa la guardada.
 const CACHE = 'em3d-__VERSION__';
-const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './iconos/icono-192.png', './iconos/icono-512.png', './iconos/icono-mascara-192.png', './iconos/icono-mascara-512.png', './iconos/apple-touch-icon.png'];
+// la página va una sola vez: './' y './index.html' son la misma, y al abrir siempre se busca './index.html'
+const ARCHIVOS = ['./index.html', './manifest.webmanifest', './iconos/icono-192.png', './iconos/icono-512.png', './iconos/icono-mascara-192.png', './iconos/icono-mascara-512.png', './iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
@@ -25,7 +26,7 @@ self.addEventListener('fetch', (e) => {
         if (r && r.ok) { c.put('./index.html', r.clone()); return r; }
         throw new Error('sin respuesta');
       } catch (_) {
-        return (await c.match('./index.html')) || (await c.match('./')) || Response.error();
+        return (await c.match('./index.html')) || Response.error();
       }
     })());
     return;

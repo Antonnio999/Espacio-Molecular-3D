@@ -1,6 +1,6 @@
 // Tema 2 · Los modelos atómicos, con sus experimentos
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, pestanasTeclado, ponerTexto } from '../ui.js';
+import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasPlegables, pestanasTeclado, ponerTexto, enTope } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena } from './comun.js';
@@ -311,6 +311,7 @@ function pesar(inicio) {
   est.platos[1].oxigenos.forEach((o, i) => { o.visible = i <= 1; });
   cambiarTexto(est.lectura, `Plato del CO: ${28 + 16 * k} g · Plato del CO₂: 44 g`);
   if (est.filaCO) est.filaCO.textContent = `${16 * (k + 1)} g`;
+  enTope(est.masO, k >= 2); enTope(est.menosO, k <= 0);
   if (inicio) return;
   if (k === 1) aviso('Equilibrio: con la misma masa de carbono, el CO₂ lleva el doble de oxígeno que el CO. Razón 1 : 2.', 'ok', 4600);
   else if (k === 2) aviso('Ahora pesa más el lado del CO: con una sola porción de más, justo se equilibraba.', 'info');
@@ -330,14 +331,15 @@ function dalton(app) {
         est.filaCO = h('b', {}, '16 g');
         caja.append(
           seccion('Balanza', h('div', { class: 'acciones' },
-            boton('+ 16 g de O al CO', () => { if (est.extra < 2) { est.extra++; pesar(); } }),
-            boton('Quitar', () => { if (est.extra > 0) { est.extra--; pesar(); } }))),
+            est.masO = boton('+ 16 g de O al CO', () => { if (est.extra < 2) { est.extra++; pesar(); } else aviso('En el plato del CO caben hasta 48 g de oxígeno.', 'info'); }),
+            est.menosO = boton('Quitar', () => { if (est.extra > 0) { est.extra--; pesar(); } else aviso('Quedan los 16 g de oxígeno del CO: no hay más que quitar.', 'info'); }))),
           h('div', { class: 'leyenda' },
             h('div', { class: 'ley' }, 'Carbono en cada plato', h('b', {}, '12 g')),
             h('div', { class: 'ley' }, 'Oxígeno en el plato del CO', est.filaCO),
             h('div', { class: 'ley' }, 'Oxígeno en el plato del CO₂', h('b', {}, '32 g'))),
           texto('El mismo carbono puede unirse a 16 g o a 32 g de oxígeno. La razón 1 : 2 se entiende si la materia viene en <b>átomos enteros</b>: uno o dos de oxígeno, nunca uno y medio. Es la ley de las proporciones múltiples.'),
           texto('Se usan masas actuales para que los números sean exactos.', 'suave'));
+        enTope(est.masO, est.extra >= 2); enTope(est.menosO, est.extra <= 0);
       } else caja.append(
         seccion('Sus postulados', lista([
           'La materia está formada por átomos indivisibles, como esferas macizas.',
@@ -674,11 +676,15 @@ function bohr(app) {
   const irZ = (nuevo) => { z = Math.min(20, Math.max(1, nuevo)); app.ficha.ocultar(); liberarGrupo(app, est.g); bohrEscena(app, z); sel.value = String(z); dib(); };
   const sel = h('select', { class: 'sel', id: 'bohrZ', onchange: (ev) => irZ(+ev.target.value) },
     ...Array.from({ length: 20 }, (_, i) => h('option', { value: i + 1, selected: i === 0 ? true : null }, `${i + 1} · ${porZ(i + 1).n}`)));
-  const pasos = h('div', { class: 'acciones' }, boton('◀ Anterior', () => irZ(z - 1), '', 'Elemento anterior'), boton('Siguiente ▶', () => irZ(z + 1), '', 'Elemento siguiente'));
+  const antZ = boton('◀ Anterior', () => { if (z > 1) irZ(z - 1); else aviso('El hidrógeno (Z = 1) es el primer elemento.', 'info'); }, '', 'Elemento anterior');
+  const sigZ = boton('Siguiente ▶', () => { if (z < 20) irZ(z + 1); else aviso('Aquí se puede llegar hasta el calcio (Z = 20).', 'info'); }, '', 'Elemento siguiente');
+  enTope(antZ, true);
+  const pasos = h('div', { class: 'acciones' }, antZ, sigZ);
   const capasInfo = h('div', { class: 'leyenda' });
   const energias = h('div', { class: 'niveles' });
   const info = h('div', { class: 'nota' });
   const dib = () => {
+    enTope(antZ, z <= 1); enTope(sigZ, z >= 20);
     if (!est.niveles) return;
     energias.innerHTML = ''; info.innerHTML = '';
     capasInfo.innerHTML = est.niveles.map((c, k) => `<div class="ley"><span class="punto" style="background:${COLOR_CAPA[k]}"></span>Capa ${k + 1}${k === est.niveles.length - 1 && est.niveles.length > 1 ? ' (de valencia)' : ''}<b>${c} ${c > 1 ? 'electrones' : 'electrón'}</b></div>`).join('');

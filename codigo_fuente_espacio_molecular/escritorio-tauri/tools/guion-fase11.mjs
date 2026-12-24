@@ -41,9 +41,10 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
   await contador('modelos-dalton', '', 'Balanza de Dalton «Quitar»', `()=>[...document.querySelectorAll('#barra .btn, #panel .btn')].find(e=>e.textContent.trim()==='Quitar')`, 4, /no hay más que quitar/);
   await contador('modelos-dalton', '', 'Balanza de Dalton «+ 16 g»', porTexto('#barra .btn, #panel .btn', '+ 16 g'), 4, /hasta 48 g/);
 
-  await ir('modelos-bohr');
-  await contador('modelos-bohr', '', 'Bohr «Anterior»', `()=>[...document.querySelectorAll('.btn')].find(e=>e.textContent.includes('◀ Anterior'))`, 25, /primer elemento/);
-  await contador('modelos-bohr', '', 'Bohr «Siguiente»', `()=>[...document.querySelectorAll('.btn')].find(e=>e.textContent.includes('Siguiente ▶'))`, 25, /hasta el calcio/);
+  await ir('modelos-bohr'); // los botones están en la vista «Modelo», no en la del experimento
+  await js(`[...document.querySelectorAll('[aria-label="Experimento o modelo"] button')].find(b=>b.textContent.trim()==='Modelo').click()`); await esperar(600);
+  await contador('modelos-bohr', '', 'Bohr «Anterior»', `()=>document.querySelector('.btn[title="Elemento anterior"]')`, 25, /primer elemento/);
+  await contador('modelos-bohr', '', 'Bohr «Siguiente»', `()=>document.querySelector('.btn[title="Elemento siguiente"]')`, 25, /hasta el calcio/);
 
   await ir('circuitos-circuito');
   await contador('circuitos-circuito', '', 'Circuito «− Ampolleta»', porTexto('.btn', '− Ampolleta'), 6, /al menos una ampolleta/);
@@ -71,7 +72,11 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
   log(`  ${T} Enlace iónico: ${a.alto} → ${b.alto} px de alto (${sube.toFixed(0)} %) · al salir ${d.alto} px`);
   if (!celular) comprobar(sube >= 35, `${T} Presentar agranda el modelo de Enlace iónico 35 % o más (${sube.toFixed(0)} %)`);
   comprobar(Math.abs(d.alto - a.alto) <= a.alto * 0.06, `${T} al salir de Presentar el modelo vuelve a su tamaño`);
-  await js(`document.getElementById('btnPresentar').click()`); await esperar(120);
+  // con la animación terminada (los iones ya unidos), solo se informa
+  await ir('enlace-ionico'); await esperar(9500); await quieta();
+  const f0 = await js(JS_ESPACIO); await js(`document.getElementById('btnPresentar').click()`); await esperar(120); await quieta();
+  const f1 = await js(JS_ESPACIO); await captura(`presentar-final_${T}`);
+  log(`  ${T} Enlace iónico, animación terminada: ${f0.alto} → ${f1.alto} px de alto (${((f1.alto / f0.alto - 1) * 100).toFixed(0)} %)`);
   await ir('libre'); await quieta();
   await js(`document.getElementById('salirPres').click()`); await esperar(200); await quieta();
   if (!celular) {

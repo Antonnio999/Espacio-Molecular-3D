@@ -1,6 +1,6 @@
 // Circuitos en serie y en paralelo, con multímetro (Física OA 10)
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, aviso, menosMovimiento } from '../../ui.js';
+import { h, seccion, segmentado, interruptor, boton, aviso, menosMovimiento, enTope } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, ponerAviso, D, cociente } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { texturaSuave, vidrio } from './util.js';
@@ -158,11 +158,12 @@ export function escenaCircuito(app, grupo) {
   const lectura = h('p', { class: 'ptxt' });
   const swInt = interruptor('Interruptor', true, (v) => { st.cerrado = v; cambio(); });
   const segV = segmentado([['6', '6 V'], ['12', '12 V']], '6', (v) => { st.V = +v; cambio(); });
+  const bMas = boton('+ Ampolleta', () => agregar()), bMenos = boton('− Ampolleta', () => sacar());
   app.panel.append(
     texto('La <b>corriente</b> (A) es la carga que pasa cada segundo; el <b>voltaje</b> (V) la empuja; la <b>resistencia</b> (Ω) la frena. La <b>potencia</b> (W = V · A) es la energía que se usa cada segundo.'),
     seccion('Conexión', segmentado([['serie', 'Serie'], ['paralelo', 'Paralelo']], st.tipo, (v) => { st.tipo = v; st.puestas.fill(true); st.medido = null; cambio(); })),
     seccion('Montaje', segV,
-      h('div', { class: 'acciones' }, boton('+ Ampolleta', () => agregar()), boton('− Ampolleta', () => sacar())), swInt),
+      h('div', { class: 'acciones' }, bMas, bMenos), swInt),
     seccion('Al tocar una ampolleta', segmentado([['quitar', 'Desatornillar'], ['V', 'V'], ['A', 'A'], ['O', 'Ω'], ['W', 'W']], st.medir, (v) => { st.medir = v; st.medido = null; pintar(); })),
     seccion('Todo el circuito', resumen, bCorriente),
     lectura,
@@ -170,6 +171,7 @@ export function escenaCircuito(app, grupo) {
 
   function pintar() {
     const r = resolver(st);
+    enTope(bMas, st.puestas.length >= MAX); enTope(bMenos, st.puestas.length <= 1);
     resumen.innerHTML = '';
     tl.escribir(rotBrillo, fraseBrillo(r));
     [['Resistencia total', `${num(r.Req, 1)} Ω`], ['Corriente total', `${num(r.I)} A`], ['Potencia total', `${num(r.P)} W`], ['Energía en 1 hora', `${num(r.P)} Wh`]]
@@ -206,7 +208,7 @@ export function escenaCircuito(app, grupo) {
     st.puestas.push(true); cambio();
   }
   function sacar() {
-    if (st.puestas.length <= 1) return;
+    if (st.puestas.length <= 1) { aviso('El circuito necesita al menos una ampolleta.', 'info'); return; }
     st.puestas.pop(); if (st.medido !== 'pila' && st.medido >= st.puestas.length) st.medido = null; cambio();
   }
   // puntos por donde correrá el pulso de la vista previa

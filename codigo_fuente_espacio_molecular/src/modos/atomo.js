@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar, pestanasTeclado, ACOSTADO } from '../ui.js';
+import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar, pestanasTeclado, enTope, COMPACTO } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -13,7 +13,7 @@ let esc = null;
 import { cargaTexto } from '../ui.js';
 
 let grupo = null, est = null, ui = {};
-const MAX = { p: 36, n: 50, e: 40 };
+const MAX = { p: 36, n: 50, e: 40 }, MIN = { p: 1, n: 0, e: 0 };
 
 function construir3D(app) {
   if (est.g) liberarGrupo(app, est.g);
@@ -103,6 +103,7 @@ function cajas(conf) {
 function actualizarPanel(app) {
   const { p, n, e } = est;
   ui.np.textContent = p; ui.nn.textContent = n; ui.ne.textContent = e;
+  for (const k of ['p', 'n', 'e']) { enTope(ui.menos[k], est[k] <= MIN[k]); enTope(ui.mas[k], est[k] >= MAX[k]); }
   const el = p ? porZ(p) : null;
   const q = p - e;
   const tipo = !p ? 'Sin protones no hay elemento.' : q === 0 ? 'Átomo neutro: igual número de protones y electrones.' : q > 0 ? `Catión (ion positivo): perdió ${q} ${q > 1 ? 'electrones' : 'electrón'}.` : `Anión (ion negativo): ganó ${-q} ${-q > 1 ? 'electrones' : 'electrón'}.`;
@@ -150,7 +151,7 @@ function panelAtomo(app) {
     h('div', { class: 'seg pda-pest', role: 'tablist' }, ...tabs),
     h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)), lados.volver);
   function poner(v) {
-    if (v && ACOSTADO.matches && app.plegarPanel) app.plegarPanel();
+    if (v && COMPACTO.matches && app.plegarPanel) app.plegarPanel();
     abierto = v;
     el.classList.toggle('plegado', !v);
     plg.setAttribute('aria-expanded', String(v));
@@ -169,6 +170,7 @@ function panelAtomo(app) {
 const PARTICULAS = [['p', 'Protones', 'protón', '#E5484D'], ['n', 'Neutrones', 'neutrón', '#9AA3B2'], ['e', 'Electrones', 'electrón', '#2B6FE0']];
 let soltarFantasma = null;
 function bandejas(app) {
+  ui.menos = {}; ui.mas = {};
   return PARTICULAS.map(([k, nombre, uno, color]) => {
     const val = h('b', { class: 'cnt-v' }, '0');
     ui['n' + k] = val;
@@ -178,8 +180,8 @@ function bandejas(app) {
     return h('div', { class: `bandeja bd-${k}` }, pila,
       h('div', { class: 'bd-cuenta' }, h('span', { class: 'cnt-n' }, nombre),
         h('div', { class: 'contador' },
-          h('button', { class: 'cnt-b', 'aria-label': `Quitar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, -1) }, '−'), val,
-          h('button', { class: 'cnt-b', 'aria-label': `Agregar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, 1) }, '+'))));
+          ui.menos[k] = h('button', { class: 'cnt-b', 'aria-label': `Quitar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, -1) }, '−'), val,
+          ui.mas[k] = h('button', { class: 'cnt-b', 'aria-label': `Agregar ${nombre.toLowerCase()}`, onclick: () => cambiar(app, k, 1) }, '+'))));
   });
 }
 function arrastrable(app, pila, k, uno, color) {
@@ -214,7 +216,7 @@ function arrastrable(app, pila, k, uno, color) {
 
 function cambiar(app, k, d) {
   const v = est[k] + d;
-  if (v < 0) return;
+  if (v < 0) { aviso(`Ya no quedan ${k === 'n' ? 'neutrones' : 'electrones'} que quitar.`, 'info'); return; }
   if (v > MAX[k]) { aviso(`Aquí se puede llegar hasta ${MAX[k]} ${k === 'p' ? 'protones' : k === 'n' ? 'neutrones' : 'electrones'}.`, 'info'); return; }
   if (k === 'p' && v === 0) { aviso('Un átomo necesita al menos un protón.', 'alerta'); return; }
   est[k] = v;

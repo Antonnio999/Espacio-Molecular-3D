@@ -1,7 +1,7 @@
 // Gráfico en vivo en 2D: un recuadro HTML con un SVG, a la derecha de la escena. Como no está dentro del espacio 3D,
 // no desaparece ni queda de lado al girar. Las curvas crecen con poner(t, valores); al pasar el mouse por encima se lee
 // cualquier instante ya dibujado (y la sección puede mostrar ese instante en la escena).
-import { h, ACOSTADO } from '../../ui.js';
+import { h, COMPACTO } from '../../ui.js';
 import { tablaDeGrafico } from '../../cuaderno_calc.js';
 import { repartir } from '../../rotulos_1d.js';
 
@@ -48,7 +48,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   plegar(corto);
   const alternar = () => {
     const abre = el.classList.contains('plegado');
-    if (abre && ACOSTADO.matches && app.plegarPanel) app.plegarPanel(); // celular acostado: un recuadro a la vez
+    if (abre && COMPACTO.matches && app.plegarPanel) app.plegarPanel(); // celular: un recuadro a la vez
     plegar(!abre); dibujar(); app.reencuadrar(); app.ajustar();
   };
   el.plegarRecuadro = () => { if (!el.classList.contains('plegado')) alternar(); };

@@ -1,6 +1,6 @@
 // Partículas subatómicas: cuánto pesan (balanza protón vs. electrones) y cuánto espacio ocupan (el átomo como un estadio).
 import * as THREE from 'three';
-import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
+import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock, enTope } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, letrero, vista, encuadrar, rnd } from '../comun.js';
 import { suave } from './util.js';
@@ -131,10 +131,9 @@ export function escenaParticulas(app, grupo) {
     return b;
   }
   const valorE = h('output', { class: 'sost-v', 'aria-live': 'off' }, '0 e⁻');
-  const contador = h('div', { class: 'sost', role: 'group', 'aria-label': 'Electrones en el plato' },
-    sostener(h('button', { class: 'cnt-b', 'aria-label': 'Quitar electrones', title: 'Mantenga presionado para quitar más rápido' }, '−'), -1),
-    valorE,
-    sostener(h('button', { class: 'cnt-b', 'aria-label': 'Agregar electrones', title: 'Mantenga presionado para sumar más rápido' }, '+'), 1));
+  const bMenos = sostener(h('button', { class: 'cnt-b', 'aria-label': 'Quitar electrones', title: 'Mantenga presionado para quitar más rápido' }, '−'), -1);
+  const bMas = sostener(h('button', { class: 'cnt-b', 'aria-label': 'Agregar electrones', title: 'Mantenga presionado para sumar más rápido' }, '+'), 1);
+  const contador = h('div', { class: 'sost', role: 'group', 'aria-label': 'Electrones en el plato' }, bMenos, valorE, bMas);
   const dockMasa = [contador, boton('Vaciar', () => { st.n = 0; actualizarE(); })];
   const btnPesa = boton('Cambiar por un neutrón', () => cambiarPesa());
   const dockTam = [boton('Acercarse al núcleo', () => { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1)); }), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
@@ -173,6 +172,7 @@ export function escenaParticulas(app, grupo) {
   }
   function actualizarE() {
     instE.count = st.n;
+    enTope(bMenos, st.n <= 0); enTope(bMas, st.n >= MAXE);
     valorE.textContent = `${st.n.toLocaleString('es-CL')} e⁻`;
     cambiarTexto(etqE, `${st.n.toLocaleString('es-CL')} ${st.n === 1 ? 'electrón' : 'electrones'}`, { ...OPT, color: '#1E5BC6' });
     cambiarTexto(masaP, `Masa: ${cientifica(masaPesa())}`, { ...OPT, color: st.pesada === 'p' ? '#C8323C' : '#3A4558' });

@@ -5,6 +5,9 @@ import { estado as estadoDe, total as totalDe, irPaso } from './reproductor_calc
 import { crearCola } from './avisos_cola.js';
 // celular acostado: poco alto. Ahí los recuadros parten plegados y se abre uno a la vez
 export const ACOSTADO = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
+// celular en cualquier posición: no caben dos recuadros abiertos
+export const COMPACTO = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px), (max-height: 520px)') : { matches: false, addEventListener() {} };
+const VERTICAL = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px) and (min-height: 521px)') : { matches: false };
 export function h(tag, attrs = {}, ...hijos) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -87,7 +90,7 @@ export function panelDerecho(app, titulo, { abierto = true, clase = '' } = {}) {
   const el = h('aside', { class: 'panel-der ' + clase + (abierto ? '' : ' plegado') }, cab, cuerpo, lados.volver);
   const poner = (v) => {
     el.classList.toggle('plegado', !v); btn.setAttribute('aria-expanded', String(v));
-    if (v && ACOSTADO.matches && app.plegarPanel) app.plegarPanel(); // no caben los dos: quedarían botones de la barra debajo
+    if (v && COMPACTO.matches && app.plegarPanel) app.plegarPanel(); // no caben los dos: quedarían botones de la barra debajo
     // cambia el ancho libre: también se recalcula la distancia, no solo el centro
     if (app.libreCfg && app.zonaCambio) app.zonaCambio(); else if (app.ajustar) app.ajustar();
   };
@@ -164,6 +167,10 @@ export function parrafo(html, clase = '') {
 export function boton(texto, accion, clase = '', titulo) {
   return h('button', { class: 'btn ' + clase, onclick: accion, title: titulo || null, html: texto });
 }
+
+// Un «−» o un «+» en su tope: se ve apagado y se anuncia como no disponible, pero no pierde el foco del teclado (como pasaría
+// con disabled) y al tocarlo puede explicar por qué no se puede.
+export function enTope(b, si) { if (b) b.setAttribute('aria-disabled', String(!!si)); }
 
 // Controles de la simulación dentro de la pantalla (barra flotante sobre el espacio 3D, abajo al centro)
 export function controlesPantalla(app, ...hijos) {
@@ -780,6 +787,8 @@ export function crearAnuncios(app) {
     if (der > A.right - z.right) E.right = `${Math.round(der)}px`;
   }
   function posicionar() {
+    // pantalla ancha: se mide sin el corrimiento de la vez anterior; si no, el cartel quedaba a veces debajo del botón ☰
+    if (!(medio && medio.matches) && !(compacto && compacto.matches)) app.raiz.style.setProperty('--preg-desp-c', '0px');
     acomodarCentro();
     const vc = document.getElementById('vistaCtl'), A = app.raiz.getBoundingClientRect(), R = app.raiz.style;
     let fila = false, bajaCentro = false;
@@ -823,11 +832,11 @@ export function crearAnuncios(app) {
     R.setProperty('--preg-desp', aqui ? `${(desp / zd).toFixed(1)}px` : '0px');
     R.setProperty('--preg-desp-c', aqui && bajaCentro ? `${bh + 8}px` : '0px');
     const b = app.barra && app.barra.getBoundingClientRect();
-    // celular vertical: el recuadro baja con el cartel y no debe llegar a la barra de abajo
-    const ai = document.getElementById('arribaIzq');
-    if (aqui && bajaCentro && b && b.height && ai) {
-      const altoC = parseFloat(R.getPropertyValue('--alto-centro')) || 0;
-      R.setProperty('--preg-panel-max', `${Math.max(120, Math.round(b.top - 4 - (ai.getBoundingClientRect().top + altoC + bh + 8)))}px`);
+    // celular vertical: el recuadro nunca llega a la barra de abajo, haya o no botón «Preguntas». Se mide su borde de arriba,
+    // que ya incluye el botón ☰, los selectores, el cartel y el corrimiento por el botón
+    const rec = document.getElementById('panel');
+    if (VERTICAL.matches && b && b.height && rec && rec.offsetHeight) {
+      R.setProperty('--preg-panel-max', `${Math.max(100, Math.floor((b.top - 8 - rec.getBoundingClientRect().top) / zd))}px`);
     } else R.removeProperty('--preg-panel-max');
     // la hoja de abajo no pisa el panel de la izquierda ni los recuadros de la derecha: ocupa el ancho de la zona libre
     if (abierta && compacto && compacto.matches && app.areaLibre) {

@@ -480,6 +480,9 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .cnt-n { flex: 1; font-weight: 800; }
 .cnt-b { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--linea); background: var(--sup); font-size: 1.2rem; font-weight: 900; line-height: 1; }
 .cnt-b:hover { border-color: var(--vivo); }
+/* en su tope: se ve apagado, pero sigue recibiendo el foco y el clic para explicar por qué no se puede */
+.cnt-b[aria-disabled="true"], .btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.cnt-b[aria-disabled="true"]:hover, .btn[aria-disabled="true"]:hover { border-color: var(--linea); }
 .cnt-v { min-width: 30px; text-align: center; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .ident { display: flex; gap: 14px; align-items: center; background: var(--gris); border-radius: 12px; padding: 10px 12px; }
 .notacion { position: relative; width: 84px; height: 72px; flex: none; background: var(--sup); border-radius: 10px; border: 1px solid var(--linea); }
@@ -510,7 +513,7 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 .resultado.t-apolar { background: color-mix(in srgb, var(--ok) 12%, var(--sup)); }
 .resultado.t-metalico { background: color-mix(in srgb, var(--suave) 12%, var(--sup)); }
 .den { width: 100%; height: auto; }
-.tabla-env { overflow-x: auto; }
+.tabla-env { overflow-x: auto; flex: none; } /* sin flex: none, dentro de un recuadro que se desliza la tabla se aplasta y quedan filas escondidas */
 .barras-mini { display: flex; flex-direction: column; gap: 5px; }
 .bm-fila { display: grid; grid-template-columns: 74px 1fr 52px; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; }
 .bm-pista { position: relative; display: block; height: 12px; border-left: 1px solid var(--linea); }
@@ -541,6 +544,7 @@ select.sel { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 1
 /* ayuda */
 #ayuda, #guia, #ajustes { position: absolute; inset: 0; z-index: 50; background: rgba(23, 32, 46, 0.35); display: grid; place-items: center; padding: 16px; }
 .ayuda-caja { background: var(--sup); border-radius: 18px; max-width: 640px; width: 100%; max-height: calc(100% - 32px); overflow: auto; padding: 20px 22px; box-shadow: 0 30px 80px rgba(23, 32, 46, 0.3); display: flex; flex-direction: column; gap: 12px; }
+.ayuda-caja:not(.dlg-caja) > * { flex: none; } /* se desliza la caja entera: sin esto, la tabla de la guía se aplastaba hasta 0 */
 .ayuda-caja h2 { margin: 0; font-size: 1.3rem; font-weight: 900; }
 .ayuda-caja h3 { margin: 4px 0 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--suave); font-weight: 900; }
 .teclas { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 0.92rem; font-weight: 700; }
@@ -716,7 +720,9 @@ kbd { font-family: inherit; font-weight: 900; font-size: 0.8rem; background: var
 .enl-chon { display: flex; gap: 6px; }
 .enl-chon span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--gris); border-radius: 10px; padding: 6px 4px; font-size: 0.95rem; }
 .enl-chon i, .cp-chip i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(20, 28, 42, 0.35); }
-.tablero.cp { justify-content: center; }
+/* centrado con márgenes y no con justify-content: si el contenido no cabe, parte arriba y se alcanza deslizando */
+.tablero.cp:not(.jg):not(.at) > :first-child { margin-top: auto; }
+.tablero.cp:not(.jg):not(.at) > :last-child { margin-bottom: auto; }
 .cp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .cp-chip { display: inline-flex; align-items: center; gap: 6px; }
 .cp-chip[aria-pressed="true"] { background: var(--vivo); color: var(--sobre-vivo); border-color: var(--vivo); }
@@ -1486,6 +1492,8 @@ img, a { -webkit-user-drag: none; }
 }
 /* celular vertical: con el título del panel a lo ancho, el recuadro de la derecha parte debajo de él */
 @media (max-width: 760px) and (min-height: 521px) {
+  /* un recuadro a la vez: con el de la izquierda abierto, los de la derecha quedarían debajo; vuelven al plegarlo */
+  #app:not(.presentar):has(#panel:not(.plegado):not(.oculto)) :is(.panel-der, #graficoVivo) { display: none; }
   #app:has(#panel.plegado:not(.oculto)) .panel-der { top: calc(max(126px + var(--preg-desp, 0px) + env(safe-area-inset-top, 0px), var(--panel-fin, 0px) + 8px) / var(--zd, 1)); }
 }
 /* ---------- herramientas de la clase: botón «Clase», modo docente, cuaderno, ticket y glosario ---------- */

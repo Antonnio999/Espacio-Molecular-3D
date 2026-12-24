@@ -149,6 +149,7 @@ async function clicControl(t, n, CONTROLES) {
     const nombre = ${NOMBRE};
     const e = [...document.querySelectorAll(${Q(CONTROLES)})].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled && nombre(e) === ${Q(t)})[${n}];
     if (!e) return null;
+    for (let d = e.closest('details:not([open])'); d; d = e.closest('details:not([open])')) d.open = true; // en una lista cerrada: se abre antes, como haría la persona
     if (e.closest('.linea, .tablero, .dock, .ecuacion, #panel')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, a = document.elementFromPoint(x, y);
     const id = String(${++marca}); e.dataset.prueba = id;

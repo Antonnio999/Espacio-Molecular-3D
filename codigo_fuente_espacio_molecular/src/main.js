@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, ACOSTADO } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, ACOSTADO, COMPACTO } from './ui.js';
 import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
@@ -258,7 +258,7 @@ respuestasALaVista(app);
   ojo.observe($('vistaCtl')); ojo.observe($('btnMenu'));
 }
 // en el celular el panel baja lo que ocupe esa zona, para no quedar debajo
-new ResizeObserver(() => { const a = app.centro.offsetHeight; raiz.style.setProperty('--alto-centro', a ? `${a + 4}px` : '0px'); }).observe(app.centro);
+new ResizeObserver(() => { const a = app.centro.offsetHeight; raiz.style.setProperty('--alto-centro', a ? `${a + 4}px` : '0px'); app.anuncio.acomodar(); medirPanel(); }).observe(app.centro);
 window.__em3d = app;
 window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
 
@@ -492,8 +492,8 @@ const recordarPanel = () => { if (ACOSTADO.matches) escribir(CLAVE_PANEL, $('pan
 function plegar(si) {
   $('panel').classList.toggle('plegado', si);
   $('btnPanel').setAttribute('aria-expanded', String(!si));
-  // con poco alto no caben los dos recuadros abiertos: al abrir este se pliega el de la derecha
-  if (!si && ACOSTADO.matches) for (const e of [app.panelDer, $('graficoVivo')]) if (e && e.plegarRecuadro && !e.classList.contains('plegado')) e.plegarRecuadro();
+  // en un celular no caben los dos recuadros abiertos: al abrir este se pliega el de la derecha
+  if (!si && COMPACTO.matches) for (const e of [app.panelDer, $('graficoVivo')]) if (e && e.plegarRecuadro && !e.classList.contains('plegado')) e.plegarRecuadro();
   app.reencuadrar(); ajustar();
 }
 app.plegarPanel = () => { if (!$('panel').classList.contains('plegado')) plegar(true); };
