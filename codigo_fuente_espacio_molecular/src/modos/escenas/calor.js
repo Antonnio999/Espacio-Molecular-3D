@@ -300,7 +300,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
             len.estado = 'cae'; len.vy = 0; o.tCaida = st.t; if (o.tFrente == null) o.tFrente = st.t;
             o.cayo = o.enTaza ? st.t - o.tEntrada : null;
             o.mant.material.transparent = true;
-            if (o.cayo != null) { ponerPodio(); aviso(`${o.nombre}: la mantequilla se derritió y la lenteja cayó a los ${o.cayo.toFixed(1).replace('.', ',')} s.`, 'ok', 3500); }
+            if (o.cayo != null) { ponerPodio(); aviso(`${o.nombre}: la mantequilla se derritió y la lenteja cayó a los ${o.cayo.toFixed(1).replace('.', ',')} s.`, 'ok', 3500, { explica: true }); }
             pintarTabla();
           }
         } else if (len.estado === 'cae') {

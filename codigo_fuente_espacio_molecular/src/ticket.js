@@ -92,10 +92,8 @@ export function iniciarTicket(app) {
     else decir('No se pudo agregar: el cuaderno está lleno.', 'alerta');
   }, 'primario tk-guardar');
   const otras = boton('Otras preguntas', () => { const s = st.semaforo; nuevo(st.lugar, st.oas, st.oa); st.semaforo = s; decir(''); pintar(); }, 'tk-otras');
-  const proyectar = boton('Proyectar el ticket', () => {
-    const v = d.caja.classList.toggle('proyectado');
-    proyectar.textContent = v ? 'Volver al ticket' : 'Proyectar el ticket';
-  }, 'tk-proyectar');
+  const ponerProyectado = (v) => { d.caja.classList.toggle('proyectado', v); proyectar.textContent = v ? 'Volver al ticket' : 'Proyectar el ticket'; };
+  const proyectar = boton('Proyectar el ticket', () => ponerProyectado(!d.caja.classList.contains('proyectado')), 'tk-proyectar');
   d.cuerpo.append(cabeza, zona, final, copia, estado);
   d.pie.append(boton('Copiar', copiar, 'tk-copiar'), guardar, otras, proyectar, boton('Cerrar', () => cerrarDialogo()));
 
@@ -108,11 +106,11 @@ export function iniciarTicket(app) {
       nuevo(lugar, oas, oas[0] || null);
       texto.value = ''; tipo.value = REFLEXIONES[0][0];
     }
-    d.caja.classList.remove('proyectado'); proyectar.textContent = 'Proyectar el ticket';
+    ponerProyectado(!!app.ajustes.docente); // en el Modo docente se abre listo para proyectar
     decir(''); pintar();
     abrirDialogo(d.el, { origen: origen || document.activeElement });
   };
   app.borrarTickets = () => { OAS.forEach((o) => { borrar(claveTicket(o.id)); borrar(claveTicketPreset(o.id)); }); st = null; };
-  // al activar o quitar un preset, el siguiente ticket se arma de nuevo con el banco que corresponda
+  // al activar o quitar una clase guardada, el siguiente ticket se arma de nuevo con el banco que corresponda
   app.reiniciarTicket = () => { st = null; };
 }

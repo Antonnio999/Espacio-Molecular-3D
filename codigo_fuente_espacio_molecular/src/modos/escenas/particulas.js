@@ -159,8 +159,8 @@ export function escenaParticulas(app, grupo) {
     if (sostenido && (antes - nec) * (st.n - nec) < 0) st.n = nec; // manteniendo presionado, no se pasa del equilibrio
     if (st.n === antes) { aviso(k > 0 ? 'La balanza no admite más electrones.' : 'No quedan electrones que quitar.', 'info'); return false; }
     actualizarE();
-    if (st.n === nec) { aviso(`¡Equilibrio! Hicieron falta ${nec} electrones para igualar la masa de un ${st.pesada === 'p' ? 'protón' : 'neutrón'}.`, 'ok', 5000); return false; }
-    if ((antes - nec) * (st.n - nec) < 0) aviso(st.n > nec ? 'Ahora los electrones pesan más: la balanza se inclina hacia ellos.' : 'Ahora el protón pesa más.', 'info', 3000);
+    if (st.n === nec) { aviso(`¡Equilibrio! Hicieron falta ${nec} electrones para igualar la masa de un ${st.pesada === 'p' ? 'protón' : 'neutrón'}.`, 'ok', 5000, { explica: true }); return false; }
+    if ((antes - nec) * (st.n - nec) < 0) aviso(st.n > nec ? 'Ahora los electrones pesan más: la balanza se inclina hacia ellos.' : 'Ahora el protón pesa más.', 'info', 3000, { explica: true });
     return true;
   }
   function cambiarPesa() {

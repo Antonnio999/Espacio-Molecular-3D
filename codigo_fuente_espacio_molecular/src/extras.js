@@ -205,21 +205,6 @@ export async function capturar(app, nombre) {
   else if (res === 'descarga') aviso('Imagen guardada en la carpeta Descargas.', 'ok', 2600);
 }
 
-/* ---------- modo presentación ---------- */
-export function presentar(app, v) {
-  const on = v === undefined ? !app.raiz.classList.contains('presentar') : v;
-  app.raiz.classList.toggle('presentar', on);
-  document.getElementById('salirPres').hidden = !on;
-  // al irse los recuadros queda más espacio (y al volver, menos): se encuadra de nuevo, no solo se corre el centro
-  setTimeout(() => {
-    app.ajustar();
-    if (app.libreCfg) { app.reencuadrar(); return; }
-    // el Laboratorio libre no guarda un encuadre: se acerca a lo construido, desde donde se está mirando
-    const caja = app.modoId === 'libre' && app.modoActivo.caja();
-    if (caja && !caja.isEmpty()) app.encuadrar(caja, undefined, on ? 1 : undefined);
-  }, 30);
-}
-
 /* ---------- notación de los cálculos (Fase 9A) ---------- */
 // Se guarda todo en app.ajustes.notacion = { numero, cifras, division, resta, unidades }. Al cambiar una opción solo se
 // vuelve a escribir el texto de los cálculos (redibujarTodo): la escena, el reproductor y lo escrito no se tocan.
@@ -274,7 +259,7 @@ export function abrirAjustes(app, origen) {
     h('div', { class: 'interrs' }, interruptor('Mostrar frases de ayuda', app.anuncio.activas(), (v) => app.anuncio.activas(v))),
     h('p', { class: 'ptxt suave' }, 'Son las frases que acompañan a cada escena, sobre los controles. Los avisos que explican un botón se muestran igual. También se esconden y vuelven con «Frase de ayuda», en Más.'),
     h('h3', {}, 'Tamaño de los menús'),
-    segmentado([['normal', 'Normal'], ['grande', 'Grande (para proyectar)']], a.escala, (v) => cambiar('escala', v)),
+    segmentado([['normal', 'Normal'], ['grande', 'Grande']], a.escala, (v) => cambiar('escala', v)),
     h('h3', {}, 'Dos dedos en el trackpad'),
     segmentado([['orbitar', 'Orbitar (girar la vista)'], ['zoom', 'Hacer zoom']], dosDedos(app), (v) => { a.dosDedos = v; guardarAjustes(app); }),
     h('p', { class: 'ptxt suave' }, `Pellizcar siempre hace zoom. Con “Orbitar”, deslizar dos dedos en el trackpad (o un dedo sobre el Magic Mouse) gira la vista; con “Hacer zoom”, los acerca o los aleja. ${MAC ? 'Para desplazar la vista, mantenga ⌥ Opción y arrastre.' : 'Para desplazar la vista, arrastre con el botón derecho. Si no usa trackpad, no cambia nada.'}`),
@@ -342,9 +327,9 @@ export function construirPortada(app, MODOS, GRUPOS) {
       ayudaSinTarjeta(),
       acciones, cur.barra, cur.res, cont, cur.mapa,
       h('div', { class: 'pt-pie' },
-        boton('Guía para el docente', () => abrirDialogo(document.getElementById('guia'))),
+        boton('Ideas para la clase', () => abrirDialogo(document.getElementById('guia'))),
         boton('Glosario', () => app.abrirGlosario()),
-        h('button', { class: 'btn pt-docente', 'aria-pressed': String(!!app.ajustes.docente), title: `Letra más grande, preguntas sin respuesta a la vista y ruta por objetivo (${rotulo('docente')})`, onclick: () => app.ponerDocente(!app.ajustes.docente) }, app.ajustes.docente ? 'Modo docente: activado' : 'Modo docente'),
+        h('button', { class: 'btn pt-docente', 'aria-pressed': String(!!app.ajustes.docente), title: `Elija la clase y proyecte: el modelo en grande, los momentos y las preguntas (${rotulo('docente')})`, onclick: (e) => app.alternarDocente(e.currentTarget) }, app.ajustes.docente ? 'Modo docente: activado' : 'Modo docente'),
         boton('Cómo se usa', () => abrirDialogo(document.getElementById('ayuda'), { tecla: 'F1' })),
         boton('Ajustes', () => abrirAjustes(app)),
         botonInstalar('primario'),

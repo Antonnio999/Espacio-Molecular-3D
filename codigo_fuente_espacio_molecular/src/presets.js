@@ -37,7 +37,7 @@ export function iniciarPresets(app) {
   const guardarReg = () => {
     if (!reg) { borrar(CLAVE); return true; }
     const ok = escribir(CLAVE, { v: 1, activo: reg.activo, preset: reg.preset, huella: reg.huella, previo: reg.previo });
-    if (!ok) aviso('El preset funciona en esta sesión, pero este equipo no permite guardarlo: al recargar la página se perderá. Exporte el archivo para conservarlo.', 'alerta', 7000);
+    if (!ok) aviso('La clase guardada funciona en esta sesión, pero este equipo no permite guardarla: al recargar la página se perderá. Exporte el archivo para conservarlo.', 'alerta', 7000);
     return ok;
   };
   function cargarReg() {
@@ -45,7 +45,7 @@ export function iniciarPresets(app) {
     if (!g) return;
     let r = null;
     try { r = P.validarPreset(JSON.parse(JSON.stringify(g.preset)), catalogo()); } catch (_) { r = null; }
-    if (!r || !r.ok || P.huella(r.preset) !== g.huella) { borrar(CLAVE); aviso('El preset guardado en este equipo ya no era válido y se quitó.', 'info', 5000); return; }
+    if (!r || !r.ok || P.huella(r.preset) !== g.huella) { borrar(CLAVE); aviso('La clase guardada en este equipo ya no era válida y se quitó.', 'info', 5000); return; }
     reg = { preset: r.preset, huella: g.huella, activo: g.activo === true, previo: g.previo && typeof g.previo === 'object' ? g.previo : null };
   }
 
@@ -65,18 +65,19 @@ export function iniciarPresets(app) {
     return l && l.length ? { preguntas: l.map(P.aPreguntaCierre), modo: p.preguntas.modoCierre } : null;
   };
   app.rutaAula = () => { const p = act(); return p && p.aula.ruta.length ? { id: 'preset', corto: recortar(p.ficha.titulo, 40), secciones: p.aula.ruta.map((s) => [s[0], s[1]]) } : null; };
+  app.hayPresetGuardado = () => !!reg && !!reg.preset.aula.ruta.length; // para «Elegir la clase»: guardada, aunque esté desactivada
   app.presetContenido = (lista) => { const p = act(); return p ? p.aula.contenido[lista] || [] : []; };
 
-  /* ---------- chip en la barra de arriba, justo después del chip del Modo docente ---------- */
+  /* ---------- chip al comienzo de los botones de vista ---------- */
   const chip = h('button', { id: 'chipPreset', class: 'chip-preset', hidden: true, 'aria-haspopup': 'dialog', onclick: () => abrir('ficha', chip), html: ICONO }, h('span', {}));
-  $('chipDocente').after(chip);
+  $('vistaCtl').prepend(chip);
   function pintarChip() {
     const p = act();
     chip.hidden = !p;
     if (!p) return;
     chip.querySelector('span').textContent = recortar(p.ficha.titulo, 24);
-    chip.title = `Preset de clase: ${p.ficha.titulo}. Toque para ver la consigna.`;
-    chip.setAttribute('aria-label', `Preset de clase activo: ${p.ficha.titulo}. Ver la ficha y la consigna`);
+    chip.title = `Clase guardada: ${p.ficha.titulo}. Toque para ver la consigna.`;
+    chip.setAttribute('aria-label', `Clase guardada activa: ${p.ficha.titulo}. Ver la ficha y la consigna`);
   }
 
   /* ---------- activar y quitar (capa no destructiva) ---------- */
@@ -121,19 +122,24 @@ export function iniciarPresets(app) {
   /* =====================================================================================================
      El diálogo: inicio · ficha · editor · confirmar
      ===================================================================================================== */
-  const d = crearDialogo('preset', 'Preset de clase', 'dlg-preset');
+  const d = crearDialogo('preset', 'Clase guardada', 'dlg-preset');
   const estado = h('p', { class: 'dlg-estado', role: 'status', 'aria-live': 'polite' });
-  const lista = h('ul', { class: 'pr-msgs', 'aria-label': 'Mensajes del preset', hidden: true });
-  const entrada = h('input', { type: 'file', id: 'presetArchivo', accept: '.json,application/json', hidden: true, 'aria-label': 'Archivo del preset' });
+  const lista = h('ul', { class: 'pr-msgs', 'aria-label': 'Mensajes de la clase guardada', hidden: true });
+  const entrada = h('input', { type: 'file', id: 'presetArchivo', accept: '.json,application/json', hidden: true, 'aria-label': 'Archivo de la clase guardada' });
   d.caja.append(entrada);
   let origenDlg = null, borrador = null;
 
   const decir = (t = '', tipo = 'ok') => { estado.textContent = t; estado.dataset.tipo = tipo; };
-  // errores y avisos del validador: { campo, codigo, mensaje } → texto plano
+  // errores y avisos del validador: { campo, codigo, mensaje } → texto plano, con el nombre que usa la app («clase guardada»)
+  const LEIDO = {
+    json: 'El archivo no es una clase guardada válida (JSON con errores).', raiz: 'La clase guardada debe ser un objeto JSON.',
+    formato: 'Este archivo no es una clase guardada de Espacio Molecular 3D.', version_nueva: 'La clase es de una versión más nueva de la app. Actualice la app.',
+  };
+  const leido = (e) => LEIDO[e.codigo] || e.mensaje;
   function mensajes(errores = [], avisos = []) {
     lista.replaceChildren(
-      ...errores.map((e) => h('li', { class: 'pr-error', 'data-codigo': e.codigo }, e.campo ? `${e.campo}: ${e.mensaje}` : e.mensaje)),
-      ...avisos.map((e) => h('li', { class: 'pr-aviso', 'data-codigo': e.codigo }, e.mensaje)));
+      ...errores.map((e) => h('li', { class: 'pr-error', 'data-codigo': e.codigo }, e.campo ? `${e.campo}: ${leido(e)}` : leido(e))),
+      ...avisos.map((e) => h('li', { class: 'pr-aviso', 'data-codigo': e.codigo }, leido(e))));
     lista.hidden = !lista.children.length;
   }
   // replaceChildren(null) escribiría la palabra «null»: aquí lo que no hay se descarta
@@ -161,7 +167,7 @@ export function iniciarPresets(app) {
     return h('div', { class: 'pr-ficha' },
       h('h3', {}, f.titulo),
       f.curso || f.autor ? h('p', { class: 'ptxt suave' }, [f.curso, f.autor ? `Autor: ${f.autor}` : ''].filter(Boolean).join(' · ')) : null,
-      f.consigna ? h('p', { class: 'pr-consigna' }, f.consigna) : h('p', { class: 'ptxt suave' }, 'Este preset no trae consigna.'),
+      f.consigna ? h('p', { class: 'pr-consigna' }, f.consigna) : h('p', { class: 'ptxt suave' }, 'Esta clase no trae consigna.'),
       h('p', { class: 'ptxt suave' }, `Empieza en: ${f.inicio ? nombreSec(f.inicio.join('/')) : 'la portada'}.`));
   }
   function vistaFicha() {
@@ -170,7 +176,7 @@ export function iniciarPresets(app) {
     llenar(d.cuerpo, datosFicha(p), estado, lista);
     llenar(d.pie, 
       p.ficha.inicio ? btn('Ir a la sección de inicio', () => { cerrarDialogo(); app.irModo(p.ficha.inicio[0], p.ficha.inicio[1]); }, 'primario') : null,
-      btn('Administrar el preset', () => mostrar('inicio')), cerrar);
+      btn('Administrar la clase guardada', () => mostrar('inicio')), cerrar);
   }
 
   /* ----- inicio ----- */
@@ -178,22 +184,22 @@ export function iniciarPresets(app) {
     const p = reg && reg.preset;
     const partes = [];
     if (p) {
-      partes.push(h('p', { class: 'pr-estado-p', 'data-activo': String(activo()) }, activo() ? 'Preset activo' : 'Preset desactivado (guardado en este equipo)'));
+      partes.push(h('p', { class: 'pr-estado-p', 'data-activo': String(activo()) }, activo() ? 'Clase guardada activa' : 'Clase desactivada (guardada en este equipo)'));
       partes.push(datosFicha(p));
       const q = (o) => Object.values(o).reduce((s, l) => s + l.length, 0);
       partes.push(h('p', { class: 'ptxt suave' },
-        `Preguntas: ${q(p.preguntas.ticket)} para el ticket (${p.preguntas.modoTicket}) y ${q(p.preguntas.cierre)} de cierre (${p.preguntas.modoCierre}) · ruta de ${p.aula.ruta.length} secciones · huella ${reg.huella}.`));
+        `Preguntas: ${q(p.preguntas.ticket)} para el ticket (${p.preguntas.modoTicket}) y ${q(p.preguntas.cierre)} de cierre (${p.preguntas.modoCierre}) · ruta de ${p.aula.ruta.length} secciones.`));
     } else {
-      partes.push(h('p', { class: 'ptxt' }, 'No hay ningún preset activo: la app se ve y funciona como siempre.'));
-      partes.push(h('p', { class: 'ptxt suave' }, 'Un preset es un archivo con la ficha de una actividad, preguntas propias para el ticket y el cierre, una ruta de secciones y listas de moléculas y compuestos. Cargarlo no borra nada: puede volver a los valores por defecto cuando quiera.'));
+      partes.push(h('p', { class: 'ptxt' }, 'No hay ninguna clase guardada activa: la app se ve y funciona como siempre.'));
+      partes.push(h('p', { class: 'ptxt suave' }, 'Una clase guardada es un archivo con la ficha de una actividad, preguntas propias para el ticket y el cierre, una ruta de secciones y listas de moléculas y compuestos. Cargarla no borra nada: puede volver a los valores por defecto cuando quiera.'));
     }
     llenar(d.cuerpo, ...partes, estado, lista);
     llenar(d.pie, 
-      btn('Crear nuevo', () => { borrador = nuevoBorrador(); mostrar('editor'); }),
+      btn('Crear una nueva', () => { borrador = nuevoBorrador(); mostrar('editor'); }),
       btn('Importar…', () => entrada.click()),
       p ? btn('Editar', () => { borrador = aBorrador(p); mostrar('editor'); }) : null,
       p ? btn('Exportar…', exportar) : null,
-      p ? (activo() ? btn('Desactivar', () => { desactivar(); decir('Preset desactivado. Sigue guardado: puede activarlo de nuevo.'); mostrar('inicio'); })
+      p ? (activo() ? btn('Desactivar', () => { desactivar(); decir('Clase desactivada. Sigue guardada: puede activarla de nuevo.'); mostrar('inicio'); })
         : btn('Activar', () => { activar(p); decir(`Se activó «${p.ficha.titulo}».`); mostrar('inicio'); }, 'primario')) : null,
       p || hayEdicion() ? btn('Volver a los valores por defecto', () => mostrar('confirmar'), 'pr-peligro') : null,
       cerrar);
@@ -203,9 +209,9 @@ export function iniciarPresets(app) {
   /* ----- “Volver a los valores por defecto”: pide confirmación y no borra respuestas de estudiantes ----- */
   function vistaConfirmar() {
     const p = reg && reg.preset;
-    const msg = p ? `Se quitará el preset «${p.ficha.titulo}». Las respuestas de sus estudiantes no se borran.` : 'Se deshará lo que editó en esta sesión. Las respuestas de sus estudiantes no se borran.';
+    const msg = p ? `Se quitará la clase guardada «${p.ficha.titulo}». Las respuestas de sus estudiantes no se borran.` : 'Se deshará lo que editó en esta sesión. Las respuestas de sus estudiantes no se borran.';
     llenar(d.cuerpo, h('p', { class: 'pr-confirma', role: 'alert' }, msg),
-      h('p', { class: 'ptxt suave' }, 'La edición de datos de las secciones también vuelve a lo de siempre. Si quiere conservar el preset, exporte antes el archivo.'), estado, lista);
+      h('p', { class: 'ptxt suave' }, 'La edición de datos de las secciones también vuelve a lo de siempre. Si quiere conservar la clase, exporte antes el archivo.'), estado, lista);
     llenar(d.pie, 
       btn('Sí, volver a los valores por defecto', () => {
         desactivar({ olvidar: true });
@@ -227,7 +233,7 @@ export function iniciarPresets(app) {
     const habia = activo();
     activar(r.preset);
     mostrar('inicio');
-    decir(`${habia ? 'Se reemplazó el preset anterior. ' : ''}Se cargó y activó «${r.preset.ficha.titulo}».`);
+    decir(`${habia ? 'Se reemplazó la clase anterior. ' : ''}Se cargó y activó «${r.preset.ficha.titulo}».`);
     mensajes([], r.avisos);
   }
   entrada.addEventListener('change', () => {
@@ -252,9 +258,9 @@ export function iniciarPresets(app) {
     const p = reg && reg.preset;
     if (!p) return;
     const texto = P.serializarPreset(p, { app: VERSION_PAGINA, ahora: new Date().toISOString().slice(0, 19) });
-    const r = await guardarComo(`${P.nombreBase(p)} ${fechaArchivo()}.json`, texto, 'application/json', '.json', 'Preset de clase');
-    if (r === 'dialogo') decir('Preset guardado.');
-    else if (r === 'descarga') decir('Preset guardado en la carpeta Descargas.');
+    const r = await guardarComo(`${P.nombreBase(p).replace(/^Preset · /, 'Clase · ')} ${fechaArchivo()}.json`, texto, 'application/json', '.json', 'Clase guardada');
+    if (r === 'dialogo') decir('Clase guardada.');
+    else if (r === 'descarga') decir('Clase guardada en la carpeta Descargas.');
   }
 
   /* =====================================================================================================
@@ -393,9 +399,9 @@ export function iniciarPresets(app) {
       const sub = h('div', { class: 'pr-docente', hidden: !b.docente.usar });
       const a = h('input', { type: 'checkbox' }); a.checked = b.docente.activo; a.addEventListener('change', () => { b.docente.activo = a.checked; });
       const o = h('input', { type: 'checkbox' }); o.checked = b.docente.ocultas; o.addEventListener('change', () => { b.docente.ocultas = o.checked; });
-      sub.append(h('label', {}, a, ' Activar el Modo docente al cargar el preset'), h('label', {}, o, ' Ocultar las respuestas hasta que se pidan'));
+      sub.append(h('label', {}, a, ' Activar el Modo docente al cargar esta clase'), h('label', {}, o, ' Ocultar las respuestas hasta que se pidan'));
       uso.addEventListener('change', () => { b.docente.usar = uso.checked; sub.hidden = !uso.checked; });
-      return h('div', {}, h('label', {}, uso, ' Este preset configura el Modo docente'), sub);
+      return h('div', {}, h('label', {}, uso, ' Esta clase configura el Modo docente'), sub);
     })());
     const libre = bloque('Moléculas del Laboratorio libre',
       h('p', { class: 'ptxt suave' }, 'Quedan a mano en «Moléculas de la clase», arriba de la biblioteca.'),
@@ -416,7 +422,7 @@ export function iniciarPresets(app) {
     llenar(d.pie, 
       btn('Guardar y activar', () => {
         const r = P.validarPreset(aCrudo(borrador), catalogo());
-        if (!r.ok) { decir('Revise los datos: el preset todavía no se puede guardar.', 'alerta'); mensajes(r.errores, r.avisos); d.cuerpo.scrollTop = d.cuerpo.scrollHeight; return; }
+        if (!r.ok) { decir('Revise los datos: la clase todavía no se puede guardar.', 'alerta'); mensajes(r.errores, r.avisos); d.cuerpo.scrollTop = d.cuerpo.scrollHeight; return; }
         const habia = activo();
         activar(r.preset);
         mostrar('inicio');

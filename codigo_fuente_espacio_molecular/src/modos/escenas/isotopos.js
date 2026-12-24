@@ -170,7 +170,7 @@ export function escenaIsotopos(app, grupo) {
     muestra.forEach((m, k) => { m.count = idx[k] || 0; m.instanceMatrix.needsUpdate = true; });
     st.aparecer = 0;
     const prom = lista_.reduce((a, k) => a + d.iso[k].A, 0) / 100;
-    if (!silencio) aviso(`En esta muestra: ${d.iso.map((is, k) => `${cuenta[k]} de ${is.nom}`).join(', ')}. Promedio: ${prom.toFixed(2).replace('.', ',')}.`, 'ok', 5000);
+    if (!silencio) aviso(`En esta muestra: ${d.iso.map((is, k) => `${cuenta[k]} de ${is.nom}`).join(', ')}. Promedio: ${prom.toFixed(2).replace('.', ',')}.`, 'ok', 5000, { explica: true });
     if (!st.tMuestra) { st.tMuestra = letrero('Muestra de 100 átomos (cada punto es un átomo)', 0.52); raiz.add(st.tMuestra); }
     st.tMuestra.position.set(0, -4.25, 0);
   }

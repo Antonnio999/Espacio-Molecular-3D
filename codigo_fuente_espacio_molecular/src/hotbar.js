@@ -138,7 +138,7 @@ export function iniciarHotbar(a) {
   }, true);
   // números y tecla para ocultar
   window.addEventListener('keydown', (e) => {
-    if (!activa) return;
+    if (!activa || app.ajustes.docente) return; // en el Modo docente la barra está guardada y 1 a 5 son los momentos
     if (escribiendo(e)) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     if (accionDe(app, e) === 'barra') { e.preventDefault(); e.stopPropagation(); mostrar(!visible); return; }

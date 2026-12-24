@@ -274,7 +274,7 @@ export function escenaMetales(app, grupo) {
     }
     if (tieneTodas(s)) {
       hito(PROGRESO, s);
-      if (!predecir()) aviso(`Con las cuatro pruebas: el ${d.n.toLowerCase()} es ${TIPO[d.tipo].toLowerCase()}.`, 'ok', 4500);
+      if (!predecir()) aviso(`Con las cuatro pruebas: el ${d.n.toLowerCase()} es ${TIPO[d.tipo].toLowerCase()}.`, 'ok', 4500, { explica: true });
     }
   }
 

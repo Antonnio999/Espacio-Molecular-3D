@@ -53,5 +53,8 @@ c = crearCola(); c.retener(true); ['1', '2', '3', '4'].forEach((t) => c.poner(ex
 ok(c.guardados().join() === '2,3,4', 'se guardan los 3 últimos');
 c.vaciar(); ok(!c.guardados().length && !c.poner(ex('5')) && ve(c) === null, 'al cambiar de sección se olvidan y sigue reteniendo');
 c.retener(false); ok(!c.guardados().length && c.poner(ex('6')) && ve(c) === '6', 'fuera del Modo docente no se guarda nada');
+c = crearCola(); c.callar(true);
+ok(!c.poner(av('Todo volvió al comienzo')) && c.poner(av('Hay una fuga', 'alerta')), 'mientras un momento usa los controles, solo salen los de seguridad');
+c.callar(false); c.cerrar(); ok(c.poner(av('Todo volvió al comienzo')), 'después, todos');
 c = crearCola(); ok(c.poner(ex('A')) && !c.soltar(), 'sin nada guardado, soltar no cambia lo que se ve');
 console.log(`Todo bien (${n} comprobaciones de la cola de avisos)`);

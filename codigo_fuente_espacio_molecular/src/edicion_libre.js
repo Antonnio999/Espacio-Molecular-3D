@@ -1,7 +1,7 @@
 // «Editar datos» (Fase 9C): en algunas secciones con datos iniciales (mol, gramos, porcentaje) abre una ventana para
 // escribir los valores exactos, con su unidad y su rango. Se valida, se recalcula con el motor de la sección y el cálculo
 // se muestra con la notación que eligió el profesor (9A). Lo editado vive solo en esta sesión (D19): no se guarda en el
-// preset ni en el equipo, y «Volver a los valores por defecto» (Clase › Preset de clase) lo deshace.
+// preset ni en el equipo, y «Volver a los valores por defecto» (Clase › Clase guardada) lo deshace.
 import { h, aviso, crearDialogo, abrirDialogo, cerrarDialogo } from './ui.js';
 import { bloqueCalculo, ponerCalculo } from './notacion_vista.js';
 import { leerCampos } from './edicion_calc.js';
@@ -73,7 +73,7 @@ function abrir(app, cfg, base, origen) {
     SESION.set(cfg.clave, r.valores);
     cfg.aplicar({ ...r.valores });
     cerrarDialogo();
-    aviso('Datos cambiados. «Volver a los valores por defecto» (menú Clase › Preset de clase) los deja como al principio.', 'ok', 4500);
+    aviso('Datos cambiados. «Volver a los valores por defecto» (menú Clase › Clase guardada) los deja como al principio.', 'ok', 4500);
   }
   for (const c of cfg.campos) {
     entradas[c.id].addEventListener('input', () => { errores[c.id].textContent = ''; entradas[c.id].setAttribute('aria-invalid', 'false'); previa(); });

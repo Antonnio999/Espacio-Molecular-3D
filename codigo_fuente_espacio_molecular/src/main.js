@@ -16,7 +16,7 @@ import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
 import { accionDe } from './controles.js';
-import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, presentar, capturar, EN_EXE, cerrarApp, aplicarTema, prepararInstalacion } from './extras.js';
+import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, capturar, EN_EXE, cerrarApp, aplicarTema, prepararInstalacion } from './extras.js';
 import { leer, escribir } from './almacen.js';
 import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
 import { iniciarComoApp } from './comoapp.js';
@@ -398,6 +398,7 @@ function irModo(id, sub) {
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();
   app.limitarGiro(null);
+  app.clics = []; app.ganchos = {}; app.cierresAqui = []; // lo que usan los momentos: cada sección anota lo suyo al entrar
   if (app.modoActivo && app.modoId === def.id && app.modoActivo.cambiarSub) {
     app.subId = sub;
     app.anuncio.reiniciarPreguntas();
@@ -513,8 +514,7 @@ $('btnAjustes').addEventListener('click', () => abrirAjustes(app));
 $('btnInicio').addEventListener('click', () => irModo('inicio'));
 $('cerrarAjustes').addEventListener('click', () => cerrarDialogo());
 $('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') cerrarDialogo(); });
-$('btnPresentar').addEventListener('click', () => presentar(app, true));
-$('salirPres').addEventListener('click', () => presentar(app, false));
+$('btnPresentar').addEventListener('click', () => app.alternarDocente($('btnPresentar')));
 $('btnCaptura').addEventListener('click', () => capturar(app, $('modoTitulo').textContent));
 app.capturar = (n) => capturar(app, n);
 $('abrirGuia').addEventListener('click', () => abrirDialogo($('guia')));
@@ -609,10 +609,14 @@ function moverCamara(dt) {
   controls.target.add(d); camera.position.add(d);
   if (controls.target.length() > 55) { const c = controls.target.clone().setLength(55).sub(controls.target); controls.target.add(c); camera.position.add(c); }
 }
+const pasoDocente = (d) => { if (app.modoId === 'inicio') app.pasoRuta(d); else app.momentos.paso(d); };
+app.pasoDocente = pasoDocente;
 window.addEventListener('keydown', (e) => {
   // Escape a mitad de un arrastre solo lo cancela: no abre Ajustes ni cierra el menú en esa misma pulsación
   if (e.key === 'Escape' && app.efimeros.cuantos()) { app.barrer('escape'); e.preventDefault(); return; }
-  if (escribiendo(e)) return;
+  // con el foco en una lista o un deslizador, el control remoto (Av Pág y Re Pág) sigue moviendo la clase
+  const remoto = app.ajustes.docente && /^Page(Up|Down)$/.test(e.key) && e.target.matches('select, input[type="range"]');
+  if (escribiendo(e) && !remoto) return;
   const k = e.key.toLowerCase();
   const it = app.interaccion;
   const mundo = it.mundo;
@@ -632,14 +636,15 @@ window.addEventListener('keydown', (e) => {
   if (mac) {
     e.preventDefault();
     if (e.repeat) return;
-    if (mac === 'presentar') { if (app.modoId !== 'inicio') presentar(app); }
-    else if (mac === 'docente') { if (app.ponerDocente) app.ponerDocente(!app.ajustes.docente); }
+    if (mac === 'presentar' || mac === 'docente') app.alternarDocente();
     else if (mac === 'inicio') irModo('inicio');
     else if (mac === 'completa') app.pantallaCompleta();
     else if (mac === 'ayuda') abrirAyuda();
-    else if ((mac === 'anterior' || mac === 'siguiente') && app.ajustes.docente) app.pasoRuta(mac === 'siguiente' ? 1 : -1);
+    else if ((mac === 'anterior' || mac === 'siguiente') && app.ajustes.docente) pasoDocente(mac === 'siguiente' ? 1 : -1);
     return;
   }
+  // Modo docente: Av Pág, 1 a 5, P, B y «.» mandan antes que las teclas de movimiento
+  if (!(e.ctrlKey || e.metaKey || e.altKey) && app.momentos.tecla(e)) { e.preventDefault(); return; }
   if (app.inmersiva && !e.metaKey) {
     const acc = accionDe(app, e);
     if (MOV_INM.includes(acc)) {
@@ -651,7 +656,7 @@ window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (atajoClase(app, e)) { e.preventDefault(); return; }
   if (k === 'f1') { e.preventDefault(); abrirAyuda(); return; }
-  if (k === 'f2') { e.preventDefault(); if (app.modoId !== 'inicio') presentar(app); return; }
+  if (k === 'f2') { e.preventDefault(); if (!e.repeat) app.alternarDocente(); return; } // lo mismo que F4
   if (k === 'f11') { e.preventDefault(); app.pantallaCompleta(); return; }
   if (k === 'f8') { e.preventDefault(); irModo('inicio'); return; }
   if (k === 'enter' && app.modoId === 'inicio' && $('portada').dataset.continuar && document.activeElement === document.body) { const [i, s] = JSON.parse($('portada').dataset.continuar); irModo(i, s); return; }
@@ -663,6 +668,7 @@ window.addEventListener('keydown', (e) => {
     if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
     if (menuAbierto) { cerrarMenu(); return; }
+    if (app.momentos.escape()) return; // Modo docente: de a uno, hasta salir del modo
     abrirAjustes(app);
     return;
   }
@@ -695,7 +701,7 @@ app.areaLibre = ({ cartel = true } = {}) => {
     if (r.height > 1) tapas.push({ x0: r.left - A.left, y0: r.top - A.top, x1: r.right - A.left, y1: r.bottom - A.top });
   };
   if (app.compacto()) [...$('arribaIzq').children].forEach(pon); else pon($('arribaIzq'));
-  for (const el of [$('panel'), $('salirPres'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
+  for (const el of [$('panel'), $('docTitulo'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
   if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const c = cartel && app.anuncio.rectCartel({ guia: true });
@@ -784,7 +790,7 @@ app.zonaCambio = () => {
   if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) app.encuadrarLibre(c.caja, c.dir, c.margen, { suave: true });
   else ajustar(true);
 };
-{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); ojo.observe(fichaEl); }
+{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); ojo.observe(fichaEl); app.alCambiarTamano = (el) => ojo.observe(el); }
 // vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
 app.reencuadrar = () => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); };
 ajustar();

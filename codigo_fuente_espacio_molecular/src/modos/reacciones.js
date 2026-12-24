@@ -370,7 +370,7 @@ function ecuacion(app) {
   const acc = h('div', { class: 'ec-acc' },
     // con la ecuación balanceada el botón se destaca: el paso a la animación lo decide quien mira
     boton('Ver la animación', () => irFase(app, 'ver'), ok ? 'primario destacado' : 'primario', 'Si la ecuación está balanceada, muestra cómo se reordenan los átomos'),
-    boton('Solución', () => { est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Toque <b>Ver la animación</b>.', 'info'); }, '', 'Muestra los coeficientes correctos'),
+    boton('Solución', () => { est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Toque <b>Ver la animación</b>.', 'info', undefined, { explica: true }); }, '', 'Muestra los coeficientes correctos'),
     boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'),
     capas(app));
   cont.append(sel, h('span', { class: 'dk-sep', 'aria-hidden': 'true' }), fila, acc);
@@ -386,7 +386,7 @@ function cambiarCoef(app, lado, i, d) {
   est.hecho = false;
   construirReactantes(app);
   ecuacion(app); pintarPanel(app);
-  if (balanceada()) aviso('¡Balanceada! Hay los mismos átomos de cada elemento a ambos lados. Toque <b>Ver la animación</b>.', 'ok', 4500);
+  if (balanceada()) aviso('¡Balanceada! Hay los mismos átomos de cada elemento a ambos lados. Toque <b>Ver la animación</b>.', 'ok', 4500, { explica: true });
 }
 
 function pintarPanel(app) {

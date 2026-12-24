@@ -221,8 +221,8 @@ function cambiar(app, k, d) {
   construir3D(app);
   actualizarPanel(app);
   if (Math.abs(est.radio - antes) > 0.5) verAtomo(app);
-  if (k === 'p') aviso(`Con ${v} protones el elemento es ${porZ(v).n.toLowerCase()}: el número de protones define al elemento.`, 'ok', 3000);
-  if (k === 'n') aviso('Cambiar los neutrones forma otro isótopo del mismo elemento.', 'info', 2600);
+  if (k === 'p') aviso(`Con ${v} protones el elemento es ${porZ(v).n.toLowerCase()}: el número de protones define al elemento.`, 'ok', 3000, { explica: true });
+  if (k === 'n') aviso('Cambiar los neutrones forma otro isótopo del mismo elemento.', 'info', 2600, { explica: true });
 }
 
 function ir(app, z) {

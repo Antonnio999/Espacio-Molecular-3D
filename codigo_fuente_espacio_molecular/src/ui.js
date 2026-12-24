@@ -213,7 +213,7 @@ export function respuestasALaVista(app) {
     for (const l of lineas) {
       if (!l.isConnected || l.hidden || hace > (l.matches('.resultado') ? 5000 : 1200)) continue; // un resultado puede tardar lo que dura el ensayo
       const t = l.querySelector('.ne-txt, p') || l, html = t.innerHTML.trim();
-      if (html) aviso(html, l.dataset.tipo || 'info', undefined, { explica: l.matches('.resultado') });
+      if (html) aviso(html, l.dataset.tipo || 'info', undefined, { explica: l.dataset.tipo !== 'alerta' });
     }
   }).observe(document.getElementById('panel'), { childList: true, subtree: true, characterData: true });
 }
@@ -833,6 +833,7 @@ export function crearAnuncios(app) {
     },
     // Modo docente: guardar los avisos que explican hasta «Mostrar respuesta» (reglas en avisos_cola.js)
     retener(si) { avisos.retener(si); },
+    callar(si) { avisos.callar(si); },
     soltarGuardados() { if (avisos.soltar()) { pintar(); destello(); } },
     hayPregunta: () => P.some((p) => !p.hecha), // alguna sin responder
     // una (por su id) o todas; sin ninguna, el botón desaparece

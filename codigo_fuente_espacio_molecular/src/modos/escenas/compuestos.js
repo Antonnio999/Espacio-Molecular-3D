@@ -135,7 +135,7 @@ export function escenaCompuestos(app, grupo) {
     notaEl.innerHTML = '';
     notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` })));
     ponerPista();
-    if (PRUEBAS.every(([q]) => st.res[st.sel][q])) aviso(`Con las tres pruebas: ${d.n.charAt(0).toLowerCase() + d.n.slice(1)} es un compuesto ${d.enlace}.`, 'ok', 4500);
+    if (PRUEBAS.every(([q]) => st.res[st.sel][q])) aviso(`Con las tres pruebas: ${d.n.charAt(0).toLowerCase() + d.n.slice(1)} es un compuesto ${d.enlace}.`, 'ok', 4500, { explica: true });
   }
 
   function limpiarLupa() {

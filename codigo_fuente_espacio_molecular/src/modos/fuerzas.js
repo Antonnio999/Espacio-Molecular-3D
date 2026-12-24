@@ -234,7 +234,7 @@ function puentes(app) {
   app.panel.append(
     texto('En el agua, el hidrógeno (δ+) de una molécula es atraído por un par libre del oxígeno (δ−) de otra. Esta atracción se llama <b>puente de hidrógeno</b> (líneas punteadas).'),
     seccion('Puentes de hidrógeno', est.cont),
-    seccion('Experimentos', interruptor('Agitar (calentar)', false, (v) => { est.agitar = v; if (!v) restaurarBase(); aviso(v ? 'Con más temperatura las moléculas se mueven más y se rompen algunos puentes de hidrógeno. Las moléculas siguen enteras: los enlaces O–H no se rompen.' : 'Las moléculas vuelven a ordenarse, como en el hielo.', 'info'); }),
+    seccion('Experimentos', interruptor('Agitar (calentar)', false, (v) => { est.agitar = v; if (!v) restaurarBase(); aviso(v ? 'Con más temperatura las moléculas se mueven más y se rompen algunos puentes de hidrógeno. Las moléculas siguen enteras: los enlaces O–H no se rompen.' : 'Las moléculas vuelven a ordenarse, como en el hielo.', 'info', undefined, { explica: true }); }),
       interruptor('Ver como modelo compacto', false, (v) => mundo.setRep(v ? 'compacto' : 'kit'))),
     texto('Gracias a estos puentes el agua hierve a 100 °C. El metano, de tamaño parecido pero sin puentes de hidrógeno, hierve a −162 °C.'),
     texto('Aquí el agua está ordenada como en el hielo: cada molécula forma hasta 4 puentes de hidrógeno. Mueva una molécula para ver cómo se rompen.', 'suave'),

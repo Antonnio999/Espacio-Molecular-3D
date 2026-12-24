@@ -56,6 +56,7 @@ export function iniciarMarco(app) {
     if (quien !== 'ficha' && (cel || quien === 'hoja') && !$('ficha').hidden) app.ficha.ocultar();
   };
   const recordar = () => {
+    if (raiz.classList.contains('docente')) return; // lo que se abre en la sala no cambia cómo parte el modo normal
     if (ACOSTADO.matches) escribir(CLAVE_ACOSTADO, tamano() === 'cerrado' ? 'plegado' : 'abierto');
     else if (!compacto()) escribir(CLAVE_PANEL, { ...leer(CLAVE_PANEL, {}), [SALA.matches ? 'sala' : 'escritorio']: tamano() });
   };
@@ -159,7 +160,7 @@ export function iniciarMarco(app) {
       px('--piso', A.bottom - piso); px('--sobre', A.bottom - Math.min(piso, fr ? fr.top : piso));
       const des = rect($('desafio'));
       px('--des-alto', des ? des.bottom - A.top : 0);
-      const p = rect(panel), c = rect(cab), preg = rect($('preguntasCaja')), sal = rect($('salirPres')) || rect($('verUI'));
+      const p = rect(panel), c = rect(cab), preg = rect($('preguntasCaja')), sal = rect($('docSalir')) || rect($('verUI'));
       const hojas = [hoja && hoja.el, $('ficha'), $('desLista')].map(rect).filter(Boolean);
       const finIzq = cel ? 0 : (p || c || rect(riel) || { right: A.left }).right - A.left;
       px('--panel-fin', p && !cel ? p.bottom - A.top : 8);
@@ -181,7 +182,7 @@ export function iniciarMarco(app) {
       const ce = [...app.centro.children].map(rect).filter(Boolean), suelto = !cel && p && p.height < 70;
       px('--tb-izq', cel ? (ACOSTADO.matches && p ? p.right - A.left : 0) : suelto ? rect(riel) ? riel.getBoundingClientRect().right - A.left : 0 : finIzq);
       px('--tb-der', Math.max(0, ...hojas.filter((r) => r.left > A.left + A.width * 0.4).map((r) => A.right - r.left)));
-      px('--tb-top', Math.max(0, ...ce.map((r) => r.bottom - A.top), suelto ? p.bottom - A.top : 0, cel && c ? c.bottom - A.top : 0, sal ? sal.bottom - A.top : 0));
+      px('--tb-top', Math.max(0, ...ce.map((r) => r.bottom - A.top), suelto ? p.bottom - A.top : 0, cel && c ? c.bottom - A.top : 0, ...[sal, rect($('docTitulo')), rect($('docPregunta'))].map((r) => (r ? r.bottom - A.top : 0))));
       raiz.classList.toggle('hoja-abierta', !!(p || preg || hojas.length));
       if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo vuelve a medir su alto
     },
@@ -189,9 +190,10 @@ export function iniciarMarco(app) {
     entrada() { repartir(); pintarResumen(); poner(deEntrada()); marco.medir(); },
   };
   app.medirMarco = marco.medir;
+  app.entradaMarco = marco.entrada;
   let p = 0;
   const ojoTam = new ResizeObserver(() => { if (!p) p = requestAnimationFrame(() => { p = 0; marco.medir(); }); });
-  for (const e of [panel, cab, inferior, app.centro, ctl, $('desafio'), $('ficha'), $('salirPres'), $('verUI'), $('preguntasCaja'), $('anuncio')]) ojoTam.observe(e);
+  for (const e of [panel, cab, inferior, app.centro, ctl, $('desafio'), $('ficha'), $('verUI'), $('preguntasCaja'), $('anuncio')]) ojoTam.observe(e);
   for (const m of [VERTICAL, ACOSTADO, SALA]) m.addEventListener('change', () => { cerrarVentanitas(); app.anuncio.cerrarPreguntas(); marco.entrada(); if (compacto()) app.abrirHoja(false); app.zonaCambio(); });
   iniciarManijas(raiz);
   pintarPanel();

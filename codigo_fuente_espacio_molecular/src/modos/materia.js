@@ -310,7 +310,7 @@ const CAMBIOS = {
 };
 function avisarTramo(tramo, sentido) {
   const k = sentido ? tramo + sentido : null;
-  if (k && CAMBIOS[k] && k !== est.avisado) { est.avisado = k; aviso(CAMBIOS[k], 'ok', 3200); }
+  if (k && CAMBIOS[k] && k !== est.avisado) { est.avisado = k; aviso(CAMBIOS[k], 'ok', 3200, { explica: true }); }
 }
 const _f = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 function actEstados(dt) {

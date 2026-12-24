@@ -329,7 +329,7 @@ export function escenaGlobo(app, grupo) {
             if (carga(b) < 0) { const e = b.e.pop(); e.huye = new THREE.Vector3(POSTE_X, MESA, 0); e.dueño = null; raiz.attach(e.m); }
             else nuevoE(b, new THREE.Vector3(POSTE_X, MESA, 0));
             ponerEtiquetas();
-            if (carga(b) === 0) aviso('El metal conduce: las cargas del globo se fueron por el soporte y quedó neutro.', 'info', 4000);
+            if (carga(b) === 0) aviso('El metal conduce: las cargas del globo se fueron por el soporte y quedó neutro.', 'info', 4000, { explica: true });
           }
         }
       }

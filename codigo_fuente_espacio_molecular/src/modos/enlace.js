@@ -798,7 +798,7 @@ function ionico(app) {
     else { redIonica(mundo, new THREE.Vector3(), 'Na', 'Cl', 1, 3); aviso(`La red del ${est.par[2].toLowerCase()} tiene otra proporción de iones; como ejemplo se muestra la del cloruro de sodio.`, 'info'); }
     mundo.setRep('compacto');
     encuadrarMundo();
-    aviso('En el cristal no hay moléculas: cada ion queda rodeado por iones de carga opuesta.', 'ok');
+    aviso('En el cristal no hay moléculas: cada ion queda rodeado por iones de carga opuesta.', 'ok', undefined, { explica: true });
   });
   const ir = (x) => {
     est.par = x;
@@ -933,7 +933,7 @@ function actGolpeRed(dt) {
   M.visible = true;
   const mover = (a, v) => { a.p.copy(v); a.dom = null; };
   if (G.t < F.golpe) { M.position.y = alto - (alto - top) * (G.t / F.golpe) ** 2; return; }
-  if (sal && !est.signos) { crearSignos(); aviso('El golpe desliza la capa de arriba…', 'info', (F.rompe - F.golpe) * 1000); }
+  if (sal && !est.signos) { crearSignos(); aviso('El golpe desliza la capa de arriba…', 'info', (F.rompe - F.golpe) * 1000, { explica: true }); }
   if (est.red === 'diamante') {
     if (G.t < F.sube) {
       const fuerza = 1 - (G.t - F.golpe) / (F.sube - F.golpe); // el temblor se va apagando
@@ -953,7 +953,7 @@ function actGolpeRed(dt) {
       G.capa.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(G.desl, 0, 0))));
       crearRepulsion(G);
       [...mundo.enlaces].forEach(e => { if (G.capa.includes(e.a) !== G.capa.includes(e.b)) mundo.quitarEnlace(e); });
-      aviso('¡Cargas iguales enfrentadas! Se repelen y el cristal se quiebra.', 'alerta', (F.sube - F.rompe) * 1000);
+      aviso('¡Cargas iguales enfrentadas! Se repelen y el cristal se quiebra.', 'alerta', (F.sube - F.rompe) * 1000, { explica: true });
     }
     // primero se quedan un momento frente a frente, con las flechas, y después se separan
     const k = Math.max(0, Math.min(1, (G.t - F.rompe - 0.6) / (F.sube - F.rompe - 0.6))), s2 = k * k;
@@ -971,7 +971,7 @@ function actGolpeRed(dt) {
     est.ui.golpe.rotular('Rearmar', IC.reiniciar); est.ui.golpe.estado('hecho'); est.ui.golpe.avance(0);
     const [t, d] = RES_GOLPE[est.red];
     est.ui.res.innerHTML = `<b>${t}</b><p>${d}</p>`; est.ui.res.hidden = false;
-    aviso(`<b>${t}.</b> ${RES_CARTEL[est.red]}`, sal ? 'alerta' : 'ok', 9000);
+    aviso(`<b>${t}.</b> ${RES_CARTEL[est.red]}`, sal ? 'alerta' : 'ok', 9000, { explica: true });
   }
 }
 // La vista gira sola: la caja abarca el círculo que barren esos puntos alrededor del centro del cristal.

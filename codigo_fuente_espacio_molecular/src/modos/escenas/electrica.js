@@ -170,7 +170,7 @@ export function escenaElectrica(app, grupo) {
           // un electrón pasa en cada pasada, hasta 6
           const pasadas = Math.floor((FROTA - st.frotando) / 0.4);
           if (pasadas > st.pasos && st.q > -6) { st.pasos = pasadas; pasarUno(); }
-          if (antes > 0 && st.frotando === 0) { aviso(`Pasaron ${-st.q} electrones de la lana al globo.`, 'ok'); ponerCuerpo(); }
+          if (antes > 0 && st.frotando === 0) { aviso(`Pasaron ${-st.q} electrones de la lana al globo.`, 'ok', undefined, { explica: true }); ponerCuerpo(); }
         } else globo.position.lerp(_v.set(0, 1.9, 0), Math.min(1, dt * 3));
         qGlobo.position.copy(globo.position).add(new THREE.Vector3(4.2, 0.6, 0));
         qLana.position.set(lana.position.x + 3.6, lana.position.y - 0.9, 0);

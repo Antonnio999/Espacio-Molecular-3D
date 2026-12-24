@@ -314,10 +314,10 @@ export function escenaLitio(app, grupo) {
         });
         const caidos = ionesP.filter(p => p.s === 'co3' && p.caido).length;
         precip.scale.y += ((caidos / 4) * 0.35 - precip.scale.y) * Math.min(1, dt * 2); precip.position.y = -1.99 + precip.scale.y / 2;
-        if (caidos === 4 && st.mezclando) { st.mezclando = false; saco.visible = true; aviso('Se formó carbonato de litio (Li₂CO₃): el sólido blanco del fondo. Se filtra, se lava y se seca.', 'ok', 5000); }
+        if (caidos === 4 && st.mezclando) { st.mezclando = false; saco.visible = true; aviso('Se formó carbonato de litio (Li₂CO₃): el sólido blanco del fondo. Se filtra, se lava y se seca.', 'ok', 5000, { explica: true }); }
       }
       if (gB.visible) {
-        if (st.dir) { st.carga = Math.min(1, Math.max(0, st.carga + st.dir * dt / 5)); if (st.carga === 1 || st.carga === 0) { if (st.dir > 0) aviso('Batería cargada: casi todos los iones de litio están en el grafito.', 'ok'); st.dir = 0; } }
+        if (st.dir) { st.carga = Math.min(1, Math.max(0, st.carga + st.dir * dt / 5)); if (st.carga === 1 || st.carga === 0) { if (st.dir > 0) aviso('Batería cargada: casi todos los iones de litio están en el grafito.', 'ok', undefined, { explica: true }); st.dir = 0; } }
         litios.forEach(l => {
           const k = suave(THREE.MathUtils.clamp((st.carga * 1.3 - l.d * 0.3), 0, 1));
           l.m.position.lerpVectors(l.c, l.a, k);

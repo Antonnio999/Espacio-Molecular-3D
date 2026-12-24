@@ -126,7 +126,7 @@ export function escenaHistoria(app, grupo) {
       linea.visible = true;
       ponerCilindro(linea, new THREE.Vector3(Math.cos(a) * (R + 0.3), Math.min(...ms) * PASO_Y - 0.8, Math.sin(a) * (R + 0.3)), new THREE.Vector3(Math.cos(a) * (R + 0.3), Math.max(...ms) * PASO_Y + 0.8, Math.sin(a) * (R + 0.3)), 0.06);
       st.girarA = a - Math.PI / 2; // dejar la línea de frente
-      aviso(`${l.join(', ')} quedan uno sobre otro: sus masas se diferencian en unas 16 unidades y tienen propiedades parecidas.`, 'ok', 5000);
+      aviso(`${l.join(', ')} quedan uno sobre otro: sus masas se diferencian en unas 16 unidades y tienen propiedades parecidas.`, 'ok', 5000, { explica: true });
     }
     cuerpo.append(
       texto('El geólogo francés <b>Alexandre-Émile Béguyer de Chancourtois</b> escribió los elementos, ordenados por masa, sobre una hélice enrollada en un cilindro: cada vuelta corresponde a 16 unidades de masa. La llamó <b>hélice telúrica</b>.'),
@@ -176,7 +176,7 @@ export function escenaHistoria(app, grupo) {
         g.add(l); lineas.push(l);
         its.forEach(it => { it.brillo = 1; });
       });
-      aviso('Litio, sodio y potasio quedan en la misma columna, igual que flúor y cloro, y oxígeno y azufre: como en las notas musicales, cada ocho se repite el “sonido”.', 'ok', 6000);
+      aviso('Litio, sodio y potasio quedan en la misma columna, igual que flúor y cloro, y oxígeno y azufre: como en las notas musicales, cada ocho se repite el “sonido”.', 'ok', 6000, { explica: true });
     }
     cuerpo.append(
       texto('El químico inglés <b>John Newlands</b> ordenó los elementos por masa y notó que cada <b>ocho</b> elementos se repetían propiedades parecidas, como las notas de una escala musical. La llamó <b>ley de las octavas</b>.'),
@@ -218,7 +218,7 @@ export function escenaHistoria(app, grupo) {
     const comp = h('div');
     cuerpo.append(
       texto('El químico ruso <b>Dmitri Mendeléyev</b> ordenó los 63 elementos conocidos por masa atómica, pero puso juntos los que se parecían, aunque eso lo obligara a <b>dejar espacios vacíos</b>. Dijo que ahí había elementos aún no descubiertos y predijo sus propiedades.'),
-      h('div', { class: 'acciones' }, boton('Descubrir los elementos que faltaban', () => { descubrir = true; kD = 0; aviso('Galio (1875), escandio (1879) y germanio (1886) llenaron los espacios, con propiedades muy parecidas a las predichas.', 'ok', 6000); }, 'primario'), boton('Volver a 1869', () => { descubrir = false; huecos.forEach(hh => { hh.k = 0; }); })),
+      h('div', { class: 'acciones' }, boton('Descubrir los elementos que faltaban', () => { descubrir = true; kD = 0; aviso('Galio (1875), escandio (1879) y germanio (1886) llenaron los espacios, con propiedades muy parecidas a las predichas.', 'ok', 6000, { explica: true }); }, 'primario'), boton('Volver a 1869', () => { descubrir = false; huecos.forEach(hh => { hh.k = 0; }); })),
       seccion('Predicción del eka-silicio vs. germanio real', h('div', { class: 'tabla-env' }, h('table', { class: 'tablita' },
         h('thead', {}, h('tr', {}, h('th', {}, 'Propiedad'), h('th', {}, 'Predicho (1871)'), h('th', {}, 'Germanio (1886)'))),
         h('tbody', {},

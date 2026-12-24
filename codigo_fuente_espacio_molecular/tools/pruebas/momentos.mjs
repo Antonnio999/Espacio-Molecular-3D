@@ -158,6 +158,10 @@ ok('un tramo al revés no retrocede', C.limitesTramo(D, 2, 0).alto === 9);
 igual('al entrar, el tramo queda quieto en su inicio', C.pasosDeEntrada([['elige', 'x'], ['tramo', 1, 2], ['fin']]), [['elige', 'x'], ['paso', 1], ['fin']]);
 igual('el momento de un ejemplo', [C.momentoDeEjemplo(MOMENTOS['nomenclatura-casa'].m, 'CaO'), C.momentoDeEjemplo(MOMENTOS['vida-traza'].m, 'F'), C.momentoDeEjemplo(MOMENTOS['nomenclatura-casa'].m, 'nada')], [2, 2, -1]);
 
+/* ---------- nombres en dos líneas ---------- */
+igual('parte parejo', [C.dosLineas('Se transfiere el electrón'), C.dosLineas('Antes'), C.dosLineas('Se atraen')], [['Se transfiere', 'el electrón'], ['Antes'], ['Se', 'atraen']]);
+ok('partir no cambia ningún nombre', Object.values(MOMENTOS).every((x) => x.m.every((m) => C.dosLineas(m.n).join(' ') === m.n)));
+
 /* ---------- letra de sala ---------- */
 const g = C.tamLetra(1366), g19 = C.tamLetra(1920), cel = C.tamLetra(390);
 ok('1366: momentos 22,5 y pregunta 36', Math.abs(g.momentos - 22.5) < 0.1 && Math.abs(g.pregunta - 36) < 0.1, `${g.momentos} ${g.pregunta}`);

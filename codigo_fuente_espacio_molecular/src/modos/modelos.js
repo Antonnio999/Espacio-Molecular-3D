@@ -236,8 +236,8 @@ function actDemocrito(dt) {
 function terminarCorte() {
   const n = est.nivel, total = est.fin.length;
   cambiarTexto(est.contador, `División ${n} de ${CORTES} · ${n >= CORTES ? 'átomos' : `${total} trozos`}`, { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
-  if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito. En la realidad harían falta unas 27 divisiones seguidas, no 4.', 'ok');
-  else aviso(`Ahora hay ${total} trozos. Cada uno sigue siendo la misma materia.`, 'info', 2400);
+  if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito. En la realidad harían falta unas 27 divisiones seguidas, no 4.', 'ok', undefined, { explica: true });
+  else aviso(`Ahora hay ${total} trozos. Cada uno sigue siendo la misma materia.`, 'info', 2400, { explica: true });
 }
 function cortarOtraVez() {
   if (est.nivel >= CORTES) { aviso('Ya son átomos: según Demócrito, no se pueden dividir más.', 'info'); return; }
@@ -313,8 +313,8 @@ function pesar(inicio) {
   if (est.filaCO) est.filaCO.textContent = `${16 * (k + 1)} g`;
   enTope(est.masO, k >= 2); enTope(est.menosO, k <= 0);
   if (inicio) return;
-  if (k === 1) aviso('Equilibrio: con la misma masa de carbono, el CO₂ lleva el doble de oxígeno que el CO. Razón 1 : 2.', 'ok', 4600);
-  else if (k === 2) aviso('Ahora pesa más el lado del CO: con una sola porción de más, justo se equilibraba.', 'info');
+  if (k === 1) aviso('Equilibrio: con la misma masa de carbono, el CO₂ lleva el doble de oxígeno que el CO. Razón 1 : 2.', 'ok', 4600, { explica: true });
+  else if (k === 2) aviso('Ahora pesa más el lado del CO: con una sola porción de más, justo se equilibraba.', 'info', undefined, { explica: true });
 }
 function actBalanza(dt) {
   const objetivo = (1 - est.extra) * 0.16; // positivo: baja el plato del CO₂
@@ -408,8 +408,8 @@ function thomson(app) {
     despues: [texto('Fue la primera evidencia de que el átomo sí se puede dividir: tiene partes más pequeñas.', 'suave')],
     dibujar: thomsonEscena,
     extra: (caja) => {
-      if (est.vista === 'experimento') caja.append(seccion('Tubo de rayos catódicos', interruptor('Encender placas con carga', est.placas, (v) => { est.placas = v; aviso(v ? 'El haz se curva hacia la placa positiva: sus partículas tienen carga negativa.' : 'Sin placas cargadas, el haz va derecho.', v ? 'ok' : 'info'); }),
-        interruptor('Rayos canales de Goldstein', !!est.goldstein, (v) => { est.goldstein = v; est.instC.visible = v; est.brilloC.visible = v; est.etC.visible = v; aviso(v ? 'Partículas positivas viajan en sentido contrario y atraviesan el cátodo perforado.' : 'Rayos canales ocultos.', v ? 'ok' : 'info'); })),
+      if (est.vista === 'experimento') caja.append(seccion('Tubo de rayos catódicos', interruptor('Encender placas con carga', est.placas, (v) => { est.placas = v; aviso(v ? 'El haz se curva hacia la placa positiva: sus partículas tienen carga negativa.' : 'Sin placas cargadas, el haz va derecho.', v ? 'ok' : 'info', undefined, { explica: true }); }),
+        interruptor('Rayos canales de Goldstein', !!est.goldstein, (v) => { est.goldstein = v; est.instC.visible = v; est.brilloC.visible = v; est.etC.visible = v; aviso(v ? 'Partículas positivas viajan en sentido contrario y atraviesan el cátodo perforado.' : 'Rayos canales ocultos.', v ? 'ok' : 'info', undefined, { explica: true }); })),
         texto('Al aplicar un voltaje, del cátodo sale un haz que hace brillar la pantalla. Entre placas cargadas el haz se desvía hacia la placa <b>positiva</b>.'),
         texto('En 1886 <b>Eugen Goldstein</b> usó un cátodo con perforaciones y vio otros rayos que viajaban en sentido contrario: los <b>rayos canales</b> o anódicos, con carga <b>positiva</b>. La partícula positiva más liviana, la del hidrógeno, se llamó después <b>protón</b>.', 'suave'));
       else caja.append(texto('Thomson imaginó el átomo como una esfera de carga positiva con los electrones incrustados, como las pasas en un queque (por eso se le llama “modelo del budín de pasas”). En total, el átomo es neutro.'));
@@ -497,7 +497,7 @@ function rutherford(app) {
       if (est.vista === 'experimento') {
         caja.append(
           seccion('Resultados', cont),
-          interruptor('Predicción con el modelo de Thomson', est.thomson, (v) => { est.thomson = v; est.cuenta = { recto: 0, desv: 0, rebote: 0 }; aviso(v ? 'Si la carga positiva estuviera repartida, ninguna partícula alfa debería desviarse mucho.' : 'Resultado real: casi todas pasan, algunas se desvían y unas pocas rebotan.', 'info', 4200); }),
+          interruptor('Predicción con el modelo de Thomson', est.thomson, (v) => { est.thomson = v; est.cuenta = { recto: 0, desv: 0, rebote: 0 }; aviso(v ? 'Si la carga positiva estuviera repartida, ninguna partícula alfa debería desviarse mucho.' : 'Resultado real: casi todas pasan, algunas se desvían y unas pocas rebotan.', 'info', 4200, { explica: true }); }),
           texto('En el experimento real solo 1 de cada 8000 partículas rebotaba. Aquí se exagera la cantidad para que se alcance a ver. Las que rebotan se marcan en rosado.', 'suave'),
         );
       } else caja.append(texto('Si el núcleo fuera una bolita de 1 cm en el centro de un estadio, los electrones estarían en las graderías más lejanas. Casi todo el átomo es espacio vacío.'));
@@ -644,12 +644,12 @@ function actEspectro(t) {
   est.tubo.material.emissiveIntensity = est.encendido ? 0.85 + Math.sin(t * 9) * 0.1 : 0;
 }
 function verLinea(l) {
-  aviso(`Línea de ${l.nm} nm: la emite el electrón del hidrógeno al bajar del nivel ${l.n} al nivel 2.`, 'ok', 4200);
+  aviso(`Línea de ${l.nm} nm: la emite el electrón del hidrógeno al bajar del nivel ${l.n} al nivel 2.`, 'ok', 4200, { explica: true });
 }
 function elegirNivel(n) {
   if (est.z !== 1) {
     const k = est.niveles[n - 1] || 0;
-    aviso(`Nivel ${n}: ${k} ${k === 1 ? 'electrón' : 'electrones'}. Para ver saltos con luz, elija el hidrógeno (Z = 1).`, 'info', 3600);
+    aviso(`Nivel ${n}: ${k} ${k === 1 ? 'electrón' : 'electrones'}. Para ver saltos con luz, elija el hidrógeno (Z = 1).`, 'info', 3600, { explica: true });
     return;
   }
   saltar(n, () => { marcarNivel(); if (dibBohr) dibBohr(); });
@@ -748,7 +748,7 @@ function saltar(n, redibujar) {
   rotulo.userData.prio = 1; rotulo.visible = false;
   est.g.add(foton, rotulo);
   est.seq = { de: ni, a: n, sube, t: 0, foton, rotulo, alLlegar: redibujar };
-  aviso(est.ultimo, 'info', 5000);
+  aviso(est.ultimo, 'info', 5000, { explica: true });
   if (redibujar) redibujar();
 }
 const _fuera = new THREE.Vector3(), _lejos = new THREE.Vector3();
@@ -956,7 +956,7 @@ function cuantico(app) {
         est.marca = h('b', {}, '0');
         caja.append(
           seccion('Doble rendija',
-            interruptor('Mirar por cuál rendija pasa', false, (on) => { est.mirar = on; limpiarPantalla(); aviso(on ? 'Al averiguar por dónde pasa cada electrón, las franjas desaparecen: quedan solo dos bandas.' : 'Sin mirar, solo se sabe dónde llegó cada electrón. Su camino no se conoce. Vuelven las franjas, como las de una onda.', on ? 'info' : 'ok', 4600); }),
+            interruptor('Mirar por cuál rendija pasa', false, (on) => { est.mirar = on; limpiarPantalla(); aviso(on ? 'Al averiguar por dónde pasa cada electrón, las franjas desaparecen: quedan solo dos bandas.' : 'Sin mirar, solo se sabe dónde llegó cada electrón. Su camino no se conoce. Vuelven las franjas, como las de una onda.', on ? 'info' : 'ok', 4600, { explica: true }); }),
             h('div', { class: 'acciones' }, boton('Limpiar pantalla', limpiarPantalla))),
           h('div', { class: 'leyenda' }, h('div', { class: 'ley' }, 'Electrones en la pantalla', est.marca)),
           texto('Sin mirar, solo se sabe <b>dónde llegó</b> cada electrón. Su camino no se conoce. Cada uno deja un solo punto, pero entre miles forman <b>franjas</b>, como lo harían dos ondas.'),
@@ -1020,7 +1020,7 @@ export const modelos = {
       const t = ray.intersectObjects(est.atomos.map(o => o.a), true)[0];
       if (!t) return;
       const o = est.atomos.find(x => { let n = t.object; while (n && n !== x.a) n = n.parent; return !!n; });
-      if (o) aviso(`${o.forma.n}. ${o.forma.d}`, 'info', 3600);
+      if (o) aviso(`${o.forma.n}. ${o.forma.d}`, 'info', 3600, { explica: true });
     }
   },
   entrar(app, s) { entrarSub(app, s); },

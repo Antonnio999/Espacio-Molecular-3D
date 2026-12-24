@@ -21,7 +21,7 @@ function abrirMenu(x, y) {
     op('Centrar la vista', 'C', clic('btnCentrar'), !enInicio),
     op('Guardar una imagen de la vista', '', clic('btnCaptura'), !enInicio),
     op(pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa', rotulo('completa'), clic('btnCompleta')),
-    op('Modo presentación', rotulo('presentar'), clic('btnPresentar'), !enInicio),
+    op('Modo docente', rotulo('presentar'), clic('btnPresentar'), !enInicio),
     '-',
     op('Cómo se usa', rotulo('ayuda'), clic('btnAyuda')),
     op('Ajustes', '', clic('btnAjustes')),

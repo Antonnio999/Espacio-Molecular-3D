@@ -20,7 +20,7 @@
   /* letra: una sola familia y siete tamaños; los dos del Modo docente dependen del ancho de la imagen */
   --f: 'Nunito', ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
   --t-1: 13px; --t-2: 14px; --t-3: 16px; --t-4: 18px; --t-5: 22px; --t-6: 28px; --t-7: 44px;
-  --t-doc-1: max(16px, 1.65vw); --t-doc-2: max(20px, 2.64vw);
+  --t-doc-1: calc(max(16px, 1.65vw) * var(--k-doc, 1)); --t-doc-2: calc(max(20px, 2.64vw) * var(--k-doc, 1));
   /* espacio, radio, sombra, capas y movimiento */
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px;
   --r-1: 6px; --r-2: 10px; --r-3: 16px; --r-full: 999px;
@@ -544,6 +544,7 @@ kbd { font-family: inherit; font-weight: 800; font-size: var(--t-1); background:
 .mp-oa[aria-selected="true"] { background: var(--vivo); color: var(--sobre-vivo); }
 .mp-secs { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3); }
 .mp-cab small { font-size: var(--t-1); font-weight: 800; color: var(--vivo); }
+.mp-cab .mp-dar { margin-top: var(--e-2); }
 .mp-cab b { display: block; font-size: var(--t-4); font-weight: 800; }
 .mp-cab p { margin: 2px 0 0; font-size: var(--t-2); font-weight: 700; color: var(--suave); line-height: 1.35; }
 .mp-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); }
@@ -1061,27 +1062,98 @@ img, a { -webkit-user-drag: none; }
 .cl-op[aria-pressed="true"] { background: var(--vivo); color: var(--sobre-vivo); }
 .cl-op[aria-pressed="true"] small { color: inherit; }
 .clase-caja .interr { padding: var(--e-2) var(--e-3); font-size: var(--t-2); }
-.chip-docente svg { width: 20px; height: 20px; }
-/* la pregunta, ancha y baja: tapa menos */
-.guion-oa { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--gris); }
-.go-oa { width: 100%; min-width: 0; border: 1px solid var(--borde-control); border-radius: var(--r-2); background: var(--sup); color: var(--tinta); padding: var(--e-1) var(--e-2); font-weight: 700; font-size: var(--t-1); }
-.go-fila { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); }
-.go-fila .btn, .go-cnt { white-space: nowrap; }
-@media (max-height: 520px) and (orientation: landscape) {
-  .guion-oa { gap: var(--e-1); padding: var(--e-1) var(--e-2); }
-  .go-fila { gap: var(--e-1); }
-  .go-fila .btn { padding: var(--e-1) var(--e-3); }
-  .go-fila .btn span { display: none; }
-}
-.go-fila .btn { padding: var(--e-1) var(--e-2); font-size: var(--t-1); }
-.go-cnt { font-weight: 800; font-size: var(--t-2); text-align: center; }
+/* Modo docente · pantalla de sala: título con la parada, franja de momentos, pregunta y pausa. La letra depende del ancho de la
+   imagen (--t-doc-1 y --t-doc-2) y A− y A+ la multiplican (--k-doc) */
+.doc-ui { display: none; }
+#app.docente:not(.en-portada, .sin-ui) .doc-ui:not([hidden]) { display: flex; }
+.doc-b { display: flex; align-items: center; gap: var(--e-2); min-height: 56px; min-width: 56px; padding: var(--e-1) var(--e-3); border: 1px solid transparent; border-radius: var(--r-2); background: none; color: var(--tinta); font-size: var(--t-doc-1); font-weight: 700; line-height: 1.15; text-align: left; }
+.doc-b:hover { background: var(--gris); }
+.doc-b:disabled { color: var(--suave); background: none; cursor: default; }
+.doc-b[aria-disabled="true"] { color: var(--suave); }
+.doc-b[aria-expanded="true"] { background: var(--vivo-suave); color: var(--vivo); }
+.doc-ico { flex: none; justify-content: center; padding: var(--e-1); }
+.doc-b svg { flex: none; width: calc(1.2 * var(--t-doc-1)); height: calc(1.2 * var(--t-doc-1)); }
+.doc-i { display: flex; }
+.doc-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+.doc-t { min-width: 0; text-wrap: balance; }
+#docTitulo, #docSalir { position: absolute; z-index: var(--z-capsula); top: calc(8px + var(--st)); }
+#docTitulo { left: calc(8px + var(--si)); max-width: calc(100% - 88px); align-items: center; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-2); box-shadow: var(--s-1); }
+#docTitulo:has(.ventanita:not([hidden])) { z-index: var(--z-flotante); }
+#docTitulo > .doc-b { min-height: 48px; }
+#docSigue { border-left-color: var(--borde); border-radius: 0 var(--r-2) var(--r-2) 0; }
+#docParada .doc-t { display: flex; flex-wrap: wrap; gap: 0 var(--e-3); }
+.doc-nombre { font-weight: 800; }
+.doc-cuenta { font-variant-numeric: tabular-nums; color: var(--suave); white-space: nowrap; }
+#docSalir { right: calc(8px + var(--sd)); min-height: 48px; min-width: 48px; background: var(--panel); border-color: var(--borde); box-shadow: var(--s-1); }
+#docTitulo > .doc-baja { top: calc(100% + 8px); bottom: auto; left: 0; transform: none; width: max-content; max-width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - var(--piso) - 88px); }
+#docFranja .ventanita { width: max-content; max-width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - var(--piso) - 88px); }
+.doc-ui .ventanita:not([hidden]) { display: flex; flex-direction: column; gap: 2px; overflow: auto; overscroll-behavior: contain; }
+.doc-ui .ventanita .interr { padding: var(--e-2) var(--e-3); font-size: var(--t-2); min-height: 44px; }
+.doc-ui .cl-op { min-height: 44px; }
+.doc-ui .cl-op[aria-current] { background: var(--vivo-suave); color: var(--vivo); }
+.doc-cab { display: flex; flex-wrap: wrap; gap: 0 var(--e-2); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--borde); font-size: var(--t-2); font-weight: 700; }
+.cl-op:is(.doc-parada, [data-m]) { justify-content: flex-start; }
+.ec-n { flex: none; min-width: 1.6em; font-size: var(--t-2); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--suave); }
+.doc-otra { border-top: 1px solid var(--borde); border-radius: 0 0 var(--r-2) var(--r-2); }
+.doc-letra { display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-3); font-size: var(--t-2); }
+.doc-letra b { flex: 1; font-weight: 800; }
+.doc-letra .doc-b { justify-content: center; min-height: 48px; border-color: var(--borde-control); font-size: var(--t-3); }
+/* franja: ejemplo, ◀, momentos, ▶, pregunta y «⋯» en una fila */
+#docFranja { align-self: center; max-width: 100%; box-sizing: border-box; align-items: stretch; gap: 2px; padding: 3px; margin-bottom: calc(var(--e-2) + var(--sb)); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); pointer-events: auto; transition: opacity var(--m-2); }
+#docFranja > .doc-z { position: relative; flex: none; display: flex; }
+#docFranja > .doc-solo-cel { display: none; }
+#docFranja > .doc-z[hidden] { display: none; }
+#docMomentos { flex: none; display: flex; gap: 2px; }
+#docFranja > .doc-z:not(.doc-solo-cel) .doc-t, #docFranja > .doc-b, .doc-m { flex: none; white-space: nowrap; }
+#docPreg .preguntas-ico { width: 1.3em; height: 1.3em; font-size: var(--t-doc-1); }
+.doc-dos .doc-l { display: block; }
+.doc-numeros .doc-m:not([aria-current]) .doc-t { display: none; }
+.doc-numeros .doc-m { justify-content: center; }
+.doc-m .doc-num { color: var(--suave); }
+.doc-m[aria-current] { background: var(--vivo); color: var(--sobre-vivo); }
+.doc-m[aria-current] .doc-num { color: inherit; }
+.doc-act { align-self: center; padding: 0 var(--e-3); font-size: var(--t-doc-1); font-weight: 700; }
+#docEjemplo { border-color: var(--borde-control); }
+#docPreg.doc-ahora { box-shadow: inset 0 0 0 2px var(--vivo); }
+.doc-junta #docPreg .doc-t { display: none; }
+.doc-junta #docPreg { justify-content: center; }
+.doc-apretada .doc-b { padding-inline: 6px; gap: 6px; }
+#app.doc-quieta #docFranja:not(:has(:focus-visible, .ventanita:not([hidden]))) { opacity: 0.4; }
+/* pregunta */
+#docPregunta { position: absolute; z-index: var(--z-aviso); top: calc(64px + var(--st)); left: 0; right: 0; width: fit-content; max-width: min(1180px, calc(100% - 16px)); max-height: calc(100% - var(--piso) - 72px); overflow: auto; margin: 0 auto; box-sizing: border-box; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-1) var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-4); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }
+.doc-q, .doc-r p { margin: 0; font-size: var(--t-doc-2); line-height: 1.2; font-weight: 800; text-wrap: balance; }
+.doc-q { flex: 1 1 9em; }
+.doc-r { flex: 1 1 100%; padding-top: var(--e-2); border-top: 1px solid var(--borde); }
+.doc-r p { font-weight: 700; color: var(--ok); }
+.doc-ops { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: var(--e-1) var(--e-2); }
+.doc-op { border-color: var(--borde-control); }
+.doc-op[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
+.doc-acc { flex: none; display: flex; align-items: center; gap: var(--e-2); }
+.doc-acc .doc-b { min-height: 48px; min-width: 48px; }
+.doc-acc .mostrar-resp { background: var(--vivo); color: var(--sobre-vivo); }
+.doc-acc .doc-alt { border-color: var(--borde-control); }
+/* pantalla en pausa: el negro es a propósito, igual en todas las paletas */
+#docNegro { position: absolute; inset: 0; z-index: var(--z-portada); align-items: flex-end; justify-content: center; padding: var(--e-5); border: 0; background: #000; color: #8A93A6; font-size: var(--t-doc-1); font-weight: 700; }
+/* elegir la clase */
+.ayuda-caja.dlg-clase { max-width: 860px; height: 100%; }
+.ec-rapidas { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.ec-rapidas:empty { display: none; }
+.ec-rapidas .ec-op { flex: 1 1 260px; border-color: var(--vivo); }
+.ec-lista { display: flex; flex-direction: column; gap: var(--e-1); }
+.ec-op { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 52px; padding: var(--e-2) var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-2); background: var(--sup); color: var(--tinta); text-align: left; }
+.ec-op:hover { background: var(--gris); }
+.ec-op[aria-expanded="true"] { background: var(--vivo-suave); color: var(--vivo); }
+.ec-op b { font-size: var(--t-3); font-weight: 800; }
+.ec-op small { font-size: var(--t-1); font-weight: 700; color: var(--suave); }
+.ec-paradas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--e-1); padding: var(--e-1) 0 var(--e-2); }
+.ec-parada { display: flex; align-items: center; gap: var(--e-2); min-height: 48px; text-align: left; }
 .btn[data-elegida] { border-color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
 .dlg { position: absolute; inset: 0; z-index: var(--z-dialogo); background: var(--velo); display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: var(--e-4); }
 .ayuda-caja.dlg-caja { max-width: 760px; max-height: 100%; overflow: hidden; padding: var(--e-4) var(--e-4) var(--e-3); gap: var(--e-3); }
 .dlg-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex: none; }
 .dlg-x { width: 40px; height: 40px; border-radius: var(--r-2); border: 1px solid var(--borde-control); background: var(--sup); color: var(--tinta); display: grid; place-items: center; flex: none; }
 .dlg-x svg { width: 18px; height: 18px; }
-.dlg-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--e-3); padding: 2px var(--e-1) 2px 2px; overscroll-behavior: contain; }
+.dlg-cuerpo { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--e-3); padding: 4px; margin: 0 -4px; overscroll-behavior: contain; }
 .dlg-cuerpo > * { flex: none; }
 .dlg-pie { flex: none; justify-content: flex-end; border-top: 1px solid var(--borde); padding-top: 10px; }
 .dlg-estado { margin: 0; font-weight: 700; font-size: var(--t-2); color: var(--ok); }
@@ -1164,9 +1236,11 @@ img, a { -webkit-user-drag: none; }
 .tk-semaforo .btn[aria-pressed="true"] { border-color: var(--vivo); box-shadow: inset 0 0 0 2px var(--vivo); }
 .tk-cuenta { align-self: flex-end; margin-top: -6px; color: var(--suave); font-weight: 700; }
 .ayuda-caja.dlg-ticket.proyectado { max-width: 1100px; }
-.proyectado .tk-final, .proyectado .tk-otras, .proyectado .tk-copiar, .proyectado .tk-guardar, .proyectado .dlg-estado, .proyectado .mostrar-resp, .proyectado .preg-res, .proyectado .tk-copia { display: none; }
+.proyectado .tk-final, .proyectado .tk-otras, .proyectado .tk-copiar, .proyectado .tk-guardar, .proyectado .dlg-estado, .proyectado .tk-copia { display: none; }
 .proyectado .tk-preg legend { font-size: var(--t-5); }
-.proyectado .tk-op { font-size: var(--t-5); pointer-events: none; box-shadow: none; border-color: var(--borde); background: var(--sup); }
+.proyectado .tk-op { font-size: var(--t-5); pointer-events: none; }
+.proyectado .tk-op:not(.buena, .mala) { box-shadow: none; border-color: var(--borde); background: var(--sup); }
+.proyectado :is(.mostrar-resp, .preg-res) { font-size: var(--t-5); }
 .ayuda-caja.dlg-glosario { max-width: 860px; height: 100%; }
 .dlg-glosario .dlg-cuerpo { overflow: hidden; gap: var(--e-2); }
 .gl-filtros { display: flex; flex-wrap: wrap; gap: var(--e-2); }
@@ -1219,7 +1293,7 @@ img, a { -webkit-user-drag: none; }
 /* ============ Marco de la pantalla (1.4.0): riel, panel «Leer», hoja de la derecha, frase y barra continua ============ */
 /* marco.js mide y escribe --piso (alto de lo de abajo), --sobre (también la frase), --panel-fin, --des-alto, --fr-*, --centro-* y --tb-* */
 #app { --riel: 56px; --w-panel: 300px; --w-hoja: 320px; --fila: 48px; --ctl: 40px; --piso: 48px; --sobre: 48px; --panel-fin: 8px; --des-alto: 0px; --st: env(safe-area-inset-top, 0px); --sd: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --si: env(safe-area-inset-left, 0px); }
-#app.presentar, #app.sin-ui { --riel: 0px; }
+#app.docente, #app.sin-ui { --riel: 0px; }
 .rb, .vbtn { position: relative; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-2); background: none; color: var(--tinta); font-weight: 800; padding: 0; }
 .rb { flex-direction: column; gap: 2px; width: 52px; min-height: 48px; font-size: var(--t-1); line-height: 1.1; }
 .vbtn { width: 44px; height: 44px; }
@@ -1425,26 +1499,35 @@ img, a { -webkit-user-drag: none; }
 /* preguntas de cierre: al lado del riel, sobre la barra */
 .preguntas-caja { position: absolute; z-index: var(--z-hoja); left: calc(var(--riel) + var(--si) + 8px); bottom: calc(var(--piso) + 8px); width: 340px; max-height: calc(100% - var(--panel-fin) - var(--piso) - 24px); overflow: auto; background: var(--panel); color: var(--tinta); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-2) var(--e-3) var(--e-3); }
 .preguntas-caja[hidden] { display: none; }
-.chip-docente, .chip-preset { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: var(--vivo); color: var(--sobre-vivo); font-weight: 800; font-size: var(--t-2); }
-.chip-preset { background: var(--sup); color: var(--tinta); border: 2px solid var(--vivo); }
-:is(.chip-docente, .chip-preset) span { display: none; }
-#salirPres, #verUI { position: absolute; z-index: var(--z-flotante); top: calc(8px + var(--st)); right: calc(8px + var(--sd)); min-height: 40px; box-shadow: var(--s-1); }
+.chip-preset { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid var(--vivo); border-radius: var(--r-2); background: var(--sup); color: var(--tinta); font-weight: 800; font-size: var(--t-2); }
+.chip-preset span { display: none; }
+#verUI { position: absolute; z-index: var(--z-flotante); top: calc(8px + var(--st)); right: calc(8px + var(--sd)); min-height: 40px; box-shadow: var(--s-1); }
 /* qué se esconde en cada momento */
 #app:is(.en-portada, .sin-ui) :is(#arribaIzq, #panel, #inferior, #arribaCentro, #ficha, .panel-der, #graficoVivo, #desafio, #desLista, .ficha-enlace, .preguntas-caja, .tablero, .pista3d) { display: none; }
-#app.presentar :is(#arribaIzq, #panel, #pie, #ficha, .panel-der, .hotbar, #desLista, .preguntas-caja, .geo-flotante) { display: none; }
-#app.presentar #anuncio[data-tipo="guia"] { display: none; }
-#app.presentar { --hoja-top: 56px; } /* el gráfico parte bajo «Salir de la presentación» */
-#app.presentar.docente #arribaIzq { display: flex; right: auto; bottom: auto; width: auto; padding: calc(8px + var(--st)) 0 0 calc(8px + var(--si)); background: none; border: 0; }
-#app.presentar.docente :is(#arribaIzq > :not(#vistaCtl), #vistaCtl > :not(#chipDocente)) { display: none; }
-#app.presentar.docente #chipDocente { width: auto; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-3); }
-#app.presentar.docente #chipDocente span { display: inline; }
+/* Modo docente: el riel no existe. El panel, los controles y la hoja vuelven desde «⋯» (doc-leer, doc-controles, doc-hoja); si una
+   sección los necesita siempre, lo dice en momentos_datos.js (ver) */
+#app.docente:not(.en-portada) :is(#arribaIzq, #pie, .hotbar, .preguntas-caja, .ficha-enlace, #ficha, #btnPanel) { display: none; }
+#app.docente:not(.en-portada, .doc-leer) :is(#panel, #desLista) { display: none; }
+#app.docente:not(.en-portada, .doc-controles, .doc-ecuacion) #barra { display: none; }
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra > :not(.ecuacion) { display: none; }
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ecuacion > :not(.ec-fila) { display: none; }
+/* la ecuación se lee: se cambia desde «Controles de la sección» */
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra { align-self: center; width: auto; min-height: 0; padding: 0 var(--e-4); margin-bottom: 6px; border: 1px solid var(--borde); border-radius: var(--r-3); }
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra :is(.cb, .ec-acc) { display: none; }
+#app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ec-fila :is(.est, .pill, .ec-estado, span, b) { font-size: max(var(--t-doc-1), 1em); }
+#app.docente:not(.en-portada, .doc-controles, .doc-centro) #arribaCentro { display: none; }
+#app.docente:not(.en-portada, .doc-hoja) :is(.panel-der, #graficoVivo) { display: none; }
+#app.docente:not(.en-portada, .doc-relato) .relato, #app.docente:not(.en-portada) #anuncio[data-tipo="guia"] { display: none; }
+#app.docente:not(.en-portada) { --hoja-top: calc(64px + var(--st)); }
+#app.docente:not(.en-portada) #panel { top: var(--hoja-top); left: calc(8px + var(--si)); max-height: calc(100% - var(--piso) - var(--hoja-top) - 16px); border-width: 1px; border-radius: var(--r-3); }
+#app.docente #anuncio .fr-txt { font-size: var(--t-doc-1); }
 #arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja { transition: opacity var(--m-2); }
-#app.girando :is(#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja) { opacity: 0.18; }
+#app.girando :is(#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #docTitulo, #docPregunta) { opacity: 0.18; }
 /* sala (proyector o pantalla grande), letra grande y Modo docente: los mismos tokens, más grandes */
 #app.grande, #app.docente { --t-1: 16px; --t-2: 18px; --t-3: 20px; --t-4: 24px; --t-5: 28px; --t-6: 36px; --t-7: 56px; --w-panel: 360px; --w-hoja: 380px; --ctl: 44px; --fila: 56px; }
 @media (min-width: 1600px) {
   #app { --riel: 64px; --w-panel: 380px; --w-hoja: 420px; --fila: 64px; --ctl: 48px; }
-  #app.presentar, #app.sin-ui { --riel: 0px; }
+  #app.docente, #app.sin-ui { --riel: 0px; }
   .rb { width: 60px; min-height: 56px; }
   .rb svg, .vbtn svg { width: 26px; height: 26px; }
   .vbtn { width: 48px; height: 48px; }
@@ -1456,6 +1539,17 @@ img, a { -webkit-user-drag: none; }
 /* celular, vertical y acostado: no hay riel. Sus botones van arriba (menú, título, vista) y abajo (Leer, hoja, Preguntas) */
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   #app, #app.grande, #app.docente { --riel: 0px; --ctl: 44px; --toque: 44px; }
+  /* Modo docente en el celular: la franja muestra el momento en que se va; al tocarlo se abre la lista */
+  #docFranja .doc-b { min-height: 46px; min-width: 44px; padding: 2px 6px; }
+  #docFranja > .doc-solo-cel:not([hidden]) { display: flex; flex: 0 1 auto; min-width: 0; }
+  #docFranja:has(> .doc-solo-cel:not([hidden])) > #docMomentos { display: none; }
+  #docActual { min-width: 0; font-weight: 700; }
+  #docActual .doc-t { line-height: 1.15; }
+  #docPreg .doc-t { display: none; }
+  #docTitulo { max-width: calc(100% - 72px); top: calc(6px + var(--st)); }
+  #docSalir { top: calc(6px + var(--st)); }
+  #docTitulo > .doc-b, #docSalir, .doc-acc .doc-b { min-height: 46px; }
+  #docPregunta { top: calc(58px + var(--st)); padding: 6px 6px 6px var(--e-3); }
   .hoja-x, .an-x { width: var(--toque); height: var(--toque); }
   #arribaIzq { right: 0; bottom: auto; width: auto; flex-direction: row; gap: 6px; padding: calc(6px + var(--st)) calc(8px + var(--sd)) 0 calc(8px + var(--si)); background: none; border: 0; pointer-events: none; }
   #arribaIzq > * { pointer-events: auto; }
@@ -1539,10 +1633,15 @@ img, a { -webkit-user-drag: none; }
 @media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
   #inferior { gap: 6px; padding: 0 calc(8px + var(--sd)) calc(6px + var(--sb)) calc(8px + var(--si)); }
   #fraseCaja { margin: 0; }
+  /* franja a lo ancho; el ejemplo va en la misma lista de los momentos */
+  #docFranja { align-self: stretch; margin-bottom: 0; }
+  #docFranja > .doc-z:has(> #docEjemplo) { display: none; }
+  #docFranja > .doc-solo-cel:not([hidden]) { flex: 1 1 0; }
+  #docActual { flex: 1; justify-content: center; }
+  #docFranja > .doc-z:has(> #docMas) { margin-left: auto; }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 12px - max(52px + var(--st), var(--tb-top, 0px)))); }
   #panel::before, .panel-der::before, #graficoVivo::before, #ficha::before, .preguntas-caja::before { content: ''; flex: none; align-self: center; display: block; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
   #app.hoja-abierta #anuncio[data-tipo="guia"] { display: none; }
-  #app.presentar.docente #chipDocente span { display: none; } /* al lado va «Salir de la presentación» */
   /* la tabla de la guía: cada módulo en su bloque, con el nombre arriba y su OA abajo */
   #guia .tablita thead { display: none; }
   #guia .tablita :is(tbody, tr, td) { display: block; border: 0; padding: 0; }
@@ -1604,6 +1703,8 @@ img, a { -webkit-user-drag: none; }
   #inferior { flex-flow: row wrap; align-items: flex-end; gap: 4px 6px; padding: 0 calc(8px + var(--sd)) calc(6px + var(--sb)) calc(8px + var(--si)); }
   #inferior > :is(#fraseCaja, .ecuacion-fija, .nom-base) { flex: 0 0 100%; min-width: 0; box-sizing: border-box; margin: 0; }
   #inferior > #fraseCaja { padding: 0 var(--fr-der, 0px) 0 var(--fr-izq, 0px); }
+  #docFranja { order: 3; flex: 0 1 auto; margin: 0 auto; }
+  #app.docente #barra { flex: 0 0 100%; }
   /* poco alto: el título, los iconos y la frase van sin caja; la frase, en una línea («Ver más» la abre) */
   #arribaIzq > .panel-cab, #vistaCtl { background: none; border-color: transparent; box-shadow: none; }
   #btnSecciones, #modoSub { text-shadow: 0 0 3px var(--fondo), 0 0 3px var(--fondo), 0 0 6px var(--fondo); }
@@ -1695,7 +1796,7 @@ img, a { -webkit-user-drag: none; }
     <div id="vistaCtl" role="toolbar" aria-label="Vista">
       <button class="vbtn" id="btnCentrar" title="Centrar la vista (C)" aria-label="Centrar la vista"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span class="vb-t">Centrar la vista</span></button>
       <button class="vbtn" id="btnLetreros" title="Letreros 3D"><svg viewBox="0 0 24 24"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/><path class="lt-no" d="M4 21 21 4"/></svg><span class="vb-t">Letreros 3D</span></button>
-      <button class="vbtn" id="btnPresentar" title="Modo presentación: ocultar los paneles (F2)" data-titulo-atajo="presentar" aria-label="Presentar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg><span class="vb-t">Presentar</span></button>
+      <button class="vbtn" id="btnPresentar" title="Modo docente: el modelo en grande, los momentos y las preguntas (F2)" data-titulo-atajo="presentar" aria-label="Presentar: Modo docente"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg><span class="vb-t">Presentar</span></button>
       <button class="vbtn" id="btnMas" aria-expanded="false" aria-controls="masCaja" title="Más: vista, clase, ajustes y ayuda" aria-label="Más: vista, clase, ajustes y ayuda"><svg viewBox="0 0 24 24"><path class="ic-p" d="M5.5 12h.01M12 12h.01M18.5 12h.01"/></svg></button>
       <div id="masCaja" class="ventanita" role="group" aria-label="Más" hidden>
         <button class="vbtn" id="btnInicio" title="Volver a la pantalla de inicio (F8)" data-titulo-atajo="inicio"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span class="vb-t">Pantalla de inicio</span></button>
@@ -1748,20 +1849,20 @@ img, a { -webkit-user-drag: none; }
       </section>
       <section class="ay-teclado">
       <h3>Con el teclado</h3>
-      <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt data-mac="&lt;kbd&gt;W&lt;/kbd&gt;&lt;kbd&gt;A&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;&lt;kbd&gt;D&lt;/kbd&gt; · &lt;kbd&gt;Espacio&lt;/kbd&gt; · &lt;kbd&gt;⌃&lt;/kbd&gt;"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt data-mac="&lt;kbd&gt;⌫&lt;/kbd&gt; · &lt;kbd&gt;⌘Z&lt;/kbd&gt; · &lt;kbd&gt;⇧⌘Z&lt;/kbd&gt;"><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer · rehacer</dd><dt data-mac="&lt;kbd&gt;⌘S&lt;/kbd&gt;"><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Guardar la construcción del Laboratorio libre en un archivo</dd><dt data-mac="&lt;kbd&gt;⌘?&lt;/kbd&gt; · &lt;kbd&gt;⌥R&lt;/kbd&gt;"><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · modo presentación (oculta los paneles)</dd><dt data-mac="&lt;kbd&gt;⌥T&lt;/kbd&gt; · &lt;kbd&gt;⌥←&lt;/kbd&gt; &lt;kbd&gt;⌥→&lt;/kbd&gt;"><kbd>F4</kbd> · <kbd>Re Pág</kbd> <kbd>Av Pág</kbd></dt><dd>Modo docente · en Modo docente, parada anterior o siguiente de la ruta</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt data-mac="&lt;kbd&gt;⌥I&lt;/kbd&gt; · &lt;kbd&gt;⌃⌘F&lt;/kbd&gt;"><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa) · menú rápido sobre el espacio</dd></dl>
+      <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt data-mac="&lt;kbd&gt;W&lt;/kbd&gt;&lt;kbd&gt;A&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;&lt;kbd&gt;D&lt;/kbd&gt; · &lt;kbd&gt;Espacio&lt;/kbd&gt; · &lt;kbd&gt;⌃&lt;/kbd&gt;"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt data-mac="&lt;kbd&gt;⌫&lt;/kbd&gt; · &lt;kbd&gt;⌘Z&lt;/kbd&gt; · &lt;kbd&gt;⇧⌘Z&lt;/kbd&gt;"><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer · rehacer</dd><dt data-mac="&lt;kbd&gt;⌘S&lt;/kbd&gt;"><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Guardar la construcción del Laboratorio libre en un archivo</dd><dt data-mac="&lt;kbd&gt;⌘?&lt;/kbd&gt; · &lt;kbd&gt;⌥R&lt;/kbd&gt;"><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · Modo docente</dd><dt data-mac="&lt;kbd&gt;⌥T&lt;/kbd&gt; · &lt;kbd&gt;⌥←&lt;/kbd&gt; &lt;kbd&gt;⌥→&lt;/kbd&gt;"><kbd>F4</kbd> · <kbd>Re Pág</kbd> <kbd>Av Pág</kbd></dt><dd>Modo docente · en Modo docente, momento anterior o siguiente (al llegar al último, una segunda pulsación cambia de sección)</dd><dt><kbd>1</kbd>…<kbd>5</kbd> · <kbd>P</kbd> · <kbd>B</kbd> o <kbd>.</kbd></dt><dd>En Modo docente: ir a un momento · pregunta y respuesta · pantalla en pausa</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt data-mac="&lt;kbd&gt;⌥I&lt;/kbd&gt; · &lt;kbd&gt;⌃⌘F&lt;/kbd&gt;"><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa); en Modo docente, cerrar la pregunta y salir del modo · menú rápido sobre el espacio</dd></dl>
       </section>
       <h3>Para construir</h3>
       <p class="ptxt">En el Laboratorio libre, toque un elemento de la tabla para dejarlo en el espacio. Si antes tocó un átomo con electrones sin pareja, el nuevo se une a él. También puede acercar dos átomos hasta que aparezca una línea punteada y soltar para unirlos. Las reglas de valencia impiden uniones imposibles y explican por qué.</p>
       <p class="ptxt suave">Los modelos son simplificaciones: los colores son una convención, los enlaces no son palitos y los átomos no tienen bordes nítidos.</p>
       </div>
-      <div class="acciones dlg-pie"><button class="btn" id="abrirGuia">Guía para el docente</button></div>
+      <div class="acciones dlg-pie"><button class="btn" id="abrirGuia">Ideas para la clase</button></div>
     </div>
   </div>
 
 
-  <div id="guia" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Guía para el docente">
+  <div id="guia" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Ideas para la clase">
     <div class="ayuda-caja dlg-caja" tabindex="-1" data-foco>
-      <div class="dlg-cab"><h2>Guía para el docente</h2><button class="dlg-x" id="cerrarGuia" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="dlg-cab"><h2>Ideas para la clase</h2><button class="dlg-x" id="cerrarGuia" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="dlg-cuerpo">
       <p class="ptxt">Espacio Molecular 3D es un <b>simulador de química</b> para las clases de Ciencias Naturales. Cada modo se puede proyectar para todo el curso o usar en parejas. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes: solo recuerda, en el mismo computador, lo construido en el laboratorio y los ajustes.</p>
       <h3>Modos y objetivos de aprendizaje</h3>
@@ -1790,6 +1891,9 @@ img, a { -webkit-user-drag: none; }
       </table></div>
       <h3>Una forma de usarlo en clase</h3>
       <ul class="plista">
+        <li><b>Modo docente:</b> elija la clase y proyecte. Queda el modelo con los momentos de la sección abajo; Av Pág y Re Pág (o el control remoto) los recorren uno a uno.</li>
+        <li><b>Pregunta:</b> el botón «Pregunta» la muestra sin alternativas ni respuesta. Dé tiempo para pensar y recién después toque «Mostrar respuesta».</li>
+        <li><b>«⋯»:</b> ahí están los controles de la sección, la explicación, el ticket y el tamaño de la letra. La tecla B deja la pantalla en pausa.</li>
         <li><b>Predecir:</b> antes de mostrar, pida que cada estudiante anote en su cuaderno qué cree que pasará (por ejemplo, cuántos hidrógenos se unen a un carbono).</li>
         <li><b>Observar:</b> hágalo en el espacio, girando la pieza para que todo el curso la vea.</li>
         <li><b>Explicar:</b> pregunte qué muestra el modelo y qué deja fuera. La ficha de cada pieza incluye esa información.</li>
@@ -1817,7 +1921,6 @@ img, a { -webkit-user-drag: none; }
       </div>
     </div>
   </div>
-  <button id="salirPres" class="btn" hidden>Salir de la presentación (Esc)</button>
   <button id="verUI" class="btn" hidden>Mostrar los controles (H)</button>
 
   <div id="carga"><div><span class="logo-carga"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="ecF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D85FF"/><stop offset="1" stop-color="#1443B0"/></linearGradient><radialGradient id="ecO" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#FF9A8F"/><stop offset="0.5" stop-color="#E8402F"/><stop offset="1" stop-color="#A11A15"/></radialGradient><radialGradient id="ecH" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EDF1F7"/><stop offset="1" stop-color="#AEB9CB"/></radialGradient></defs><rect x="6" y="6" width="244" height="244" rx="58" fill="url(#ecF)"/><path d="M64 14h128a52 52 0 0 1 52 52v10C190 52 66 52 12 76V66a52 52 0 0 1 52-52z" fill="#FFFFFF" opacity="0.09"/><ellipse cx="128" cy="214" rx="84" ry="12" fill="#0B2C7A" opacity="0.35"/><g stroke="#DCE5F5" stroke-width="20" stroke-linecap="round"><line x1="128" y1="112" x2="58" y2="170"/><line x1="128" y1="112" x2="198" y2="170"/></g><circle cx="128" cy="108" r="54" fill="url(#ecO)"/><circle cx="56" cy="172" r="33" fill="url(#ecH)"/><circle cx="200" cy="172" r="33" fill="url(#ecH)"/></svg></span><span class="anillo"></span>Preparando el espacio…</div></div>

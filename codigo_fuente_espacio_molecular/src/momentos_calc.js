@@ -97,3 +97,15 @@ export function revisarMomentos(MOMENTOS, SIN_MOMENTOS, secciones) {
   }
   return mal;
 }
+
+/* ---------- nombres en la franja ---------- */
+// parte un nombre en dos líneas lo más parejas posible («Se transfiere | el electrón»); una sola palabra queda en una
+export function dosLineas(t) {
+  const p = String(t).split(' ');
+  let mejor = [t], largo = Infinity;
+  for (let k = 1; k < p.length; k++) {
+    const l = [p.slice(0, k).join(' '), p.slice(k).join(' ')], m = Math.max(l[0].length, l[1].length);
+    if (m < largo) { largo = m; mejor = l; }
+  }
+  return mejor;
+}

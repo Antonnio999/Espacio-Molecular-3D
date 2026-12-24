@@ -1,9 +1,10 @@
-// Modo docente (F4): letra más grande en los paneles y en el espacio, respuestas ocultas hasta que se pidan y una
-// ruta por objetivo de aprendizaje que se avanza con Re Pág y Av Pág (como un puntero para presentaciones).
-import { h, aviso, boton } from './ui.js';
-import { rotulo as rotuloTecla } from './plataforma.js';
+// Modo docente (F4 o F2): entrar, salir, elegir la clase y recorrer sus paradas. La pantalla de sala (título, momentos,
+// pregunta y «⋯») está en momentos.js; aquí vive la clase: qué secciones tiene y en cuál se va.
+import { h, aviso, boton, crearDialogo, abrirDialogo, cerrarDialogo } from './ui.js';
 import { escribir, leer } from './almacen.js';
-import { OAS, rotuloOA } from './curriculo.js';
+import { CURSOS, OAS, rotuloOA } from './curriculo.js';
+import { paradaDe, paradaVecina } from './momentos_calc.js';
+import { iniciarMomentos } from './momentos.js';
 
 // ¿las preguntas de cierre deben esperar a “Mostrar respuesta”?
 export const respuestaOculta = (app) => !!(app.ajustes && app.ajustes.docente && app.ajustes.ocultarRespuestas !== false);
@@ -12,85 +13,99 @@ export const botonMostrar = (alMostrar) => boton('Mostrar respuesta', alMostrar,
 // en los mensajes de “todavía no” se quita la pista
 export const sinPista = (app, texto) => (respuestaOculta(app) ? String(texto).replace(/\s*Pista:[\s\S]*$/, '') : texto);
 
-const calza = ([m, s], modo, sub) => m === modo && (s === null || s === sub);
-const oasDe = (modo, sub) => OAS.filter((o) => o.secciones.some((x) => calza(x, modo, sub)));
-const ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c3 2.6 9 2.6 12 0v-4.5M22 9v5"/></svg>';
+const oasDe = (modo, sub) => OAS.filter((o) => paradaDe(o.secciones, modo, sub) >= 0);
 
 export function iniciarDocente(app) {
   const $ = (id) => document.getElementById(id);
   let oa = leer('ruta-oa', null), pos = -1;
-  // ruta de un preset de clase (app.rutaAula): se elige como una parada más de la lista y nunca pisa la ruta guardada del profesor (H14)
+  // ruta de una clase guardada (app.rutaAula): se elige como una más de la lista y nunca pisa la ruta que ya tenía el profesor (H14)
   const aula = () => (app.rutaAula ? app.rutaAula() : null);
-  const rotulo = (o) => (o.id === 'preset' ? 'Ruta del preset' : rotuloOA(o));
-
-  const chip = h('button', { id: 'chipDocente', class: 'chip-docente', hidden: true, title: `Modo docente activado: toque para salir (${rotuloTecla('docente')})`, 'aria-label': 'Salir del modo docente',
-    onclick: () => poner(false), html: `${ICONO}<span>Docente</span>` });
-  $('vistaCtl').prepend(chip);
-
-  const sel = h('select', { class: 'go-oa', 'aria-label': 'Objetivo de aprendizaje de la ruta' }, ...OAS.map((o) => h('option', { value: o.id }, `${rotuloOA(o)} · ${o.corto}`)));
-  const ant = h('button', { class: 'btn go-ant', title: `Parada anterior de la ruta (${rotuloTecla('anterior')})`, 'aria-label': 'Parada anterior de la ruta', onclick: () => paso(-1) }, '◀', h('span', {}, ' Anterior'));
-  const sig = h('button', { class: 'btn go-sig', title: `Parada siguiente de la ruta (${rotuloTecla('siguiente')})`, 'aria-label': 'Parada siguiente de la ruta', onclick: () => paso(1) }, h('span', {}, 'Siguiente '), '▶');
-  const cnt = h('span', { class: 'go-cnt', role: 'status' });
-  const tira = h('div', { id: 'guionOA', class: 'guion-oa', hidden: true, role: 'group', 'aria-label': 'Ruta por objetivo de aprendizaje' }, sel, h('div', { class: 'go-fila' }, ant, cnt, sig));
-  $('btnOcultar').after(tira);
-  sel.addEventListener('change', () => { oa = sel.value; if (oa !== 'preset') escribir('ruta-oa', oa); sel.blur(); ubicar(true); });
-
+  const rotulo = (o) => (o.id === 'preset' ? 'Clase guardada' : rotuloOA(o));
   const ruta = () => (oa === 'preset' && aula()) || OAS.find((o) => o.id === oa) || OAS.find((o) => o.id === '8-12') || OAS[0];
-  function pintar() {
-    const o = ruta(), n = o.secciones.length;
-    sel.value = o.id;
-    cnt.textContent = pos < 0 ? `${n} paradas` : `${pos + 1} de ${n}`;
-    ant.disabled = pos === 0;
-    sig.disabled = pos === n - 1;
-  }
-  // dónde queda la sección actual dentro de la ruta (si no es parte de ella, se cambia a una que sí la tenga)
-  function ubicar(elegida = false) {
-    const modo = app.modoId, sub = app.subId;
-    let i = ruta().secciones.findIndex((x) => calza(x, modo, sub));
-    const otras = i < 0 && !elegida && oa !== 'preset' ? oasDe(modo, sub) : [];
-    if (otras.length) { oa = otras[0].id; i = otras[0].secciones.findIndex((x) => calza(x, modo, sub)); }
-    pos = i;
-    pintar();
-  }
-  function paso(d) {
-    const o = ruta(), n = o.secciones.length;
-    const i = pos < 0 ? (d > 0 ? 0 : n - 1) : pos + d;
-    if (i < 0 || i >= n) { aviso(i < 0 ? 'Es la primera parada de la ruta.' : 'Es la última parada de la ruta.', 'info', 2500); return; }
-    oa = o.id; if (oa !== 'preset') escribir('ruta-oa', oa);
-    const [m, s] = o.secciones[i];
-    app.irModo(m, s);
-    // sin el panel a la vista, se anuncia dónde va la clase
-    if ($('panel').classList.contains('oculto') || app.raiz.classList.contains('presentar')) aviso(`${rotulo(o)} · ${i + 1} de ${n}: ${$('modoTitulo').textContent}`, 'info', 3000);
-  }
+  const recordar = () => { if (oa !== 'preset') escribir('ruta-oa', oa); };
 
+  // dónde queda la sección actual dentro de la clase (si no es parte de ella, se cambia a un objetivo que sí la tenga)
+  function ubicar(elegida = false) {
+    let i = paradaDe(ruta().secciones, app.modoId, app.subId);
+    const otras = i < 0 && !elegida && oa !== 'preset' ? oasDe(app.modoId, app.subId) : [];
+    if (otras.length) { oa = otras[0].id; i = paradaDe(otras[0].secciones, app.modoId, app.subId); }
+    pos = i;
+  }
+  function irParada(i) {
+    const [m, s] = ruta().secciones[i];
+    recordar();
+    pos = i;
+    app.irModo(m, s);
+  }
+  // una parada más o una menos, de inmediato (Av Pág pide una segunda pulsación: eso lo cuida momentos.js)
+  function paso(d) {
+    const i = paradaVecina(ruta().secciones, pos, d);
+    if (i < 0) { aviso(d < 0 ? 'Es la primera parada de la clase.' : 'Es la última parada de la clase.', 'info', 2500); return; }
+    irParada(i);
+  }
+  app.clase = {
+    actual: () => { const r = ruta(); return { id: r.id, corto: r.corto, rotulo: rotulo(r), secciones: r.secciones, pos }; },
+    irParada,
+    vecina: (d) => { const i = paradaVecina(ruta().secciones, pos, d); return i < 0 ? null : { i, nombre: app.nombreSeccion(...ruta().secciones[i]) }; },
+    elegir(id) { oa = id; recordar(); ubicar(true); pantalla.pintar(); },
+  };
+  const pantalla = iniciarMomentos(app);
+
+  /* ---------- «Elegir la clase»: al entrar al modo y desde la lista de paradas ---------- */
+  const d = crearDialogo('elegirClase', 'Elegir la clase', 'dlg-clase');
+  let curso = leer('curso', 'todos'), abierta = null; // abierta: el objetivo cuyas secciones se están viendo
+  const fila = (t, detalle, accion, extra = {}) => h('button', { class: 'ec-op', onclick: accion, ...extra }, h('b', {}, t), detalle ? h('small', {}, detalle) : null);
+  const irA = (id, i) => { cerrarDialogo(); oa = id; irParada(i); };
+  function pintarDialogo() {
+    const enSeccion = app.modoId !== 'inicio', partes = [];
+    const g = leer('ultimo', null), r = leer('ruta-oa', null), ult = !enSeccion && g && oasDe(g.id, g.sub);
+    const deAntes = ult && ult.length ? ult.find((o) => o.id === r) || ult[0] : null;
+    const a = aula();
+    partes.push(h('div', { class: 'ec-rapidas' },
+      enSeccion ? fila(`Seguir en «${app.nombreSeccion(app.modoId, app.subId)}»`, 'La clase parte en esta sección', () => cerrarDialogo(), { 'data-foco': true }) : null,
+      deAntes ? fila('Seguir con la última clase', `${rotuloOA(deAntes)} · ${app.nombreSeccion(g.id, g.sub)}`, () => irA(deAntes.id, paradaDe(deAntes.secciones, g.id, g.sub)), { 'data-foco': true }) : null,
+      a ? fila('Clase guardada', a.corto, () => irA('preset', 0), { class: 'ec-op ec-guardada' }) : app.hayPresetGuardado && app.hayPresetGuardado() ? fila('Clase guardada', 'Está desactivada: ábrala para activarla', () => { cerrarDialogo(); app.abrirPreset(); }, { class: 'ec-op ec-guardada' }) : null));
+    partes.push(h('h3', {}, 'Por objetivo de aprendizaje'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Curso' },
+      ...[['todos', 'Todos'], ...CURSOS.map((c) => [c.id, c.nombre])].map(([v, t]) => h('button', { class: 'segb', 'aria-pressed': String(curso === v), onclick: () => { curso = v; abierta = null; pintarDialogo(); } }, t))));
+    partes.push(h('div', { class: 'ec-lista' }, ...OAS.filter((o) => curso === 'todos' || o.curso === curso).flatMap((o) => [
+      fila(`${rotuloOA(o)} · ${o.corto}`, `${CURSOS.find((c) => c.id === o.curso).nombre} · ${o.secciones.length} paradas`, () => { abierta = abierta === o.id ? null : o.id; pintarDialogo(); }, { 'aria-expanded': String(abierta === o.id), 'data-oa': o.id }),
+      abierta === o.id ? h('div', { class: 'ec-paradas', role: 'group', 'aria-label': `Paradas de ${rotuloOA(o)}` }, ...o.secciones.map(([m, s], i) => h('button', { class: 'btn ec-parada', onclick: () => irA(o.id, i) }, h('span', { class: 'ec-n' }, String(i + 1)), app.nombreSeccion(m, s)))) : null,
+    ])));
+    d.cuerpo.replaceChildren(...partes);
+    if (abierta) { const b = d.cuerpo.querySelector(`[data-oa="${abierta}"]`); b.focus({ preventScroll: true }); d.cuerpo.scrollTop = Math.max(0, b.offsetTop - d.cuerpo.offsetTop - 8); }
+  }
+  d.pie.append(boton('Cerrar', () => cerrarDialogo()));
+  app.elegirClase = (origen, id = null) => { app.antesDeVentana(); abierta = id; pintarDialogo(); abrirDialogo(d.el, { origen: origen || document.activeElement }); };
+
+  /* ---------- entrar y salir ---------- */
   function aplicar() {
     const v = !!app.ajustes.docente;
-    app.raiz.classList.toggle('docente', v);
-    chip.hidden = !v;
-    tira.hidden = !v;
-    app.letreros.legible(...(v ? [22, 2.4] : []));
     if (v) ubicar();
-    app.ajustar(); app.reencuadrar(); app.despertar();
+    pantalla.aplicar(v);
   }
   function poner(v) {
-    app.ajustes.docente = !!v;
-    escribir('ajustes', app.ajustes);
+    if (!!v !== !!app.ajustes.docente) { app.ajustes.docente = !!v; escribir('ajustes', app.ajustes); }
     aplicar();
     if (app.modoId === 'inicio') app.irModo('inicio', app.subId); // el botón de la portada dice si está activado
-    aviso(v ? 'Modo docente: letra grande, respuestas ocultas y ruta por objetivo (Re Pág y Av Pág).' : 'Modo docente desactivado.', 'info', 3500);
   }
-
-  // el preset de clase puede traer su propia ruta: aparece primera en la lista y, al activarlo, queda elegida
+  app.ponerDocente = poner;
+  // F2, F4 y los botones: entra y ofrece la clase; si ya se está adentro, sale
+  app.alternarDocente = (origen) => {
+    if (app.ajustes.docente && app.modoId !== 'inicio') { poner(false); return; }
+    poner(true);
+    app.elegirClase(origen);
+  };
+  // «Dar esta clase», en el mapa del currículum: entra al modo en la primera parada
+  app.darClase = (id) => { oa = id; if (!app.ajustes.docente) { app.ajustes.docente = true; escribir('ajustes', app.ajustes); pantalla.aplicar(true); } irParada(0); };
+  app.pasoRuta = paso;
+  // la clase guardada puede traer su propia ruta: al activarla queda elegida
   app.refrescarRutaAula = (activando = false) => {
-    sel.querySelector('option[value="preset"]')?.remove();
     const r = aula();
-    if (r) sel.prepend(h('option', { value: 'preset' }, `Ruta del preset · ${r.corto}`));
     if (r && activando) oa = 'preset';
     else if (!r && oa === 'preset') oa = leer('ruta-oa', null);
-    if (app.ajustes.docente) ubicar(true); else pintar();
+    if (app.modoId) ubicar(true);
+    pantalla.pintar();
   };
-  app.ponerDocente = poner;
-  app.pasoRuta = paso;
-  app.alEntrar.push(() => { if (app.ajustes.docente && app.modoId !== 'inicio') ubicar(); });
+  app.alEntrar.push(() => { if (app.ajustes.docente && app.modoId !== 'inicio') ubicar(); pantalla.entrar(); });
   return { aplicar };
 }

@@ -1,5 +1,5 @@
 // El botón “Clase” (en Más) reúne las herramientas que sirven en cualquier sección: cuaderno de
-// laboratorio, ticket de salida, glosario, preset de clase y modo docente. Ninguna necesita cambiar las secciones una por una.
+// laboratorio, ticket de salida, glosario, clase guardada y modo docente. Ninguna necesita cambiar las secciones una por una.
 import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
 import { rotulo } from './plataforma.js';
@@ -30,8 +30,8 @@ export function iniciarClase(app) {
   const btn = $('btnClase');
   const fila = (texto, detalle, tecla, accion) => h('button', { class: 'cl-op', onclick: () => { cerrarVentanitas(); accion(); } },
     h('span', {}, h('b', {}, texto), h('small', {}, detalle)), tecla ? h('kbd', {}, tecla) : null);
-  const preset = fila('Preset de clase', presets.detalle(), '', () => app.abrirPreset(btn)); // sin tecla propia (D25)
-  const modo = fila('Modo docente', 'Letra grande y respuestas ocultas', rotulo('docente'), () => app.ponerDocente(!app.ajustes.docente));
+  const preset = fila('Clase guardada', presets.detalle(), '', () => app.abrirPreset(btn)); // sin tecla propia (D25)
+  const modo = fila('Modo docente', 'Para proyectar: momentos y preguntas', rotulo('docente'), () => app.alternarDocente(btn));
   modo.classList.add('cl-docente');
   const ocultar = interruptor('Ocultar las respuestas', app.ajustes.ocultarRespuestas !== false, (v) => { app.ajustes.ocultarRespuestas = v; escribir('ajustes', app.ajustes); });
   const caja = h('div', { id: 'claseCaja', class: 'ventanita clase-caja', role: 'group', 'aria-label': 'Herramientas de la clase', hidden: true },
@@ -45,7 +45,7 @@ export function iniciarClase(app) {
     preset.querySelector('small').textContent = presets.detalle();
     preset.setAttribute('aria-pressed', String(presets.activo()));
     modo.setAttribute('aria-pressed', String(!!app.ajustes.docente));
-    modo.querySelector('small').textContent = app.ajustes.docente ? 'Activado: toque para salir' : 'Letra grande y respuestas ocultas';
+    modo.querySelector('small').textContent = app.ajustes.docente ? 'Activado: toque para salir' : 'Para proyectar: momentos y preguntas';
     ocultar.hidden = !app.ajustes.docente;
     ocultar.poner(app.ajustes.ocultarRespuestas !== false);
   });
@@ -55,8 +55,8 @@ export function iniciarClase(app) {
 // F4, N, T, G y, en modo docente, Re Pág / Av Pág. Devuelve true si la tecla era de la clase.
 export function atajoClase(app, e) {
   if (!app.ponerDocente) return false;
-  if (e.key === 'F4') { if (!e.repeat) app.ponerDocente(!app.ajustes.docente); return true; }
-  if ((e.key === 'PageDown' || e.key === 'PageUp') && app.ajustes.docente) { app.pasoRuta(e.key === 'PageDown' ? 1 : -1); return true; }
+  if (e.key === 'F4') { if (!e.repeat) app.alternarDocente(); return true; }
+  if ((e.key === 'PageDown' || e.key === 'PageUp') && app.ajustes.docente) { if (!e.repeat) app.pasoDocente(e.key === 'PageDown' ? 1 : -1); return true; }
   if (e.repeat) return false;
   const k = e.key.toLowerCase();
   if (k === 'n') { app.abrirCuaderno(); return true; }
