@@ -118,7 +118,7 @@ export function escenaTierra(app, grupo) {
     if (m) tl.caja(20.2, 0.015, 0.02, matGuia, -0.2, y, -0.55);
     // las marcas del eje no son letreros que se corran: quedan siempre junto a su línea (solo se agrandan si son muy chicas)
     const mk = rotulo(tl, `${m} %`, X_EJE - 0.12, y, { alto: 0.34, lado: 'der', z: 0 });
-    mk.userData.letrero = false; mk.userData.minPx = 15;
+    mk.userData.letrero = false; mk.userData.minPx = 23; // con 15 quedaban en 9 px
   });
   const columnas = ELEMENTOS_BARRA.map((el, i) => {
     const x = (i - 4) * PASO;
