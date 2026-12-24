@@ -52,12 +52,14 @@ if (TEMA || DOCENTE) { await c.eval(`localStorage.setItem('em3d-ajustes', JSON.s
 const PERFIL_CAPTURAS = SALIDA;
 const captura = async (nombre) => { await c.captura(path.join(SALIDA, `${nombre}.png`)); };
 
-// estado del recuadro izquierdo, con sus propios botones
+// estado del panel «Leer», con sus propios botones: completo (abierto), resumen (plegado) o cerrado (oculto).
+// En el celular es una hoja y no tiene resumen
 const panelEn = async (estado) => {
-  await c.eval(`(()=>{const p=document.getElementById('panel'), b=(id)=>document.getElementById(id).click(), q=${JSON.stringify(estado)};
-    if (q === 'oculto') { if (!p.classList.contains('oculto')) b('btnOcultar'); return; }
-    if (p.classList.contains('oculto')) b('btnVolver');
-    if (p.classList.contains('plegado') !== (q === 'plegado')) b('btnPanel');
+  await c.eval(`(()=>{const a=__em3d, b=(id)=>document.getElementById(id).click(), q=${JSON.stringify({ abierto: 'completo', plegado: 'resumen', oculto: 'cerrado' })}[${JSON.stringify(estado)}];
+    if (a.panelTamano() === q) return;
+    if (q === 'cerrado') { b('btnOcultar'); return; }
+    if (a.panelTamano() === 'cerrado') b('btnVolver');
+    if (a.panelTamano() !== q) b('btnPanel');
   })()`);
   await esperar(180);
 };
@@ -147,9 +149,9 @@ for (const t of TAMANOS) {
   config = `${t[0]}x${t[1]}${DOCENTE ? '-docente' : ''}${DEDO && Math.min(...t) <= 520 ? '-tactil' : ''}${TEMA ? `-${TEMA}` : ''}`;
   log(`— ${t[0]}×${t[1]}${DOCENTE ? ' · Modo docente' : ''}${config.includes('tactil') ? ' · con el dedo' : ''}`);
   const m = espacio[config] = {};
-  // cada sección se mira primero como la encuentra la persona: en el celular, con el panel plegado
+  // cada sección se mira primero como la encuentra la persona: con el resumen en escritorio; en la sala y el celular, cerrado
   if (lista.length) await ir('libre', 300);
-  const entrada = Math.min(...t) <= 520 ? 'plegado' : 'abierto';
+  const celular = Math.min(...t) <= 520, entrada = celular || t[0] >= 1600 ? 'oculto' : 'plegado';
   for (const s of lista) {
     if (!s.startsWith('inicio')) await panelEn(entrada);
     if (PAUSA) await ir(s, PAUSA); else { await ir(s, 300); await quieta(); }
@@ -162,7 +164,7 @@ for (const t of TAMANOS) {
     }
     if (REPOSO) await revisarReposo(s);
     await captura(`${s}_${t[0]}x${t[1]}${SUFIJO}`);
-    for (const estado of inicio ? ['abierto'] : PANELES) {
+    for (const estado of inicio ? ['abierto'] : PANELES.filter((e) => !celular || e !== 'plegado')) {
       if (estado === 'presentar') {
         await panelEn(entrada); await presentar(true);
         const p = await c.eval(JS_ESPACIO);

@@ -45,7 +45,7 @@ export async function correr(h) {
     await clic('.tarjeta', 'Reacciones en la vida diaria', { pausa: 1800 });
     comprobar((await seccion()) === 'cotidianas-evidencias', `la tarjeta abre ${await seccion()}`);
     // las pestañas de abajo cambian de sección
-    await clic('#barra .hito b', 'Combustión', { pausa: 1500 });
+    await clic('#secciones .hito b', 'Combustión', { pausa: 1500 });
     comprobar((await seccion()) === 'cotidianas-combustion', `la pestaña abre ${await seccion()}`);
   }
 

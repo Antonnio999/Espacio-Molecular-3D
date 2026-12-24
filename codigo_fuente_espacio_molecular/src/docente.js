@@ -32,7 +32,7 @@ export function iniciarDocente(app) {
   const sig = h('button', { class: 'btn go-sig', title: `Parada siguiente de la ruta (${rotuloTecla('siguiente')})`, 'aria-label': 'Parada siguiente de la ruta', onclick: () => paso(1) }, h('span', {}, 'Siguiente '), '▶');
   const cnt = h('span', { class: 'go-cnt', role: 'status' });
   const tira = h('div', { id: 'guionOA', class: 'guion-oa', hidden: true, role: 'group', 'aria-label': 'Ruta por objetivo de aprendizaje' }, sel, h('div', { class: 'go-fila' }, ant, cnt, sig));
-  $('panel').querySelector('.panel-cab').after(tira);
+  $('btnOcultar').after(tira);
   sel.addEventListener('change', () => { oa = sel.value; if (oa !== 'preset') escribir('ruta-oa', oa); sel.blur(); ubicar(true); });
 
   const ruta = () => (oa === 'preset' && aula()) || OAS.find((o) => o.id === oa) || OAS.find((o) => o.id === '8-12') || OAS[0];

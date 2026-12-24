@@ -19,14 +19,14 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
     if (!await js(`!!${b}`)) { falla(`${nombre}: no está el botón`); return; }
     await js(`(async()=>{ for (let i=0;i<${veces};i++) { const b=${b}; if (b.getAttribute('aria-disabled')==='true') break; b.focus(); if (b.closest('.sost')) b.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:0})); else b.click(); if (i%5===4) await new Promise(r=>setTimeout(r,16)); } })()`);
     await esperar(200);
-    const antes = await js(`(()=>{const b=${b}; b.scrollIntoView({block:'nearest',inline:'nearest'}); b.focus(); return { dis: b.getAttribute('aria-disabled'), op: +getComputedStyle(b).opacity, foco: document.activeElement===b };})()`);
+    const antes = await js(`(()=>{const b=${b}; b.scrollIntoView({block:'nearest',inline:'nearest'}); b.focus(); return { dis: b.getAttribute('aria-disabled'), borde: getComputedStyle(b).borderTopStyle, foco: document.activeElement===b };})()`);
     // se vacían los avisos anteriores para no confundirlos con la explicación
     await js(`__em3d.anuncio.quitarAviso && __em3d.anuncio.quitarAviso()`); await esperar(60);
     await js(`(()=>{ window.__av=''; const o=new MutationObserver(()=>{ window.__av += ' ' + ${avisoAhora}; }); o.observe(document.getElementById('app'),{subtree:true,childList:true,characterData:true,attributes:true}); const b=${b}; b.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:0})); setTimeout(()=>o.disconnect(),450); })()`);
     await esperar(500);
     const texto = (await js('window.__av')) + ' ' + await js(avisoAhora);
     const foco = await js(`document.activeElement === ${b}`);
-    comprobar(antes.dis === 'true' && antes.op <= 0.6, `${T} ${nombre}: se ve apagado en su tope (aria-disabled=${antes.dis}, opacidad ${antes.op})`);
+    comprobar(antes.dis === 'true' && antes.borde === 'dashed', `${T} ${nombre}: se ve apagado en su tope (aria-disabled=${antes.dis}, borde ${antes.borde})`);
     comprobar(explica.test(texto), `${T} ${nombre}: explica por qué no se puede`);
     comprobar(foco, `${T} ${nombre}: el teclado no pierde el foco`);
   };
@@ -70,7 +70,10 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
   await js(`document.getElementById('salirPres').click()`); await esperar(120); await quieta();
   const d = await js(JS_ESPACIO);
   log(`  ${T} Enlace iónico: ${a.alto} → ${b.alto} px de alto (${sube.toFixed(0)} %) · al salir ${d.alto} px`);
-  if (!celular) comprobar(sube >= 35, `${T} Presentar agranda el modelo de Enlace iónico 35 % o más (${sube.toFixed(0)} %)`);
+  // la meta (35 % más grande que la vista normal de la 1.3.0) se mide en píxeles: desde la 1.4.0 la vista normal también creció
+  const REF = { 1366: 318, 1920: 560 }[tam[0]];
+  if (!celular) comprobar(sube >= 8, `${T} Presentar agranda el modelo de Enlace iónico (${sube.toFixed(0)} %)`);
+  if (REF) comprobar(b.alto >= REF * 1.35, `${T} en Presentar el modelo mide ${Math.round((b.alto / REF - 1) * 100)} % más que en la vista normal de la 1.3.0 (35 % o más)`);
   comprobar(Math.abs(d.alto - a.alto) <= a.alto * 0.06, `${T} al salir de Presentar el modelo vuelve a su tamaño`);
   // con la animación terminada (los iones ya unidos), solo se informa
   await ir('enlace-ionico'); await esperar(9500); await quieta();
@@ -100,14 +103,14 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
   await captura(`comparar_${T}`);
 
   /* ---------- 5. en el celular, un recuadro a la vez ---------- */
-  if (celular) for (const [s, sel, btn] of [['atomo-armar', '.panel-der', '.pd-plegar'], ['cotidianas-rapidez', '#graficoVivo', '.gv-plg']]) {
-    await ir(s); await panel('plegado'); await js(`document.querySelector('${sel} ${btn}').click()`); await esperar(350);
-    const der = () => js(`(()=>{const e=document.querySelector('${sel}'); return e.classList.contains('plegado') || !e.offsetWidth ? 'cerrado' : 'abierto';})()`);
-    comprobar(await der() === 'abierto', `${T} ${s}: el recuadro derecho se abre`);
+  if (celular) for (const [s, sel] of [['atomo-armar', '.panel-der'], ['cotidianas-rapidez', '#graficoVivo']]) {
+    await ir(s); await panel('oculto'); await js(`document.getElementById('btnHoja').click()`); await esperar(350);
+    const der = () => js(`document.querySelector('${sel}').offsetWidth ? 'abierto' : 'cerrado'`);
+    comprobar(await der() === 'abierto', `${T} ${s}: la hoja derecha se abre con su botón`);
     await panel('abierto'); await esperar(200);
-    comprobar(await der() === 'cerrado', `${T} ${s}: al abrir el izquierdo, el derecho se cierra`);
-    await panel('plegado'); await esperar(200);
-    comprobar(await js(`!!document.querySelector('${sel}').offsetWidth`), `${T} ${s}: al plegar el izquierdo, vuelve la cabecera del derecho`);
+    comprobar(await der() === 'cerrado', `${T} ${s}: al abrir «Leer», la derecha se cierra`);
+    await panel('oculto'); await esperar(200);
+    comprobar(await js(`(()=>{const b=document.getElementById('btnHoja'); return !!b.offsetWidth && !b.disabled;})()`), `${T} ${s}: al cerrar «Leer», el botón de la hoja sigue a la vista`);
   }
 
   /* ---------- 6. autoría legible en las imágenes, en las 6 paletas ---------- */

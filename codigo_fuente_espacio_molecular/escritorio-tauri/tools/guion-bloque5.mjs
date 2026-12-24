@@ -14,7 +14,7 @@ export async function correr(h) {
   const estadoPanel = () => js(`(()=>{const p=document.getElementById('panel').classList; return p.contains('oculto') ? 'oculto' : p.contains('plegado') ? 'plegado' : 'abierto';})()`);
   log(`— Bloque 5 · ${W}×${ALTO} —`);
 
-  if (acostado) comprobar((await estadoPanel()) === 'plegado', 'celular acostado: el panel izquierdo parte plegado');
+  if (acostado) comprobar((await estadoPanel()) === 'oculto', 'celular acostado: «Leer» parte cerrado');
 
   await irA('nomenclatura', 'nombres');
   await clic('#barra button', 'Comprobar', { pausa: 500 });
@@ -68,10 +68,10 @@ export async function correr(h) {
     await irA(id, sub);
     for (const caso of ['plegado', 'abierto', 'derecha']) {
       if (caso === 'derecha') {
-        const hay = await js(`!!document.querySelector('.panel-der.plegado .pd-plegar, #graficoVivo.plegado .gv-plg')`);
+        const hay = await js(`(()=>{const b=document.getElementById('btnHoja'); return !b.hidden && !b.disabled && b.getAttribute('aria-expanded') === 'false';})()`);
         if (!hay) continue;
-        await clic('.panel-der.plegado .pd-plegar, #graficoVivo.plegado .gv-plg', '', { pausa: 1200 });
-        comprobar((await estadoPanel()) === 'plegado', `${id}-${sub}: al abrir el recuadro derecho se pliega el izquierdo`);
+        await clic('#btnHoja', '', { pausa: 1200 });
+        comprobar((await estadoPanel()) === 'oculto', `${id}-${sub}: al abrir la hoja derecha se cierra «Leer»`);
       } else { await panel(caso); await esperar(1200); }
       await sinSolapes(`${id}-${sub} [${caso}]`);
       const tapados = await js(`(()=>[...document.querySelectorAll('#barra button, #barra select, #barra input')].filter((e) => {

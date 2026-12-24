@@ -7,6 +7,7 @@ import { colorDe, EL } from '../../quimica.js';
 import { molde } from '../../lotes.js';
 import { atomo } from './reac_comun.js';
 import { v3 } from './taller.js';
+import { sobreLaBarra } from '../comun.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { anatomia } from './nomenclatura_calc.js';
 
@@ -159,7 +160,7 @@ export function tablonNombres(app) {
   };
   plg.addEventListener('click', () => plegar(!caja.classList.contains('plegada')));
   plegar(false);
-  const el = h('div', { class: 'nom-base', 'data-reserva-abajo': '' }, caja);
+  const el = h('div', { class: 'nom-base' }, caja);
   function ver(k) {
     visto = k;
     pestanas.querySelectorAll('.nom-pb').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.sis === k)));
@@ -177,24 +178,13 @@ export function tablonNombres(app) {
     }
     meta.innerHTML = datos.meta || '';
   }
-  let antes = '';
-  function ajustar() {
-    const A = app.raiz.getBoundingClientRect(), b = app.barra.getBoundingClientRect(), a = app.areaLibre();
-    el.style.left = `${a.x0}px`; el.style.width = `${a.x1 - a.x0}px`;
-    el.style.bottom = b.height ? `${Math.max(8, A.bottom - b.top + 8)}px` : '12px';
-    const ahora = `${a.x0}|${a.x1}|${el.style.bottom}|${caja.offsetHeight}`;
-    if (ahora !== antes) { antes = ahora; app.reencuadrar(); }
-  }
-  const ro = new ResizeObserver(ajustar);
-  app.raiz.append(el);
-  for (const o of [app.barra, app.raiz, app.panel, caja]) ro.observe(o);
-  requestAnimationFrame(ajustar);
+  const pieza = sobreLaBarra(app, el);
   return {
     el,
     // { titulo (HTML), nombres: { tradicional, stock, sistematica } | null, meta (HTML) }
     poner(d) { datos = d; pintar(); },
     ocultar(v) { oculto = v; pintar(); },
-    quitar() { ro.disconnect(); el.remove(); },
+    quitar: pieza.quitar,
   };
 }
 // “2 × (+3) + 3 × (−2) = 0”

@@ -1,0 +1,218 @@
+// El marco de la pantalla (1.4.0): riel a la izquierda, panel «Leer», una hoja a la derecha y la barra de abajo.
+// En el celular no hay riel: sus mismos botones pasan a la fila de arriba y a la de abajo. Aquí se reparten los botones,
+// se abren y cierran los recuadros y se mide lo que ocupan; el dibujo está en plantilla.html y la zona libre en area_calc.js.
+import { ventanita, cerrarVentanitas, VERTICAL, ACOSTADO, SALA } from './ui.js';
+import { leer, escribir } from './almacen.js';
+
+const $ = (id) => document.getElementById(id);
+const CLAVE_ACOSTADO = 'panel-acostado'; // celular acostado: 'abierto' o 'plegado' (viene de la 1.3.0)
+const CLAVE_PANEL = 'panel-tamano';      // { escritorio, sala }: 'resumen', 'completo' o 'cerrado'
+// controles del panel sin los que la sección no se puede usar: ahí «Leer» parte completo
+const TRABAJO = '.pal-b, .nom-rejilla, [data-trabajo]';
+
+export function iniciarMarco(app) {
+  const raiz = app.raiz, panel = $('panel'), cab = panel.querySelector('.panel-cab'), riel = $('arribaIzq'), ctl = $('vistaCtl'), pie = $('pie'), inferior = $('inferior');
+  const bLeer = $('btnVolver'), bHoja = $('btnHoja'), bMas = $('btnMas'), bSec = $('btnSecciones'), bPanel = $('btnPanel'), bPreg = $('preguntasBtn');
+  const compacto = () => VERTICAL.matches || ACOSTADO.matches;
+  app.compacto = compacto;
+
+  /* ---------- dónde va cada botón ---------- */
+  const caja = $('masCaja');
+  ventanita(bMas, caja);
+  // al elegir algo, «Más» se cierra; acercar, alejar, el piso y los letreros se pueden tocar varias veces seguidas
+  caja.addEventListener('click', (e) => { const b = e.target.closest('.vbtn'); if (b && !b.matches('#btnAcercar, #btnAlejar, #btnPiso, #btnLetreros')) cerrarVentanitas($('claseCaja')); });
+  function repartir() {
+    const cel = compacto(), vista = [$('btnCentrar'), $('btnLetreros'), $('btnPresentar')];
+    if (cel) { pie.append(bLeer, bHoja, bPreg); ctl.before(cab); } else { $('btnMenu').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
+    if (VERTICAL.matches) caja.prepend(...vista); else bMas.before(...vista);
+    pie.hidden = !cel;
+  }
+
+  /* ---------- panel «Leer»: cerrado (clase oculto), resumen (clase plegado) o completo ---------- */
+  const tamano = () => (panel.classList.contains('oculto') ? 'cerrado' : panel.classList.contains('plegado') ? 'resumen' : 'completo');
+  const poner = (t) => { panel.classList.toggle('oculto', t === 'cerrado'); panel.classList.toggle('plegado', t !== 'completo'); pintarPanel(); };
+  function pintarPanel() {
+    const t = tamano();
+    bLeer.setAttribute('aria-expanded', String(t !== 'cerrado'));
+    bPanel.setAttribute('aria-expanded', String(t === 'completo'));
+    bPanel.textContent = t === 'completo' ? 'Leer menos' : 'Leer más';
+  }
+  app.panelTamano = tamano;
+  app.panelEn = (t) => {
+    if (compacto() && t === 'resumen') t = 'completo'; // en el celular «Leer» es una hoja: abierta o cerrada
+    if (t === tamano()) return;
+    if (t !== 'cerrado') app.dejarLugar('panel', t);
+    poner(t);
+    marco.medir();
+    if (app.libreCfg) app.reencuadrar(); else app.zonaCambio();
+  };
+  app.plegarPanel = () => { if (compacto()) app.panelEn('cerrado'); };
+  // Un recuadro por lado y, en el celular, uno solo en toda la pantalla: antes de abrir uno se cierran los que estorban
+  app.dejarLugar = (quien, t) => {
+    const cel = compacto();
+    if (quien !== 'preguntas' && (cel || t === 'completo')) app.anuncio.cerrarPreguntas();
+    if (quien !== 'panel') { if (cel) app.panelEn('cerrado'); else if (quien === 'preguntas' && tamano() === 'completo') app.panelEn('resumen'); }
+    if (cel && quien !== 'hoja') app.abrirHoja(false);
+    if (quien !== 'ficha' && (cel || quien === 'hoja') && !$('ficha').hidden) app.ficha.ocultar();
+  };
+  const recordar = () => {
+    if (ACOSTADO.matches) escribir(CLAVE_ACOSTADO, tamano() === 'cerrado' ? 'plegado' : 'abierto');
+    else if (!compacto()) escribir(CLAVE_PANEL, { ...leer(CLAVE_PANEL, {}), [SALA.matches ? 'sala' : 'escritorio']: tamano() });
+  };
+  const deEntrada = () => {
+    if (ACOSTADO.matches) return leer(CLAVE_ACOSTADO, null) === 'abierto' ? 'completo' : 'cerrado';
+    if (compacto()) return 'cerrado';
+    if (panel.querySelector(TRABAJO)) return 'completo';
+    const g = leer(CLAVE_PANEL, null) || {};
+    return SALA.matches ? g.sala || 'cerrado' : g.escritorio || 'resumen';
+  };
+  $('btnOcultar').addEventListener('click', () => { app.panelEn('cerrado'); recordar(); bLeer.focus({ preventScroll: true }); });
+  bPanel.addEventListener('click', () => { app.panelEn(tamano() === 'completo' ? 'resumen' : 'completo'); recordar(); });
+  bLeer.addEventListener('click', () => {
+    const t = tamano();
+    app.panelEn(compacto() ? (t === 'cerrado' ? 'completo' : 'cerrado') : t === 'resumen' ? 'completo' : 'resumen');
+    recordar();
+    if (tamano() !== 'cerrado') (compacto() ? $('btnOcultar') : bPanel).focus({ preventScroll: true });
+  });
+  // «Animar» y «Reaccionar» necesitan la escena a la vista: el panel completo se achica a resumen (no se cierra)
+  $('barra').addEventListener('click', (e) => { if (!compacto() && tamano() === 'completo' && e.target.closest('.baccion') && !panel.querySelector(TRABAJO)) app.panelEn('resumen'); });
+  // resumen: el primer párrafo de la explicación
+  const resumen = $('panelResumen');
+  let escrito = null;
+  const pintarResumen = () => {
+    const todos = [...$('panelCuerpo').querySelectorAll('.ptxt')].filter((x) => !x.closest('[hidden], .preg') && x.textContent.trim().length > 20);
+    const p = todos.find((x) => !x.classList.contains('suave')) || todos[0], t = p ? p.innerHTML : '';
+    if (t !== escrito) { escrito = t; resumen.innerHTML = t; resumen.hidden = !t; }
+  };
+  let pedido = 0;
+  new MutationObserver(() => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; pintarResumen(); }); }).observe($('panelCuerpo'), { childList: true, subtree: true, characterData: true });
+
+  /* ---------- hoja de la derecha: Lewis, ficha, tablero o gráfico ---------- */
+  let hoja = null, ojoHoja = null; // { el, nombre, corto, icono, alCambiar }
+  const abierta = () => !!hoja && !hoja.el.hidden && !hoja.el.classList.contains('oculto');
+  function pintarHoja() {
+    bHoja.hidden = !hoja;
+    if (!hoja) return;
+    bHoja.disabled = hoja.el.hidden; // una hoja sin contenido no se abre
+    bHoja.setAttribute('aria-expanded', String(abierta()));
+    bHoja.title = hoja.el.hidden ? `${hoja.nombre}: todavía no hay nada que mostrar` : hoja.nombre;
+    bHoja.setAttribute('aria-label', bHoja.title);
+  }
+  // Cada sección anuncia su hoja al crearla. Abierta o cerrada va en la clase oculto; hidden es «todavía sin contenido»
+  app.ponerHoja = (d) => {
+    if (ojoHoja) { ojoHoja.disconnect(); ojoTam.unobserve(hoja.el); }
+    hoja = d; ojoHoja = null;
+    if (hoja) {
+      bHoja.innerHTML = `${hoja.icono}<span class="rb-t">${hoja.corto}</span>`;
+      ojoHoja = new MutationObserver(() => { pintarHoja(); marco.medir(); });
+      ojoHoja.observe(hoja.el, { attributes: true, attributeFilter: ['class', 'hidden'] });
+      ojoTam.observe(hoja.el);
+    }
+    pintarHoja();
+  };
+  app.quitarHoja = (el) => { if (hoja && hoja.el === el) app.ponerHoja(null); };
+  app.hojaAbierta = abierta;
+  app.abrirHoja = (si, { foco = false } = {}) => {
+    if (!hoja || hoja.el.classList.contains('oculto') === !si || (si && hoja.el.hidden)) return;
+    if (si) app.dejarLugar('hoja');
+    hoja.el.classList.toggle('oculto', !si);
+    pintarHoja();
+    if (hoja.alCambiar) hoja.alCambiar(si);
+    marco.medir();
+    if (app.libreCfg) app.reencuadrar(); else app.zonaCambio();
+    if (foco) { const b = si ? hoja.el.querySelector('.hoja-x') : bHoja; if (b) b.focus({ preventScroll: true }); }
+  };
+  bHoja.addEventListener('click', () => app.abrirHoja(!abierta(), { foco: true }));
+
+  /* ---------- secciones del módulo: se abren desde el título ---------- */
+  const secciones = $('secciones');
+  ventanita(bSec, secciones);
+  app.ponerSecciones = (linea) => {
+    secciones.replaceChildren(...(linea ? [linea] : []));
+    secciones.hidden = true; bSec.setAttribute('aria-expanded', 'false');
+    bSec.disabled = !linea;
+    bSec.title = linea ? 'Ver las secciones de este módulo' : '';
+    if (linea) linea.addEventListener('click', (e) => { if (e.target.closest('.hito')) { const conTecla = !e.detail; cerrarVentanitas(); if (conTecla) setTimeout(() => bSec.focus({ preventScroll: true }), 60); } }, true);
+  };
+  bSec.addEventListener('click', () => {
+    if (secciones.hidden) return;
+    const s = secciones.querySelector('[aria-selected="true"]');
+    if (s) { s.scrollIntoView({ block: 'nearest' }); s.focus({ preventScroll: true }); }
+  });
+
+  /* ---------- medidas que usa la hoja de estilos ---------- */
+  const marco = {
+    medir() {
+      const A = raiz.getBoundingClientRect(), S = raiz.style;
+      if (!A.width || raiz.classList.contains('en-portada')) return;
+      const rect = (e) => { if (!e || e.hidden || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return r.height > 1 ? r : null; };
+      const px = (k, v) => { const t = `${Math.round(v)}px`; if (S.getPropertyValue(k) !== t) S.setProperty(k, t); };
+      const cel = compacto();
+      // piso: hasta dónde llega lo de abajo (barra, fila de botones, barra rápida y ecuación); sobre: también la frase
+      let piso = A.bottom;
+      for (const e of inferior.children) {
+        if (e.id === 'fraseCaja') continue;
+        for (const x of e.matches('[data-reserva-abajo]') ? e.children : [e]) { const r = rect(x); if (r) piso = Math.min(piso, r.top); }
+      }
+      const fr = rect($('anuncio'));
+      px('--piso', A.bottom - piso); px('--sobre', A.bottom - Math.min(piso, fr ? fr.top : piso));
+      const des = rect($('desafio'));
+      px('--des-alto', des ? des.bottom - A.top : 0);
+      const p = rect(panel), c = rect(cab), preg = rect($('preguntasCaja')), sal = rect($('salirPres')) || rect($('verUI'));
+      const hojas = [hoja && hoja.el, $('ficha'), $('desLista')].map(rect).filter(Boolean);
+      const finIzq = cel ? 0 : (p || c || rect(riel) || { right: A.left }).right - A.left;
+      px('--panel-fin', p && !cel ? p.bottom - A.top : 8);
+      // la frase y lo que va sobre la barra se centran entre los recuadros que llegan hasta ahí abajo
+      const X0 = inferior.getBoundingClientRect().left, bajo = (r) => r && r.bottom > piso - 70 && r.top < piso && r.width < A.width * 0.7;
+      px('--fr-izq', Math.max(0, ...[p, preg].filter(bajo).map((r) => r.right - X0)));
+      px('--fr-der', Math.max(0, ...hojas.filter(bajo).map((r) => A.right - r.left)));
+      // arriba al centro: entre el título y la hoja; en el celular, en la fila de arriba si cabe y, si no, debajo
+      const alta = hojas.filter((r) => r.top < A.top + 90 && r.left > A.left + A.width * 0.4).map((r) => A.right - r.left);
+      const der = Math.max(sal ? A.right - sal.left : 0, ...alta) + 12;
+      if (cel) {
+        const vc = rect(ctl), a = (c ? c.right - A.left : 0) + 8, b = vc ? A.right - vc.left + 8 : der;
+        const ancho = Math.max(0, ...[...app.centro.children].filter((e) => rect(e)).map((e) => e.scrollWidth));
+        const cabe = ACOSTADO.matches && !alta.length && ancho <= A.width - a - b;
+        raiz.classList.toggle('centro-abajo', !cabe && !!c);
+        px('--centro-izq', cabe ? a : ACOSTADO.matches && p ? p.right - A.left + 8 : 8); px('--centro-der', cabe ? b : ACOSTADO.matches ? der : 8);
+      } else { raiz.classList.remove('centro-abajo'); px('--centro-izq', finIzq + 12); px('--centro-der', der); }
+      // tableros: bajo los selectores de arriba (o el título, si va suelto) y al lado de los recuadros
+      const ce = [...app.centro.children].map(rect).filter(Boolean), suelto = !cel && p && p.height < 70;
+      px('--tb-izq', cel ? (ACOSTADO.matches && p ? p.right - A.left : 0) : suelto ? rect(riel) ? riel.getBoundingClientRect().right - A.left : 0 : finIzq);
+      px('--tb-der', Math.max(0, ...hojas.filter((r) => r.left > A.left + A.width * 0.4).map((r) => A.right - r.left)));
+      px('--tb-top', Math.max(0, ...ce.map((r) => r.bottom - A.top), suelto ? p.bottom - A.top : 0, cel && c ? c.bottom - A.top : 0, sal ? sal.bottom - A.top : 0));
+      raiz.classList.toggle('hoja-abierta', !!(p || preg || hojas.length));
+      if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo vuelve a medir su alto
+    },
+    // al entrar a una sección o cambiar de pantalla: cada botón en su lugar y el panel del tamaño que corresponde
+    entrada() { repartir(); pintarResumen(); poner(deEntrada()); marco.medir(); },
+  };
+  app.medirMarco = marco.medir;
+  let p = 0;
+  const ojoTam = new ResizeObserver(() => { if (!p) p = requestAnimationFrame(() => { p = 0; marco.medir(); }); });
+  for (const e of [panel, cab, inferior, app.centro, ctl, $('desafio'), $('ficha'), $('salirPres'), $('verUI'), $('preguntasCaja'), $('anuncio')]) ojoTam.observe(e);
+  for (const m of [VERTICAL, ACOSTADO, SALA]) m.addEventListener('change', () => { cerrarVentanitas(); app.anuncio.cerrarPreguntas(); marco.entrada(); if (compacto()) app.abrirHoja(false); app.zonaCambio(); });
+  iniciarManijas(raiz);
+  pintarPanel();
+  repartir();
+  return marco;
+}
+
+// Celular vertical: las hojas suben desde abajo y se cierran deslizando su cabecera hacia abajo (hace lo mismo que su ×)
+function iniciarManijas(raiz) {
+  let el = null, y0 = 0, id = null;
+  const soltar = (e) => {
+    if (!el || e.pointerId !== id) return;
+    const hoja = el, d = e.type === 'pointerup' ? e.clientY - y0 : 0;
+    el = null; hoja.style.transform = '';
+    if (d > 60) hoja.querySelector('.hoja-x').click();
+  };
+  raiz.addEventListener('pointerdown', (e) => {
+    const c = VERTICAL.matches && e.target.closest('#panel, .panel-der, #graficoVivo, #ficha, #preguntasCaja');
+    if (!c || e.clientY - c.getBoundingClientRect().top > 48 || e.target.closest('button, input, select, a')) return;
+    el = c; y0 = e.clientY; id = e.pointerId;
+  });
+  window.addEventListener('pointermove', (e) => { if (el && e.pointerId === id) el.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+  window.addEventListener('pointerup', soltar);
+  window.addEventListener('pointercancel', soltar);
+}

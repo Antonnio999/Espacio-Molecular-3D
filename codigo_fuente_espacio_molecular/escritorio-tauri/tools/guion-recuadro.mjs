@@ -1,4 +1,4 @@
-// Recuadros: ocultar hacia el lado, volver achicado, y que los tableros no queden tapados. También el buscador del inicio.
+// Panel «Leer»: resumen, completo y cerrado con ×, y que los tableros no queden tapados. También el buscador del inicio.
 //   node tools/verificar-v2.mjs --salida=recuadro --solo=materia-mezclas --guion=recuadro
 export const seccion = 'materia-mezclas';
 
@@ -17,21 +17,29 @@ export async function correr({ c, esperar, captura, log, tam }) {
     return (p.classList.contains('oculto')?'oculto':p.classList.contains('plegado')?'achicado':'abierto')+' · recuadro '+Math.round(r.width)+'×'+Math.round(r.height)+(q?' · tablero '+Math.round(q.left)+','+Math.round(q.top)+(tapa?' · TAPADO':' · libre'):'')})()`);
 
   await clic('#barra .segb', 'Clasificar');
-  if (await js(`document.getElementById('panel').classList.contains('plegado')`)) await clic('#btnPanel');
-  log(`  abierto → ${await estado()}`);
-  await clic('#btnPanel'); log(`  achicado → ${await estado()}`); await captura('achicado');
-  await clic('#btnOcultar'); log(`  oculto → ${await estado()}`); await captura('oculto');
-  await clic('#btnVolver'); log(`  volver → ${await estado()}`);
-  await clic('#btnPanel'); log(`  abrir → ${await estado()}`);
-  await clic('#btnOcultar'); log(`  ocultar estando abierto → ${await estado()}`);
-  await ir('modelos', 'comparar'); log(`  otra sección, sigue oculto → ${await estado()}`);
-  await clic('#btnVolver'); log(`  volver → ${await estado()}`); await captura('comparar-achicado');
+  // cada cambio tiene un estado esperado y el tablero nunca queda debajo
+  const debe = async (q, que) => { const e = await estado(); log(`${e.startsWith(q) && !e.includes('TAPADO') ? 'BIEN ' : 'FALLA'} ${que} → ${e}`); };
+  const cel = await js('__em3d.compacto()');
+  if (cel) {
+    await debe('oculto', 'al entrar, cerrado');
+    await clic('#btnVolver'); log(`${(await estado()).startsWith('abierto') ? 'BIEN ' : 'FALLA'} Leer abre la hoja, que sube por encima del tablero → ${await estado()}`); await captura('hoja');
+    await clic('#btnOcultar'); await debe('oculto', '× la cierra');
+    return;
+  }
+  if (!(await js(`document.getElementById('panel').classList.contains('plegado')`))) await clic('#btnPanel');
+  await debe('achicado', 'resumen'); await captura('achicado');
+  await clic('#btnPanel'); await debe('abierto', 'Leer más'); await captura('abierto');
+  await clic('#btnPanel'); await debe('achicado', 'Leer menos');
+  await clic('#btnOcultar'); await debe('oculto', '× lo cierra'); await captura('oculto');
+  await clic('#btnVolver'); await debe('achicado', 'Leer lo vuelve a abrir en resumen');
+  await clic('#btnPanel'); await clic('#btnOcultar'); await debe('oculto', '× estando completo');
+  await ir('modelos', 'comparar'); await debe('oculto', 'otra sección, sigue cerrado');
+  await clic('#btnVolver'); await debe('achicado', 'y vuelve con Leer'); await captura('comparar-achicado');
+  // la hoja de la derecha: un solo ×, y su botón del riel la trae de vuelta
   await ir('atomo', 'armar');
-  await clic('.panel-der .btn-ocultar'); await captura('ficha-oculta');
-  log(`  ficha del átomo → ${await js(`(()=>{const e=document.querySelector('.panel-der'); const r=e.getBoundingClientRect(); return (e.classList.contains('oculto')?'oculta':'a la vista')+' '+Math.round(r.width)+' px de ancho, borde derecho '+Math.round(innerWidth-r.right)})()`)}`);
-  await clic('.panel-der .pestana-volver');
-  log(`  ficha al volver → ${await js(`(()=>{const e=document.querySelector('.panel-der'); return (e.classList.contains('oculto')?'oculta':'a la vista')+(e.classList.contains('plegado')?', achicada':', abierta')})()`)}`);
-  await captura('ficha-vuelta');
+  const hoja = () => js(`(()=>{const e=document.querySelector('.panel-der'), b=document.getElementById('btnHoja'); return (e.offsetWidth ? 'abierta' : 'cerrada') + ' · botón ' + b.textContent + ' ' + b.getAttribute('aria-expanded');})()`);
+  await clic('.panel-der .hoja-x'); log(`${(await hoja()) === 'cerrada · botón Ficha false' ? 'BIEN ' : 'FALLA'} ficha del átomo con × → ${await hoja()}`); await captura('ficha-cerrada');
+  await clic('#btnHoja'); log(`${(await hoja()) === 'abierta · botón Ficha true' ? 'BIEN ' : 'FALLA'} ficha con su botón del riel → ${await hoja()}`); await captura('ficha-vuelta');
 
   // buscador del inicio: escribir mal (falta una letra) y sin tildes
   await ir('inicio');

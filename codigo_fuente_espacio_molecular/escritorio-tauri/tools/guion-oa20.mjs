@@ -68,7 +68,7 @@ export async function correr(h) {
     await clic('.tarjeta', 'Estequiometría', { pausa: 2000 });
     comprobar((await seccion()) === 'estequiometria-mol', `la tarjeta abre ${await seccion()}`);
     for (const sub of [...SUBS.slice(1), 'mol']) {
-      await clic('#barra .hito b', PESTANA[sub], { pausa: 1600 });
+      await clic('#secciones .hito b', PESTANA[sub], { pausa: 1600 });
       comprobar((await seccion()) === `estequiometria-${sub}`, `la pestaña abre ${await seccion()}`);
     }
     await revisar('acceso-mol');
@@ -320,9 +320,9 @@ export async function correr(h) {
       if (p) await parte(p);
       if (sub !== 'molar') await clic('#barra .baccion', '', { pausa: 800 });
       const otra = sub === 'mol' ? 'molar' : 'mol';
-      await clic('#barra .hito b', PESTANA[otra], { pausa: 1500 });
+      await clic('#secciones .hito b', PESTANA[otra], { pausa: 1500 });
       await limpio(`${sub} → ${otra}`);
-      await clic('#barra .hito b', PESTANA[sub], { pausa: 1500 });
+      await clic('#secciones .hito b', PESTANA[sub], { pausa: 1500 });
       comprobar((await seccion()) === `estequiometria-${sub}`, `vuelve a ${await seccion()}`);
     }
     await ir('moleculas', 1500); await limpio('al salir de Estequiometría');

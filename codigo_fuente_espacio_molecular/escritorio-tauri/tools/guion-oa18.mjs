@@ -59,7 +59,7 @@ export async function correr(h) {
     await clic('.tarjeta', 'Conservación de la masa', { pausa: 2000 });
     comprobar((await seccion()) === 'conservacion-abierto', `la tarjeta abre ${await seccion()}`);
     for (const sub of [...SUBS.slice(1), 'abierto']) {
-      await clic('#barra .hito b', PESTANA[sub], { pausa: 1600 });
+      await clic('#secciones .hito b', PESTANA[sub], { pausa: 1600 });
       comprobar((await seccion()) === `conservacion-${sub}`, `la pestaña abre ${await seccion()}`);
     }
   }
@@ -190,10 +190,10 @@ export async function correr(h) {
       await abrir(sub);
       if (sub !== 'datos') await clic('#barra .baccion', '', { pausa: 800 });
       const otra = sub === 'abierto' ? 'asado' : 'abierto';
-      await clic('#barra .hito b', PESTANA[otra], { pausa: 1500 });
+      await clic('#secciones .hito b', PESTANA[otra], { pausa: 1500 });
       const e = await js(`({ preg: !!__em3d.anuncio.hayPregunta() })`);
       comprobar(!e.preg, `${sub} → ${otra}: sin pregunta huérfana`);
-      await clic('#barra .hito b', PESTANA[sub], { pausa: 1500 });
+      await clic('#secciones .hito b', PESTANA[sub], { pausa: 1500 });
       comprobar((await seccion()) === `conservacion-${sub}`, `vuelve a ${await seccion()}`);
     }
     await h.abrirPagina();

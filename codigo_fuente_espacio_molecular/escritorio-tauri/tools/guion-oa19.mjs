@@ -55,7 +55,7 @@ export async function correr(h) {
     await clic('.tarjeta', 'Compuestos y nomenclatura', { pausa: 2000 });
     comprobar((await seccion()) === 'nomenclatura-fabrica', `la tarjeta abre ${await seccion()}`);
     for (const sub of [...SUBS.slice(1), 'fabrica']) {
-      await clic('#barra .hito b', PESTANA[sub], { pausa: 1600 });
+      await clic('#secciones .hito b', PESTANA[sub], { pausa: 1600 });
       comprobar((await seccion()) === `nomenclatura-${sub}`, `la pestaña abre ${await seccion()}`);
     }
   }
@@ -305,10 +305,10 @@ export async function correr(h) {
       await abrir(sub, 1500);
       if (sub === 'formacion') await clic('#barra .baccion', '', { pausa: 700 });
       const otra = sub === 'fabrica' ? 'casa' : 'fabrica';
-      await clic('#barra .hito b', PESTANA[otra], { pausa: 1500 });
+      await clic('#secciones .hito b', PESTANA[otra], { pausa: 1500 });
       comprobar(!(await js(`!!__em3d.anuncio.hayPregunta()`)), `${sub} → ${otra}: sin pregunta huérfana`);
       comprobar(await js(`document.querySelectorAll('.nom-base').length <= 1 && document.querySelectorAll('.pista3d').length <= 1`), `${sub} → ${otra}: sin recuadros repetidos`);
-      await clic('#barra .hito b', PESTANA[sub], { pausa: 1500 });
+      await clic('#secciones .hito b', PESTANA[sub], { pausa: 1500 });
       comprobar((await seccion()) === `nomenclatura-${sub}`, `vuelve a ${await seccion()}`);
     }
     await ir('estequiometria-mol', 1500);

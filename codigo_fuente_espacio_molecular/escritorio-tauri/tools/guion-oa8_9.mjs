@@ -65,14 +65,14 @@ export async function correr(h) {
     await clic('.tarjeta', 'Electrizar y riesgos', { pausa: 2000 });
     comprobar((await seccion()) === 'cargas-electroscopio', `la tarjeta abre ${await seccion()}`);
     for (const [t, id] of [['Riesgos', 'riesgos'], ['Electroscopio', 'electroscopio']]) {
-      await clic('#barra .hito b', t, { pausa: 1700 });
+      await clic('#secciones .hito b', t, { pausa: 1700 });
       comprobar((await seccion()) === `cargas-${id}`, `la pestaña abre ${await seccion()}`);
     }
     await ir('inicio-tarjetas', 1500);
     await clic('.tarjeta', 'Generar electricidad', { pausa: 2000 });
     comprobar((await seccion()) === 'generacion-pila', `la tarjeta abre ${await seccion()}`);
     for (const [t, id] of [['Panel solar', 'panel'], ['Centrales', 'generador'], ['Chile', 'matriz'], ['Pilas', 'pila']]) {
-      await clic('#barra .hito b', t, { pausa: 1700 });
+      await clic('#secciones .hito b', t, { pausa: 1700 });
       comprobar((await seccion()) === `generacion-${id}`, `la pestaña abre ${await seccion()}`);
     }
   }

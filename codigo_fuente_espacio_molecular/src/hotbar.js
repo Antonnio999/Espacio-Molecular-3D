@@ -41,7 +41,7 @@ export function iniciarHotbar(a) {
     return c;
   });
   raizBar.append(...casillas, h('span', { class: 'hb-ayuda' }));
-  app.raiz.append(raizBar);
+  document.getElementById('barra').before(raizBar);
   pintar();
   window.addEventListener('pointerdown', (e) => { ultimoTipo = e.pointerType || 'mouse'; }, true);
 

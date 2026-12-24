@@ -165,7 +165,7 @@ export async function correr(h) {
     await clic('.mp-sec', 'Convección y radiación', { pausa: 2000 });
     const e = await js(`({ sub: __em3d.subId, titulo: document.getElementById('modoTitulo').textContent,
       parte: [...document.querySelectorAll('#barra .segb[aria-pressed="true"]')].map(b => b.textContent),
-      pestana: [...document.querySelectorAll('#barra .hito[aria-selected="true"] b')].map(b => b.textContent) })`);
+      pestana: [...document.querySelectorAll('#secciones .hito[aria-selected="true"] b')].map(b => b.textContent) })`);
     comprobar(e.sub === 'conveccion' && e.parte.includes('Convección') && e.titulo === 'Transferencia de calor' && e.pestana[0] === 'Transferencia de calor',
       `abre “${e.titulo}” en la parte ${e.parte.join()} con la pestaña ${e.pestana.join()}`);
     comprobar((await letreros()).includes('caliente: menos densa, sube'), 'se ve el agua con sus flechas');

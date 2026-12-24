@@ -60,9 +60,9 @@ const jsCajaAtomos = (i0) => `(()=>{
     x0=Math.min(x0,x-r); x1=Math.max(x1,x+r); y0=Math.min(y0,y-r); y1=Math.max(y1,y+r);
   }
   const caja=(el)=>{ if(!el||el.hidden||el.offsetParent===null) return null; const r=el.getBoundingClientRect(); return r.width&&r.height?r:null; };
-  const pan=caja(document.getElementById('panel')), arriba=caja(document.getElementById('vistaCtl'));
+  const pan=caja(document.getElementById('panel')), arriba=caja(app.centro.firstElementChild);
   let abajo=L.bottom; for (const el of [...app.barra.children, document.getElementById('hotbar')]) { const r=caja(el); if(r&&r.top>L.top+L.height/2) abajo=Math.min(abajo,r.top); }
-  const izq=pan?pan.right:L.left;
+  const riel=caja(document.getElementById('arribaIzq')), izq=pan&&pan.height>200?pan.right:riel?riel.right:L.left;
   return { atomos:m.atomos.length-${i0}, caja:[x0,y0,x1,y1].map(Math.round), libre:[izq,arriba?arriba.bottom:L.top,L.right,abajo].map(Math.round),
     visible: x0>=izq-1 && x1<=L.right+1 && y0>=(arriba?arriba.bottom:L.top)-1 && y1<=abajo+1 };
 })()`;

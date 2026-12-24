@@ -62,14 +62,14 @@ export async function correr(h) {
     await clic('.tarjeta', 'Átomos y sustancias', { pausa: 2000 });
     comprobar((await seccion()) === 'sustancias-zoom', `la tarjeta abre ${await seccion()}`);
     for (const [t, id] of [['¿Qué es?', 'clasificar'], ['Alótropos', 'alotropos'], ['Del vaso al átomo', 'zoom']]) {
-      await clic('#barra .hito b', t, { pausa: 1700 });
+      await clic('#secciones .hito b', t, { pausa: 1700 });
       comprobar((await seccion()) === `sustancias-${id}`, `la pestaña abre ${await seccion()}`);
     }
     await ir('inicio-tarjetas', 1500);
     await clic('.tarjeta', 'Elementos y vida', { pausa: 2000 });
     comprobar((await seccion()) === 'vida-tierra', `la tarjeta abre ${await seccion()}`);
     for (const [t, id] of [['Carbono', 'carbono'], ['Nitrógeno', 'nitrogeno'], ['C y Si', 'cadenas'], ['Traza', 'traza'], ['Chile', 'recursos'], ['Tierra y vida', 'tierra']]) {
-      await clic('#barra .hito b', t, { pausa: 1700 });
+      await clic('#secciones .hito b', t, { pausa: 1700 });
       comprobar((await seccion()) === `vida-${id}`, `la pestaña abre ${await seccion()}`);
     }
   }

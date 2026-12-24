@@ -27,7 +27,7 @@ export async function correr(h) {
       return o + c + n + a.camera.position.toArray().map(v=>v.toFixed(0)).join();})()`);
     for (const s of SECC) {
       await ir(s, 1500); await panel('abierto'); await mouseFuera();
-      const listar = () => js(`[...document.querySelectorAll('#barra button, .panel-der button')].filter(e => e.getBoundingClientRect().width > 0 && !e.disabled && !e.closest('.linea, .linea-env') && !e.classList.contains('pestana-volver') && !e.classList.contains('btn-ocultar')).map((e) => { e.dataset.r6 = e.dataset.r6 || String(Math.random()).slice(2, 9);
+      const listar = () => js(`[...document.querySelectorAll('#barra button, .panel-der button')].filter(e => e.getBoundingClientRect().width > 0 && !e.disabled && !e.closest('.linea, .linea-env') && !e.classList.contains('hoja-x')).map((e) => { e.dataset.r6 = e.dataset.r6 || String(Math.random()).slice(2, 9);
         return { id: e.dataset.r6, t: (e.getAttribute('aria-label') || e.textContent).replace(/\\s+/g,' ').trim(), elegido: e.classList.contains('segb') && e.getAttribute('aria-pressed') === 'true', selector: e.classList.contains('segb') }; })`);
       const hechos = new Set(), muertos = [];
       let n = 0;

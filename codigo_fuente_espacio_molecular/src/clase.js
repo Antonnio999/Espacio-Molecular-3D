@@ -1,4 +1,4 @@
-// El botón “Clase” (arriba a la derecha) reúne las herramientas que sirven en cualquier sección: cuaderno de
+// El botón “Clase” (en Más) reúne las herramientas que sirven en cualquier sección: cuaderno de
 // laboratorio, ticket de salida, glosario, preset de clase y modo docente. Ninguna necesita cambiar las secciones una por una.
 import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
@@ -34,7 +34,7 @@ export function iniciarClase(app) {
   const modo = fila('Modo docente', 'Letra grande y respuestas ocultas', rotulo('docente'), () => app.ponerDocente(!app.ajustes.docente));
   modo.classList.add('cl-docente');
   const ocultar = interruptor('Ocultar las respuestas', app.ajustes.ocultarRespuestas !== false, (v) => { app.ajustes.ocultarRespuestas = v; escribir('ajustes', app.ajustes); });
-  const caja = h('div', { id: 'claseCaja', class: 'clase-caja', role: 'group', 'aria-label': 'Herramientas de la clase', hidden: true },
+  const caja = h('div', { id: 'claseCaja', class: 'ventanita clase-caja', role: 'group', 'aria-label': 'Herramientas de la clase', hidden: true },
     fila('Cuaderno de laboratorio', 'Notas, imágenes y datos', 'N', () => app.abrirCuaderno(btn)),
     fila('Ticket de salida', 'Dos preguntas para cerrar', 'T', () => app.abrirTicket(btn)),
     fila('Glosario', 'Conceptos y habilidades', 'G', () => app.abrirGlosario(btn)),

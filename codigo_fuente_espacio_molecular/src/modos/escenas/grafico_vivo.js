@@ -1,7 +1,7 @@
 // Gráfico en vivo en 2D: un recuadro HTML con un SVG, a la derecha de la escena. Como no está dentro del espacio 3D,
 // no desaparece ni queda de lado al girar. Las curvas crecen con poner(t, valores); al pasar el mouse por encima se lee
 // cualquier instante ya dibujado (y la sección puede mostrar ese instante en la escena).
-import { h, COMPACTO } from '../../ui.js';
+import { h, cerrarHojaCon, COMPACTO, IC } from '../../ui.js';
 import { tablaDeGrafico } from '../../cuaderno_calc.js';
 import { repartir } from '../../rotulos_1d.js';
 
@@ -37,23 +37,14 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   let W = 0, H = 0;
 
   const tit = h('h2', { class: 'gv-tit' }, titulo);
-  const plg = h('button', { class: 'gv-plg', title: 'Plegar o mostrar el gráfico', 'aria-label': 'Plegar o mostrar el gráfico', html: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>' });
   const lienzo = s('svg', { class: 'gv-svg', role: 'img', 'aria-label': titulo });
   const dif = h('p', { class: 'gv-dif', hidden: true });
   const frase = h('p', { class: 'gv-frase', role: 'status', 'aria-live': 'polite', hidden: true });
   const cuerpo = h('div', { class: 'gv-cuerpo' }, lienzo, dif, frase);
-  const el = h('aside', { id: 'graficoVivo', class: grande ? 'gv-grande' : '', 'aria-label': titulo }, h('div', { class: 'gv-cab' }, tit, plg), cuerpo);
-  const corto = matchMedia('(max-width: 760px), (max-height: 520px)').matches; // en el celular parte plegado
-  const plegar = (v) => { el.classList.toggle('plegado', v); plg.setAttribute('aria-expanded', String(!v)); };
-  plegar(corto);
-  const alternar = () => {
-    const abre = el.classList.contains('plegado');
-    if (abre && COMPACTO.matches && app.plegarPanel) app.plegarPanel(); // celular: un recuadro a la vez
-    plegar(!abre); dibujar(); app.reencuadrar(); app.ajustar();
-  };
-  el.plegarRecuadro = () => { if (!el.classList.contains('plegado')) alternar(); };
-  plg.addEventListener('click', alternar);
+  const el = h('aside', { id: 'graficoVivo', class: grande ? 'gv-grande' : '', 'aria-label': titulo }, h('div', { class: 'gv-cab' }, tit, cerrarHojaCon(app, 'gv-plg', 'el gráfico')), cuerpo);
+  el.classList.toggle('oculto', COMPACTO.matches); // en el celular parte cerrado: se abre con su botón de abajo
   app.raiz.append(el);
+  app.ponerHoja({ el, nombre: titulo, corto: 'Gráfico', icono: IC.grafico, alCambiar: () => dibujar() });
 
   /* ---------- piezas fijas del dibujo (solo cambian sus atributos) ---------- */
   const fondo = s('rect', { class: 'gv-fondo', rx: 8 }, lienzo);
@@ -107,18 +98,18 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     return a.v.map((v, j) => v + (b.v[j] - v) * k);
   }
 
-  // Alto del dibujo: 0,7 del ancho, o menos si así el recuadro termina antes de la barra de controles (Modo docente, donde
-  // todo crece). Nunca baja de 120: con menos no se lee.
+  // Alto del dibujo: 0,7 del ancho, o menos si así el recuadro cabe entero (su alto máximo lo pone la hoja de estilos).
+  // Nunca baja de 120: con menos no se lee.
   function altoLibre(ancho) {
-    const ideal = Math.round(ancho * 0.7), b = app.barra.getBoundingClientRect(), r = el.getBoundingClientRect();
-    if (!H || !b.height || b.left >= r.right || b.right <= r.left) return ideal;
-    const z = r.width / el.offsetWidth || 1, resto = el.scrollHeight - lienzo.clientHeight; // título, vasos y frases
-    return Math.max(120, Math.min(ideal, Math.floor((b.top - 8 - r.top) / z - resto - 2)));
+    const ideal = Math.round(ancho * 0.7), tope = parseFloat(getComputedStyle(el).maxHeight);
+    if (!H || !(tope > 0)) return ideal;
+    const resto = el.scrollHeight - lienzo.clientHeight; // título, vasos y frases
+    return Math.max(120, Math.min(ideal, Math.floor(tope - resto - 2)));
   }
 
   function dibujar() {
     const ancho = Math.round(lienzo.clientWidth || (el.clientWidth ? el.clientWidth - 22 : 0));
-    if (!ancho || el.classList.contains('plegado')) return;
+    if (!ancho || el.classList.contains('oculto')) return;
     const alto = altoLibre(ancho);
     if (ancho !== W || alto !== H) { W = ancho; H = alto; marco(); }
     const linea = (j) => hist.map((p, i) => `${i ? 'L' : 'M'}${px(p.t).toFixed(1)} ${py(p.v[j]).toFixed(1)}`).join('');
@@ -236,14 +227,14 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
   ojo.observe(el); ojo.observe(app.barra); ojo.observe(app.raiz);
   dibujar();
 
-  // el cuaderno puede llevarse los datos y el dibujo de este gráfico (si está plegado, se abre un instante)
+  // el cuaderno puede llevarse los datos y el dibujo de este gráfico (si está cerrado, se abre un instante)
   const fuente = {
     el, titulo,
     tabla: () => (hist.length > 1 ? tablaDeGrafico({ titulo, ejeX, unidad, decimales, series, hist }) : null),
     dibujo() {
       if (hist.length < 2) return null;
-      const plegado = el.classList.contains('plegado');
-      if (plegado) el.classList.remove('plegado');
+      const cerrado = el.classList.contains('oculto');
+      if (cerrado) el.classList.remove('oculto');
       dibujar();
       const copia = lienzo.cloneNode(true);
       // los colores vienen de la hoja de estilos: se escriben en cada pieza para que la copia se vea igual
@@ -252,7 +243,7 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
         const cs = getComputedStyle(n);
         for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'stroke-linecap', 'font-size', 'font-weight', 'font-family', 'paint-order', 'display']) a[i].style.setProperty(p, cs.getPropertyValue(p));
       });
-      if (plegado) el.classList.add('plegado');
+      if (cerrado) el.classList.add('oculto');
       copia.setAttribute('xmlns', NS); copia.setAttribute('width', W); copia.setAttribute('height', H);
       return { titulo, ancho: W, alto: H, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copia))}` };
     },
@@ -286,6 +277,6 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
     predecir(activa) { if (pred && pred.activa !== activa) { pred.activa = activa; arrastrando = false; dibujar(); } },
     prediccion: () => (pred && pred.puesta ? pred.valor : null),
     frase(t) { frase.hidden = !t; if (frase.textContent !== t) frase.textContent = t; },
-    quitar() { ojo.disconnect(); if (app.alAcomodar === dibujar) app.alAcomodar = null; app.fuentes.delete(fuente); el.remove(); },
+    quitar() { ojo.disconnect(); if (app.alAcomodar === dibujar) app.alAcomodar = null; app.fuentes.delete(fuente); app.quitarHoja(el); el.remove(); },
   };
 }

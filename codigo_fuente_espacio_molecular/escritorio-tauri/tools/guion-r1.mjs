@@ -107,7 +107,7 @@ export async function correr(h) {
   await ponerTam([1366, 768]);
 
   /* ---------- 4. El cartel se cierra, vuelve, se va solo y se puede desactivar ---------- */
-  log('\n4) Cartel: ×, botón del globo, 10 segundos, Esc y ayudas desactivadas');
+  log('\n4) Frase de la escena: ×, botón de «Más», se queda, Esc y ayudas desactivadas');
   const S = 'experimentos-llama';
   const entrar = async (pausa = 900) => { await ir('tabla-tabla3d', 500); await ir(S, pausa); await mouseFuera(); };
   await entrar();
@@ -122,16 +122,8 @@ export async function correr(h) {
   await clic('#btnGuia');
   comprobar(!(await cartel()).visible, 'el mismo botón lo vuelve a esconder');
   await entrar(100);
-  let t0 = Date.now();
-  while ((await cartel()).visible && Date.now() - t0 < 15000) await esperar(200);
-  const dura = (Date.now() - t0) / 1000;
-  comprobar(dura > 8.5 && dura < 12, `se va solo a los ${dura.toFixed(1)} s (debe ser cerca de 10)`);
-  await entrar(100);
-  const centro = await js(`(()=>{const r=document.querySelector('#anuncio .fr-txt').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2];})()`);
-  await c.enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x: centro[0], y: centro[1] });
   await esperar(11500);
-  comprobar((await cartel()).visible, 'con el mouse encima no se va (11,5 s después sigue)');
-  await mouseFuera();
+  comprobar((await cartel()).visible, 'la frase se queda mientras dura el paso (11,5 s después sigue)');
   await js(`document.querySelector('#anuncio .an-x').focus()`);
   for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await esperar(300);
@@ -206,20 +198,17 @@ export async function correr(h) {
   comprobar(!(await solapes()).length, `¿Qué enlace se forma?: ${(await solapes()).join(' | ') || '0 solapes'}`);
   await captura('6-prediccion');
 
-  /* ---------- Extra (R1.5): las pestañas que no caben se anuncian ---------- */
-  log('\nExtra) Pestañas de abajo');
-  for (const [tam, chicas] of [[[1366, 768], false], [[1920, 1080], true]]) {
+  /* ---------- Extra (R1.5): las secciones se abren desde el título y la actual queda a la vista ---------- */
+  log('\nExtra) Secciones desde el título');
+  for (const tam of [[1366, 768], [1920, 1080]]) {
     await ponerTam(tam);
-    await ir('tabla-tabla3d', 400); await ir('modelos-democrito', 2000);
-    await js(`document.querySelector('#barra .linea').scrollLeft = 0`);
-    await esperar(300);
-    const m = await js(`(()=>{const l=document.querySelector('#barra .linea'); return { sobra: l.scrollWidth - l.clientWidth, flecha: !document.querySelector('.linea-mas.der').hidden, chica: !!document.querySelector('#barra .hito small').offsetWidth };})()`);
-    comprobar(m.flecha === m.sobra > 4 && m.chica === chicas, `${tam[0]} px: ${m.sobra > 4 ? `sobran ${m.sobra} px y se ve la flecha` : 'caben todas, sin flecha'}; año ${m.chica ? 'visible' : 'oculto'}`);
-    await captura(`7-pestanas-${tam[0]}`);
-    if (m.flecha) {
-      await clic('.linea-mas.der', '', { pausa: 900 });
-      comprobar(await js(`document.querySelector('#barra .linea').scrollLeft > 0 && !document.querySelector('.linea-mas.izq').hidden`), `${tam[0]} px: la flecha corre las pestañas y aparece la de volver`);
-    }
+    await ir('tabla-tabla3d', 400); await ir('modelos-chadwick', 2000);
+    await clic('#btnSecciones', '', { pausa: 400 });
+    const m = await js(`(()=>{const q=document.getElementById('secciones').getBoundingClientRect(), s=document.querySelector('#secciones .hito[aria-selected="true"]'), r=s.getBoundingClientRect(); return { cabe: q.right <= innerWidth && q.bottom <= innerHeight, actual: r.top >= q.top && r.bottom <= q.bottom, foco: document.activeElement === s, ano: !!s.querySelector('small').offsetWidth };})()`);
+    comprobar(m.cabe && m.actual && m.foco && m.ano, `${tam[0]} px: la lista cabe, muestra la sección actual con su año y recibe el foco (${JSON.stringify(m)})`);
+    await captura(`7-secciones-${tam[0]}`);
+    await clic('#secciones .hito b', 'Bohr', { pausa: 1500 });
+    comprobar((await js(`__em3d.subId`)) === 'bohr' && (await js(`document.getElementById('secciones').hidden`)), `${tam[0]} px: elegir otra lleva a ella y cierra la lista`);
   }
   await ponerTam([1366, 768]);
 }

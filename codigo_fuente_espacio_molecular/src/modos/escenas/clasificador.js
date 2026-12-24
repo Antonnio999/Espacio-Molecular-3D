@@ -172,18 +172,11 @@ export function crearClasificador(app) {
     });
   }
 
-  // el tablero ocupa lo que dejan libre el panel de la izquierda y la barra de abajo
-  const ajustar = () => {
-    const A = app.raiz.getBoundingClientRect(), b = app.barra.getBoundingClientRect();
-    el.style.bottom = b.height ? `${Math.max(8, A.bottom - b.top + 8)}px` : '12px';
-  };
-  const ro = new ResizeObserver(ajustar); ro.observe(app.barra); ro.observe(app.raiz);
   app.raiz.append(el);
   empezar();
-  requestAnimationFrame(ajustar);
 
   return {
     el,
-    quitar() { fin(null, true); ro.disconnect(); el.remove(); },
+    quitar() { fin(null, true); el.remove(); },
   };
 }

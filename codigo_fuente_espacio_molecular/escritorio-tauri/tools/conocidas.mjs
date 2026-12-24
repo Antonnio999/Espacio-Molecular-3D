@@ -40,8 +40,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
       for (const f of r.fallas) vistas.add(`${f.config}|${f.seccion}|${claveFalla(f)}`);
     }
     // solo se quita lo que de verdad se volvió a mirar (mismo tamaño, sección y estado)
+    // (en el celular «Leer» ya no tiene resumen: lo que era «plegado» se mira en «oculto»)
+    const mirado = (k, s, e) => revisado.has(`${k}|${s}|${e}`) || (e === 'plegado' && /^(390x844|844x390)/.test(k) && revisado.has(`${k}|${s}|oculto`));
     for (const [k, ss] of Object.entries(L)) for (const [s, fs_] of Object.entries(ss)) {
-      ss[s] = fs_.filter((f) => !revisado.has(`${k}|${s}|${f.split(' · ')[0]}`) || vistas.has(`${k}|${s}|${f}`));
+      ss[s] = fs_.filter((f) => !mirado(k, s, f.split(' · ')[0]) || vistas.has(`${k}|${s}|${f}`));
     }
     guardar(L);
     console.log(`Quitadas: ${antes - contar(L)}`);

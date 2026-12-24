@@ -117,13 +117,14 @@ export async function correr(h) {
   comprobar(await caja(), 'Preguntas se abre al tocar el botón');
   comprobar(await js(`(()=>{const b=document.querySelector('.preguntas-btn'), k=document.querySelector('.preguntas-caja'); return b.getAttribute('aria-expanded')==='true' && k.getAttribute('role')==='dialog' && k.getAttribute('aria-modal')==='false' && !!document.getElementById(k.getAttribute('aria-labelledby'));})()`), 'la caja es un diálogo no modal con título y el botón sabe que está abierta');
   comprobar(JSON.stringify(await camara()) === JSON.stringify(antes), 'abrir Preguntas no mueve la cámara');
-  // dónde queda la caja: a la derecha bajo los controles de vista; en pantallas bajas o angostas, hoja sobre la barra
-  const geo = await js(`(()=>{const k=document.querySelector('.preguntas-caja').getBoundingClientRect(), v=document.getElementById('vistaCtl').getBoundingClientRect(), b=document.getElementById('barra').getBoundingClientRect(); return { k:[k.left,k.top,k.right,k.bottom], vb:v.bottom, bt:b.height ? b.top : null, H: innerHeight, W: innerWidth };})()`);
+  // dónde queda la caja: al lado del riel y sobre la barra, sin pisar «Leer»; en el celular, una hoja sobre la barra (vertical) o al costado (acostado)
+  const geo = await js(`(()=>{const k=document.querySelector('.preguntas-caja').getBoundingClientRect(), v=document.getElementById('panel').getBoundingClientRect(), b=document.getElementById('barra').getBoundingClientRect(); return { k:[k.left,k.top,k.right,k.bottom], vb:v.bottom, bt:b.height ? b.top : null, H: innerHeight, W: innerWidth };})()`);
   if (geo.W <= 760 || geo.H <= 520) {
-    comprobar(geo.k[3] - geo.k[1] <= geo.H * 0.5 + 2, `hoja inferior de 50 % de alto o menos (${Math.round(geo.k[3] - geo.k[1])} px de ${geo.H})`);
+    if (geo.H > 520) comprobar(geo.k[3] - geo.k[1] <= geo.H * 0.6 + 2, `hoja inferior de 60 % de alto o menos (${Math.round(geo.k[3] - geo.k[1])} px de ${geo.H})`);
+    else comprobar(geo.k[2] - geo.k[0] <= geo.W * 0.44 + 2, `hoja lateral de 44 % de ancho o menos (${Math.round(geo.k[2] - geo.k[0])} px de ${geo.W})`);
     comprobar(geo.bt === null || geo.k[3] <= geo.bt + 1, 'la hoja no tapa la barra de abajo');
   } else {
-    comprobar(geo.k[1] >= geo.vb && geo.k[2] <= geo.W, 'la caja queda bajo los controles de vista y dentro de la pantalla');
+    comprobar(geo.k[1] >= geo.vb && geo.k[3] <= geo.bt && geo.k[0] >= 0 && geo.k[2] <= geo.W, 'la caja queda bajo «Leer», sobre la barra y dentro de la pantalla');
   }
   await ay.letreros().then((L) => comprobar(!L.fuera.length, `con Preguntas abierta ningún letrero queda fuera de la zona libre${L.fuera.length ? ': ' + L.fuera.slice(0, 3).join(' · ') : ''}`));
   await captura(`preguntas_abierta_${W}`);

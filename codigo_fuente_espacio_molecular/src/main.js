@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, ACOSTADO, COMPACTO } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
+import { iniciarMarco } from './marco.js';
+import { barraSubs } from './modos/comun.js';
+import { mayorLibre } from './area_calc.js';
 import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
@@ -240,25 +243,13 @@ app.prepararDibujo = () => {
 
 app.interaccion = new Interaccion(app);
 app.letreros = crearLetreros(app);
-// zona de arriba al centro: selectores principales de cada sección y, debajo, el cartel (guía, pregunta o aviso)
+// zona de arriba al centro: los selectores principales de cada sección. La guía y los avisos van sobre la barra (anuncio)
 app.centro = $('arribaCentro');
 app.anuncio = crearAnuncios(app);
+app.reencuadrar = () => {}; app.zonaCambio = () => {}; app.ajustar = () => {}; // los de verdad están más abajo
+const marco = iniciarMarco(app);
 deslizable(barra);
 respuestasALaVista(app);
-// la zona empieza después del título y termina antes de los botones de arriba a la derecha, midan lo que midan
-{
-  const medirTope = () => {
-    const vista = $('vistaCtl').offsetWidth, menu_ = $('btnMenu').offsetWidth;
-    if (vista) raiz.style.setProperty('--ancho-vista', `${vista}px`);
-    if (menu_) raiz.style.setProperty('--fin-menu', `${menu_ + 12}px`);
-    // alto que ocupa el botón ☰: en el celular acostado las láminas empiezan más abajo
-    if (menu_) raiz.style.setProperty('--fin-menu-y', `${Math.round($('btnMenu').getBoundingClientRect().bottom - raiz.getBoundingClientRect().top) + 6}px`);
-  };
-  const ojo = new ResizeObserver(medirTope);
-  ojo.observe($('vistaCtl')); ojo.observe($('btnMenu'));
-}
-// en el celular el panel baja lo que ocupe esa zona, para no quedar debajo
-new ResizeObserver(() => { const a = app.centro.offsetHeight; raiz.style.setProperty('--alto-centro', a ? `${a + 4}px` : '0px'); app.anuncio.acomodar(); medirPanel(); }).observe(app.centro);
 window.__em3d = app;
 window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
 
@@ -266,10 +257,11 @@ app.ficha = {
   mostrar({ titulo, html, acciones = [] }) {
     fichaEl.innerHTML = '';
     fichaEl.append(
-      h('div', { class: 'ficha-cab' }, h('h2', { html: titulo }), h('button', { class: 'cerrar', title: 'Cerrar ficha', 'aria-label': 'Cerrar ficha', onclick: () => app.ficha.ocultar(), html: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' })),
+      h('div', { class: 'ficha-cab' }, h('h2', { html: titulo }), h('button', { class: 'cerrar hoja-x', title: 'Cerrar ficha', 'aria-label': 'Cerrar ficha', onclick: () => app.ficha.ocultar(), html: IC.x })),
       h('div', { class: 'ficha-cuerpo', html }),
       ...(acciones.length ? [h('div', { class: 'ficha-acc' }, ...acciones.map(([t, f, c]) => h('button', { class: 'btn ' + (c || ''), onclick: f, html: t })))] : []),
     );
+    if (fichaEl.hidden) app.dejarLugar('ficha');
     fichaEl.hidden = false;
   },
   ocultar() { fichaEl.hidden = true; },
@@ -326,7 +318,7 @@ const menu = $('menu'), btnMenu = $('btnMenu');
 function pintarAvance() {
   const el = $('modoAvance');
   const e = app.modoId && app.modoId !== 'inicio' ? estadoProgreso(claveProgreso(app.modoId, app.subId)) : null;
-  const ver = !!(e && e.total);
+  const ver = !!(e && e.total && e.hechos); // en cero no dice nada: se muestra desde el primer avance
   el.hidden = !ver;
   if (!ver) return;
   el.classList.toggle('ok', e.completo);
@@ -380,7 +372,7 @@ function irModo(id, sub) {
       app.interaccion.desactivar();
       app.modoActivo.salir && app.modoActivo.salir(app);
     }
-    panel.innerHTML = ''; barra.innerHTML = ''; olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app);
+    panel.innerHTML = ''; barra.innerHTML = ''; olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app); app.ponerSecciones(null);
     app.centro.innerHTML = ''; cerrarVentanitas(); app.carrusel = null; app.libreCfg = null;
     barra.hidden = true;
     limpiarAvisos();
@@ -391,13 +383,19 @@ function irModo(id, sub) {
   }
   sincronizarControles(app);
   barra.hidden = !barra.children.length;
+  // los módulos que no arman su propia lista de secciones usan la del menú
+  if (!$('secciones').children.length && def.subs && def.subs.length > 1) {
+    const aqui = def.subs.find((s) => s.id === sub);
+    barraSubs(app, def.id, def.subs.filter((s) => !s.en).map((s) => [s.id, s.nombre, '']), (aqui && aqui.en) || sub);
+  }
   app.letreros.reiniciar();
+  raiz.classList.toggle('en-portada', def.id === 'inicio');
+  marco.entrada();
   // las secciones que encuadran en la zona libre lo hacen de nuevo cuando la barra ya está a la vista
   if (app.libreCfg) requestAnimationFrame(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); });
   const enPortada = def.id === 'inicio';
   if (!enPortada) visitar(claveProgreso(def.id, sub));
   else verInterfaz(true);
-  raiz.classList.toggle('en-portada', enPortada);
   if (enPortada) construirPortada(app, MODOS, GRUPOS); else escribir('ultimo', { id: def.id, sub });
   $('portada').hidden = !enPortada;
   ajustar();
@@ -407,7 +405,7 @@ function irModo(id, sub) {
   const subNom = parte ? parte.nombre : null;
   const grupoNom = GRUPOS.find(g => g.id === def.grupo)?.nombre || '';
   $('modoTitulo').textContent = subNom || def.nombre;
-  $('modoSub').textContent = subNom ? def.nombre : grupoNom.replace(/^Tema (\d) · .*/, 'Tema $1');
+  $('modoSub').textContent = subNom && subNom !== def.nombre ? def.nombre : grupoNom.replace(/^Tema (\d) · .*/, 'Tema $1');
   pintarAvance();
   ponerAvisoModelo(app, claveAviso(def.id, sub)); // «Límites del modelo»: solo en las secciones que tienen aviso
   app.despertar();
@@ -486,40 +484,6 @@ $('abrirGuia').addEventListener('click', () => abrirDialogo($('guia')));
 $('cerrarGuia').addEventListener('click', () => cerrarDialogo());
 $('guia').addEventListener('click', (e) => { if (e.target.id === 'guia') cerrarDialogo(); });
 ayuda.addEventListener('click', (e) => { if (e.target === ayuda) cerrarDialogo(); });
-// celular acostado: el recuadro parte plegado, para dejarle la pantalla al 3D; si la persona lo abre, se recuerda
-const CLAVE_PANEL = 'panel-acostado';
-const recordarPanel = () => { if (ACOSTADO.matches) escribir(CLAVE_PANEL, $('panel').classList.contains('plegado') ? 'plegado' : 'abierto'); };
-function plegar(si) {
-  $('panel').classList.toggle('plegado', si);
-  $('btnPanel').setAttribute('aria-expanded', String(!si));
-  // en un celular no caben los dos recuadros abiertos: al abrir este se pliega el de la derecha
-  if (!si && COMPACTO.matches) for (const e of [app.panelDer, $('graficoVivo')]) if (e && e.plegarRecuadro && !e.classList.contains('plegado')) e.plegarRecuadro();
-  app.reencuadrar(); ajustar();
-}
-app.plegarPanel = () => { if (!$('panel').classList.contains('plegado')) plegar(true); };
-ACOSTADO.addEventListener('change', () => { if (ACOSTADO.matches && leer(CLAVE_PANEL, null) !== 'abierto') app.plegarPanel(); }); // al girar el celular
-$('btnPanel').addEventListener('click', () => {
-  plegar(!$('panel').classList.contains('plegado'));
-  recordarPanel();
-});
-// ocultar el recuadro hacia la izquierda: queda una pestaña; al volver aparece achicado, no abierto
-const ocultarPanel = (si) => {
-  const p = $('panel');
-  p.classList.add('plegado');
-  p.classList.toggle('oculto', si);
-  $('btnPanel').setAttribute('aria-expanded', 'false');
-  app.reencuadrar(); ajustar();
-  $(si ? 'btnVolver' : 'btnPanel').focus({ preventScroll: true });
-};
-$('btnOcultar').addEventListener('click', () => { ocultarPanel(true); recordarPanel(); });
-$('btnVolver').addEventListener('click', () => ocultarPanel(false));
-// los tableros empiezan justo debajo del recuadro achicado, mida lo que mida
-function medirPanel() {
-  const r = $('panel').getBoundingClientRect();
-  if (r.height) raiz.style.setProperty('--panel-fin', `${Math.ceil(r.bottom - raiz.getBoundingClientRect().top)}px`);
-}
-new ResizeObserver(() => medirPanel()).observe($('panel'));
-
 $('btnGuia').addEventListener('click', () => app.anuncio.alternar());
 
 /* ---------- letreros 3D: Todos / Al pasar / Ninguno ---------- */
@@ -544,7 +508,7 @@ function verInterfaz(v) {
   $('verUI').hidden = v;
   cerrarVentanitas();
   if (!v) { cerrarMenu(); app.ficha.ocultar(); }
-  setTimeout(() => app.ajustar(), 30);
+  setTimeout(() => app.zonaCambio(), 30);
 }
 app.verInterfaz = verInterfaz;
 $('verUI').addEventListener('click', () => verInterfaz(true));
@@ -683,66 +647,41 @@ window.addEventListener('blur', () => { teclasMov.clear(); teclasInm.clear(); })
 window.addEventListener('beforeunload', (e) => { if (app.inmersiva && teclasInm.has('bajar')) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- tamaño y ciclo ---------- */
-// Rectángulo de la pantalla que no tapan los paneles ni las barras (para las secciones que piden app.encuadrarLibre)
-// { cartel: false }: sin descontar el cartel de guía de arriba (los letreros lo esquivan por su cuenta)
+// El rectángulo más grande de la pantalla que no tapa ningún recuadro, según la forma de lo que se muestra (area_calc.js).
+// { cartel: false }: sin descontar la frase de la escena (los letreros la esquivan por su cuenta). Los avisos, que duran
+// poco, no cuentan: no mueven la cámara.
 app.areaLibre = ({ cartel = true } = {}) => {
-  const A = raiz.getBoundingClientRect();
-  let x0 = 0, x1 = A.width, y0 = 0, y1 = A.height;
-  const caja = (el) => { if (!el || el.hidden || !el.offsetWidth) return null; return el.getBoundingClientRect(); };
-  const izq = caja($('panel'));
-  if (izq && !$('panel').classList.contains('plegado') && izq.width < A.width * 0.5) x0 = izq.right - A.left + 8;
-  // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
-  const pd = app.panelDer;
-  const tapa = pd && pd.isConnected && !pd.classList.contains('oculto') && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo'));
-  const gv = $('graficoVivo'); // el gráfico en vivo también va a la derecha
-  for (const el of [fichaEl, tapa ? pd : null, gv && !gv.classList.contains('plegado') ? gv : null]) {
-    const r = caja(el); if (r && r.left - A.left > A.width * 0.5) x1 = Math.min(x1, r.left - A.left - 8);
-  }
-  const vc = caja($('vistaCtl'));
-  if (vc) y0 = Math.max(y0, vc.bottom - A.top + 4);
-  // durante un desafío: el letrero de arriba y la lista de la derecha también ocupan espacio
-  const des = caja($('desafio'));
-  if (des) y0 = Math.max(y0, des.bottom - A.top + 4);
-  const dl = caja($('desLista'));
-  if (dl && dl.left - A.left > A.width * 0.5) x1 = Math.min(x1, dl.left - A.left - 8);
-  for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
-  // en el celular vertical, el título del panel (plegado) queda a lo ancho: tampoco se dibuja debajo de él
-  if (izq && $('panel').classList.contains('plegado') && !$('panel').classList.contains('oculto') && izq.width >= A.width * 0.5) y0 = Math.max(y0, izq.bottom - A.top + 4);
-  if (ACOSTADO.matches) {
-    // celular acostado: los recuadros plegados quedan en una franja, bajo los botones de arriba; la escena va debajo de ella
-    for (const el of [$('panel'), pd, gv]) if (el && el.classList.contains('plegado') && !el.classList.contains('oculto') && !el.classList.contains('pd-atomo')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom - A.top + 4); }
-    const fe = caja(raiz.querySelector('.ficha-enlace')); // Formación de enlaces: su ficha va en una columna a la derecha
-    if (fe) x1 = Math.min(x1, fe.left - A.left - 8);
-  }
-  const bc = caja(barra);
-  if (bc && bc.height > 0) y1 = Math.min(y1, bc.top - A.top - 4);
-  // lo que va fijo justo sobre la barra (la ecuación de una reacción)
-  for (const el of raiz.querySelectorAll('[data-reserva-abajo] > *')) { const r = caja(el); if (r) y1 = Math.min(y1, r.top - A.top - 4); }
-  // la guía de arriba tampoco debe tapar la escena (los avisos, que duran poco, no mueven la cámara); si casi no queda alto, no
-  const ct = cartel && app.anuncio ? app.anuncio.rectCartel({ guia: true }) : null;
-  if (ct && ct.x < x1 && ct.x + ct.w > x0 && y1 - (ct.y + ct.h + 4) >= A.height * 0.35) y0 = Math.max(y0, ct.y + ct.h + 4);
-  if (x1 - x0 < A.width * 0.22) { x0 = 0; x1 = A.width; } // en el celular acostado, entre los dos recuadros abiertos queda un 24 %
-  if (y1 - y0 < A.height * 0.3) { y0 = 0; y1 = A.height; }
-  return { x0, x1, y0, y1, W: A.width, H: A.height };
+  const A = raiz.getBoundingClientRect(), tapas = [];
+  const pon = (el) => {
+    if (!el || el.hidden || !el.offsetWidth) return;
+    const r = el.getBoundingClientRect();
+    if (r.height > 1) tapas.push({ x0: r.left - A.left, y0: r.top - A.top, x1: r.right - A.left, y1: r.bottom - A.top });
+  };
+  if (app.compacto()) [...$('arribaIzq').children].forEach(pon); else pon($('arribaIzq'));
+  for (const el of [$('panel'), $('salirPres'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
+  if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
+  for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
+  const c = cartel && app.anuncio.rectCartel({ guia: true });
+  if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h });
+  return mayorLibre({ W: A.width, H: A.height, tapas, prop: app.libreCfg ? app.libreCfg.prop : 0 });
 };
 // Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre
 app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false } = {}) => {
   app.libreCfg = { caja: cajaMundo.clone(), dir: dir || new THREE.Vector3(0, 0.08, 1), margen };
-  ajustar(suave);
-  const a = app.areaLibre(), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-  const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
   // distancia justa para que las 8 esquinas de la caja, miradas desde “dir”, queden dentro de la zona libre
   const n = app.libreCfg.dir.clone().normalize();
   // un cristal que gira solo cabe igual desde cualquier lado: la distancia no depende de hacia dónde mira la cámara
   if (app.modoActivo && app.modoActivo.vistaRedonda && app.modoActivo.vistaRedonda()) n.set(0, n.y, Math.hypot(n.x, n.z));
   const r = new THREE.Vector3(0, 1, 0).cross(n).normalize(), u = n.clone().cross(r);
-  const c = cajaMundo.getCenter(new THREE.Vector3()), v = new THREE.Vector3();
+  const c = cajaMundo.getCenter(new THREE.Vector3());
+  const puntas = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? cajaMundo.max.x : cajaMundo.min.x, i & 2 ? cajaMundo.max.y : cajaMundo.min.y, i & 4 ? cajaMundo.max.z : cajaMundo.min.z).sub(c));
+  // su forma vista desde ahí (ancho dividido por alto) decide cuál de los huecos de la pantalla le conviene más
+  app.libreCfg.prop = Math.max(0.05, ...puntas.map((v) => Math.abs(v.dot(r)))) / Math.max(0.05, ...puntas.map((v) => Math.abs(v.dot(u))));
+  ajustar(suave);
+  const a = app.areaLibre(), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
   let d = 4;
-  for (let i = 0; i < 8; i++) {
-    v.set(i & 1 ? cajaMundo.max.x : cajaMundo.min.x, i & 2 ? cajaMundo.max.y : cajaMundo.min.y, i & 4 ? cajaMundo.max.z : cajaMundo.min.z).sub(c);
-    const z = v.dot(n);
-    d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z);
-  }
+  for (const v of puntas) { const z = v.dot(n); d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z); }
   app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir);
   Object.assign(app.libreCfg, { llegando: true, ancho: a.x1 - a.x0, alto: a.y1 - a.y0 });
 };
@@ -779,27 +718,16 @@ Object.defineProperty(app, 'viajando', { get: () => !!anim || desf.t < 1 });
 function ajustar(suave = false) {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
-  if (app.anuncio) app.anuncio.acomodar(); // antes de medir la zona libre
+  marco.medir(); // antes de medir la zona libre
   renderer.setSize(w, hh, false);
   app.despertar(0); // cambiar el tamaño borra la imagen: hay que volver a dibujarla
-  medirPanel();
   camera.aspect = w / hh;
   // en pantallas angostas (celular vertical) se abre el ángulo de visión para que a lo ancho se vea lo mismo que en un computador
   const asp = w / hh, tanH = Math.tan(THREE.MathUtils.degToRad(21)) * 1.25;
   camera.fov = asp < 1.25 ? Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(tanH / asp))) : 42;
-  const plegado = $('panel').classList.contains('plegado');
-  const izq = ((!plegado || raiz.classList.contains('en-portada')) && !raiz.classList.contains('presentar') && w > 1100) ? 182 : 0;
-  // con el panel derecho abierto, el centro de la vista se corre a la izquierda para que no tape lo que se muestra
-  const pd = app.panelDer;
-  // (la ficha de Arma un átomo es alta aun plegada: también se le deja sitio)
-  const der = pd && pd.isConnected && !pd.hidden && !pd.classList.contains('oculto') && (!pd.classList.contains('plegado') || pd.classList.contains('pd-atomo')) && !raiz.classList.contains('presentar') && w > 1100 ? Math.round(pd.offsetWidth / 2 + 6) : 0;
-  let off = izq - der, offY = 0;
-  if (app.libreCfg && !raiz.classList.contains('en-portada')) {
-    const a = app.areaLibre();
-    off = Math.round((a.x0 + a.x1) / 2 - w / 2);
-    offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
-  } else if (ACOSTADO.matches && !raiz.classList.contains('en-portada')) {
-    // celular acostado: las barras ocupan buena parte del alto, así que el dibujo se centra en lo que queda libre
+  // el centro de la vista es el de la zona libre (en la pantalla de inicio, un poco a la derecha de los textos)
+  let off = w > 1100 ? 182 : 0, offY = 0;
+  if (!raiz.classList.contains('en-portada')) {
     const a = app.areaLibre();
     off = Math.round((a.x0 + a.x1) / 2 - w / 2);
     offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
@@ -813,17 +741,15 @@ new ResizeObserver(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caj
 // la barra de abajo cambia de alto (preguntas, pestañas plegadas) o la guía de arriba aparece o se va: se recalculan el
 // centro y también la distancia, salvo que la persona haya movido la cámara o que el cambio casi no se note
 app.zonaCambio = () => {
-  if (!app.libreCfg) { if (ACOSTADO.matches) ajustar(true); return; }
+  if (!app.libreCfg) { ajustar(true); return; }
   if (!encuadreIntacto()) { ajustar(true); return; }
   const a = app.areaLibre(), c = app.libreCfg, cambia = (x, y) => Math.abs(x - y) > 0.03 * y;
   if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) app.encuadrarLibre(c.caja, c.dir, c.margen, { suave: true });
   else ajustar(true);
 };
-{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe(barra); ojo.observe(app.anuncio.cartel); }
+{ const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); }
 // vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
 app.reencuadrar = () => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); };
-// el letrero del desafío cambia de alto según su texto: los selectores de arriba se corren justo debajo
-new ResizeObserver(() => { raiz.style.setProperty('--des-alto', `${$('desafio').offsetHeight}px`); app.reencuadrar(); }).observe($('desafio'));
 ajustar();
 
 const reloj = new THREE.Clock();
@@ -897,12 +823,11 @@ function inicio() {
     const def = MODOS.find(m => hsh === m.id || hsh.startsWith(m.id + '-'));
     if (def) { id = def.id; sub = hsh.length > def.id.length ? hsh.slice(def.id.length + 1) : null; }
   }
-  if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches && !(ACOSTADO.matches && leer(CLAVE_PANEL, null) === 'abierto')) plegar(true);
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   iniciarClase(app).aplicar();
   if (app.ajustes.piso) app.ponerPiso(true);
-  if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Ajustes (engranaje de arriba a la derecha) están los pasos para arreglarlo.', 'alerta', 9000), 2500);
+  if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);
   requestAnimationFrame(cuadro);
   // versión oficial más nueva: se busca en segundo plano y, si hay, aparece un botón en la pantalla de inicio

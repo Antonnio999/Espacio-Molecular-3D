@@ -19,15 +19,15 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   await tecla('h', 'KeyH');
   prueba('H la devuelve', (await visible('#vistaCtl')) && (await visible('#barra')));
 
-  // pestañas plegables
-  await eval_(`document.querySelector('.linea-plg').click()`); await esperar(400);
-  const ocultos = await eval_(`[...document.querySelectorAll('.linea .hito')].filter(b=>b.offsetParent).length`);
-  prueba('Pestañas plegadas: queda solo la actual', ocultos === 1);
-  await captura('1a_pestanas-plegadas');
-  await eval_(`document.querySelectorAll('.linea-env .linea-f')[1].click()`); await esperar(1500);
-  prueba('La flecha pasa a la parte siguiente', (await eval_('location.hash')) === '#modelos-thomson');
-  prueba('El plegado se recuerda', await eval_(`document.querySelector('.linea-env').classList.contains('plegada')`));
-  await eval_(`document.querySelector('.linea-plg').click()`); await eval_(`__em3d.irModo('modelos','dalton')`); await esperar(1200);
+  // secciones del módulo: se abren desde el título
+  prueba('Las secciones parten cerradas', !(await visible('#secciones')));
+  await eval_(`document.getElementById('btnSecciones').click()`); await esperar(400);
+  const partes = await eval_(`[...document.querySelectorAll('#secciones .hito')].filter(b=>b.offsetParent).length`);
+  prueba(`El título abre la lista de secciones (${partes})`, partes === 11 && (await eval_(`document.activeElement.getAttribute('aria-selected')`)) === 'true');
+  await captura('1a_secciones');
+  await eval_(`[...document.querySelectorAll('#secciones .hito')].find(b=>b.textContent.includes('Thomson')).click()`); await esperar(1500);
+  prueba('Elegir otra sección lleva a ella y cierra la lista', (await eval_('location.hash')) === '#modelos-thomson' && !(await visible('#secciones')));
+  await eval_(`__em3d.irModo('modelos','dalton')`); await esperar(1200);
 
   // letreros: Todos → Al pasar → Ninguno → Todos
   const opacidades = () => eval_(`(()=>{const o=[];__em3d.scene.traverseVisible(s=>{if(s.isSprite&&s.userData.letrero&&s.material.sizeAttenuation)o.push(Math.round(s.material.opacity*100)/100)});return o})()`);

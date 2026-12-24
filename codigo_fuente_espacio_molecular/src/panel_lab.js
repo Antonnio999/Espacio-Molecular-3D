@@ -134,25 +134,9 @@ export function controlesVista(app, mundo, opt = {}) {
 
 // Parte de la pantalla que no tapan los paneles ni las barras, en coordenadas de la cámara (de -1 a 1)
 export function zonaLibre(app) {
-  const L = app.renderer.domElement.getBoundingClientRect();
-  let x0 = L.left, x1 = L.right, y0 = L.top, y1 = L.bottom;
-  const caja = (el) => { if (!el || el.hidden || el.offsetParent === null) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
-  const izq = caja(document.getElementById('panel'));
-  if (izq && izq.right < L.left + L.width * 0.6) x0 = Math.max(x0, izq.right);
-  for (const el of [document.getElementById('ficha'), ...document.querySelectorAll('.panel-der:not(.plegado)')]) {
-    const r = caja(el); if (r && r.left > L.left + L.width * 0.4) x1 = Math.min(x1, r.left);
-  }
-  const arriba = caja(document.getElementById('vistaCtl'));
-  if (arriba) y0 = Math.max(y0, arriba.bottom);
-  for (const el of app.centro.querySelectorAll('[data-reserva]')) { const r = caja(el); if (r) y0 = Math.max(y0, r.bottom); }
-  for (const el of [...app.barra.children, document.getElementById('hotbar')]) {
-    const r = caja(el); if (r && r.top > L.top + L.height * 0.5) y1 = Math.min(y1, r.top);
-  }
-  if (x1 - x0 < L.width * 0.25) { x0 = L.left; x1 = L.right; } // pantalla muy angosta: mejor toda la vista que nada
-  if (y1 - y0 < L.height * 0.25) { y0 = L.top; y1 = L.bottom; }
-  const nx = (x) => ((x - L.left) / L.width) * 2 - 1, ny = (y) => 1 - ((y - L.top) / L.height) * 2;
+  const a = app.areaLibre(), nx = (x) => (x / a.W) * 2 - 1, ny = (y) => 1 - (y / a.H) * 2;
   const m = 0.04; // un poco de aire junto a los bordes
-  return { x0: nx(x0) + m, x1: nx(x1) - m, y0: ny(y1) + m, y1: ny(y0) - m };
+  return { x0: nx(a.x0) + m, x1: nx(a.x1) - m, y0: ny(a.y1) + m, y1: ny(a.y0) - m };
 }
 
 // ¿Se ve completa en la zona libre una esfera de radio r con centro en p?

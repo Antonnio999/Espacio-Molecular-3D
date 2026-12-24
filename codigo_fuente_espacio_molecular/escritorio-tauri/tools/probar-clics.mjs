@@ -79,9 +79,20 @@ async function punto(selector, texto = '', n = 0) {
       tapa: libre || !arriba ? (arriba ? '' : 'nada (fuera de la pantalla)') : (arriba.id || arriba.closest('[id]')?.id || arriba.className || arriba.tagName).toString() };
   })()`);
 }
+// Lo que vive en una ventanita cerrada («Más», las secciones del título, «Capas») se busca como lo haría la persona:
+// primero un clic en el botón que la abre
+const abridor = (selector, texto) => js(`(()=>{
+  const nombre = (e) => (e.textContent || '').replace(/\\s+/g, ' ').trim(), q = ${Q(texto)};
+  const L = [...document.querySelectorAll(${Q(selector)})].filter((e) => !q || nombre(e).includes(q) || (e.getAttribute('aria-label') || '').includes(q));
+  if (!L.length || L.some((e) => e.getBoundingClientRect().width > 0)) return null;
+  const v = L[0].closest('.ventanita[hidden]');
+  return !v ? null : v.id === 'masCaja' ? '#btnMas' : v.id === 'secciones' ? '#btnSecciones' : v.matches('.capas-caja') ? '.capas-b' : null;
+})()`);
 /** Clic de verdad en el centro de un control. Devuelve true solo si el control recibió el clic. */
 async function clic(selector, texto = '', { n = 0, pausa = 400 } = {}) {
   const nombre = `${selector}${texto ? ` “${texto}”` : ''}${n ? ` [${n}]` : ''}`;
+  const abre = await abridor(selector, texto);
+  if (abre) await clic(abre, '', { pausa: 200 });
   const p = await punto(selector, texto, n);
   if (!p) { falla(`no está a la vista: ${nombre}`); return false; }
   if (!p.libre) { falla(`TAPADO: ${nombre} (encima está ${p.tapa})`); return false; }
@@ -96,6 +107,8 @@ async function clic(selector, texto = '', { n = 0, pausa = 400 } = {}) {
 const clasesPanel = () => js(`(()=>{const p=document.getElementById('panel'); return p.classList.contains('oculto') ? 'oculto' : p.classList.contains('plegado') ? 'plegado' : 'abierto';})()`);
 async function panel(estado) {
   let ahora = await clasesPanel();
+  if (ahora === estado) return;
+  if (estado === 'plegado' && await js('__em3d.compacto()')) estado = 'oculto'; // en el celular «Leer» es una hoja: abierta o cerrada
   if (ahora === estado) return;
   if (estado === 'oculto') await clic('#btnOcultar');
   else {
@@ -128,7 +141,7 @@ const ZONAS = {
   barra: '#barra button, #barra input[type=range], #barra input[type=checkbox], #arribaCentro button',
   tablero: '.tablero button',
   // sin los tres botones que abren, achican u ocultan el recuadro (los prueba el guion «recuadro»)
-  panel: '#panel button:not(#btnPanel):not(#btnOcultar):not(#btnVolver)',
+  panel: '#panel button:not(#btnPanel):not(#btnOcultar):not(#btnSecciones)',
 };
 const PEDIDAS = arg('zonas', 'barra,tablero,panel').split(',');
 const listar = (CONTROLES) => js(`(()=>{

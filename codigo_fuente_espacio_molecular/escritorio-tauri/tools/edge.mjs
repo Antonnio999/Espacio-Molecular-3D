@@ -38,9 +38,12 @@ export function parteDe(lista, parte) {
 
 // cajas de la interfaz que no se deben pisar entre sí
 export const JS_SOLAPES = `(()=>{
-  const sel = '#panel, #vistaCtl, #btnMenu, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-btn, .preguntas-caja, #graficoVivo, #barra > *, .panel-der, #ficha, #hotbar, #desafio, .ficha-enlace, .geo-flotante, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #salirPres, #verUI, #menu, #desLista, .nom-tablon';
+  // en escritorio y sala el riel y la barra son una sola pieza; en el celular, cada cápsula cuenta por su lado
+  const cel = !!window.__em3d && __em3d.compacto();
+  const sel = (cel ? '#btnMenu, #arribaIzq > .panel-cab, #vistaCtl, #pie > *, #barra > *, ' : '#arribaIzq, #barra, ') + '#panel, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-caja, #graficoVivo, .panel-der, #ficha, #hotbar, .ecf, #desafio, .ficha-enlace, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #salirPres, #verUI, #menu, #desLista, .nom-tablon';
   // el menú se abre a propósito encima de los recuadros: solo no debe tapar su propio botón ni salirse de la pantalla
-  const encima = (e) => e.id === 'menu', conMenu = (e) => e.id === 'btnMenu';
+  const hoja = (e) => e.matches('#panel, .panel-der, #graficoVivo, #ficha, .preguntas-caja'), tablero = (e) => e.matches('.tablero');
+  const encima = (e) => e.id === 'menu', conMenu = (e) => e.id === 'btnMenu' || e.id === 'arribaIzq';
   // La portada de un celular chico se desliza (con-scroll): se mide con ella al final, donde la paleta fija no debe
   // tapar nada; lo que queda más arriba o más abajo se alcanza deslizando, no está “fuera de la pantalla”
   const portada = document.getElementById('portada'), desliza = !!portada && !portada.hidden && portada.classList.contains('con-scroll');
@@ -53,6 +56,8 @@ export const JS_SOLAPES = `(()=>{
   for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
     const a = cajas[i], b = cajas[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    // celular: la hoja que la persona abrió sube por encima del tablero, igual que sobre la escena 3D; con su × vuelve a verse
+    if (cel && ((hoja(a.e) && tablero(b.e)) || (hoja(b.e) && tablero(a.e)))) continue;
     if ((encima(a.e) && !conMenu(b.e)) || (encima(b.e) && !conMenu(a.e))) continue;
     const ix = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), iy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
     if (ix > 2 && iy > 2) out.push(a.n + ' ∩ ' + b.n + ' (' + Math.round(ix) + '×' + Math.round(iy) + ')');
@@ -75,7 +80,7 @@ export const JS_VISTA = `(()=>{
   const portada = document.getElementById('portada'), raiz = ventana || (portada && !portada.hidden ? portada : app);
 
   /* 1. botones: lo que se ve de cada uno, recortado por sus cajas y por la pantalla */
-  for (const e of raiz.querySelectorAll('.baccion, .btn, .segb, .rp-b, .rp-paso, .chip, .interr, .cnt-b, .cb')) {
+  for (const e of raiz.querySelectorAll('.baccion, .btn, .segb, .rp-b, .rp-paso, .chip, .interr, .cnt-b, .cb, .rb, .vbtn, .hoja-x')) {
     if (!seVe(e)) continue;
     const r = e.getBoundingClientRect(), v = { l: r.left, t: r.top, r: r.right, b: r.bottom };
     let deslizaX = false, deslizaY = false;
@@ -129,7 +134,7 @@ export const JS_VISTA = `(()=>{
 export const JS_ESPACIO = `(()=>{
   const a = __em3d; if (a.modoId === 'inicio') return null;
   const z = a.areaLibre(), W = z.W, H = z.H, c = a.libreCfg, b = document.getElementById('barra');
-  const sinSitio = z.y0 === 0 && z.y1 === H && b && !b.hidden && b.offsetHeight > 0;
+  const sinSitio = !!z.entera && !!b && !b.hidden && b.offsetHeight > 0;
   let alto = null;
   if (c && c.caja) {
     a.camera.updateMatrixWorld(); let y0 = Infinity, y1 = -Infinity;

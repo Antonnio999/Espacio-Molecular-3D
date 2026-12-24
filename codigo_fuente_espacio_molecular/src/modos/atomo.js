@@ -1,6 +1,6 @@
 // Tema 2 · Arma un átomo y su configuración electrónica
 import * as THREE from 'three';
-import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, botonesOcultar, pestanasTeclado, enTope, COMPACTO } from '../ui.js';
+import { h, aviso, interruptor, num, controlesPantalla, quitarPanelDer, cerrarHojaCon, pestanasTeclado, enTope, COMPACTO, IC } from '../ui.js';
 import { EL, porZ, configuracion, configTexto, configAbreviada, porNivel, ultimoElectron, ORDEN, CAP, esMetal, electronesValencia } from '../quimica.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, texto, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, barraSubs, reenviarEscena } from './comun.js';
@@ -138,29 +138,25 @@ function panelAtomo(app) {
   const sel = h('select', { class: 'sel pd-sel', 'aria-label': 'Ir a un elemento', onchange: (ev) => { if (ev.target.value) ir(app, +ev.target.value); } },
     h('option', { value: '' }, 'Ir a un elemento…'),
     ...Array.from({ length: 36 }, (_, i) => h('option', { value: i + 1 }, `${i + 1} · ${porZ(i + 1).n}`)));
-  const plg = h('button', { class: 'pd-plegar', 'aria-label': 'Mostrar u ocultar el detalle', html: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>' });
   ui.sel = sel;
   ui.ficha = h('div', { class: 'pda-ficha' });
   ui.ver = {};
   PESTANAS.forEach(([id]) => { ui.ver[id] = h('div', { class: 'pda-ver', id: `pda-${id}`, role: 'tabpanel' }); });
   let actual = 'resumen', abierto = false;
   const tabs = PESTANAS.map(([id, t]) => h('button', { class: 'segb', role: 'tab', 'aria-controls': `pda-${id}`, onclick: () => { if (abierto && actual === id) poner(false); else { actual = id; poner(true); } } }, t));
-  const lados = botonesOcultar(() => el, () => poner(false), app);
-  const el = h('aside', { class: 'panel-der pd-atomo', 'aria-label': 'Ficha del átomo' },
-    h('div', { class: 'pd-cab' }, sel, lados.ocultar, plg), ui.ficha,
+  // la ficha compacta se ve al entrar (en el celular parte cerrada); la clase plegado esconde solo el detalle de las pestañas
+  const el = h('aside', { class: 'panel-der pd-atomo' + (COMPACTO.matches ? ' oculto' : ''), 'aria-label': 'Ficha del átomo' },
+    h('div', { class: 'pd-cab' }, sel, cerrarHojaCon(app, 'pd-plegar', 'la ficha del átomo')), ui.ficha,
     h('div', { class: 'seg pda-pest', role: 'tablist' }, ...tabs),
-    h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)), lados.volver);
+    h('div', { class: 'pd-cuerpo' }, ...Object.values(ui.ver)));
   function poner(v) {
-    if (v && COMPACTO.matches && app.plegarPanel) app.plegarPanel();
     abierto = v;
     el.classList.toggle('plegado', !v);
-    plg.setAttribute('aria-expanded', String(v));
     PESTANAS.forEach(([id], i) => { tabs[i].setAttribute('aria-selected', String(v && id === actual)); tabs[i].setAttribute('aria-pressed', String(v && id === actual)); ui.ver[id].hidden = id !== actual; });
-    if (app.ajustar) app.ajustar();
+    app.zonaCambio();
   }
-  plg.addEventListener('click', () => poner(!abierto));
-  el.plegarRecuadro = () => poner(false);
   app.raiz.append(el); app.panelDer = el;
+  app.ponerHoja({ el, nombre: 'Ficha del átomo', corto: 'Ficha', icono: IC.ficha });
   pestanasTeclado(el.querySelector('.pda-pest'));
   el.querySelector('.pda-pest').setAttribute('aria-label', 'Detalle del átomo');
   poner(false);

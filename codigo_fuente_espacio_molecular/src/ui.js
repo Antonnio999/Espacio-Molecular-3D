@@ -6,8 +6,10 @@ import { crearCola } from './avisos_cola.js';
 // celular acostado: poco alto. Ahí los recuadros parten plegados y se abre uno a la vez
 export const ACOSTADO = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
 // celular en cualquier posición: no caben dos recuadros abiertos
-export const COMPACTO = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px), (max-height: 520px)') : { matches: false, addEventListener() {} };
-const VERTICAL = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px) and (min-height: 521px)') : { matches: false };
+export const COMPACTO = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px), (max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
+export const VERTICAL = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px)') : { matches: false, addEventListener() {} };
+// proyector o pantalla de sala
+export const SALA = typeof matchMedia === 'function' ? matchMedia('(min-width: 1600px)') : { matches: false, addEventListener() {} };
 export function h(tag, attrs = {}, ...hijos) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -26,11 +28,10 @@ export function h(tag, attrs = {}, ...hijos) {
   return el;
 }
 
-// Mensajes de la app. Con el panel a la vista, van a la línea de estado que eligió la sección (o, si el panel está
-// plegado, a la que queda bajo su título). Si el panel está oculto, en modo presentación, en un celular acostado con el
-// panel plegado (ahí el título casi no ocupa lugar) o si la sección no eligió un lugar, salen en el cartel de arriba al centro: así ningún botón parece muerto ni el panel salta.
+// Mensajes de la app. Con «Leer» completo a la vista van a la línea de estado que eligió la sección; si no, a la frase que
+// va sobre la barra: así ningún botón parece muerto.
 let destino = null;
-let anuncios = null; // el cartel de arriba (crearAnuncios)
+let anuncios = null; // la frase sobre la barra (crearAnuncios)
 export function destinoAvisos(el) { destino = el || null; }
 // ¿se está viendo el contenido del recuadro izquierdo?
 export function panelALaVista() {
@@ -40,12 +41,8 @@ export function panelALaVista() {
 export function hayDestino() { return !!(destino && destino.isConnected); }
 export function notaEstado(clase = '') { return h('p', { class: 'nota-estado ' + clase, hidden: true, role: 'status', 'aria-live': 'polite' }); }
 export function aviso(texto, tipo = 'info', ms) {
-  const panel = document.getElementById('panel');
-  const sinPanel = !!panel && (panel.classList.contains('oculto') || document.getElementById('app').classList.contains('presentar'));
-  const plegado = !!panel && panel.classList.contains('plegado');
   let el = destino && destino.isConnected ? destino : null;
-  if (el && (sinPanel || plegado) && el.closest('#panel')) el = null;
-  if (!el && plegado && !sinPanel && !ACOSTADO.matches) el = document.getElementById('estadoPanel');
+  if (el && el.closest('#panel') && !panelALaVista()) el = null;
   if (!el) { if (anuncios) anuncios.aviso(texto, tipo, ms); return; }
   if (el._txt === texto && !el.hidden) { el.classList.remove('vieja'); reavivar(el, ms); return; }
   el._txt = texto;
@@ -62,48 +59,33 @@ function reavivar(el, ms) {
 }
 export function limpiarAvisos() {
   // también el reloj que las envejece: si no, al reusar la línea un aviso nuevo se atenuaba antes de tiempo
-  for (const e of [document.getElementById('estadoPanel'), destino]) if (e) { clearTimeout(e._t); e.hidden = true; e._txt = ''; }
+  if (destino) { clearTimeout(destino._t); destino.hidden = true; destino._txt = ''; }
   destino = null;
   if (anuncios) anuncios.quitar();
 }
 
-// Botón angosto para correr un recuadro de la derecha hacia el borde, y la pestaña que lo trae de vuelta achicado
-export function botonesOcultar(panel, achicar, app) {
-  const flecha = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const poner = (si) => { achicar(); panel().classList.toggle('oculto', si); if (app.reencuadrar) app.reencuadrar(); if (app.ajustar) app.ajustar(); };
-  const boton = (clase, texto, d, si) => h('button', { class: clase, title: texto, 'aria-label': texto, html: flecha(d),
-    onclick: (e) => { e.stopPropagation(); poner(si); }, onkeydown: (e) => e.stopPropagation() });
-  return { ocultar: boton('btn-ocultar', 'Ocultar el recuadro hacia la derecha', 'M14 6l-6 6 6 6', true),
-    volver: boton('pestana-volver', 'Volver a mostrar el recuadro', 'M10 6l6 6-6 6', false) };
+// La × de las hojas de la derecha (Lewis, ficha, tablero, gráfico): es su único botón para cerrarlas y vuelven con su
+// botón del riel. El estado vive en la clase oculto; hidden quiere decir que todavía no tienen contenido.
+export function cerrarHojaCon(app, clase, nombre) {
+  return h('button', { class: `hoja-x ${clase}`, title: `Cerrar ${nombre}`, 'aria-label': `Cerrar ${nombre}`, html: IC.x, onclick: () => app.abrirHoja(false, { foco: true }) });
 }
 
-// Panel derecho plegable para la información extensa (configuración electrónica, estructura de Lewis…)
-export function panelDerecho(app, titulo, { abierto = true, clase = '' } = {}) {
+// Hoja derecha para la información extensa (estructura de Lewis, tablero de la casa…)
+export function panelDerecho(app, titulo, { abierto = true, clase = '', corto = titulo, icono = IC.ficha, alCambiar } = {}) {
   quitarPanelDer(app);
-  // en un celular el panel derecho taparía el modelo: parte plegado y se abre tocando su título
-  try { if (window.matchMedia('(max-width: 760px), (max-height: 520px)').matches) abierto = false; } catch (_) {}
+  if (COMPACTO.matches) abierto = false; // en un celular taparía el modelo: parte cerrada
   const cuerpo = h('div', { class: 'pd-cuerpo' });
   const tit = h('h2', { class: 'pd-tit' }, titulo);
-  const btn = h('button', { class: 'pd-plegar', 'aria-expanded': String(abierto), 'aria-label': 'Mostrar u ocultar el panel', html: '<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>' });
-  const lados = botonesOcultar(() => el, () => poner(false), app);
-  const cab = h('div', { class: 'pd-cab', role: 'button', tabindex: '0' }, tit, lados.ocultar, btn);
-  const el = h('aside', { class: 'panel-der ' + clase + (abierto ? '' : ' plegado') }, cab, cuerpo, lados.volver);
-  const poner = (v) => {
-    el.classList.toggle('plegado', !v); btn.setAttribute('aria-expanded', String(v));
-    if (v && COMPACTO.matches && app.plegarPanel) app.plegarPanel(); // no caben los dos: quedarían botones de la barra debajo
-    // cambia el ancho libre: también se recalcula la distancia, no solo el centro
-    if (app.libreCfg && app.zonaCambio) app.zonaCambio(); else if (app.ajustar) app.ajustar();
-  };
-  cab.addEventListener('click', () => poner(el.classList.contains('plegado')));
-  cab.addEventListener('keydown', (e) => { if (e.key === 'Enter') poner(el.classList.contains('plegado')); });
-  el.plegarRecuadro = () => poner(false);
+  const el = h('aside', { class: 'panel-der ' + clase + (abierto ? '' : ' oculto'), 'aria-label': titulo },
+    h('div', { class: 'pd-cab' }, tit, cerrarHojaCon(app, 'pd-plegar', titulo)), cuerpo);
   app.raiz.append(el); app.panelDer = el;
+  app.ponerHoja({ el, nombre: titulo, corto, icono, alCambiar });
   if (app.ajustar) app.ajustar();
-  return { el, cuerpo, abrir: poner, titulo: (t) => { tit.textContent = t; } };
+  return { el, cuerpo, abrir: (v) => app.abrirHoja(v), titulo: (t) => { tit.textContent = t; } };
 }
 export function quitarPanelDer(app) {
   if (!app || !app.raiz) return;
-  app.raiz.querySelectorAll('.panel-der').forEach(x => x.remove());
+  app.raiz.querySelectorAll('.panel-der').forEach(x => { if (app.quitarHoja) app.quitarHoja(x); x.remove(); });
   app.panelDer = null;
   if (app.ajustar) app.ajustar();
 }
@@ -200,8 +182,8 @@ export function deslizable(barra) {
   new ResizeObserver(pedir).observe(barra);
   new MutationObserver(pedir).observe(barra, { childList: true, subtree: true, characterData: true });
 }
-// Celular acostado con el recuadro plegado: lo que una sección contesta en su línea de estado o de resultado no se vería.
-// Si la persona acaba de tocar algo (y no el reproductor, que va contando solo), esa respuesta sale también en el cartel.
+// Con «Leer» en resumen o cerrado, lo que una sección contesta en su línea de estado o de resultado no se vería.
+// Si la persona acaba de tocar algo (y no el reproductor, que va contando solo), esa respuesta sale también sobre la barra.
 export function respuestasALaVista(app) {
   const LINEA = '.nota-estado[role="status"], .resultado, .tb-aviso';
   const seccionDe = () => `${app.modoId}/${app.subId}`;
@@ -209,14 +191,14 @@ export function respuestasALaVista(app) {
   const anota = (e) => {
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
     const t = e.target.closest ? e.target : null;
-    const cuenta = t && !t.closest('#panel, #vistaCtl, .baccion, .rp-paso, .rp-vel, input[type="range"]') && !(e.type === 'click' && e.detail && Math.hypot(e.clientX - x, e.clientY - y) > 8);
+    const cuenta = t && !t.closest('#panel, #arribaIzq, #secciones, .baccion, .rp-paso, .rp-vel, input[type="range"]') && !(e.type === 'click' && e.detail && Math.hypot(e.clientX - x, e.clientY - y) > 8);
     toque = cuenta ? performance.now() : 0; donde = seccionDe();
   };
   document.addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; }, true);
   document.addEventListener('click', anota, true);
   document.addEventListener('keydown', anota, true);
   new MutationObserver((cambios) => {
-    if (!toque || !ACOSTADO.matches || panelALaVista() || donde !== seccionDe()) return;
+    if (!toque || panelALaVista() || donde !== seccionDe()) return;
     const hace = performance.now() - toque, lineas = new Set();
     for (const m of cambios) {
       const n = m.target.nodeType === 1 ? m.target : m.target.parentElement, l = n && n.closest(LINEA);
@@ -312,6 +294,11 @@ export const IC = {
   arriba: svg('<path d="M6 15l6-6 6 6"/>'),
   capas: svg('<path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12.5 12 17.5l9.5-5"/><path d="M2.5 17 12 22l9.5-5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  ficha: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>'),
+  grafico: svg('<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.5 3 2.5L19 7"/>'),
+  // una letra con sus electrones alrededor
+  lewis: svg('<path d="M9 8v8h6"/><path class="ic-p" d="M12 3.5h.01M12 20.5h.01M4.5 10.5h.01M4.5 13.5h.01M19.5 10.5h.01M19.5 13.5h.01"/>'),
+  tablero: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8v3M15 8v3M9 15h6"/>'),
 };
 
 /* ---------- ventanitas que se abren desde un botón (cuadrícula del carrusel, menú Capas) ---------- */
@@ -407,7 +394,9 @@ export function cerrarDialogo() {
   el.hidden = true;
   soltarFondo();
   if (alCerrar) alCerrar();
-  if (origen && origen.isConnected && origen.getClientRects().length) origen.focus({ preventScroll: true });
+  // si se abrió desde el menú o desde «Más», que ya se cerraron, el foco vuelve al botón que los abre
+  const vuelta = [origen, document.getElementById('btnMas')].find((b) => b && b.isConnected && b !== document.body && b.getClientRects().length);
+  if (vuelta) vuelta.focus({ preventScroll: true });
   return true;
 }
 // Ventana que tapa la pantalla: Esc la cierra, Tab no sale de ella y al cerrar el foco vuelve a donde estaba.
@@ -458,6 +447,7 @@ function teclaPestana(e) {
   e.preventDefault(); e.stopImmediatePropagation(); // las flechas no mueven además la vista 3D
   const nueva = l[(a + n) % n];
   if (nueva === t) return;
+  if (t.closest('#secciones')) { nueva.focus(); return; } // la lista de secciones se recorre; se elige con Enter
   const nombre = lista.getAttribute('aria-label');
   nueva.focus(); nueva.click();
   // si al cambiar de pestaña se redibuja toda la barra, el foco sigue en la elegida
@@ -638,43 +628,31 @@ export function franja() {
   return el;
 }
 
-/* ---------- un solo cartel arriba al centro: guía o aviso · y el botón «Preguntas» ----------
-   guía      una indicación corta: se va sola a los 10 s
-   aviso     explica por qué pasó (o no pasó) algo: 5 s; sale aunque las ayudas estén desactivadas. Si llegan varios
-             seguidos esperan su turno (avisos_cola.js)
-   Los dos tienen ×, el tiempo espera mientras se está leyendo y el botón del globo de diálogo (#btnGuia)
-   esconde o trae de vuelta el último.
-   Las preguntas de cierre (Fase 10A) ya no salen solas arriba ni mueven la cámara: viven en un botón «Preguntas» (a la
-   derecha, bajo los controles de vista) con la cuenta de las que faltan. Cerrado por defecto; la caja se abre y se cierra
-   cuando la persona quiere, con ‹ › y números para saltar de una a otra. No reserva lugar (no usa data-reserva). */
-const DURA = { guia: 10000, aviso: 5000 };
+/* ---------- una sola frase sobre la barra: guía o aviso · y el botón «Preguntas» ----------
+   guía      la frase de la escena: se queda mientras dura el paso, hasta que llega otra o la persona la cierra
+   aviso     explica por qué pasó (o no pasó) algo: 5 s, en el lugar de la guía; sale aunque las ayudas estén desactivadas.
+             Si llegan varios seguidos esperan su turno (avisos_cola.js)
+   Los dos tienen ×, el tiempo espera mientras se está leyendo y «Frase de ayuda» (#btnGuia, en Más) esconde o trae la última.
+   Las preguntas de cierre (Fase 10A) no salen solas ni mueven la cámara: viven en su botón del riel, con la cuenta de las
+   que faltan. La caja se abre al lado y se cierra cuando la persona quiere, con ‹ › y números para saltar de una a otra.
+   No reserva lugar (no usa data-reserva). */
+const DURA = { aviso: 5000 };
 const TIC = 200;
 export function crearAnuncios(app) {
   const fr = franja();
   fr.id = 'anuncio'; fr.hidden = true;
-  const x = h('button', { class: 'an-x', title: 'Cerrar', 'aria-label': 'Cerrar el cartel', html: IC.x });
+  const x = h('button', { class: 'an-x', title: 'Cerrar', 'aria-label': 'Cerrar la frase', html: IC.x });
   fr.append(x);
   const cola = { guia: null }, avisos = crearCola();
   let visible = null, ultimo = null, reloj = 0;
   let ayudas = leer('ayudas', true) !== false;
   const sirve = (c) => !!c && !c.cerrado && (c.tipo === 'aviso' || ayudas || !!c.pedido);
 
-  // celular acostado con el recuadro izquierdo abierto: el cartel va dentro de él, bajo el título, y no le quita alto al 3D
-  const recuadro = document.getElementById('panel');
-  function colocar() {
-    if (!visible) return;
-    const dentro = ACOSTADO.matches && recuadro && !recuadro.classList.contains('plegado') && !recuadro.classList.contains('oculto') && !app.raiz.classList.contains('presentar');
-    if (dentro) { if (fr.parentNode !== recuadro) recuadro.querySelector('.panel-cab').after(fr); }
-    else if (fr.parentNode !== app.centro) app.centro.append(fr); // las secciones vacían esa zona al cambiar
-  }
-  const mudar = () => { const antes = fr.parentNode; colocar(); if (fr.parentNode !== antes && app.zonaCambio) app.zonaCambio(); };
-  if (recuadro) { const ojo = new MutationObserver(mudar); ojo.observe(recuadro, { attributes: true, attributeFilter: ['class'] }); ojo.observe(app.raiz, { attributes: true, attributeFilter: ['class'] }); }
-  ACOSTADO.addEventListener('change', mudar);
+  document.getElementById('fraseCaja').append(fr);
 
   function pintar() {
     visible = [avisos.actual(), cola.guia].find(sirve) || null; // en orden de prioridad
     if (visible) {
-      colocar();
       fr.dataset.tipo = visible.tipo;
       fr.dataset.nivel = visible.nivel || '';
       fr.poner(visible);
@@ -704,17 +682,18 @@ export function crearAnuncios(app) {
   let sel = null, abierta = false, habilitada = false; // habilitada: la sección tiene preguntas (cierre) aunque todavía no haya pedido ninguna
   const nPend = () => P.filter((p) => !p.hecha).length;
   const insignia = h('span', { class: 'preguntas-n', 'aria-hidden': 'true' });
-  const btn = h('button', { class: 'preguntas-btn', id: 'preguntasBtn', 'aria-expanded': 'false', 'aria-controls': 'preguntasCaja', hidden: true },
-    h('span', { class: 'preguntas-ico', 'aria-hidden': 'true' }, '?'), h('span', { class: 'preguntas-txt' }, 'Preguntas'), insignia);
+  const btn = h('button', { class: 'rb preguntas-btn', id: 'preguntasBtn', title: 'Preguntas para cerrar la sección', 'aria-expanded': 'false', 'aria-controls': 'preguntasCaja', hidden: true },
+    h('span', { class: 'preguntas-ico', 'aria-hidden': 'true' }, '?'), h('span', { class: 'rb-t preguntas-txt' }, 'Preguntas'), insignia);
   const tit = h('h3', { class: 'pq-tit', id: 'preguntasTit', 'aria-live': 'polite' });
   const ant = h('button', { class: 'pq-nav', title: 'Pregunta anterior', 'aria-label': 'Pregunta anterior', html: IC.izq, onclick: () => moverSel(-1) });
   const sig = h('button', { class: 'pq-nav', title: 'Pregunta siguiente', 'aria-label': 'Pregunta siguiente', html: IC.der, onclick: () => moverSel(1) });
-  const cierra = h('button', { class: 'an-x pq-x', title: 'Cerrar las preguntas', 'aria-label': 'Cerrar las preguntas', html: IC.x, onclick: () => abrirCaja(false) });
+  const cierra = h('button', { class: 'hoja-x pq-x', title: 'Cerrar las preguntas', 'aria-label': 'Cerrar las preguntas', html: IC.x, onclick: () => abrirCaja(false) });
   const nums = h('div', { class: 'pq-nums', role: 'group', 'aria-label': 'Ir a una pregunta' });
   const cuerpo = h('div', { class: 'pq-cuerpo' });
   const caja = h('section', { class: 'preguntas-caja', id: 'preguntasCaja', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'preguntasTit', hidden: true },
     h('div', { class: 'pq-cab' }, ant, tit, sig, cierra), nums, cuerpo);
-  app.raiz.append(btn, caja);
+  document.getElementById('btnHoja').after(btn);
+  document.getElementById('inferior').before(caja);
   const idx = () => P.findIndex((p) => p.id === sel);
 
   function pintarCaja() {
@@ -744,7 +723,6 @@ export function crearAnuncios(app) {
     insignia.classList.toggle('lista', P.length > 0 && !pend);
     btn.setAttribute('aria-label', P.length ? (pend ? `Preguntas: ${pend} sin responder` : 'Preguntas: todas respondidas') : 'Preguntas');
     if (!hay && abierta) abrirCaja(false);
-    posicionar();
   }
   function abrirCaja(v, id) {
     if (id !== undefined) sel = id;
@@ -754,111 +732,21 @@ export function crearAnuncios(app) {
     if (abierta && !estaba && id === undefined && P.length && (idx() < 0 || (P[idx()].hecha && P.some((p) => !p.hecha)))) sel = (P.find((p) => !p.hecha) || P[0]).id;
     caja.hidden = !abierta;
     btn.setAttribute('aria-expanded', String(abierta));
-    if (abierta) { pintarCaja(); posicionar(); }
+    if (abierta) {
+      pintarCaja();
+      if (app.dejarLugar) app.dejarLugar('preguntas'); // «Leer» completo se achica; en el celular, una hoja a la vez
+    }
+    if (app.medirMarco) app.medirMarco();
     app.despertar && app.despertar();
   }
   function moverSel(d) { const i = idx(); const j = Math.max(0, Math.min(P.length - 1, i + d)); if (j !== i) { sel = P[j].id; pintarCaja(); } }
-  // Dónde va el botón (Fase 10A), según lo que haya libre:
-  //  · pantalla ancha (más de 1250 px): bajo los controles de vista, a su borde derecho; los recuadros de la derecha bajan
-  //    lo que mide el botón (--preg-desp) para no quedar debajo;
-  //  · pantalla media, baja o angosta: en la fila de arriba, entre el título y los controles de vista, si cabe (entero o solo el «?»
-  //    y la cuenta); entonces nada baja;
-  //  · si no cabe (celular vertical): bajo los controles de vista, y también baja el cartel de arriba (--preg-desp-c).
-  // La caja, en pantallas bajas o angostas, es una hoja sobre la barra.
-  const compacto = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px), (max-height: 520px)') : null;
-  const medio = typeof matchMedia === 'function' ? matchMedia('(max-width: 1250px)') : null;
-  // La zona de arriba al centro (selectores y cartel) no se mete bajo los recuadros de los lados. En pantalla grande basta
-  // la hoja de estilos; en el celular acostado y en Modo docente (todo crece) se mide lo que haya y se corre lo justo.
-  function acomodarCentro() {
-    const c = app.centro, R = app.raiz, E = c.style;
-    E.left = E.right = '';
-    c.classList.remove('angosto');
-    if (R.classList.contains('presentar') || R.classList.contains('en-portada') || !c.offsetWidth) return;
-    if (!ACOSTADO.matches && !(R.classList.contains('docente') && window.innerWidth > 760)) return;
-    const A = R.getBoundingClientRect(), z = c.getBoundingClientRect();
-    const y0 = z.top, y1 = z.top + Math.max(z.height, ACOSTADO.matches ? 60 : 0);
-    let izq = z.left - A.left, der = A.right - z.right;
-    const choca = (e) => { if (!e || e.hidden || !e.offsetWidth || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.bottom > y0 - 2 && r.top < y1 ? r : null; };
-    for (const e of [document.getElementById('btnMenu'), recuadro]) { const r = choca(e); if (r) izq = Math.max(izq, r.right - A.left + 8); }
-    for (const e of [app.panelDer, ...['graficoVivo', 'ficha', 'desLista'].map((i) => document.getElementById(i)), R.querySelector('.ficha-enlace')]) { const r = choca(e); if (r && r.left > A.left + A.width / 3) der = Math.max(der, A.right - r.left + 8); }
-    if (A.width - izq - der < 150) return; // no queda sitio útil: manda la hoja de estilos
-    c.classList.toggle('angosto', ACOSTADO.matches && A.width - izq - der < 240); // columna muy angosta: letra más chica
-    if (izq > z.left - A.left) E.left = `${Math.round(izq)}px`;
-    if (der > A.right - z.right) E.right = `${Math.round(der)}px`;
-  }
-  function posicionar() {
-    // pantalla ancha: se mide sin el corrimiento de la vez anterior; si no, el cartel quedaba a veces debajo del botón ☰
-    if (!(medio && medio.matches) && !(compacto && compacto.matches)) app.raiz.style.setProperty('--preg-desp-c', '0px');
-    acomodarCentro();
-    const vc = document.getElementById('vistaCtl'), A = app.raiz.getBoundingClientRect(), R = app.raiz.style;
-    let fila = false, bajaCentro = false;
-    btn.classList.remove('corto');
-    const bh = btn.offsetHeight || 34, bw = btn.offsetWidth || 112;
-    if (vc && vc.offsetWidth) {
-      const r = vc.getBoundingClientRect();
-      const enMedio = !!(medio && medio.matches) || !!(compacto && compacto.matches);
-      if (enMedio) {
-        const m = document.getElementById('btnMenu'), li = m && m.offsetWidth ? m.getBoundingClientRect().right : 0;
-        const hueco = r.left - li - 16;
-        if (r.height <= bh + 24) {
-          if (hueco >= bw) fila = true;
-          else if (hueco >= 76) { btn.classList.add('corto'); fila = true; }
-        }
-        bajaCentro = !fila;
-      }
-      if (fila) { R.setProperty('--preg-y', `${Math.round(r.top - A.top + (r.height - bh) / 2)}px`); R.setProperty('--preg-x', `${Math.round(A.right - r.left + 8)}px`); }
-      else { R.setProperty('--preg-y', `${Math.round(r.bottom - A.top + 6)}px`); R.removeProperty('--preg-x'); }
-    }
-    // pantalla ancha: si el cartel de arriba (que en Modo docente es más ancho y baja bajo los controles) llega hasta el botón, baja un poco
-    if (!fila && !bajaCentro && !btn.hidden) {
-      const ac = document.getElementById('arribaCentro');
-      R.setProperty('--preg-desp-c', '0px'); // se mide sin desplazamiento
-      if (ac && ac.offsetWidth) {
-        const br = btn.getBoundingClientRect();
-        for (const e of ac.children) {
-          if (e.hidden || !e.offsetWidth) continue;
-          const q = e.getBoundingClientRect();
-          if (q.right > br.left - 6 && q.left < br.right + 6 && q.bottom > br.top - 4 && q.top < br.bottom + 4) { bajaCentro = true; break; }
-        }
-      }
-    }
-    const aqui = !btn.hidden && !fila;
-    // en Modo docente los recuadros de la derecha crecen con zoom (--zd): el corrimiento se divide para que baje lo justo
-    const zd = app.raiz.classList.contains('docente') ? (parseFloat(getComputedStyle(app.raiz).getPropertyValue('--zd')) || 1) : 1;
-    // pantalla ancha: los recuadros de la derecha parten a 70 px; bajan solo lo que falta para quedar 6 px bajo el botón
-    let desp = bh + 8;
-    const ancha = !(medio && medio.matches) && !(compacto && compacto.matches);
-    if (aqui && ancha && vc && vc.offsetWidth) desp = Math.max(0, vc.getBoundingClientRect().bottom - A.top + 6 + bh + 6 - 70 * zd);
-    R.setProperty('--preg-desp', aqui ? `${(desp / zd).toFixed(1)}px` : '0px');
-    R.setProperty('--preg-desp-c', aqui && bajaCentro ? `${bh + 8}px` : '0px');
-    const b = app.barra && app.barra.getBoundingClientRect();
-    // celular vertical: el recuadro nunca llega a la barra de abajo, haya o no botón «Preguntas». Se mide su borde de arriba,
-    // que ya incluye el botón ☰, los selectores, el cartel y el corrimiento por el botón
-    const rec = document.getElementById('panel');
-    if (VERTICAL.matches && b && b.height && rec && rec.offsetHeight) {
-      R.setProperty('--preg-panel-max', `${Math.max(100, Math.floor((b.top - 8 - rec.getBoundingClientRect().top) / zd))}px`);
-    } else R.removeProperty('--preg-panel-max');
-    // la hoja de abajo no pisa el panel de la izquierda ni los recuadros de la derecha: ocupa el ancho de la zona libre
-    if (abierta && compacto && compacto.matches && app.areaLibre) {
-      const ar = app.areaLibre();
-      R.setProperty('--preg-izq', `${Math.max(8, Math.round(ar.x0))}px`);
-      R.setProperty('--preg-der', `${Math.max(8, Math.round(A.width - ar.x1))}px`);
-      // y no llega hasta el botón ni los controles de arriba: lo que sobra se desplaza dentro de la hoja
-      const bb = btn.getBoundingClientRect(), vv = vc ? vc.getBoundingClientRect() : bb;
-      const tope = Math.max(bb.bottom, vv.bottom) - A.top + 6, piso = b && b.height ? b.top - A.top - 8 : A.height - 12;
-      R.setProperty('--preg-max', `${Math.max(110, Math.round(piso - tope))}px`);
-    } else { R.removeProperty('--preg-izq'); R.removeProperty('--preg-der'); R.removeProperty('--preg-max'); }
-    R.setProperty('--preg-bajo', `${b && b.height ? Math.round(A.bottom - b.top + 8) : 12}px`);
-    if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo baja con el botón «Preguntas»: vuelve a medir su alto
-  }
-  btn.addEventListener('click', () => abrirCaja(!abierta));
+  btn.addEventListener('click', () => { abrirCaja(!abierta); if (abierta) cierra.focus({ preventScroll: true }); });
   caja.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirCaja(false); btn.focus({ preventScroll: true }); } });
-  { const ojo = new ResizeObserver(() => { posicionar(); pintarBoton(); }); const vc = document.getElementById('vistaCtl'); if (vc) ojo.observe(vc); if (app.barra) ojo.observe(app.barra); if (app.centro) ojo.observe(app.centro); ojo.observe(fr); ojo.observe(app.raiz); }
 
   anuncios = {
     guia(html, detalle = '') {
       const g = cola.guia; // la misma indicación no parte de nuevo
-      if (!g || g.html !== html || g.detalle !== detalle) cola.guia = { tipo: 'guia', html, detalle, queda: DURA.guia };
+      if (!g || g.html !== html || g.detalle !== detalle) cola.guia = { tipo: 'guia', html, detalle };
       pintar();
     },
     // La escena pide una pregunta (casi siempre al terminar una animación): se agrega a la lista y el botón da un pulso.
@@ -903,12 +791,12 @@ export function crearAnuncios(app) {
       const r = caja.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
       return r.width ? { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height } : null;
     },
-    acomodar: posicionar,
+    acomodar() { if (app.medirMarco) app.medirMarco(); },
     cartel: fr,
-    // rectángulo del cartel de arriba, en píxeles del lienzo 3D; null si no se ve o si va dentro del recuadro izquierdo.
+    // rectángulo de la frase, en píxeles del lienzo 3D; null si no se ve.
     // { guia: true }: solo si hay una guía vigente (un aviso que la tapa un momento no cambia la respuesta)
     rectCartel({ guia = false } = {}) {
-      if (!visible || fr.parentNode !== app.centro || (guia && !sirve(cola.guia))) return null;
+      if (!visible || (guia && !sirve(cola.guia))) return null;
       const r = fr.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
       return r.width ? { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height } : null;
     },
@@ -919,8 +807,8 @@ export function crearAnuncios(app) {
     alternar() {
       if (visible) { cerrar(visible); return; }
       const g = cola.guia;
-      if (g) Object.assign(g, { cerrado: false, pedido: true, queda: null }); // pedido a mano: se queda
-      else avisos.poner({ tipo: 'aviso', detalle: '', dura: DURA.aviso, nivel: 'info', html: 'En esta sección no hay carteles de ayuda.', ...ultimo });
+      if (g) Object.assign(g, { cerrado: false, pedido: true });
+      else avisos.poner({ tipo: 'aviso', detalle: '', dura: DURA.aviso, nivel: 'info', html: 'En esta sección no hay una frase de ayuda.', ...ultimo });
       pintar();
     },
     activas(v) {
@@ -935,51 +823,8 @@ export function crearAnuncios(app) {
   return anuncios;
 }
 
-/* ---------- indicación de una sección: va al cartel de arriba ---------- */
+/* ---------- indicación de una sección: es la frase que va sobre la barra ---------- */
 export function instruccion(app, html) {
   app.anuncio.guia(html);
   return { ocultar: () => app.anuncio.ocultar(html), mostrar: () => app.anuncio.guia(html) };
-}
-
-/* ---------- pestañas de abajo que se pueden plegar: queda “◀ Dalton · 3 de 7 ▶” ---------- */
-export function pestanasPlegables(app, linea) {
-  const hitos = () => [...linea.querySelectorAll('.hito')];
-  const actual = () => hitos().findIndex(x => x.getAttribute('aria-selected') === 'true');
-  const ir = (d) => { const l = hitos(), n = l.length; if (n) l[(actual() + d + n) % n].click(); };
-  const ant = h('button', { class: 'linea-f', 'aria-label': 'Parte anterior', title: 'Parte anterior', html: IC.izq, onclick: () => ir(-1) });
-  const sig = h('button', { class: 'linea-f', 'aria-label': 'Parte siguiente', title: 'Parte siguiente', html: IC.der, onclick: () => ir(1) });
-  const cnt = h('span', { class: 'linea-cnt' });
-  const plg = h('button', { class: 'linea-plg' });
-  // en Modelos y Experimentos las pestañas son muchas: en pantallas de menos de 1500 px va solo el título
-  const env = h('div', { class: 'linea-env' + (['modelos', 'experimentos', 'cotidianas', 'estequiometria', 'nomenclatura'].includes(app.modoId) ? ' compacta' : '') });
-  // lo que no cabe se anuncia con un degradado y una flecha en el borde por donde sigue
-  const mas = (lado, d, texto) => h('button', { class: `linea-mas ${lado}`, hidden: true, title: texto, 'aria-label': texto, html: d > 0 ? IC.der : IC.izq,
-    onclick: () => linea.scrollBy({ left: d * linea.clientWidth * 0.7, behavior: 'smooth' }) });
-  const antes = mas('izq', -1, 'Ver las partes anteriores'), despues = mas('der', 1, 'Ver las partes siguientes');
-  linea.before(env);
-  env.append(ant, h('div', { class: 'linea-caja' }, linea, antes, despues), cnt, sig, plg);
-  const loQueSobra = () => {
-    const plegada = env.classList.contains('plegada');
-    antes.hidden = plegada || linea.scrollLeft < 4;
-    despues.hidden = plegada || linea.scrollLeft + linea.clientWidth > linea.scrollWidth - 4;
-  };
-  linea.addEventListener('scroll', loQueSobra, { passive: true });
-  const ojo = new ResizeObserver(loQueSobra);
-  ojo.observe(linea);
-  hitos().forEach(x => ojo.observe(x));
-  const poner = (v, guardar) => {
-    env.classList.toggle('plegada', v);
-    plg.innerHTML = v ? IC.arriba : IC.abajo;
-    plg.title = v ? 'Mostrar todas las partes' : 'Plegar las partes';
-    plg.setAttribute('aria-label', plg.title);
-    plg.setAttribute('aria-expanded', String(!v));
-    cnt.textContent = `${actual() + 1} de ${hitos().length}`;
-    if (guardar) { escribir('pestanas-plegadas', v); if (app.ajustar) app.ajustar(); }
-    loQueSobra();
-    if (!v) requestAnimationFrame(() => { const sel = linea.querySelector('[aria-selected="true"]'); if (sel && linea.scrollWidth > linea.clientWidth) linea.scrollLeft = Math.max(0, sel.offsetLeft - (linea.clientWidth - sel.offsetWidth) / 2); });
-  };
-  plg.addEventListener('click', () => poner(!env.classList.contains('plegada'), true));
-  // en el celular acostado vienen plegadas (si la persona no eligió otra cosa): dejan más alto para el dibujo 3D
-  poner(!!leer('pestanas-plegadas', matchMedia('(max-height: 520px) and (orientation: landscape)').matches), false);
-  return env;
 }

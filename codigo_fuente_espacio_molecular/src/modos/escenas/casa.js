@@ -345,7 +345,7 @@ export function escenaCasa(app, grupo) {
     plegable);
 
   /* ---------- recuadro “Tablero” a la derecha ---------- */
-  const der = panelDerecho(app, 'Tablero', { clase: 'pd-casa', abierto: false }); // plegado al entrar: la casa ocupa ese ancho
+  const der = panelDerecho(app, 'Tablero', { clase: 'pd-casa', abierto: false, icono: IC.tablero }); // cerrado al entrar: la casa ocupa ese ancho
   const potencia = h('b', {});
   const filas = {};
   const fila = (id, nombre, color) => {

@@ -1,6 +1,7 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
 import { h, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
+import { leer, escribir } from '../almacen.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
 import { GEO, matColor, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
 import { tramo, seguidorDeGiro } from '../enlace_geom.js';
@@ -396,8 +397,10 @@ function lewisSVG() {
 }
 let lewis3D = false;
 function cajaLewis(app) {
-  const pd = panelDerecho(app, 'Estructura de Lewis', { clase: 'pd-lewis' });
-  pd.el.hidden = true; // aparece cuando haya algo dibujado
+  // parte cerrada y sin contenido: su botón del riel se enciende cuando hay algo dibujado. Si la persona la abrió antes, se abre sola
+  const pd = panelDerecho(app, 'Estructura de Lewis', { clase: 'pd-lewis', corto: 'Lewis', icono: IC.lewis, abierto: leer('hoja-lewis', false) === true,
+    alCambiar: (si) => { if (!app.compacto()) escribir('hoja-lewis', si); } });
+  pd.el.hidden = true;
   lewis3D = false;
   const sw = interruptor('Transformar la molécula 3D en Lewis', false, (v) => { lewis3D = v; mundo.setRep(v ? 'lewis' : 'kit'); mundo.setVer('electrones', true); });
   pd.cuerpo.append(
@@ -423,10 +426,8 @@ function dibujarLewis() {
 }
 function limpiarLewis() {
   const c = document.getElementById('lewis');
-  // en Covalente e Iónico el dibujo llega al final, pero su columna queda desde el principio: si apareciera después, la barra se correría
-  const desdeYa = sub === 'covalente' || sub === 'ionico';
-  if (c) c.innerHTML = desdeYa ? '<p class="ptxt suave">El dibujo aparece cuando los átomos queden unidos.</p>' : '';
-  est.sinLewis = false; mostrarLewis(desdeYa);
+  if (c) c.innerHTML = '';
+  est.sinLewis = false; mostrarLewis(false);
 }
 
 function encuadrarMundo() {

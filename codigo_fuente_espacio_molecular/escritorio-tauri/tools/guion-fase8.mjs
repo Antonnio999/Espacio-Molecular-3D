@@ -54,7 +54,7 @@ export async function correr(h) {
 
   /* ---------- botón «Clase» ---------- */
   await ir('enlace-ionico', 1800);
-  comprobar(await visible('#btnClase'), 'el botón «Clase» está a la vista');
+  comprobar(await visible('#btnMas'), 'el botón «Más», donde está «Clase», está a la vista');
   await sinSolapes('sección con el botón «Clase»');
   await clic('#btnClase');
   comprobar((await cuantos('#claseCaja .cl-op')) === 5 && await visible('#claseCaja'), '«Clase» abre sus 5 herramientas (cuaderno, ticket, glosario, preset y modo docente)');
@@ -113,7 +113,7 @@ export async function correr(h) {
       await sinSolapes(`${s} con la pregunta cerrada`);
       await clic('.preguntas-btn', '', { pausa: 900 });
       const a1 = await caja();
-      comprobar(a1 > 0 && a1 <= H * 0.5 + 1, `${s}: la caja abierta mide ${a1} px (a lo más ${Math.round(H * 0.5)})`);
+      comprobar(a1 > 0 && a1 <= H * 0.72 + 1, `${s}: la caja abierta mide ${a1} px (a lo más ${Math.round(H * 0.72)})`);
       await sinSolapes(`${s} con la caja de preguntas abierta`);
       await foto(`chico-preg-${s}`);
       await clic('.preguntas-btn', '', { pausa: 700 });
@@ -410,7 +410,7 @@ export async function correr(h) {
   for (let i = 0; i < 25; i++) { await tecla('Tab', { pausa: 30 }); if (!(await js(`!!document.activeElement.closest('#cuaderno')`))) fuera++; }
   comprobar(fuera === 0, 'Tab no sale de la ventana');
   await cerrar();
-  comprobar(!(await visible('#cuaderno')) && (await js(`document.activeElement?.id`)) === 'btnClase', 'Esc la cierra y el foco vuelve a «Clase»');
+  comprobar(!(await visible('#cuaderno')) && (await js(`document.activeElement?.id`)) === 'btnMas', 'Esc la cierra y el foco vuelve a «Más»');
 
   /* ---------- escribir no mueve la escena ---------- */
   await ir('enlace-formacion', 2500);
@@ -433,11 +433,20 @@ export async function correr(h) {
   const enfocar = (sel) => js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); e.focus(); return true;})()`);
   const paradas = (sel) => js(`document.querySelectorAll(${JSON.stringify(sel)} + ' [role=tab][tabindex="0"]').length`);
   const controlados = (sel) => js(`[...document.querySelectorAll(${JSON.stringify(sel)} + ' [role=tab]')].every((t)=>document.getElementById(t.getAttribute('aria-controls')))`);
-  async function flechas(nombre, barra, lee) {
+  // con confirma, las flechas recorren la lista y Enter elige (las secciones del título)
+  async function flechas(nombre, barra, lee, confirma = false) {
+    if (confirma) { await enfocar('#btnSecciones'); await tecla('Enter', { pausa: 300 }); }
     await enfocar(`${barra} [role=tab][tabindex="0"]`);
     const a = await lee(), camara = await js(`__em3d.camera.position.toArray().map((v)=>v.toFixed(1)).join()`);
     comprobar((await paradas(barra)) === 1, `${nombre}: una sola parada de Tab`);
     comprobar(await controlados(barra), `${nombre}: cada pestaña dice qué controla (aria-controls)`);
+    if (confirma) {
+      await tecla('ArrowDown', { pausa: 200 });
+      comprobar((await lee()) === a && (await foco()).startsWith('tab:'), `${nombre}: ↓ recorre la lista sin cambiar de sección (${await foco()})`);
+      await tecla('Enter', { pausa: 1500 });
+      comprobar((await lee()) !== a && !(await visible('#secciones')) && (await js(`document.activeElement?.id`)) === 'btnSecciones', `${nombre}: Enter elige, cierra la lista y el foco vuelve al título`);
+      return camara;
+    }
     await tecla('ArrowRight', { pausa: 1500 });
     const b = await lee();
     comprobar(b !== a && (await foco()).startsWith('tab:'), `${nombre}: → cambia de pestaña y el foco la sigue (${await foco()})`);
@@ -452,7 +461,7 @@ export async function correr(h) {
   await ir('nomenclatura-fabrica', 2000);
   await flechas('barra de la sección', '#barra .linea', () => js(`__em3d.subId`));
   await ir('modelos-dalton', 2500);
-  await flechas('línea de tiempo', '#barra .linea', () => js(`__em3d.subId`));
+  await flechas('línea de tiempo', '#secciones .linea', () => js(`__em3d.subId`), true);
   await ir('libre', 2000);
   const cam0 = await flechas('laboratorio', '#panel [role=tablist]', () => texto('#panel [role=tab][aria-selected=true]'));
   comprobar(cam0 === (await js(`__em3d.camera.position.toArray().map((v)=>v.toFixed(1)).join()`)), 'las flechas en las pestañas no mueven la vista');
@@ -478,9 +487,9 @@ export async function correr(h) {
   await ventanaApp('#btnAyuda', 'ayuda', 'Cómo se usa');
   await clic('#abrirGuia', '', { pausa: 700 });
   comprobar(await visible('#guia') && !(await visible('#ayuda')), 'de «Cómo se usa» se pasa a la Guía');
-  await cierraYVuelve('guia', 'btnAyuda', 'Guía');
+  await cierraYVuelve('guia', 'btnMas', 'Guía');
   await ventanaApp('#btnAjustes', 'ajustes', 'Ajustes');
-  await cierraYVuelve('ajustes', 'btnAjustes', 'Ajustes');
+  await cierraYVuelve('ajustes', 'btnMas', 'Ajustes');
   await tecla('F1', { pausa: 500 });
   comprobar(await visible('#ayuda'), 'F1 abre «Cómo se usa»');
   await tecla('F1', { pausa: 500 });

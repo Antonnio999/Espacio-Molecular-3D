@@ -1,6 +1,6 @@
 // Ayudas comunes para los modos
 import * as THREE from 'three';
-import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasPlegables, pestanasTeclado, menosMovimiento } from '../ui.js';
+import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasTeclado, menosMovimiento } from '../ui.js';
 import { GEO, matColor, spriteTexto } from '../graficos.js';
 import { colorDe } from '../quimica.js';
 
@@ -22,6 +22,7 @@ export function reiniciarUI(app) {
   olvidarControles();
   app.ficha.ocultar();
   quitarPanelDer(app);
+  app.ponerSecciones(null);
 }
 
 export function liberarGrupo(app, g) {
@@ -115,16 +116,16 @@ export function capasElectrones(g, niveles, radio, { total = niveles.length, con
   return elec;
 }
 
-// Cuadro de comparación sobre la escena: llega hasta arriba de la barra de abajo
+// Cuadro de comparación sobre la escena: ocupa lo que dejan libre los recuadros y la barra (medidas de marco.js)
 export function pegarSobreBarra(app, el) {
-  const ajustar = () => {
-    const A = app.raiz.getBoundingClientRect(), b = app.barra.getBoundingClientRect();
-    el.style.bottom = b.height ? `${Math.max(8, A.bottom - b.top + 8)}px` : '12px';
-  };
-  const ro = new ResizeObserver(ajustar); ro.observe(app.barra); ro.observe(app.raiz);
   app.raiz.append(el);
-  requestAnimationFrame(ajustar);
-  return { el, quitar() { ro.disconnect(); el.remove(); } };
+  return { el, quitar() { el.remove(); } };
+}
+// Pieza que va siempre justo sobre la barra (una ecuación, los nombres de un compuesto): la escena le deja su lugar
+export function sobreLaBarra(app, el) {
+  el.dataset.reservaAbajo = '';
+  document.getElementById('fraseCaja').after(el);
+  return { quitar() { el.remove(); } };
 }
 
 // Ecuación escrita en la pantalla, fija sobre la barra de abajo: no gira con la escena ni se lee al revés.
@@ -132,35 +133,21 @@ export function pegarSobreBarra(app, el) {
 export function ecuacionFija(app, partes, etiqueta) {
   const trozos = partes.map((t) => h('span', { class: 'ecf-p', html: t }));
   const nota = h('div', { class: 'ecf-nota', 'aria-live': 'polite' });
-  const caja = h('div', { class: 'ecf', role: 'group', 'aria-label': etiqueta }, h('div', { class: 'ecf-fila' }, ...trozos), nota);
-  const el = h('div', { class: 'ecuacion-fija', 'data-reserva-abajo': '' }, caja);
-  let antes = '';
-  const ajustar = () => {
-    const A = app.raiz.getBoundingClientRect(), b = app.barra.getBoundingClientRect(), a = app.areaLibre();
-    el.style.left = `${a.x0}px`; el.style.width = `${a.x1 - a.x0}px`;
-    el.style.bottom = b.height ? `${Math.max(8, A.bottom - b.top + 8)}px` : '12px';
-    const ahora = `${a.x0}|${a.x1}|${el.style.bottom}|${caja.offsetHeight}`;
-    if (ahora !== antes) { antes = ahora; app.reencuadrar(); } // la escena se corre para no quedar debajo
-  };
-  const ro = new ResizeObserver(ajustar);
-  app.raiz.append(el);
-  for (const o of [app.barra, app.raiz, app.panel, caja]) ro.observe(o);
-  requestAnimationFrame(ajustar);
+  const el = h('div', { class: 'ecuacion-fija' }, h('div', { class: 'ecf', role: 'group', 'aria-label': etiqueta }, h('div', { class: 'ecf-fila' }, ...trozos), nota));
+  const pieza = sobreLaBarra(app, el);
   return {
     el,
     marcar(indices, t = '') { trozos.forEach((s, i) => s.classList.toggle('on', indices.includes(i))); nota.textContent = t; },
-    quitar() { ro.disconnect(); el.remove(); },
+    quitar: pieza.quitar,
   };
 }
 
-// Pestañas inferiores para cambiar entre las partes de una sección (mismo estilo que la línea de tiempo)
+// Las partes de un módulo: la lista que se abre desde el título
 export function barraSubs(app, modoId, lista, actual) {
-  const cont = h('div', { class: 'linea', role: 'tablist', 'aria-label': 'Partes de la sección' });
-  lista.forEach(([id, nombre, peq]) => cont.append(h('button', { class: 'hito', role: 'tab', 'aria-selected': String(id === actual), onclick: () => { if (id !== actual) app.irModo(modoId, id); } }, h('small', {}, peq), h('b', {}, nombre))));
-  app.barra.append(cont);
-  pestanasPlegables(app, cont);
+  const cont = h('div', { class: 'linea', role: 'tablist', 'aria-label': 'Partes de la sección', 'aria-orientation': 'vertical' });
+  lista.forEach(([id, nombre, peq]) => cont.append(h('button', { class: 'hito', role: 'tab', 'aria-selected': String(id === actual), onclick: () => { if (id !== actual) app.irModo(modoId, id); } }, h('b', {}, nombre), h('small', {}, peq))));
+  app.ponerSecciones(cont);
   pestanasTeclado(cont, 'panel');
-  if (app.refrescarBarra) app.refrescarBarra();
   return cont;
 }
 

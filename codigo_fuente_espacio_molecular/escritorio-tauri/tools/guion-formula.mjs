@@ -50,8 +50,8 @@ export async function correr(h) {
     log('\n== Fórmula: por porcentajes ==');
     await abrir();
     comprobar((await seccion()) === 'estequiometria-formula', `se abre ${await seccion()}`);
-    await clic('#barra .hito b', 'Fotosíntesis', { pausa: 1500 });
-    await clic('#barra .hito b', 'Fórmula', { pausa: 1500 });
+    await clic('#secciones .hito b', 'Fotosíntesis', { pausa: 1500 });
+    await clic('#secciones .hito b', 'Fórmula', { pausa: 1500 });
     comprobar((await seccion()) === 'estequiometria-formula', 'se llega desde la pestaña');
     await revisar('formula-inicio');
     await rapido();
