@@ -8,14 +8,24 @@ export async function correr({ c, esperar, captura, log }) {
   const pedidas = (process.argv.find(a => a.startsWith('--partes=')) || '').slice(9);
   const toca = (p) => !pedidas || pedidas.split(',').includes(p);
   const ir = async (id, sub) => { await js(`__em3d.irModo(${JSON.stringify(id)}, ${JSON.stringify(sub ?? null)})`); await esperar(1400); };
+  // desde la 1.4.0 lo que no cabe en la barra se guarda en «Capas»: primero se abre, como lo haría una persona
+  const alcanzar = async (selector, texto) => {
+    const v = await js(`(()=>{const L=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(x=>x.textContent.includes(${JSON.stringify(texto || '')}));
+      if(!L.length||L.some(e=>e.offsetParent!==null)) return false; const v=L[0].closest('.ventanita[hidden]'); if(!v) return false; v.parentElement.querySelector('.capas-b').click(); return true})()`);
+    if (v) await esperar(300);
+    return v;
+  };
   const clic = async (selector, texto = '', pausa = 400) => {
+    const capas = await alcanzar(selector, texto);
     const ok = await js(`(()=>{const L=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.offsetParent!==null);
       const q=${JSON.stringify(texto)}; const e=q?(L.find(x=>x.textContent.trim()===q)||L.find(x=>x.textContent.includes(q))):L[0]; if(e){e.click();return true}return false})()`);
     if (!ok) log(`FALLA: no se encontró ${selector} “${texto}”`);
+    if (capas) await js(`document.querySelector('#barra .capas-b[aria-expanded="true"]')?.click()`);
     await esperar(pausa);
     return ok;
   };
-  const texto = (selector) => js(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.offsetParent!==null).map(e=>e.innerText.replace(/\\s+/g,' ').trim()).join(' | ')`);
+  // «Leer» parte en resumen o cerrado (1.4.0): lo que está adentro se lee igual
+  const texto = (selector) => js(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.offsetParent!==null||(e.closest('#panel')&&!e.closest('[hidden]'))).map(e=>e.innerText.replace(/\\s+/g,' ').trim()).join(' | ')`);
   const deslizar = (selector, v) => js(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}); e.value=${v}; e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
   const avance = (k) => js(`(()=>{const d=JSON.parse(localStorage.getItem('em3d-progreso')||'{}'); const x=d[${JSON.stringify(k)}]; return x?Object.keys(x.h).length+'/'+x.n:'sin datos'})()`);
   // punto de la pantalla donde se ve un punto del mundo 3D
@@ -33,8 +43,10 @@ export async function correr({ c, esperar, captura, log }) {
   };
   const clic3d = (x, y, z, pausa) => arrastrar([x, y, z], [x, y, z], pausa);
   const rapido = async () => { await clic('.reproductor .rp-vel', '', 100); }; // ×1 → ×2
-  const pregunta = () => texto('#arribaCentro .franja');
-  const responder = async (opcion) => { await clic('#arribaCentro .preg .btn', opcion, 300); log(`  responde “${opcion}” → ${await texto('.preg-res')}`); };
+  // las preguntas viven en su botón (Fase 10A): se abre la caja, se lee o se responde, y se cierra
+  const caja = async (v) => { if (await js(`!!document.querySelector('.preguntas-caja:not([hidden])')`) !== v) await clic('.preguntas-btn', '', 350); };
+  const pregunta = async () => { await caja(true); const t = await texto('.preguntas-caja .pq-cuerpo'); await caja(false); return t; };
+  const responder = async (opcion) => { await caja(true); await clic('.preguntas-caja .pq-cuerpo button', opcion, 400); log(`  responde “${opcion}” → ${await texto('.preguntas-caja .preg-res')}`); await caja(false); };
 
   if (toca('oa12')) {
     log('— OA 12: Lavoisier y Proust');
@@ -61,16 +73,16 @@ export async function correr({ c, esperar, captura, log }) {
     await arrastrar([5, -2.2, 0], [5, 0, 0]);
     log(`  arrastrar la perilla → ${await texto('.dk-v')}`);
     for (let g = 0; g < 3; g++) {
-      const antes = await js(`document.querySelectorAll('.tablita tbody tr').length`);
+      const antes = await js(`document.querySelectorAll('#panel .tablita tbody tr').length`);
       for (const v of [1011, 505, 337, 253, 202, 168]) {
         await deslizar('input[type=range]', v);
         await js(`[...document.querySelectorAll('.btn')].find(b=>b.textContent==='Anotar carga').click()`);
-        if (await js(`document.querySelectorAll('.tablita tbody tr').length`) > antes) { await esperar(500); break; }
+        if (await js(`document.querySelectorAll('#panel .tablita tbody tr').length`) > antes) { await esperar(500); break; }
       }
       if (g === 0) await captura('oa12-millikan-flota');
       if (g < 2) await clic('.btn', 'Otra gota', 500);
     }
-    log(`  cargas → ${await js(`[...document.querySelectorAll('.tablita tbody tr')].map(r=>[...r.cells].map(x=>x.textContent).join(' / ')).join(' ; ')`)}`);
+    log(`  cargas → ${await js(`[...document.querySelectorAll('#panel .tablita tbody tr')].map(r=>[...r.cells].map(x=>x.textContent).join(' / ')).join(' ; ')`)}`);
     await responder('Todas son múltiplos');
     await captura('oa12-millikan-tabla');
     log(`  avance: ${await avance('modelos/millikan')}`);
@@ -134,10 +146,11 @@ export async function correr({ c, esperar, captura, log }) {
     log('— Arma la tabla');
     await ir('tabla', 'armar');
     await captura('oa14-config-inicio');
-    await js(`document.querySelector('.at-celda[aria-label="Período 4, grupo 17"]').click()`);
+    await js(`(()=>{const z=String(__em3d.extra.armarTabla.carta()); [...document.querySelectorAll('.at-celda[data-z]:not(:disabled)')].find(c=>c.dataset.z!==z).click()})()`);
     log(`  casillero equivocado → ${await texto('.tablero.at .cp-nota')}`);
-    for (let i = 0; i < 10; i++) {
-      await js(`(()=>{const t=document.querySelector('.at-carta b').textContent; const n=t.replace('Capas:','').split('·').map(Number); const z=n.reduce((a,b)=>a+b,0); const u=n[n.length-1]; const g=z===2?18:u<=2?u:u+10; document.querySelector('.at-celda[aria-label="Período '+n.length+', grupo '+g+'"]').click()})()`);
+    // la carta dice qué elemento toca (desde la 1.2.0 la tabla va por rondas, con una casilla por elemento)
+    for (let i = 0; i < 30; i++) {
+      if (!await js(`(()=>{const z=__em3d.extra.armarTabla.carta(); if(z==null) return false; document.querySelector('.at-celda[data-z="'+z+'"]').click(); return true})()`)) break;
     }
     await esperar(300);
     log(`  completo → ${await texto('.at-carta')} · avance ${await avance('tabla/armar')}`);

@@ -97,14 +97,16 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   // se arrastra la primera muestra a un grupo equivocado y luego cada una al correcto, con eventos de puntero
   const arrastrar = (ficha, grupo) => js(`(()=>{const f=${ficha}; const c=document.querySelector('.tb-cubo[data-g="${grupo}"]'); if(!f||!c) return false;
     const a=f.getBoundingClientRect(), b=c.getBoundingClientRect(); const ev=(el,t,x,y)=>el.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,button:0,pointerId:1}));
-    ev(f,'pointerdown',a.x+30,a.y+30); ev(window,'pointermove',a.x+60,a.y+60); ev(window,'pointermove',b.x+b.width/2,b.y+b.height/2); ev(window,'pointerup',b.x+b.width/2,b.y+b.height/2); return true})()`);
+    ev(f,'pointerdown',a.x+30,a.y+30); ev(f,'pointermove',a.x+60,a.y+60); ev(f,'pointermove',b.x+b.width/2,b.y+b.height/2); ev(f,'pointerup',b.x+b.width/2,b.y+b.height/2); return true})()`);
   const primera = await js(`document.querySelector('.tb-bandeja .tb-ficha').dataset.g`);
   await arrastrar(`document.querySelector('.tb-bandeja .tb-ficha')`, primera === 'elemento' ? 'compuesto' : 'elemento');
   log(`arrastre equivocado → ${await texto('.tb-aviso')}`);
   for (let i = 0; i < 8; i++) {
     const g = await js(`(document.querySelector('.tb-bandeja .tb-ficha')||{dataset:{}}).dataset.g||''`);
     if (!g) break;
-    await arrastrar(`document.querySelector('.tb-bandeja .tb-ficha')`, g);
+    // en el celular los grupos de abajo se alcanzan deslizando: ahí se toca la muestra y después el grupo
+    if (Math.min(...tam) > 520) await arrastrar(`document.querySelector('.tb-bandeja .tb-ficha')`, g);
+    else await js(`(()=>{document.querySelector('.tb-bandeja .tb-ficha').click(); document.querySelector('.tb-cubo[data-g="${g}"]').click()})()`);
     await esperar(150);
     if (i === 3) await captura('materia-clasificar-medio');
   }
