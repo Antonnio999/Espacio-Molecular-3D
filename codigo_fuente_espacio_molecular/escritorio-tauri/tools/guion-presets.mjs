@@ -214,7 +214,7 @@ export async function correr(h) {
   await js(`__em3d.ponerDocente(false)`); await esperar(300);
   await abrirPreset();
   await clic('#preset .dlg-pie .btn', 'Volver a los valores por defecto');
-  comprobar(/Se quitará el preset «Reactivo limitante con la valla de hierro»\. Las respuestas de tus estudiantes no se borran\./.test(await texto('#preset .pr-confirma')), 'pide confirmación con el mensaje del plan');
+  comprobar(/Se quitará el preset «Reactivo limitante con la valla de hierro»\. Las respuestas de sus estudiantes no se borran\./.test(await texto('#preset .pr-confirma')), 'pide confirmación con el mensaje del plan');
   await clic('#preset .dlg-pie .btn', 'Cancelar');
   comprobar((await chip()).visible, 'cancelar deja el preset activo');
   const progresoUsado = await hitos();

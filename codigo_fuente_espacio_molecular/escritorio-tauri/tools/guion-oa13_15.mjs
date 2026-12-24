@@ -278,6 +278,7 @@ export async function correr(h) {
     await hitos('recursos');
     await siguiente(); // del yodo vuelve al cobre
     await siguiente();
+    await panel('abierto'); // desde la 1.4.0, abrir «Preguntas» cierra la explicación
     await clic('#panel .acciones button', 'Ver litio', { pausa: 2500 });
     comprobar((await seccion()) === 'entorno-litio', `el botón lleva a ${await seccion()}`);
   }

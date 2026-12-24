@@ -5,10 +5,24 @@ export const seccion = 'inicio-tarjetas';
 export async function correr({ c, esperar, captura, log, marcar, tam }) {
   const js = (codigo) => c.eval(codigo);
   const ir = async (id, sub) => { await js(`__em3d.irModo(${JSON.stringify(id)}, ${JSON.stringify(sub)})`); await esperar(1200); };
+  // celular (desde la 1.4.0): lo que no cabe en la barra se guarda en «Capas», la ficha del átomo parte cerrada y, con una ficha
+  // abierta, se esconde la fila del laboratorio. Primero se abre o se cierra lo que corresponda, como lo haría una persona
+  const alcanzar = async (selector, texto) => {
+    const paso = await js(`(()=>{const L=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(x=>x.textContent.trim().includes(${JSON.stringify(texto || '')}));
+      if(!L.length||L.some(e=>e.offsetParent!==null)) return ''; const e=L[0], v=e.closest('.ventanita[hidden]');
+      if(v){v.parentElement.querySelector('.capas-b').click();return 'capas'}
+      if(e.closest('.panel-der.oculto')){document.getElementById('btnHoja').click();return 'ficha'}
+      const x=document.querySelector('#ficha:not([hidden]) .cerrar'); if(e.closest('.lab-fila')&&x){x.click();return 'fila'}
+      return ''})()`);
+    if (paso) await esperar(300);
+    return paso;
+  };
   const clic = async (selector, texto) => {
+    const paso = await alcanzar(selector, texto);
     const ok = await js(`(()=>{const L=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.offsetParent!==null);
       const e=${JSON.stringify(texto || '')}?L.find(x=>x.textContent.trim().includes(${JSON.stringify(texto || '')})):L[0]; if(e){if(e.click)e.click();else e.dispatchEvent(new MouseEvent('click',{bubbles:true}));return true}return false})()`);
     if (!ok) log(`FALLA: no se encontró ${selector} “${texto || ''}”`);
+    if (paso === 'capas') await js(`document.querySelector('#barra .capas-b[aria-expanded="true"]')?.click()`);
     await esperar(500);
   };
   const escribir = async (selector, valor) => { await js(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}); e.focus(); e.value=${JSON.stringify(valor)}; e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await esperar(500); };
@@ -53,7 +67,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   await tecla('.lb-campo', 'Enter');
   await clic('.lab-fila .btn', '¿Qué construí?');
   log(`etanol → ${(await texto('#ficha')).replace(/\n+/g, ' | ').slice(0, 220)}`);
-  await js(`(()=>{const m=__em3d.extra.mundoLab; m.seleccionar(null); __em3d.ficha.ocultar()})()`);
+  await js(`(()=>{const m=__em3d.extra.mundoLab; m.seleccionar(null); __em3d.ficha.ocultar()})()`); await esperar(400); // en el celular la fila vuelve cuando se cierra la ficha
   await clic('.lab-fila .btn', '¿Qué construí?');
   log(`sin nada tocado → ${(await texto('#ficha')).replace(/\n+/g, ' | ').slice(0, 400)}`);
   await captura('libre-que-hay');

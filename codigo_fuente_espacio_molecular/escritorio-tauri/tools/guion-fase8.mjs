@@ -199,17 +199,17 @@ export async function correr(h) {
   await preguntaOculta('cuatro elementos', '#fraseCaja', 'No', '05-cuatro');
 
   await ir('tabla-propiedades', 2000);
-  await clic('#app .segb', 'Predice y prueba', { pausa: 700 });
+  await clic('#app .segb', 'Prediga y pruebe', { pausa: 700 });
   await clic('#barra .baccion', '', { pausa: 700 });
   if (await visible('#fraseCaja .preg .btn')) {
     await clic('#fraseCaja .preg .btn', '', { pausa: 500 });
     let hay = false;
     for (let i = 0; i < 40 && !hay; i++) { await esperar(500); hay = await visible('#fraseCaja .preg .mostrar-resp'); }
     comprobar(hay, 'metales: al terminar la prueba ofrece «Mostrar respuesta»');
-    comprobar(!/Acertaste|No fue así/.test(await texto('#fraseCaja')), 'metales: no dice si acertó antes de mostrar');
+    comprobar(!/Acertó|No fue así/.test(await texto('#fraseCaja')), 'metales: no dice si acertó antes de mostrar');
     await foto('06-metales-oculta');
     await clic('#fraseCaja .preg .mostrar-resp', '', { pausa: 700 });
-    comprobar(/Acertaste|No fue así/.test(await texto('#fraseCaja')), 'metales: «Mostrar respuesta» dice si acertó');
+    comprobar(/Acertó|No fue así/.test(await texto('#fraseCaja')), 'metales: «Mostrar respuesta» dice si acertó');
   } else falla('metales: no salió la predicción');
 
   /* ---------- ruta por objetivo ---------- */

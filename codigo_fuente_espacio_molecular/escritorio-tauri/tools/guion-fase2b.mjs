@@ -93,13 +93,13 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   await captura('inicio-mapa-oa18');
   await js(`localStorage.removeItem('em3d-desafios')`);
 
-  /* ---------- metales y no metales: muestra elegida en la mesa y “Predice y prueba” ---------- */
+  /* ---------- metales y no metales: muestra elegida en la mesa y “Prediga y pruebe” ---------- */
   marcar('tabla-propiedades');
   await ir('tabla', 'propiedades');
   await clic3d(-6.65 + 4 * 1.9, -1.64, -2.6, 700); // la quinta muestra: azufre
   log(`metales, clic en la quinta muestra → fila elegida: ${await texto('.tablita tr.sel')}`);
   log(`barra → ${await js(`[...document.querySelectorAll('#barra .dock button')].map(b=>b.textContent.trim()).join(' · ')`)}`);
-  await clic('#arribaCentro .segb', 'Predice y prueba', 600);
+  await clic('#arribaCentro .segb', 'Prediga y pruebe', 600);
   await clic('#barra .baccion', 'Golpe', 600);
   log(`predice → pregunta: ${await texto('#fraseCaja .relato')}`);
   await captura('metales-predice-pregunta');

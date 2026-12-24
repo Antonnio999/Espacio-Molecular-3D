@@ -249,7 +249,7 @@ export async function correr(h) {
     await foto('atmosfera-sin-gases');
     await clic('#barra .segb', 'El doble', { pausa: 700 });
     comprobar((await vida('gases()')) === 16, `el doble de CO₂: ${await vida('gases()')} moléculas`);
-    await responder('Atrapa parte del calor');
+    await responder('Absorbe parte del calor');
     await clic('#barra .segb', 'Lluvia ácida', { pausa: 1600 });
     await clic('#barra .baccion', '', { pausa: 5000 }); await mouseFuera(); await foto('atmosfera-nubes');
     await js(`new Promise((ok)=>{const f=()=>{ if (document.querySelector('#barra .baccion').dataset.estado==='hecho') ok(true); else requestAnimationFrame(f); }; f();})`);

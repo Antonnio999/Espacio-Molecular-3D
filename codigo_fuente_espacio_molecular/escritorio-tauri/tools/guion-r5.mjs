@@ -104,7 +104,7 @@ export async function correr(h) {
 
   /* ---------- pausa, retroceso y velocidad ---------- */
   async function controles() {
-    for (const [seccion, preparar, boton] of [['enlace-metalico', null, 'Golpear el metal'], ['enlace-octeto', null, 'Ver cómo lo logra']]) {
+    for (const [seccion, preparar, boton] of [['enlace-metalico', null, 'Golpear el metal'], ['enlace-octeto', null, 'Ver qué pasa con sus electrones']]) {
       log(`\n== Pausa, retroceso y velocidad: ${seccion} ==`);
       await ir(seccion, 2000);
       await panel('abierto');
@@ -166,7 +166,7 @@ export async function correr(h) {
       }
       await cronometrar();
       if (s === 'Na' || s === 'C') await captura(`octeto-${s}-vista-${tam[0]}`);
-      await clic('#barra .baccion', 'Ver cómo lo logra', { pausa: 200 });
+      await clic('#barra .baccion', 'Ver qué pasa con sus electrones', { pausa: 200 });
       await mouseFuera();
       let previo = 0, junto = null, fin3 = null;
       const fotos = {};
