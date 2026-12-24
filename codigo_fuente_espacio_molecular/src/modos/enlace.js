@@ -390,7 +390,7 @@ function lewisSVG() {
     if (q < 0) out += `<path d="M${x - rx - 8} ${y - 21}h-4v42h4M${x + rx + 8} ${y - 21}h4v42h-4" fill="none" stroke="#5B667A" stroke-width="1.6"/>`;
     out += `<ellipse cx="${x}" cy="${y}" rx="${4 + 6 * a.s.length}" ry="11" fill="#FFFFFF"/>`;
     out += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="900" fill="${colorDe(a.s) === '#FFFFFF' ? '#17202E' : '#17202E'}">${a.s}</text>`;
-    if (q) out += `<text x="${x + (q < 0 ? rx + 14 : 6 + 5 * a.s.length)}" y="${y - 12}" font-size="12" font-weight="900" fill="${q > 0 ? '#C8323C' : '#1E5AA8'}">${cargaTexto(q)}</text>`;
+    if (q) out += `<text x="${x + (q < 0 ? rx + 14 : 6 + 5 * a.s.length)}" y="${y - 12}" font-size="13" font-weight="900" fill="${q > 0 ? '#C8323C' : '#1E5AA8'}">${cargaTexto(q)}</text>`;
   });
   return `<svg viewBox="0 0 ${W} ${H}" class="lewis-svg" role="img" aria-label="Estructura de Lewis">${out}</svg>`;
 }
@@ -595,7 +595,7 @@ const mismaCombinacion = (e, L) => e.length === L.length && [...e].sort().join('
 function barraDEN(d) {
   if (d == null) return '';
   const x = Math.min(3.3, d) / 3.3 * 240 + 10;
-  return `<svg viewBox="0 0 260 56" class="den"><rect x="10" y="14" width="${0.4 / 3.3 * 240}" height="14" fill="#BFE6C6"/><rect x="${10 + 0.4 / 3.3 * 240}" y="14" width="${1.3 / 3.3 * 240}" height="14" fill="#FFE6A6"/><rect x="${10 + 1.7 / 3.3 * 240}" y="14" width="${1.6 / 3.3 * 240}" height="14" fill="#FFC2B3"/><line x1="${x}" x2="${x}" y1="6" y2="36" stroke="#17202E" stroke-width="3"/><text x="10" y="50" font-size="10" fill="#586378">0</text><text x="${10 + 0.4 / 3.3 * 240 - 6}" y="50" font-size="10" fill="#586378">0,4</text><text x="${10 + 1.7 / 3.3 * 240 - 6}" y="50" font-size="10" fill="#586378">1,7</text><text x="242" y="50" font-size="10" fill="#586378">3,3</text></svg>`;
+  return `<svg viewBox="0 0 260 56" class="den"><rect x="10" y="14" width="${0.4 / 3.3 * 240}" height="14" fill="#BFE6C6"/><rect x="${10 + 0.4 / 3.3 * 240}" y="14" width="${1.3 / 3.3 * 240}" height="14" fill="#FFE6A6"/><rect x="${10 + 1.7 / 3.3 * 240}" y="14" width="${1.6 / 3.3 * 240}" height="14" fill="#FFC2B3"/><line x1="${x}" x2="${x}" y1="6" y2="36" style="stroke:var(--tinta)" stroke-width="3"/><text x="10" y="50" font-size="13" style="fill:var(--suave)">0</text><text x="${10 + 0.4 / 3.3 * 240 - 6}" y="50" font-size="13" style="fill:var(--suave)">0,4</text><text x="${10 + 1.7 / 3.3 * 240 - 6}" y="50" font-size="13" style="fill:var(--suave)">1,7</text><text x="242" y="50" font-size="13" style="fill:var(--suave)">3,3</text></svg>`;
 }
 function prediccion(app) {
   // el reacomodo de la geometría es lento (se ve cómo los átomos buscan su lugar) y no da un latigazo de un cuadro al siguiente

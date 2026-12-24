@@ -697,7 +697,7 @@ function bohr(app) {
       const E = -13.6 / (n * n);
       const yy = [0, 176, 104, 66, 42, 20][n]; // separación no proporcional para que se lean las etiquetas
       const aqui = n === est.nivel;
-      svg.push(`<g class="niv" data-n="${n}" role="button" tabindex="0" aria-label="Nivel ${n}" aria-pressed="${aqui}"><rect x="0" y="${yy - 11}" width="260" height="22" rx="6"/><line x1="40" x2="200" y1="${yy}" y2="${yy}" stroke="${aqui ? '#1E6BFF' : '#9AA3B2'}" stroke-width="${aqui ? 3 : 1.5}"/><text x="4" y="${yy + 4}" font-size="11" fill="#586378">n=${n}</text><text x="206" y="${yy + 4}" font-size="10" fill="#586378">${num(E, 2)} eV</text>${aqui ? `<circle cx="120" cy="${yy}" r="6" fill="#2B6FE0"/>` : ''}</g>`);
+      svg.push(`<g class="niv" data-n="${n}" role="button" tabindex="0" aria-label="Nivel ${n}" aria-pressed="${aqui}"><rect x="0" y="${yy - 11}" width="260" height="22" rx="6"/><line x1="40" x2="190" y1="${yy}" y2="${yy}" stroke="${aqui ? 'var(--vivo)' : 'var(--borde-control)'}" stroke-width="${aqui ? 3 : 1.5}"/><text x="4" y="${yy + 4}" font-size="13" style="fill:var(--suave)">n=${n}</text><text x="196" y="${yy + 4}" font-size="13" style="fill:var(--suave)">${num(E, 2)} eV</text>${aqui ? `<circle cx="120" cy="${yy}" r="6" style="fill:var(--vivo)"/>` : ''}</g>`);
     }
     svg.push('</svg>');
     energias.innerHTML = svg.join('');

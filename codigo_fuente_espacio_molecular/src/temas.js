@@ -1,11 +1,11 @@
 // Paletas de color de la aplicación. Cada una responde a una situación de la sala de clases.
 export const TEMAS = [
-  { id: 'claro', nombre: 'Laboratorio claro', uso: 'La paleta de siempre. Para salas con luz natural y pantallas brillantes.', muestra: ['#F3F6FA', '#FFFFFF', '#17202E', '#1E6BFF'] },
-  { id: 'noche', nombre: 'Noche', uso: 'Fondo azul oscuro. Para salas oscuras o con cortinas cerradas: encandila menos al proyectar.', muestra: ['#0E1522', '#182235', '#E8EEF8', '#4C8DFF'] },
-  { id: 'pizarra', nombre: 'Pizarra', uso: 'Verde de pizarrón con letras color tiza. Conocido por todos y descansado para la vista.', muestra: ['#1D3A2F', '#23463A', '#F4F1E6', '#E9B949'] },
-  { id: 'papel', nombre: 'Papel', uso: 'Tonos cálidos de cuaderno. Menos brillo para clases largas o lectura en pantalla.', muestra: ['#F3EADB', '#FFFBF3', '#3A2E22', '#B0581F'] },
+  { id: 'claro', nombre: 'Laboratorio claro', uso: 'La paleta de siempre. Para salas con luz natural y pantallas brillantes.', muestra: ['#F3F6FA', '#FFFFFF', '#17202E', '#1E5FE0'] },
+  { id: 'noche', nombre: 'Noche', uso: 'Fondo azul oscuro. Para salas oscuras o con cortinas cerradas: encandila menos al proyectar.', muestra: ['#0E1522', '#182235', '#E8EEF8', '#7FB0FF'] },
+  { id: 'pizarra', nombre: 'Pizarra', uso: 'Verde de pizarrón con letras color tiza. Conocido por todos y descansado para la vista.', muestra: ['#1D3A2F', '#23463A', '#F4F1E6', '#F0C65C'] },
+  { id: 'papel', nombre: 'Papel', uso: 'Tonos cálidos de cuaderno. Menos brillo para clases largas o lectura en pantalla.', muestra: ['#F3EADB', '#FFFBF3', '#3A2E22', '#9A4A16'] },
   { id: 'contraste', nombre: 'Alto contraste', uso: 'Negro, blanco y amarillo. Para estudiantes con baja visión o proyectores con poca luz.', muestra: ['#000000', '#1A1A1A', '#FFFFFF', '#FFD400'] },
-  { id: 'daltonismo', nombre: 'Colores seguros', uso: 'Cambia verde y rojo por azul y naranjo, que se distinguen aunque se tenga daltonismo.', muestra: ['#F3F6FA', '#FFFFFF', '#0072B2', '#D55E00'] },
+  { id: 'daltonismo', nombre: 'Colores seguros', uso: 'Cambia verde y rojo por azul y naranjo, que se distinguen aunque se tenga daltonismo.', muestra: ['#F3F6FA', '#FFFFFF', '#0067A3', '#A84300'] },
 ];
 
 // Letreros 3D (se dibujan en lienzos, no los alcanza el CSS): letra, halo que la separa de lo que hay detrás, línea guía

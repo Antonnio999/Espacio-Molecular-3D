@@ -73,7 +73,7 @@ function moller(conf) {
     const a = orden[k], b = orden[k + 1];
     const pa = [cx(tipos.indexOf(a[1])), cy(+a[0] - 1)], pb = [cx(tipos.indexOf(b[1])), cy(+b[0] - 1)];
     if ((+a[0] + tipos.indexOf(a[1])) !== (+b[0] + tipos.indexOf(b[1]))) continue;
-    s.push(`<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${lleno.has(b) ? '#1E6BFF' : '#D5DBE5'}" stroke-width="${lleno.has(b) ? 2 : 1}"/>`);
+    s.push(`<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${lleno.has(b) ? 'var(--vivo)' : 'var(--borde)'}" stroke-width="${lleno.has(b) ? 2 : 1}"/>`);
   }
   filas.forEach((n, i) => tipos.forEach((t, j) => {
     const o = `${n}${t}`;
@@ -81,8 +81,8 @@ function moller(conf) {
     const e = lleno.get(o) || 0;
     const full = e === CAP[t];
     s.push(`<circle cx="${cx(j)}" cy="${cy(i)}" r="12" fill="${e ? (full ? '#1E6BFF' : '#8FB4FF') : '#FFFFFF'}" stroke="${e ? '#1E5AA8' : '#C9D1DE'}"/>`);
-    s.push(`<text x="${cx(j)}" y="${cy(i) + 4}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${e ? '#FFFFFF' : '#586378'}">${o}${e ? '' : ''}</text>`);
-    if (e) s.push(`<text x="${cx(j) + 15}" y="${cy(i) - 6}" font-size="9" font-weight="800" fill="#1E5AA8">${e}</text>`);
+    s.push(`<text x="${cx(j)}" y="${cy(i) + 4}" text-anchor="middle" font-size="13" font-weight="700" fill="${e ? '#FFFFFF' : '#566175'}">${o}${e ? '' : ''}</text>`);
+    if (e) s.push(`<text x="${cx(j) + 15}" y="${cy(i) - 6}" font-size="13" font-weight="800" style="fill:var(--vivo)">${e}</text>`);
   }));
   s.push('</svg>');
   return s.join('');

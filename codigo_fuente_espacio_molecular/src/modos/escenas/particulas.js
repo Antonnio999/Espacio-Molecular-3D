@@ -98,9 +98,9 @@ export function escenaParticulas(app, grupo) {
   const tabla = h('div', { class: 'tabla-env' }, h('table', { class: 'tablita' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Partícula'), h('th', {}, 'Carga'), h('th', {}, 'Masa (kg)'), h('th', {}, 'Dónde está'))),
     h('tbody', {},
-      h('tr', {}, h('td', { html: '<b style="color:#C8323C">Protón (p⁺)</b>' }), h('td', {}, '+1'), h('td', { html: '1,67 × 10<sup>−27</sup>' }), h('td', {}, 'Núcleo')),
-      h('tr', {}, h('td', { html: '<b style="color:#5B667A">Neutrón (n⁰)</b>' }), h('td', {}, '0'), h('td', { html: '1,67 × 10<sup>−27</sup>' }), h('td', {}, 'Núcleo')),
-      h('tr', {}, h('td', { html: '<b style="color:#1E5BC6">Electrón (e⁻)</b>' }), h('td', {}, '−1'), h('td', { html: '9,11 × 10<sup>−31</sup>' }), h('td', {}, 'Alrededor del núcleo')))));
+      h('tr', {}, h('td', { html: '<b style="color:var(--alerta)">Protón (p⁺)</b>' }), h('td', {}, '+1'), h('td', { html: '1,67 × 10<sup>−27</sup>' }), h('td', {}, 'Núcleo')),
+      h('tr', {}, h('td', { html: '<b style="color:var(--suave)">Neutrón (n⁰)</b>' }), h('td', {}, '0'), h('td', { html: '1,67 × 10<sup>−27</sup>' }), h('td', {}, 'Núcleo')),
+      h('tr', {}, h('td', { html: '<b style="color:var(--vivo)">Electrón (e⁻)</b>' }), h('td', {}, '−1'), h('td', { html: '9,11 × 10<sup>−31</sup>' }), h('td', {}, 'Alrededor del núcleo')))));
   app.panel.append(
     texto('El átomo está formado por tres partículas: <b>protones</b> y <b>neutrones</b> en el núcleo, y <b>electrones</b> a su alrededor.'),
     cuerpo,

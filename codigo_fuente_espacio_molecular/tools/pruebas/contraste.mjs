@@ -1,7 +1,8 @@
 // Prueba de contraste de las 6 paletas de la app (src/plantilla.html), sin navegador.
 //   node --no-warnings tools/pruebas/contraste.mjs
-// Sale con error si en alguna paleta un texto queda con contraste menor a 4,5 a 1 (WCAG AA) sobre su fondo:
-//   texto y texto suave sobre el panel y sobre las cajas, y el texto de los botones pintados con --vivo o --solido.
+// Sale con error si en alguna paleta un texto queda con contraste menor a 4,5 a 1 (WCAG AA; 7 a 1 en «Alto contraste»)
+// sobre cualquiera de las superficies donde puede caer, o si un borde de control, un interruptor apagado o el contorno de
+// foco baja de 3 a 1. También revisa que un paso hecho (--ok) no se vea igual que el paso actual (--vivo).
 // También los letreros 3D (texto sin caja, src/letreros_color.js): cada color que usan las secciones contra su halo y
 // contra el fondo de la escena, 4,5 a 1 en todas las paletas y 7 a 1 en «Alto contraste».
 import { readFileSync, readdirSync } from 'node:fs';
@@ -31,27 +32,47 @@ const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 
 const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 
-// [qué es, color del texto, color del fondo]
+// Superficies donde puede caer un texto o un control
+const SUP = ['--panel', '--sup', '--sup2', '--gris', '--fondo'];
+// [qué es, color, fondos, mínimo]: los textos piden 4,5 a 1 (7 en «Alto contraste»); lo que no es texto, 3 a 1
 const PARES = [
-  ['texto sobre el panel', '--tinta', '--panel'],
-  ['texto suave sobre el panel', '--suave', '--panel'],
-  ['texto sobre una caja', '--tinta', '--sup'],
-  ['texto suave sobre una caja', '--suave', '--sup'],
-  ['texto del botón elegido (--vivo)', '--sobre-vivo', '--vivo'],
-  ['texto del botón oscuro (--solido)', '--sobre-solido', '--solido'],
+  ['texto', '--tinta', [...SUP, '--vivo-suave', '--ok-suave', '--alerta-suave', '--aviso-suave'], 4.5],
+  ['texto suave', '--suave', SUP, 4.5],
+  ['activo o enlace', '--vivo', [...SUP, '--vivo-suave'], 4.5],
+  ['correcto', '--ok', [...SUP, '--ok-suave'], 4.5],
+  ['error', '--alerta', [...SUP, '--alerta-suave'], 4.5],
+  ['cuidado', '--aviso', [...SUP, '--aviso-suave'], 4.5],
+  ['texto sobre --vivo', '--sobre-vivo', ['--vivo'], 4.5],
+  ['texto sobre --ok', '--sobre-ok', ['--ok'], 4.5],
+  ['texto sobre --alerta', '--sobre-alerta', ['--alerta'], 4.5],
+  ['texto sobre --solido', '--sobre-solido', ['--solido'], 4.5],
+  ['borde de control', '--borde-control', SUP, 3],
+  ['interruptor apagado', '--apagado', SUP, 3],
+  ['perilla del interruptor apagado', '--sup', ['--apagado'], 3],
+  ['perilla del interruptor encendido', '--sup', ['--vivo'], 3],
+  ['contorno de foco', '--foco', [...SUP, '--vivo-suave'], 3],
 ];
 
 let malos = 0, casos = 0;
 for (const [nombre, p] of PALETAS) {
   const linea = [];
-  for (const [que, texto, fondo] of PARES) {
-    // los fondos semitransparentes se ven sobre el fondo de la app
-    const f = sobre(color(p[fondo]), color(p['--fondo']));
-    const r = contraste(sobre(color(p[texto]), f), f);
-    casos++;
-    linea.push(r.toFixed(2));
-    if (r < 4.5) { malos++; console.log(`MAL  ${nombre}: ${que} ${p[texto]} sobre ${p[fondo]} = ${r.toFixed(2)} : 1`); }
+  for (const [que, texto, fondos, base] of PARES) {
+    const minimo = nombre === 'contraste' && base === 4.5 ? 7 : base;
+    let peor = 99;
+    for (const fondo of fondos) {
+      casos++;
+      if (!p[texto] || !p[fondo]) { malos++; console.log(`MAL  ${nombre}: falta ${p[texto] ? fondo : texto}`); continue; }
+      const f = sobre(color(p[fondo]), color(p['--fondo'])); // un fondo semitransparente se vería sobre el de la app
+      const r = contraste(sobre(color(p[texto]), f), f);
+      peor = Math.min(peor, r);
+      if (r < minimo) { malos++; console.log(`MAL  ${nombre}: ${que} (${texto} ${p[texto]}) sobre ${fondo} ${p[fondo]} = ${r.toFixed(2)} : 1, mínimo ${minimo}`); }
+    }
+    linea.push(peor.toFixed(1));
   }
+  // el panel es opaco (en el celular se veían sombras del modelo detrás del texto) y «hecho» no es del color de «actual»
+  casos += 2;
+  if (color(p['--panel'])[3] !== 1) { malos++; console.log(`MAL  ${nombre}: --panel no es opaco`); }
+  if (p['--ok'].toLowerCase() === p['--vivo'].toLowerCase()) { malos++; console.log(`MAL  ${nombre}: --ok y --vivo son el mismo color`); }
   console.log(`${nombre.padEnd(11)} ${linea.join('  ')}`);
 }
 
