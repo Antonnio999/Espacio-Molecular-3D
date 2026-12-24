@@ -701,7 +701,10 @@ app.areaLibre = ({ cartel = true } = {}) => {
     if (r.height > 1) tapas.push({ x0: r.left - A.left, y0: r.top - A.top, x1: r.right - A.left, y1: r.bottom - A.top });
   };
   if (app.compacto()) [...$('arribaIzq').children].forEach(pon); else pon($('arribaIzq'));
-  for (const el of [$('panel'), $('docTitulo'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
+  // en la sala el modelo va al centro: el título cuenta como una franja completa (en un celular acostado el alto vale más)
+  const tit = $('docTitulo');
+  if (tit && !tit.hidden && tit.offsetWidth && A.height >= 520) { const r = tit.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(tit);
+  for (const el of [$('panel'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
   if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const c = cartel && app.anuncio.rectCartel({ guia: true });

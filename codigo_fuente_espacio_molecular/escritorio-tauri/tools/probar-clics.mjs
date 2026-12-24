@@ -118,6 +118,7 @@ async function panel(estado) {
   if ((await clasesPanel()) !== estado) falla(`el recuadro no quedó ${estado}`);
 }
 async function girar(grados) {
+  for (let i = 0; i < 20 && await js('!!__em3d.viajando'); i++) await esperar(100); // abrir el recuadro mueve la cámara: se gira cuando ya llegó
   await js(`(()=>{const a=__em3d, v=a.camera.position.clone().sub(a.controls.target); v.applyAxisAngle(a.camera.up.clone().set(0,1,0), ${grados} * Math.PI / 180); a.camera.position.copy(a.controls.target).add(v); a.controls.update(); a.despertar(600);})()`);
   await esperar(500);
 }

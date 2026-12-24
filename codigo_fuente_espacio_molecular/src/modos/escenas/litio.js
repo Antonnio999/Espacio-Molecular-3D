@@ -231,6 +231,11 @@ export function escenaLitio(app, grupo) {
     else encuadrarVisible(app, p === 'planta' ? gP : gB, [0, 0.12, 1]);
   }
   poner('salar');
+  Object.assign(app.ganchos, {
+    cargada: (c = 1) => { st.carga = c; st.dir = 0; st.pausa = false; },
+    corriendo: () => st.paso === 'bateria' && st.dir !== 0 && !st.pausa,
+    completar: () => { if (st.dir) st.carga = st.dir > 0 ? 1 : 0; },
+  });
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
   let ultimaPantalla = -1;

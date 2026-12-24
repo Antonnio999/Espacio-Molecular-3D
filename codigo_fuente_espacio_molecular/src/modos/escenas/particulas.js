@@ -4,6 +4,7 @@ import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock, enTop
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, letrero, vista, encuadrar, rnd } from '../comun.js';
 import { suave } from './util.js';
+import { respuestaOculta } from '../../docente.js';
 
 const MAXE = 4000;
 const M_P = 1.6726e-27, M_N = 1.6749e-27, M_E = 9.109e-31;
@@ -136,7 +137,8 @@ export function escenaParticulas(app, grupo) {
   const contador = h('div', { class: 'sost', role: 'group', 'aria-label': 'Electrones en el plato' }, bMenos, valorE, bMas);
   const dockMasa = [contador, boton('Vaciar', () => { st.n = 0; actualizarE(); })];
   const btnPesa = boton('Cambiar por un neutrón', () => cambiarPesa());
-  const dockTam = [boton('Acercarse al núcleo', () => { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1)); }), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
+  const acercarse = () => { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1)); };
+  const dockTam = [boton('Acercarse al núcleo', acercarse), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
   const grupoMasa = h('span', { style: { display: 'contents' } }, ...dockMasa, sepDock(), btnPesa);
   const grupoTam = h('span', { style: { display: 'contents' } }, ...dockTam);
   controlesPantalla(app, seg, sepDock(), grupoMasa, grupoTam);
@@ -179,7 +181,7 @@ export function escenaParticulas(app, grupo) {
     cambiarTexto(masaE, `Masa: ${cientifica(st.n * M_E)}`, { ...OPT, color: '#1E5BC6' });
     cambiarTexto(masaE2, st.n ? `${st.n.toLocaleString('es-CL')} × ${cientifica(M_E)}` : `1 electrón = ${cientifica(M_E)}`, { ...OPT, color: '#5B667A', peso: 700 });
     const dif = necesarios() - st.n;
-    cambiarTexto(etqEstado, dif > 0 ? `Faltan ${dif.toLocaleString('es-CL')} electrones para igualar la masa` : dif < 0 ? `Sobran ${(-dif).toLocaleString('es-CL')} electrones: pesan más que el ${st.pesada === 'p' ? 'protón' : 'neutrón'}` : 'Equilibrio: la misma masa a cada lado', { ...OPT, color: dif === 0 ? '#1F7A3A' : '#17202E' });
+    cambiarTexto(etqEstado, !st.n && respuestaOculta(app) ? '¿Cuántos electrones igualan la masa?' : dif > 0 ? `Faltan ${dif.toLocaleString('es-CL')} electrones para igualar la masa` : dif < 0 ? `Sobran ${(-dif).toLocaleString('es-CL')} electrones: pesan más que el ${st.pesada === 'p' ? 'protón' : 'neutrón'}` : 'Equilibrio: la misma masa a cada lado', { ...OPT, color: dif === 0 ? '#1F7A3A' : '#17202E' });
   }
   function vistaEstadio() { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 2, 0), 42, new THREE.Vector3(0, 0.75, 1)); }
   function poner(m) {
@@ -190,6 +192,12 @@ export function escenaParticulas(app, grupo) {
   }
 
   actualizarE(); poner('masa');
+  app.ganchos.momento = (k) => {
+    if (st.pesada !== 'p') cambiarPesa();
+    st.n = k === 1 ? 0 : necesarios(); actualizarE();
+    poner(k < 3 ? 'masa' : 'tamano');
+    if (k === 4) acercarse();
+  };
 
   return {
     actualizar(dt, t) {

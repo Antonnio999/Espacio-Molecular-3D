@@ -158,14 +158,16 @@ export function escenaCircuito(app, grupo) {
   const lectura = h('p', { class: 'ptxt' });
   const swInt = interruptor('Interruptor', true, (v) => { st.cerrado = v; cambio(); });
   const segV = segmentado([['6', '6 V'], ['12', '12 V']], '6', (v) => { st.V = +v; cambio(); });
+  const segTipo = segmentado([['serie', 'Serie'], ['paralelo', 'Paralelo']], st.tipo, (v) => { st.tipo = v; st.puestas.fill(true); st.medido = null; cambio(); });
+  const segMedir = segmentado([['quitar', 'Desatornillar'], ['V', 'V'], ['A', 'A'], ['O', 'Ω'], ['W', 'W']], st.medir, (v) => { st.medir = v; st.medido = null; pintar(); });
   const bMas = boton('+ Ampolleta', () => agregar()), bMenos = boton('− Ampolleta', () => sacar());
   app.panel.append(
     texto('La <b>corriente</b> (A) es la carga que pasa cada segundo; el <b>voltaje</b> (V) la empuja; la <b>resistencia</b> (Ω) la frena. La <b>potencia</b> (W = V · A) es la energía que se usa cada segundo.'),
     texto('En serie, mida la corriente (<b>A</b>) en la pila y en cada ampolleta: es la misma. La corriente no se gasta; lo que sale como luz y calor es <b>energía</b>.'),
-    seccion('Conexión', segmentado([['serie', 'Serie'], ['paralelo', 'Paralelo']], st.tipo, (v) => { st.tipo = v; st.puestas.fill(true); st.medido = null; cambio(); })),
+    seccion('Conexión', segTipo),
     seccion('Montaje', segV,
       h('div', { class: 'acciones' }, bMas, bMenos), swInt),
-    seccion('Al tocar una ampolleta', segmentado([['quitar', 'Desatornillar'], ['V', 'V'], ['A', 'A'], ['O', 'Ω'], ['W', 'W']], st.medir, (v) => { st.medir = v; st.medido = null; pintar(); })),
+    seccion('Al tocar una ampolleta', segMedir),
     seccion('Todo el circuito', resumen, bCorriente),
     lectura,
     texto(`Cada ampolleta tiene ${R_AMPOLLETA} Ω (se supone constante). Los puntos azules son electrones: van desde el polo − al +.`, 'suave'));
@@ -239,6 +241,13 @@ export function escenaCircuito(app, grupo) {
     if (app.despertar) app.despertar(900);
   }
   cambio();
+  // el montaje de siempre (6 V, dos ampolletas) con la conexión pedida y, si se indica, una ampolleta suelta
+  app.ganchos.fijar = (tipo, falta) => {
+    st.previa = null; resalte.visible = pulso.visible = false;
+    Object.assign(st, { tipo, V: 6, cerrado: true, puestas: [0, 1].map((i) => i !== falta), medir: 'quitar', medido: null });
+    segTipo.poner(tipo); segV.poner('6'); segMedir.poner('quitar');
+    cambio();
+  };
   const todo = () => cajaDe(-8, -4.8, 8.2, 6.15, 1.2);
   requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.12, 1)); });
 

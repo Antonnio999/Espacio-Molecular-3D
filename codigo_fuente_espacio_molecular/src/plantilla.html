@@ -1515,6 +1515,10 @@ img, a { -webkit-user-drag: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra { align-self: center; width: auto; min-height: 0; padding: 0 var(--e-4); margin-bottom: 6px; border: 1px solid var(--borde); border-radius: var(--r-3); }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra :is(.cb, .ec-acc) { display: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ec-fila :is(.est, .pill, .ec-estado, span, b) { font-size: max(var(--t-doc-1), 1em); }
+/* el tablero de los tres nombres, para leerlo desde el fondo de la sala */
+#app.docente .nom-tablon { max-width: min(100%, 1180px); gap: 0 var(--e-2); padding: 4px var(--e-4); }
+#app.docente .nom-tablon :is(.nom-tit, .nom-col small, .nom-nombre) { font-size: var(--t-doc-1); line-height: 1.25; }
+#app.docente .nom-meta { display: none; }
 #app.docente:not(.en-portada, .doc-controles, .doc-centro) #arribaCentro { display: none; }
 #app.docente:not(.en-portada, .doc-hoja) :is(.panel-der, #graficoVivo) { display: none; }
 #app.docente:not(.en-portada, .doc-relato) .relato, #app.docente:not(.en-portada) #anuncio[data-tipo="guia"] { display: none; }
@@ -1546,6 +1550,7 @@ img, a { -webkit-user-drag: none; }
   #docActual { min-width: 0; font-weight: 700; }
   #docActual .doc-t { line-height: 1.15; }
   #docPreg .doc-t { display: none; }
+  #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra { border: 0; padding: 0; }
   #docTitulo { max-width: calc(100% - 72px); top: calc(6px + var(--st)); }
   #docSalir { top: calc(6px + var(--st)); }
   #docTitulo > .doc-b, #docSalir, .doc-acc .doc-b { min-height: 46px; }

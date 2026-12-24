@@ -98,7 +98,7 @@ export function escenaCompuestos(app, grupo) {
     else if (!st.res[st.sel].cal && !st.calentando) { t = 'Toque el mechero para calentar'; p = new THREE.Vector3(CX, Y0 + 4.8, 0); }
     else if (!PRUEBAS.every(([q]) => st.res[st.sel][q])) t = '';
     else { t = 'Toque otro frasco para probar otra sustancia'; p = new THREE.Vector3(3.3, Y0 - 0.85, 2.6); }
-    pista.visible = !!t; if (t) { cambiarTexto(pista, t, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.position.copy(p); }
+    pista.visible = !!t && !app.ajustes.docente; if (t) { cambiarTexto(pista, t, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.position.copy(p); }
   }
 
   /* panel */
@@ -207,7 +207,22 @@ export function escenaCompuestos(app, grupo) {
     const hit = ray.intersectObjects(mallas, false)[0];
     return hit ? hit.object : null;
   };
-  return {
+  const enMarcha = () => st.disolviendo || st.calentando;
+  const terminar = () => { for (let g = 0; g < 900 && enMarcha(); g++) escena.actualizar(1 / 60, st.t); };
+  Object.assign(app.ganchos, {
+    // el ensayo completo desde cero: la sal al agua, el interruptor, el mechero y al final el azúcar
+    momento: (k) => {
+      Object.keys(SUST).forEach((s) => { st.res[s] = {}; });
+      elegir('sal'); pintarTabla();
+      if (k >= 2) disolver();
+      if (k >= 3) { terminar(); conducir(); }
+      if (k >= 4) calentar();
+      if (k >= 5) { terminar(); elegir('glucosa'); disolver(); terminar(); conducir(); }
+    },
+    corriendo: enMarcha,
+    completar: terminar,
+  });
+  const escena = {
     alPasar(ray) { return !!objetivo(ray); },
     alPresionar(ray) {
       const o = objetivo(ray);
@@ -285,4 +300,5 @@ export function escenaCompuestos(app, grupo) {
     salir() { limpiarLupa(); des.forEach(x => x.dispose()); },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };
+  return escena;
 }

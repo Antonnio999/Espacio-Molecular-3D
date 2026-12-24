@@ -541,6 +541,7 @@ export function octeto(app, grupo) {
   }
 
   elegir('Na');
+  app.ganchos.elegir = (s, modo) => elegir(s, modo);
   app.extra.octeto = {
     elemento: () => st.s, modo: () => st.modo, ejemplo: () => st.ej, elegir: (s, modo, ej) => elegir(s, modo, ej),
     fichas: () => st.fichas.size, caja: () => { const f = st.fichas.get('H'); return f ? f.m.children.map((c) => c.geometry.type) : []; },

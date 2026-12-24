@@ -160,6 +160,7 @@ export function escenaTraza(app, grupo) {
     fin.decir(`<b>${actual.n}.</b> Mueva <b>Cantidad</b>: ¿qué pasa si falta? ¿y si sobra?`);
   }
   poner(actual.id);
+  app.ganchos.fijar = (id, v = 50) => { poner(id); cantidad = v; des.poner(v); pintar(); };
   app.extra.vida = { elemento: () => actual.id, cantidad: () => cantidad, zona: () => zona(cantidad) };
 
   return {

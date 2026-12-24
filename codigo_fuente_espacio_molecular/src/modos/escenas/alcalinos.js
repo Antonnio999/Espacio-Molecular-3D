@@ -106,7 +106,19 @@ export function escenaAlcalinos(app, grupo) {
   // se toca una esfera más grande que el trozo: así un dedo que falla por poco no gira la cámara
   const esfera = new THREE.Sphere(new THREE.Vector3(), TOCABLE);
   const tocar = (ray) => vasos.find(v => v.t < 0 && ray.ray.intersectsSphere(esfera.set(v.trozo.position, TOCABLE)));
-  return {
+  // cada momento parte con los vasos limpios: los metales anteriores ya reaccionaron, en orden, y cae el que toca
+  const corre = (v) => v.t >= 0 && v.t < v.m.dur;
+  const terminarTodos = () => { for (let g = 0; g < 900 && vasos.some(corre); g++) escena.actualizar(1 / 60, st.t); };
+  Object.assign(app.ganchos, {
+    momento: (k) => {
+      reiniciar();
+      vasos.slice(0, k - 1).forEach((v) => { echar(v); terminarTodos(); });
+      echar(vasos[k - 1]);
+    },
+    corriendo: () => vasos.some(corre),
+    completar: terminarTodos,
+  });
+  const escena = {
     caja: todo,
     alPasar: (ray) => !!tocar(ray),
     alPresionar(ray) {
@@ -175,4 +187,5 @@ export function escenaAlcalinos(app, grupo) {
     },
     salir() { tl.salir(); fin.quitar(); },
   };
+  return escena;
 }

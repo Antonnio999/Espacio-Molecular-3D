@@ -46,6 +46,11 @@ for (const [s, x] of Object.entries(MOMENTOS)) x.m.forEach((m, i) => m.haz.forEa
   if (f === 'ejemplo') ok(`${s} ${i + 1}: existe el ejemplo ${a}`, codigo.includes(`'${a}'`) || new RegExp(`\\b${a}: \\{`).test(codigo));
 }));
 
+// lo que no tiene botón: la función que la escena deja en app.ganchos
+const GANCHOS = new Set([...codigo.matchAll(/app\.ganchos\.(\w+) = /g)].map((m) => m[1]));
+for (const [, bloque] of codigo.matchAll(/Object\.assign\(app\.ganchos, \{\n([\s\S]*?)\n\s*\}\);/g)) for (const m of bloque.matchAll(/^\s+(\w+)[:,]/gm)) GANCHOS.add(m[1]);
+for (const [s, x] of Object.entries(MOMENTOS)) x.m.forEach((m, i) => m.haz.filter(([f]) => f === 'gancho').forEach(([, a]) => ok(`${s} ${i + 1}: existe el gancho «${a}»`, GANCHOS.has(a))));
+
 /* ---------- ir directo es lo mismo que llegar de a poco ----------
    Un interruptor que mueve un momento lo tienen que fijar todos los de su misma vista (la primera opción que eligen);
    si no, al saltar quedaría como lo dejó el anterior. Se salvan las secciones que parten de nuevo. */

@@ -27,8 +27,10 @@ let ultimoGuardado = '', reloj = 0;
 // Durante un desafío del laboratorio se trabaja en un espacio aparte, que no se guarda al cerrar la app:
 // lo construido antes queda guardado tal cual y vuelve al salir del desafío
 let enDesafio = false, guardadoDesafio = null;
+// lo que había en el espacio antes de recorrer los momentos del Modo docente: vuelve al salir del modo o de la sección
+let previo = null, conNombres = false;
 function autoguardar() {
-  if (!mundo) return;
+  if (!mundo || previo) return; // lo que arma un momento de la clase no reemplaza lo que ya estaba guardado
   if (enDesafio) { guardadoDesafio = mundo.serializar(); return; }
   const d = mundo.serializar();
   const txt = JSON.stringify(d);
@@ -276,6 +278,25 @@ export const libre = {
     app.centro.append(filaCentro);
     destinoAvisos(nota);
     poner('elementos');
+    const geometria = (v) => { mundo.setVer('auto', v); geoSw.poner(v); ponerGeoTxt(v); geoCaja.classList.toggle('apagada', !v); };
+    Object.assign(app.ganchos, {
+      // cada momento arma lo suyo desde cero: el agua, o un carbono con cuatro hidrógenos en cruz que toman su forma real
+      momento: (k) => {
+        if (!previo) { autoguardar(); previo = mundo.serializar(); conNombres = mundo.ver.nombres; }
+        terminarColocarLab(); app.ficha.ocultar();
+        mundo.limpiar(); mundo.setVer('nombres', k === 3);
+        if (k === 1) { geometria(true); mundo.agregarMolecula('h2o', new THREE.Vector3()); } else {
+          geometria(false);
+          const c = mundo.agregarAtomo('C', new THREE.Vector3());
+          for (const [x, y, z] of [[1.1, 0, 0.12], [0, 1.1, -0.12], [-1.1, 0, 0.12], [0, -1.1, -0.12]]) mundo.enlazar(c, mundo.agregarAtomo('H', new THREE.Vector3(x, y, z)), { guardar: false, colocar: false });
+          geometria(true);
+          if (k === 3) { for (let g = 0; g < 400; g++) mundo.actualizar(1 / 60); mundo.seleccionar(c); queConstrui(app, mundo); }
+        }
+        app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1), 1);
+      },
+      // deshacer todavía recupera lo que se armó en la clase
+      dejar: () => { if (!previo) return; mundo.guardar(); mundo.setVer('nombres', conNombres); mundo.cargar(previo); previo = null; app.ficha.ocultar(); app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1)); },
+    });
     app.barra.append(app.interaccion.barraHerramientas());
     ultimoGuardado = JSON.stringify(mundo.serializar()); reloj = 0;
     if (!cargado || vacio) vista(app, new THREE.Vector3(0, 0, 0), 17, new THREE.Vector3(0.15, 0.22, 1));
@@ -290,7 +311,8 @@ export const libre = {
     window.removeEventListener('keydown', teclaL, true);
     app.alGuardar = null;
     if (filaCentro) { filaCentro.remove(); filaCentro = null; }
-    if (enDesafio) guardadoDesafio = mundo.serializar(); // solo en memoria: no se guarda al cerrar
+    if (previo) { if (enDesafio) guardadoDesafio = previo; else guardado = previo; previo = null; }
+    else if (enDesafio) guardadoDesafio = mundo.serializar(); // solo en memoria: no se guarda al cerrar
     else { autoguardar(); guardado = mundo.serializar(); }
     mundo.destruir();
     mundo = null;

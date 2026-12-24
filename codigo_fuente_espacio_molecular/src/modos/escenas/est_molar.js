@@ -149,6 +149,7 @@ export function escenaMolar(app, grupo) {
   }
 
   poner(obj.f);
+  app.ganchos.completa = (f) => { poner(f); Object.keys(leerFormula(f)).forEach((s) => { puestos.push(s); agregarBloque(s); }); pintar(); };
   app.extra.vida = {
     objetivo: () => obj.f, puestos: () => [...puestos], masa, completo,
     porcentajes: () => (completo() ? desglose(obj.f).map((d) => `${d.s} ${cifra(d.pct, 1)}`).join(' ') : ''),

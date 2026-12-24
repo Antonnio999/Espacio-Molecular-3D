@@ -279,6 +279,8 @@ export function escenaFabrica(app, grupo) {
       : res && res.c.formula === 'SiO2' ? 'Es la arena: una red, no moléculas.' : '');
 
   armar();
+  // un ion de aluminio y uno de óxido, todavía sin completar el compuesto
+  app.ganchos.sueltos = () => { idCat = 'Al3'; idAn = 'O'; nC = nA = 1; estado = 'g'; segEstado.poner('g'); ultimoCat = 'cat'; armar(); };
   app.extra.vida = {
     cat: () => idCat, an: () => idAn, nC: () => nC, nA: () => nA, neta: () => neta(), listo: () => completo(),
     formula: () => (completo() ? res.c.formula : ''), porque: () => porque, estado: () => estado, fuerzas: () => verFuerzas,

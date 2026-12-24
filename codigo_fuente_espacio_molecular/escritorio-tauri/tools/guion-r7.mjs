@@ -172,7 +172,7 @@ export async function correr(h) {
     log('\n== Iónico ==');
     await ir('enlace-ionico', 100); await panel('abierto');
     const hay = (cond) => `(()=>{let si=false; __em3d.scene.traverse((o)=>{ if (o.isSprite && (${cond})) si=true; }); return si;})()`;
-    const vuelo = hay(`(o.userData.dice||'').startsWith('e⁻ pasa al')`), iones = hay(`o.userData.letrero && /^(Na⁺|Cl⁻)$/.test(o.userData.dice||'')`);
+    const vuelo = hay(`(o.userData.dice||'').startsWith('e⁻ pasa al')`), ion = (t) => hay(`o.userData.texto === '${t}'`), unidos = hay(`o.userData.dice === 'iónico'`); // 1.4.0: la carga va en el símbolo de cada átomo
     await cronometro(vuelo);
     await partir();
     const txt = (await letreros(`t.startsWith('e⁻')`)).map((x) => x.t)[0];
@@ -180,9 +180,9 @@ export async function correr(h) {
     const t1 = await desde(`!${vuelo}`);
     entre(t1, 2.2, 3, `electrón con estela y rótulo “${txt}”`);
     await partir();
-    comprobar(await js(iones), 'al llegar el electrón se ven los iones Na⁺ y Cl⁻');
+    comprobar((await js(ion('Na⁺'))) && (await js(ion('Cl⁻'))), 'al llegar el electrón se ven los iones Na⁺ y Cl⁻');
     await captura('ionico-pausa');
-    entre(await desde(`!${iones}`), 0.6, 1.3, 'pausa antes de que los iones se atraigan');
+    entre(await desde(unidos), 0.6, 1.6, 'los dos iones se ven sueltos antes de quedar unidos');
     await esperar(2500); await captura('ionico-final');
   }
 

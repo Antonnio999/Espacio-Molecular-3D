@@ -8,6 +8,7 @@ import { MOMENTOS } from './momentos_datos.js';
 import { claveSeccion, avanzarMomento, retrocederMomento, momentoDeTecla, pasoEsc, resolverPregunta, preguntaDeClase, pasosDeEntrada, momentoDeEjemplo, tamLetra, ESCALAS, otraEscala, dosLineas } from './momentos_calc.js';
 import { BANCO } from './ticket_datos.js';
 import { respuestaOculta } from './docente.js';
+import { ROTULO_ENLACE } from './mundo.js';
 
 const QUIETA = 4000;   // ms sin moverse: la franja se atenúa
 const ESPERA = 6000;   // ms que dura «Sigue: …» esperando la segunda pulsación
@@ -299,7 +300,11 @@ export function iniciarMomentos(app) {
   function letra() {
     const k = app.ajustes.letraClase || 1;
     document.documentElement.style.setProperty('--k-doc', String(k));
-    app.letreros.legible(...(activo ? [Math.ceil(tamLetra(raiz.clientWidth, k).letreros), 2.4] : []));
+    const alto = tamLetra(raiz.clientWidth, k).letreros;
+    app.letreros.legible(...(activo ? [Math.ceil(alto), 2.4] : []));
+    // los rótulos de los enlaces («iónico», «polar») miden lo mismo a cualquier distancia: se agrandan aparte
+    const hoy = 0.6 * ROTULO_ENLACE * app.renderer.domElement.clientHeight / (2 * Math.tan(app.camera.fov * Math.PI / 360));
+    app.letraSala = activo && hoy > 0 ? Math.max(1, Math.min(2.4, alto / hoy)) : 1;
   }
   function acomodar() {
     // con la pregunta a la vista, la explicación y las hojas parten debajo de ella
@@ -356,6 +361,7 @@ export function iniciarMomentos(app) {
     raiz.classList.toggle('docente', v);
     letra();
     if (cambia) {
+      if (!v && app.ganchos && app.ganchos.dejar) app.ganchos.dejar(); // el Laboratorio libre devuelve lo que se tenía construido
       limpio();
       // en medio de una sección, el modo no toca lo que se tenía armado: el primer Av Pág muestra el momento 1
       if (app.modoId) { leerSeccion(); buscarPregunta(); }

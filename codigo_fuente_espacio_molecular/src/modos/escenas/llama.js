@@ -184,7 +184,7 @@ export function escenaLlama(app, grupo) {
   function llevar(s) {
     const v = vidrios.find(x => x.s === s);
     const sobre = v.g.position.clone().add(new THREE.Vector3(0, 0.75, 0));
-    st.auto = { pasos: [sobre, v.g.position.clone().add(new THREE.Vector3(0, -0.2, 0)), sobre, PUNTO_LLAMA.clone().add(new THREE.Vector3(0, 0.4, 0.6)), PUNTO_LLAMA.clone()], i: 0 };
+    st.auto = { s, pasos: [sobre, v.g.position.clone().add(new THREE.Vector3(0, -0.2, 0)), sobre, PUNTO_LLAMA.clone().add(new THREE.Vector3(0, 0.4, 0.6)), PUNTO_LLAMA.clone()], i: 0 };
   }
   function cargarSal(s) {
     if (st.carga === s) return;
@@ -226,6 +226,13 @@ export function escenaLlama(app, grupo) {
     const t = spriteTexto(`${f.s}: ${SALES[f.s].nombre}`, 0.55, { color: '#17202E', fondo: 'rgba(255,255,255,0.9)', borde: '#D5DBE5', tam: 40, peso: 900, padding: 12, depthTest: false, orden: 20 });
     t.position.copy(f.hasta).add(new THREE.Vector3(0, -2.3, 0.2)); t.userData.vida = 2.4; add(t); st.ondas.push({ etiqueta: t });
   }
+
+  function enLlama(s) { st.auto = null; asa.position.copy(PUNTO_LLAMA); cargarSal(s); st.enLlama = 1; ponerElemento(s); }
+  Object.assign(app.ganchos, {
+    enLlama,
+    corriendo: () => !!st.auto,
+    completar: () => { if (st.auto) { if (st.auto.s) enLlama(st.auto.s); else { asa.position.copy(REPOSO); st.auto = null; } } },
+  });
 
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // los espectros y sus pantallas se miran de frente
   // el mesón entero a la izquierda y, a la derecha, el letrero más largo del átomo

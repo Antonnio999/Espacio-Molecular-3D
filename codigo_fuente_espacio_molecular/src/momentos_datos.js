@@ -23,6 +23,7 @@ const LEWIS = 'Transformar la molécula 3D en Lewis';
 
 export const MOMENTOS = {
   libre: {
+    espera: true, // no toca lo que hay en el espacio hasta que se pide un momento
     m: [m('Una molécula de agua', ['gancho', 'momento', 1]), m('Los átomos se acomodan solos', ['gancho', 'momento', 2]), m('¿Qué construimos?', ['gancho', 'momento', 3])],
     p: predecir(1, { q: 'Vamos a unir hidrógenos a un carbono. ¿Cuántos aceptará? ¿Por qué no más?', r: 'Cuatro: el carbono comparte sus 4 electrones de valencia y completa 8.' }),
   },
@@ -55,7 +56,7 @@ export const MOMENTOS = {
   },
   'entorno-litio': {
     reabrir: true,
-    m: [m('Salar', ['elige', '1 · Salar']), m('Planta', ['elige', '2 · Planta']), m('Batería que se carga', ['elige', '3 · Batería'], ['toca', '⚡ Cargar']), m('Batería en uso', ['elige', '3 · Batería'], ['gancho', 'cargada'], ['toca', 'Usar el celular'])],
+    m: [m('Salar', ['elige', '1 · Salar']), m('Planta', ['elige', '2 · Planta']), m('Batería que se carga', ['elige', '3 · Batería'], ['gancho', 'cargada', 0.15], ['toca', '⚡ Cargar']), m('Batería en uso', ['elige', '3 · Batería'], ['gancho', 'cargada', 1], ['toca', 'Usar el celular'])],
     p: predecir(1, { q: 'El litio está disuelto en salmuera. ¿Cómo sacarían el agua sin gastar combustible?', r: 'Con pozas al sol: el agua se evapora y el litio queda más concentrado.' }),
   },
 
@@ -116,7 +117,7 @@ export const MOMENTOS = {
     p: predecir(1, { q: 'Vamos a encender las placas. Si el haz tiene carga negativa, ¿hacia cuál se curvará?', r: 'Hacia la placa positiva: cargas distintas se atraen.' }),
   },
   'modelos-millikan': {
-    m: ['La gota cae', 'La gota quieta', 'Carga anotada', 'Otra gota'].map((t, i) => m(t, ['gancho', 'momento', i + 1])),
+    m: ['La gota cae', 'La gota quieta', 'Cargas anotadas', 'Otra gota'].map((t, i) => m(t, ['gancho', 'momento', i + 1])),
     p: observar(3, { de: 'cierre:millikan' }),
   },
   'modelos-rutherford': {
@@ -219,7 +220,7 @@ export const MOMENTOS = {
   },
   'enlace-ionico': {
     ejemplo: true,
-    m: [m('Antes', ['tramo', 0]), m('Se transfiere el electrón', ['tramo', 1, 2]), m('Iones formados', ['tramo', 3]), m('Se atraen', ['tramo', 4]), m('Red cristalina', ['toca', 'Ver su red cristalina'])],
+    m: [m('Antes', ['tramo', 0]), m('Se transfiere el electrón', ['tramo', 1, 2]), m('Iones formados', ['tramo', 3]), m('Se atraen', ['tramo', 4]), m('Red cristalina', ['fin'], ['toca', 'Ver su red cristalina'])],
     p: predecir(1, { q: '¿Qué le pasará al electrón del sodio cuando se acerque el cloro?', r: 'Pasa al cloro: el sodio pierde un electrón y queda como catión.' }),
   },
   'enlace-metalico': {

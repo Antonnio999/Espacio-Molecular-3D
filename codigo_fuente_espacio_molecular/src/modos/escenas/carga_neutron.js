@@ -72,6 +72,10 @@ function millikan(app, fin) {
       st.gota++; st.y = 0.6;
       fin.decir(`Gota ${st.gota}: ajuste el voltaje hasta que <b>quede quieta</b> y apriete <b>Anotar carga</b>.${st.medidas.length < 3 ? ` Medidas para la pregunta: ${st.medidas.length} de 3.` : ''}`);
     }
+    // en la sala la tabla del panel no se ve: lo anotado va escrito junto al microscopio
+    const anotadas = tl.cartel(' ', 1.5, -5.2, -1.6, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
+    anotadas.visible = false;
+    const pintarAnotadas = () => { if (st.medidas.length) tl.escribir(anotadas, `Anotadas\n${st.medidas.map((m) => dec(m.q)).join('\n')}\n× 10⁻¹⁹ C`); };
     function anotar() {
       if (!flota()) { aviso('La gota todavía se mueve: ajuste el voltaje hasta que flote.', 'info'); return; }
       if (st.medidas.some(m => m.gota === st.gota)) { aviso('Esta gota ya está anotada. Apriete “Otra gota”.', 'info'); return; }
@@ -79,10 +83,20 @@ function millikan(app, fin) {
       st.medidas.push({ gota: st.gota, n: st.n, V: st.V, q });
       tabla.append(h('tr', { class: 'ok' }, h('td', {}, String(st.gota)), h('td', {}, `${st.V} V`), h('td', {}, dec(q)), h('td', {}, dec(q / E))));
       aviso(`Carga de la gota ${st.gota}: ${dec(q)} × 10⁻¹⁹ C.`, 'ok');
+      pintarAnotadas();
       if (st.medidas.length >= 3) fin.preguntar('millikan');
       else fin.decir('Anotada. Apriete <b>Otra gota</b> y repita.');
     }
     nueva(); topes();
+    // cada momento parte de cero y con las mismas gotas; con tres anotadas ya se puede comparar
+    const soltar = (n) => { nueva(); st.n = n; }, flotar = () => ponerV(vFlota(st.n));
+    app.ganchos.momento = (k) => {
+      st.medidas = []; tabla.innerHTML = ''; st.gota = 0; ponerV(0); soltar(3);
+      if (k >= 2) flotar();
+      if (k >= 3) { anotar(); for (const n of [2, 5]) { soltar(n); flotar(); anotar(); } }
+      if (k >= 4) soltar(4);
+      anotadas.visible = k >= 3;
+    };
 
     const P = new THREE.Plane(v3(0, 0, 1), 0), p = v3();
     const enPalanca = (ray) => ray.intersectObject(toque, false).length > 0;

@@ -168,6 +168,7 @@ export function escenaClasificar(app, grupo) {
   const canastoEn = (p) => (p && p.y < -0.25 ? canastos.find((c) => Math.abs(p.x - c.x) <= c.ancho / 2) : null);
 
   poner(0);
+  app.ganchos.ronda = (r) => poner(r);
   app.extra.vida = {
     ronda: () => ronda, buenos: () => buenos, malos: () => malos, total: () => items.length, elegido: () => elegido?.m.id || null,
     pendientes: () => items.filter((q) => !q.puesto).map((q) => ({ id: q.m.id, x: q.g.position.x, y: q.g.position.y, destino: RONDAS[ronda].de(q.m) })),

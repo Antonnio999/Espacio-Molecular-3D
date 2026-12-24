@@ -122,7 +122,7 @@ export function escenaGlobo(app, grupo) {
     rojo.p.set(-1.4, 1.0, 0); azul.th = 0; azul.w = 0; lana.p.set(-7.4, MESA + LH, 0); st.frota = null; st.arrastre = null;
     papeles.forEach(p => { p.estado = 'mesa'; p.de = null; p.m.position.copy(p.p0); p.m.rotation.set(0, rnd(0, 3), 0); });
     st.acc = {}; st.pista = 0;
-    cambiarTexto(pista, TXT_PISTA, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.visible = true;
+    cambiarTexto(pista, TXT_PISTA, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.visible = !app.ajustes.docente; // en la sala mandan los momentos
     colocar(); ponerEtiquetas();
     electrones.forEach(e => { const o = e.dueño; e.m.position.copy(slotDe(o, o.e.indexOf(e))); });
   }
@@ -229,7 +229,21 @@ export function escenaGlobo(app, grupo) {
     frotando: () => !!st.frota,
   };
 
-  return {
+  // «Frotar» en el Modo docente deja siempre la misma carga; después los dos globos cargados se acercan
+  const cargar = (o, n) => { while (carga(o) > -n && transferir(o)); ponerEtiquetas(); };
+  Object.assign(app.ganchos, {
+    momento: (k) => {
+      reiniciar(); app.despertar(4000);
+      if (k === 2) st.frota = { t: 0, hasta: 4 };
+      if (k < 3) return;
+      cargar(rojo, 4); cargar(azul, 3);
+      rojo.p.set(-0.2, 1.3, 0); st.pista = 2; pista.visible = false;
+      colocar();
+    },
+    corriendo: () => !!st.frota,
+    completar: () => { for (let g = 0; g < 400 && st.frota; g++) escena.actualizar(1 / 60, st.t); },
+  });
+  const escena = {
     alPasar(ray) { return !!tocar(ray); },
     alPresionar(ray) {
       const o = tocar(ray);
@@ -258,7 +272,7 @@ export function escenaGlobo(app, grupo) {
       let guia = null;
       if (st.frota && !arr) {
         st.frota.t += dt;
-        if (st.frota.t > 3) { st.frota = null; }
+        if (st.frota.t > 3) { if (st.frota.hasta) cargar(rojo, st.frota.hasta); st.frota = null; }
         else guia = { p: new THREE.Vector3(lana.p.x + Math.sin(st.frota.t * 5.5) * 1.05, lana.p.y + LH + RB - 0.05, lana.p.z), k: st.frota.t < 0.7 ? 5 : 18 };
       }
       // globo rojo: lo mueve la mano (o la guía de «Frotar»)
@@ -318,7 +332,7 @@ export function escenaGlobo(app, grupo) {
         const vrel = b.v.clone().sub(lana.v).length();
         if (enContacto && vrel > 0.5) {
           st.acc[b.id] = (st.acc[b.id] || 0) + vrel * dt;
-          if (st.acc[b.id] > 1.4) { st.acc[b.id] = 0; if (transferir(b)) paso = true; }
+          if (st.acc[b.id] > 1.4) { st.acc[b.id] = 0; if (!(st.frota && carga(b) <= -st.frota.hasta) && transferir(b)) paso = true; }
         }
         // tocar el metal descarga el globo (los electrones se van por el soporte)
         const tocaMetal = Math.hypot(b.p.x - POSTE_X, b.p.z) < RB + 0.12 && b.p.y < 5.6;
@@ -384,4 +398,5 @@ export function escenaGlobo(app, grupo) {
     salir() { des.forEach(x => x.dispose()); if (app.letreros) app.letreros.esferas = null; app.extra.globo = null; },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };
+  return escena;
 }

@@ -285,7 +285,20 @@ export function escenaMetales(app, grupo) {
   app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-8, -2.4, -3.4), new THREE.Vector3(8, 2.8, 2.8)), new THREE.Vector3(0, 0.85, 1), 1); // mirando más desde arriba: entre la bandeja y la muestra queda lugar para lo escrito
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(0.08, 0.08, 0.08);
-  return {
+  const enMarcha = () => !!st.prueba && !st.listo && !st.pausa;
+  Object.assign(app.ganchos, {
+    // las pruebas van en orden: al llegar a una, la tabla muestra hechas las anteriores de esta muestra
+    probar: (k) => {
+      limpiarResultados();
+      for (const [q] of PRUEBAS) { if (q === k) break; st.res[st.sel][q] = true; }
+      st.activa = k; pintarTabla(); preg.hidden = true; probar(k);
+    },
+    corriendo: enMarcha,
+    completar: () => { for (let g = 0; g < 900 && enMarcha(); g++) escena.actualizar(1 / 60, st.t); },
+    ejemplos: () => ({ ahora: st.sel, l: Object.entries(MUESTRAS).map(([s, d]) => ({ id: s, t: d.n, sub: s, poner: () => elegir(s) })) }),
+    respuesta: () => { const d = MUESTRAS[st.sel], P = PREGUNTAS.elec; return `${d.n}: ${P.op[P.ok(d)].toLowerCase()}.`; },
+  });
+  const escena = {
     actualizar(dt, t) {
       clics.actualizar(dt, t);
       if (st.pausa) return;
@@ -363,4 +376,5 @@ export function escenaMetales(app, grupo) {
     salir() { clics.limpiar(); des.forEach(x => x.dispose()); instE.dispose(); },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };
+  return escena;
 }

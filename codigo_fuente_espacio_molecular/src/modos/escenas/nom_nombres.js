@@ -178,6 +178,7 @@ export function escenaNombres(app, grupo) {
   }
 
   empezar();
+  app.ganchos.verRespuesta = () => mostrar();
   app.extra.vida = {
     nivel: () => nivel, sentido: () => sentido, i: () => i, aciertos: () => aciertos, resuelto: () => resuelto, terminada: () => terminada, sistema: () => sis,
     respuesta: () => (sentido === 'nombre' ? actual().c.nombres[sis] : actual().c.formula),

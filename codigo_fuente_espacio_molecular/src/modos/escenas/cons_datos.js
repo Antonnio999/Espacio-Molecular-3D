@@ -148,6 +148,7 @@ export function escenaDatos(app, grupo) {
   }
   pintar(); anunciar();
 
+  app.ganchos.respuesta = () => `Grupo ${GRUPOS[sel].id}: ${GRUPOS[sel].fue}`;
   app.extra.vida = { grupo: () => GRUPOS[sel].id, resueltos: () => estados.filter((x) => x.listo).length, listo: () => estados[sel].listo };
 
   return {

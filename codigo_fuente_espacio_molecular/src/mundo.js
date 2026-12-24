@@ -12,6 +12,7 @@ import { cargaTexto, formulaHTML, num, sub } from './ui.js';
 import { crearLotes, molde } from './lotes.js';
 
 export const LIMITE = 45;
+export const ROTULO_ENLACE = 0.021; // alto del rótulo de un enlace, igual en pantalla a cualquier distancia
 const FACT_ORDEN = [1, 0.89, 0.8];
 const PASOS_HISTORIAL = 50; // deshacer y rehacer: hasta 50 pasos por sección (se vacían al cambiar de sección)
 const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -567,9 +568,9 @@ export class Mundo {
     const enRed = e.red && (e.a.fijo || e.b.fijo); // en las redes cristalinas serían demasiados rótulos
     if (this.ver.rotulos && !enRed) {
       const { txt, k } = textoEnlace(e);
-      e.rot = spriteTexto(txt, 0.021, { ...ESTILO_ROT[k], tam: 44, peso: 900, padding: 14, depthTest: false, orden: 16 });
+      e.rot = spriteTexto(txt, ROTULO_ENLACE, { ...ESTILO_ROT[k], tam: 44, peso: 900, padding: 14, depthTest: false, orden: 16 });
       e.rot.material.sizeAttenuation = false; // mismo tamaño en pantalla aunque se acerque la cámara
-      e.rot.userData.ocluible = true;
+      e.rot.userData.ocluible = true; e.rot.userData.base = e.rot.scale.clone();
       e.rot.userData.desechable = true; e.rot.userData.rotulo = true; e.rot.userData.texto = txt;
       e.g.add(e.rot);
     }
@@ -625,7 +626,9 @@ export class Mundo {
       const cen = e.a.comp ? this.centroComp(e.a.comp) : pa;
       const mid = pa.clone().lerp(pb, 0.5);
       if (lado.dot(_c.subVectors(mid, cen)) < 0) lado.negate();
-      e.rot.position.copy(mid).addScaledVector(lado, 0.3);
+      const sala = this.app.letraSala || 1; // en el Modo docente se lee desde el fondo de la sala
+      e.rot.scale.copy(e.rot.userData.base).multiplyScalar(sala);
+      e.rot.position.copy(mid).addScaledVector(lado, 0.3 * sala);
       // si el enlace se ve muy corto en pantalla (cámara lejos), el rótulo se oculta para no amontonar textos
       const na = pa.clone().project(cam), nb = pb.clone().project(cam);
       const largoPantalla = Math.hypot((na.x - nb.x) * cam.aspect, na.y - nb.y);

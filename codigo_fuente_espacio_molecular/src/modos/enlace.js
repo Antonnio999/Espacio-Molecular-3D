@@ -75,14 +75,16 @@ function procesarCola(dt) {
     // llegó el electrón: se ven los dos iones un momento y recién entonces se atraen
     if (p.volado) {
       if (!p.quieto) {
-        p.quieto = 1e-6; marcarIones(p.m, p.nm);
-        if (!p.a.enl.some((e) => e.a === p.b || e.b === p.b)) p.campo = crearCampo(p.m, p.nm, true); // ya unidos: el enlace trae su propia nube
+        p.quieto = 1e-6;
+        p.sueltos = !p.a.enl.some((e) => e.a === p.b || e.b === p.b); // ya unidos: el enlace trae su propia nube
+        cargar(p, 1); if (!mundo.ver.simbolos) marcarIones(p.m, p.nm); // con los símbolos a la vista, la carga va en cada átomo
       }
       p.quieto += dt;
-      const dura = Math.min(p.campo ? T_ATRAE : PAUSA_ION, (p.vuelo || T_ELECTRON) / 2);
+      const dura = Math.min(p.sueltos ? T_ATRAE : PAUSA_ION, (p.vuelo || T_ELECTRON) / 2);
+      if (p.sueltos && !p.campo && p.quieto > QUIETOS * dura) p.campo = crearCampo(p.m, p.nm, true); // primero se ven los iones; después, que se atraen
       if (p.campo && p.colocar !== false && !p.b.enl.length && p.quieto > QUIETOS * dura) juntarIones(p, (p.quieto / dura - QUIETOS) / (1 - QUIETOS));
       if (p.quieto < dura) return;
-      quitarIones();
+      quitarIones(); cargar(p, -1); // desde aquí la carga la pone el enlace
     }
     const mueve = p.colocar !== false && mundo.compDe(p.a) !== mundo.compDe(p.b) ? mundo.compDe(p.b).atomos.slice() : null;
     const antes = mueve ? mueve.map((x) => x.p.clone()) : null;
@@ -100,9 +102,11 @@ function procesarCola(dt) {
     if (cola.length && cola[0].tipo !== 'esperar') cola.unshift({ tipo: 'esperar', dur: pausa });
   } else if (p.tipo === 'esperar') {
     if (p.t >= p.dur) cola.shift();
-  } else if (p.tipo === 'fn') { if (!(silencio && p.visual)) p.f(); cola.shift(); }
+  } else if (p.tipo === 'fn') { if (silencio && p.visual) omitida = p.f; else p.f(); cola.shift(); }
 }
 
+// el electrón ya pasó: el metal y el no metal se dibujan como iones (tamaño, electrones y carga) mientras se forma el enlace
+function cargar(p, d) { p.m.qx += d; p.nm.qx -= d; p.m.dom = p.nm.dom = null; mundo.sucio = true; }
 // los dos iones se acercan por la línea que los une (k de 0 a 1); el lugar final lo pone después mundo.enlazar()
 function juntarIones(p, k) {
   if (!p.cerca) { const d = p.b.p.clone().sub(p.a.p); p.cerca = { de: d.length(), a: Math.min(d.length(), (mundo.radio(p.a) + mundo.radio(p.b)) * 1.12), u: d.normalize() }; }
@@ -115,7 +119,7 @@ function juntarIones(p, k) {
    El reproductor pide un instante y la cola se avanza hasta él en pasos fijos de 1/60 s (siempre igual), así se puede
    pausar, repetir, saltar de paso y cambiar la velocidad. Para retroceder se vuelve a armar desde el principio. */
 const H = 1 / 60;
-let silencio = false;
+let silencio = false, omitida = null; // omitida: el encuadre final que se saltó al ir directo a un paso; se hace al llegar
 function avanzarSim(dt) {
   actVuelos(dt);
   procesarCola(dt);
@@ -123,9 +127,9 @@ function avanzarSim(dt) {
 }
 function rearmar() {
   const P = est.pel;
-  silencio = true; P.armar(); silencio = false;
+  silencio = true; P.armar(); silencio = false; omitida = null;
   P.simT = 0; P.roto = false; seg.cortar(); // volver a empezar no cuenta como un salto
-  if (P.cerca || P.abierta) { P.cerca = P.abierta = false; appRef.cambiarEncuadre(P.caja); } // la cámara había cambiado de encuadre en el camino
+  if (P.cerca || P.etapa) { P.cerca = false; P.etapa = 0; appRef.cambiarEncuadre(P.etapas[0].caja); } // la cámara había cambiado de encuadre en el camino
 }
 const FRENTE = new THREE.Vector3(0.1, 0.25, 1);
 const comoda = (caja) => cajaMinima(caja.clone().expandByScalar(-0.15), 3.2, 2.6); // mundo.caja() ya trae 0,4 de aire
@@ -134,31 +138,49 @@ function pelicula(armar) {
   // ensayo en silencio para saber cuánto dura y cuándo empieza cada paso
   silencio = true;
   const ok = armar() !== false;
-  let t = 0, tAcercar = null, tEnlazar = null;
-  const caja = new THREE.Box3(), alto = new THREE.Vector3(0, 1, 0); // todo lo que se recorre, para que nada salga de la vista
-  const medir = () => { caja.union(mundo.caja()); vuelos.forEach((v) => caja.expandByPoint(v.m.position.clone().add(alto))); campos.forEach((c) => { if (c.ion) caja.expandByPoint(c.t.position); }); };
+  let t = 0, tAcercar = null, tEnlazar = null, tDesliz = null;
+  // si todos sus enlaces se forman pasando electrones, se cuentan aparte la transferencia, los iones y la atracción
+  const uniones = cola.filter((p) => p.tipo === 'enlazar'), ionica = uniones.length > 0 && uniones.every((p) => pasaElectron(p.a, p.b));
+  let tPasa = null, conIones = null, tIones = null, tAtraen = null, tUnen = null; // con varios electrones manda el último: ahí ya están todos los iones
+  const alto = new THREE.Vector3(0, 1, 0), vistas = []; // qué se recorre y cuándo, para que nada salga de la vista
+  const medir = () => { const caja = mundo.caja(); vuelos.forEach((v) => caja.expandByPoint(v.m.position.clone().add(alto))); campos.forEach((c) => { if (c.ion) caja.expandByPoint(c.t.position); }); vistas.push({ t, caja }); };
+  const entre = (a, b = Infinity) => comoda(vistas.filter((v) => v.t >= a - 1e-6 && v.t <= b + 1e-6).reduce((c, v) => c.union(v.caja), new THREE.Box3()));
   if (ok) medir();
   // la película se encuadra en dos etapas: hasta que algo se desliza a su lugar final, y todo el recorrido. En NaCl los átomos se
   // acercan de lado y al final uno queda sobre el otro: guardar ese alto desde el principio dejaba chico el modelo
-  let tDesliz = null, ida = null;
   for (let n = 1; ok && (cola.length || vuelos.length || desliz.length) && t < 90; n++) {
-    if (!ida && desliz.length) { tDesliz = t; ida = caja.clone(); }
-    if (n % 10 === 0) medir();
+    const p = cola[0];
+    let nuevo = false; // cambió la etapa: se mide justo ahí
+    if (tDesliz === null && desliz.length) { tDesliz = t; nuevo = true; }
+    if (ionica && p) {
+      if (p.tipo === 'acercar') tPasa = null; else if (p.tipo === 'enlazar' && tPasa === null) { tPasa = t; nuevo = true; }
+      if (p.quieto && p !== conIones) { conIones = p; tIones = t; tAtraen = tUnen = null; }
+      if (p.cerca && tAtraen === null) tAtraen = t;
+      if (conIones && p !== conIones && tUnen === null && desliz.length) { tUnen = t; nuevo = true; }
+    }
+    if (nuevo || n % 10 === 0) medir();
     if (cola[0]) { if (tAcercar === null && cola[0].tipo === 'acercar') tAcercar = t; if (tEnlazar === null && cola[0].tipo === 'enlazar') tEnlazar = t; }
     avanzarSim(H); t += H;
   }
-  silencio = false;
+  silencio = false; omitida = null;
   est.rep.hidden = !ok;
   if (!ok) { est.pel = null; return false; }
   const d1 = Math.max(0.3, tAcercar ?? Math.min(0.8, tEnlazar ?? 0.8)), d2 = Math.max(0.3, (tEnlazar ?? d1 + 0.8) - d1);
-  est.pel = { armar, simT: 0, caja: comoda(caja), cerca: false, abierta: false };
-  if (ida) {
-    const a = comoda(ida), alto1 = a.max.y - a.min.y;
-    if (alto1 < 0.8 * (est.pel.caja.max.y - est.pel.caja.min.y)) Object.assign(est.pel, { todo: est.pel.caja, caja: a, tDesliz });
+  let etapas = [{ t: 0, caja: entre(0) }];
+  if (ionica) etapas = [{ t: 0, caja: entre(0, tPasa) }, { t: tPasa, caja: entre(tPasa, tUnen ?? Infinity) }, ...(tUnen === null ? [] : [{ t: tUnen, caja: entre(tUnen) }])];
+  else if (tDesliz !== null) {
+    const a = entre(0, tDesliz), todo = etapas[0].caja, mide = (c) => c.max.y - c.min.y;
+    if (mide(a) < 0.8 * mide(todo)) etapas = [{ t: 0, caja: a }, { t: tDesliz, caja: todo }];
   }
+  est.pel = { armar, simT: 0, etapas, etapa: 0, cerca: false };
   rearmar();
-  est.rep.configurar([{ t: 'Átomos separados', dur: d1 }, { t: 'Se acercan', dur: d2 }, { t: 'Quedan unidos', dur: Math.max(0.3, t - d1 - d2) }]);
-  appRef.encuadrarLibre(est.pel.caja, FRENTE);
+  const pasos = [{ t: 'Átomos separados', dur: d1 }, { t: 'Se acercan', dur: d2 }], hasta = Math.max(0.3, t - d1 - d2);
+  if (ionica && tIones !== null) {
+    const d3 = Math.max(0.3, tIones - d1 - d2), d4 = Math.max(0.3, (tAtraen ?? tIones + QUIETOS * PAUSA_ION) - d1 - d2 - d3);
+    pasos.push({ t: uniones.length > 1 ? 'Se transfieren electrones' : 'Se transfiere el electrón', dur: d3 }, { t: 'Iones formados', dur: d4 }, { t: 'Se atraen', dur: Math.max(0.3, hasta - d3 - d4) });
+  } else pasos.push({ t: 'Quedan unidos', dur: hasta });
+  est.rep.configurar(pasos);
+  appRef.encuadrarLibre(etapas[0].caja, FRENTE);
   est.rep.reproducir();
   return true;
 }
@@ -172,7 +194,10 @@ function actPelicula(dt) {
   if (silencio) seg.cortar();
   while (P.simT + H <= e.t + 1e-6) { avanzarSim(H); P.simT += H; }
   silencio = false;
-  if (P.todo && !P.abierta && !P.cerca && P.simT >= P.tDesliz) { P.abierta = true; appRef.cambiarEncuadre(P.todo); }
+  let k = P.etapa;
+  while (k + 1 < P.etapas.length && P.simT >= P.etapas[k + 1].t) k++;
+  if (k !== P.etapa) { P.etapa = k; if (!P.cerca) appRef.cambiarEncuadre(P.etapas[k].caja); }
+  if (omitida) { const f = omitida; omitida = null; f(); }
   if (e.fin) for (let g = 0; g < 600 && (cola.length || vuelos.length || desliz.length); g++) avanzarSim(H);
 }
 function quitarPelicula() { est.pel = null; if (est.rep) { est.rep.pausar(); est.rep.hidden = true; } }
@@ -1019,6 +1044,11 @@ function redes(app) {
     texto('<b>Golpee</b> cada red y compare qué pasa: ¿se quiebra, se deforma o resiste? Toque una partícula para ver su ficha.', 'suave'),
   );
   ir('nacl');
+  Object.assign(app.ganchos, {
+    red: (k) => { if (car.valor() === k) ir(k); else car.elegir(k); },
+    corriendo: () => !!est.golpeR && !est.golpeR.pausa,
+    completar: () => { for (let g = 0; g < 900 && est.golpeR; g++) actGolpeRed(H); },
+  });
 }
 const MINI_RED = { nacl: ['Na', 'Cl', 'Cl', 'Na'], diamante: ['C', 'C', 'C'], grafito: ['C', 'C'], cobre: ['Cu', 'Cu', 'Cu', 'Cu'] };
 

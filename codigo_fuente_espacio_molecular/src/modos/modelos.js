@@ -88,6 +88,12 @@ function dividir(app) {
   est.titulo = titulo;
   ponerNivel(0);
   ponerTitulos(1);
+  // en el Modo docente los cortes van solos, uno tras otro, hasta llegar a los átomos
+  Object.assign(app.ganchos, {
+    cortar: () => { ponerNivel(1); est.cadena = true; },
+    corriendo: () => !!est.cadena,
+    completar: () => { if (!est.cadena) return; est.cadena = false; ponerNivel(CORTES); est.t = T_CORTE; pintarTrozos(); ponerTitulos(1); terminarCorte(); },
+  });
   app.encuadrarLibre(cajaNivel(), new THREE.Vector3(0.1, 0.25, 1), 1.02);
 }
 // lugar de cada trozo después de n cortes (el cuarto ya no achica: deja ver los átomos separados)
@@ -170,6 +176,7 @@ function ponerTitulos(k) {
   if (k >= 1) est.medio = b;
 }
 function ponerNivel(n) {
+  est.cadena = false;
   const fin = rejilla(n);
   est.medio = medioNivel(est.nivel);
   est.nivel = n; est.fin = fin.pos; est.lado = fin.lado; est.antes = n ? rejilla(n - 1) : null;
@@ -234,6 +241,8 @@ function actDemocrito(dt) {
   est.g.rotation.y += dt * 0.12;
 }
 function terminarCorte() {
+  if (est.cadena && est.nivel < CORTES) { ponerNivel(est.nivel + 1); est.cadena = true; return; }
+  est.cadena = false;
   const n = est.nivel, total = est.fin.length;
   cambiarTexto(est.contador, `División ${n} de ${CORTES} · ${n >= CORTES ? 'átomos' : `${total} trozos`}`, { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
   if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito. En la realidad harían falta unas 27 divisiones seguidas, no 4.', 'ok', undefined, { explica: true });
@@ -707,6 +716,19 @@ function bohr(app) {
   energias.addEventListener('click', tocarNivel);
   energias.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tocarNivel(ev); });
   dibBohr = dib;
+  const terminarSalto = () => { if (est.seq) { est.seq.t = T_FOTON + T_PAUSA + T_SALTO; actSalto(0); } };
+  Object.assign(app.ganchos, {
+    // el electrón del hidrógeno, ya en ese nivel y sin saltar
+    nivel: (n) => {
+      if (z !== 1) irZ(1);
+      terminarSalto();
+      const e = est.elec[0]; est.nivel = e.n = n; e.r = radioOrbita(n); est.ultimo = '';
+      marcarNivel(); dib();
+    },
+    saltar: (n) => elegirNivel(n),
+    corriendo: () => !!est.seq,
+    completar: terminarSalto,
+  });
   conPar(app, {
     antes: [texto('En 1913 <b>Niels Bohr</b> propuso que los electrones giran en órbitas fijas. A cada órbita le corresponde un <b>nivel de energía</b>. Mientras está en un nivel, el electrón no gana ni pierde energía. El modelo actual conserva los niveles, pero no las órbitas.')],
     dibujar: (a, v) => (v === 'experimento' ? espectro(a) : bohrEscena(a, z)),
