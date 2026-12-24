@@ -22,7 +22,7 @@ export async function correr(h) {
   const parte = async (nombre) => { await clic('#barra .segb', nombre, { pausa: 1800 }); await mouseFuera(); };
   // salta a un paso y lo deja quieto a la mitad, para revisarlo
   // Fase 10A: elegir un paso deja la animación en pausa; para ver el paso «cerca del final» se la echa a andar un rato y se la detiene
-  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[aria-label="Paso ${n}"]`, '', { pausa: 120 }); await clic('#barra .baccion', '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
+  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[data-paso="${n}"]`, '', { pausa: 120 }); await clic('#barra .baccion', '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
   const tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }); };
   async function mover(etiqueta, valor) {
     const pasos = await js(`(()=>{const r=document.querySelector('#barra input[type=range][aria-label=${JSON.stringify(etiqueta)}]'); r.focus(); return Math.round((${valor} - +r.min) / +r.step);})()`);
@@ -89,7 +89,7 @@ export async function correr(h) {
         comprobar((await vida('paso()')) === n - 1, `${id}: paso ${n}`);
         await revisar(`zoom-${id}-${n}`);
       }
-      await clic('#barra .rp-paso[aria-label="Paso 5"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); // Fase 10A: elegir un paso deja en pausa
+      await clic('#barra .rp-paso[data-paso="5"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); // Fase 10A: elegir un paso deja en pausa
       await rapido(); await mouseFuera(); await esperar(2600);
       comprobar((await hayPregunta()), `${id}: al final sale la pregunta`);
       await revisar(`zoom-${id}-5`);
@@ -182,7 +182,7 @@ export async function correr(h) {
       comprobar((await vida('paso()')) === n - 1, `paso ${n} del carbono`);
       await revisar(`carbono-paso${n}`);
     }
-    await clic('#barra .rp-paso[aria-label="Paso 6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(2800);
+    await clic('#barra .rp-paso[data-paso="6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(2800);
     await responder('La fotosíntesis');
     await parte('El aire cambia');
     await revisar('carbono-aire-1750');
@@ -204,7 +204,7 @@ export async function correr(h) {
       comprobar((await vida('paso()')) === n - 1, `paso ${n} del nitrógeno (especie ${await vida('especie()')}${QUIEN[n] ? '' : ''})`);
       await revisar(`nitrogeno-paso${n}`);
     }
-    await clic('#barra .rp-paso[aria-label="Paso 6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(3200);
+    await clic('#barra .rp-paso[data-paso="6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(3200);
     comprobar((await vida('especie()')) === 'n2', 'al final vuelve a ser N₂');
     await revisar('nitrogeno-final');
     await responder('Sus dos átomos');

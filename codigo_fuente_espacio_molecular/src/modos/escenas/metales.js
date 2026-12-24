@@ -1,6 +1,6 @@
 // Laboratorio: metales, no metales y metaloides. Se prueban brillo, conductividad eléctrica y térmica, y maleabilidad.
 import * as THREE from 'three';
-import { h, seccion, aviso, segmentado, controlesPantalla, botonAccion, franja, instruccion } from '../../ui.js';
+import { h, seccion, aviso, segmentado, controlesPantalla, botonAccion, franja, ponerRelato, instruccion } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
 import { definirHitos, hito } from '../../progreso.js';
@@ -156,7 +156,7 @@ export function escenaMetales(app, grupo) {
   PRUEBAS.forEach(([k]) => { const b = BOTONES[k]; botones[k] = botonAccion({ icono: b.icono, texto: b.t, titulo: b.ayuda, alPresionar: () => pulsar(k) }); });
   const preg = franja(); preg.hidden = true;
   controlesPantalla(app, ...Object.values(botones));
-  app.barra.append(preg);
+  ponerRelato(preg);
   const selector = segmentado([['explorar', 'Explorar'], ['predecir', 'Predice y prueba']], st.modo, (v) => cambiarModo(v), 'selector-grande');
   app.centro.append(h('div', { class: 'fila-centro', 'data-reserva': true }, selector));
   const ins = instruccion(app, 'Toque una <b>muestra</b> de la mesa y luego una de las 4 pruebas.');

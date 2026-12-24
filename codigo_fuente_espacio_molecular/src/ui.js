@@ -168,17 +168,18 @@ export function deslizable(barra) {
   let pedido = 0;
   const mirar = () => {
     pedido = 0;
-    for (const e of barra.children) {
+    for (let e of barra.children) {
       if (!e.matches('.dock, .ecuacion')) continue;
+      if (e.matches('.ecuacion')) e = e.querySelector('.ec-fila'); // de la ecuación se desliza solo la fila de coeficientes
       const falta = ACOSTADO.matches ? e.scrollWidth - e.clientWidth : 0;
       e.classList.toggle('sigue-izq', falta > 6 && e.scrollLeft > 4);
       e.classList.toggle('sigue-der', falta > 6 && e.scrollLeft < falta - 4);
     }
   };
   const pedir = () => { if (!pedido) pedido = requestAnimationFrame(mirar); };
-  barra.addEventListener('scroll', (e) => { if (e.target.matches && e.target.matches('.dock, .ecuacion')) { pedir(); cerrarVentanitas(); } }, true); // (deslizar dentro de una ventanita no la cierra)
+  barra.addEventListener('scroll', (e) => { if (e.target.matches && e.target.matches('.dock, .ec-fila')) { pedir(); cerrarVentanitas(); } }, true); // (deslizar dentro de una ventanita no la cierra)
   // con mouse en una ventana baja, la rueda también la desliza
-  barra.addEventListener('wheel', (e) => { const d = e.target.closest && e.target.closest('.dock, .ecuacion'); if (d && ACOSTADO.matches && !e.target.closest('.ventanita')) d.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
+  barra.addEventListener('wheel', (e) => { const d = e.target.closest && e.target.closest('.dock, .ec-fila'); if (d && ACOSTADO.matches && !e.target.closest('.ventanita')) d.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
   new ResizeObserver(pedir).observe(barra);
   new MutationObserver(pedir).observe(barra, { childList: true, subtree: true, characterData: true });
 }
@@ -262,11 +263,13 @@ export function sincronizarControles(app) {
     meta.push(ctrl); previa = marca.dataset.sec;
   }
   // el documento se toca solo si algo cambió: un botón que se saca y se vuelve a poner en cada cuadro no recibe el clic
-  const ahora = [...d.children].filter(n => n.classList.contains('auto') || n.classList.contains('dk-auto'));
+  // (lo que está guardado en «Capas» deja en su lugar una marca que apunta al control: ver barra.js)
+  const ahora = [...d.children].map(n => n._de || n).filter(n => n.classList.contains('auto') || n.classList.contains('dk-auto'));
   const igual = ahora.length === meta.length && meta.every((m, i) => (typeof m !== 'string' ? ahora[i] === m
     : m === '|' ? ahora[i].classList.contains('dk-sep') : ahora[i].classList.contains('dk-t') && ahora[i].textContent === m.slice(1)));
   if (!igual) {
     d.querySelectorAll('.auto').forEach(s => s.remove());
+    d.querySelectorAll('.dk-hueco').forEach(m => m.replaceWith(m._de));
     for (const m of meta) d.append(typeof m !== 'string' ? m : m === '|' ? h('span', { class: 'dk-sep auto', 'aria-hidden': 'true' }) : h('span', { class: 'dk-t auto' }, m.slice(1)));
   }
   // secciones del panel que quedaron vacías (solo con su título)
@@ -554,7 +557,9 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   const el = h('div', { class: 'reproductor' }, principal, reset, zona, bvel);
   function armarPasos() {
     zona.innerHTML = '';
-    lista.forEach((p, i) => zona.append(h('button', { class: 'rp-paso', title: `Paso ${i + 1}: ${p.t || ''}`, 'aria-label': `Paso ${i + 1}`, onclick: () => ir(i) }, String(i + 1))));
+    zona.hidden = lista.length < 2; // con un solo paso no hay nada que elegir
+    lista.forEach((p, i) => zona.append(h('button', { class: 'rp-paso', 'data-paso': String(i + 1), title: `Paso ${i + 1}: ${p.t || ''}`, 'aria-label': `Paso ${i + 1}: ${p.t || ''}`, onclick: () => ir(i) },
+      h('span', { class: 'rp-n' }, String(i + 1)), h('span', { class: 'rp-t' }, p.t || ''))));
   }
   const estado = () => estadoDe(lista, t, andando); // la regla del reproductor vive en reproductor_calc.js (se prueba en Node)
   function pintar(forzar) {
@@ -567,7 +572,8 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
     bvel.textContent = `×${String(vel).replace('.', ',')}`;
     [...zona.children].forEach((b, i) => {
       const activo = !e.nuevo && i === e.paso && !e.fin;
-      b.classList.toggle('ok', e.fin || (!e.nuevo && i < e.paso));
+      const hecho = e.fin || (!e.nuevo && i < e.paso);
+      b.classList.toggle('ok', hecho); b.firstChild.textContent = hecho ? '✓' : String(i + 1);
       if (activo) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
     if (alCambiar) alCambiar(e);
@@ -627,6 +633,10 @@ export function franja() {
   el.contenido = (nodo) => { clave = ''; abrir(false); fila.hidden = true; extra.hidden = false; extra.innerHTML = ''; extra.append(nodo); };
   return el;
 }
+
+// pone un relato propio de la escena en el lugar de la frase: mientras hay una guía o un aviso, se ve solo ese
+export function ponerRelato(el) { el.classList.add('relato'); document.getElementById('fraseCaja').prepend(el); }
+export function quitarRelatos() { document.querySelectorAll('#fraseCaja > .relato').forEach((e) => e.remove()); }
 
 /* ---------- una sola frase sobre la barra: guía o aviso · y el botón «Preguntas» ----------
    guía      la frase de la escena: se queda mientras dura el paso, hasta que llega otra o la persona la cierra

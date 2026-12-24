@@ -105,8 +105,9 @@ function letreros(lado, fantasma) {
     f.userData.prio = nm.userData.prio = 1; // explican la escena: no se apagan aunque la pantalla sea baja
     est.etq.add(f, nm);
   });
-  const cab = spriteTexto(lado === 'r' ? 'REACTANTES' : fantasma ? 'PRODUCTOS · LO QUE SE FORMARÁ' : 'PRODUCTOS', 0.34 * k, { color: lado === 'r' ? '#1E5AA8' : '#2E8B57', contorno: '#FFFFFF', tam: 44, peso: 900, depthTest: false, orden: 20 });
-  cab.position.set((x0 + x1) / 2, alto + 0.6 + 1.15 * k, 0);
+  const dos = lado === 'p' && fantasma; // en dos líneas: en el celular vertical no llega a los reactantes
+  const cab = spriteTexto(lado === 'r' ? 'REACTANTES' : dos ? 'PRODUCTOS\nSE FORMARÁN' : 'PRODUCTOS', (dos ? 0.68 : 0.34) * k, { color: lado === 'r' ? '#1E5AA8' : '#2E8B57', contorno: '#FFFFFF', tam: 44, peso: 900, depthTest: false, orden: 20 });
+  cab.position.set((x0 + x1) / 2, alto + 0.6 + (dos ? 1.32 : 1.15) * k, 0);
   cab.userData.prio = 1;
   est.etq.add(cab);
 }
@@ -349,7 +350,6 @@ function ecuacion(app) {
   const sel = h('select', { class: 'sel', 'aria-label': 'Reacción', onchange: (e) => elegir(app, REACCIONES.find(r => r.id === e.target.value)) },
     ...REACCIONES.map(r => h('option', { value: r.id }, r.n)));
   sel.value = est.reac.id; sel.style.width = 'auto';
-  fila.append(sel, h('span', { class: 'dk-sep', 'aria-hidden': 'true' }));
   ['r', 'p'].forEach((lado, li) => {
     if (li === 1) fila.append(h('span', { class: 'flecha-ec' }, '→'));
     est.reac[lado].forEach(([k], i) => {
@@ -372,9 +372,9 @@ function ecuacion(app) {
     boton('Solución', () => { est.coef = { r: est.reac.r.map(x => x[1]), p: est.reac.p.map(x => x[1]) }; construirReactantes(app); ecuacion(app); pintarPanel(app); aviso('Estos coeficientes balancean la ecuación. Toque <b>Ver la animación</b>.', 'info'); }, '', 'Muestra los coeficientes correctos'),
     boton('↺ Reiniciar', () => { elegir(app, est.reac); aviso('Todo volvió al comienzo: cada coeficiente está en 1.', 'info', 2600); }, '', 'Vuelve al comienzo: todos los coeficientes en 1, como al abrir la reacción'),
     capas(app));
-  cont.append(fila, acc);
+  cont.append(sel, h('span', { class: 'dk-sep', 'aria-hidden': 'true' }), fila, acc);
   // en el celular acostado la fila se desliza: al cambiar un coeficiente no vuelve al principio
-  if (ui.ec && ui.ec.isConnected) { const x = ui.ec.scrollLeft; ui.ec.replaceWith(cont); cont.scrollLeft = x; } else app.barra.append(cont);
+  if (ui.ec && ui.ec.isConnected) { const x = ui.ec.querySelector('.ec-fila').scrollLeft; ui.ec.replaceWith(cont); fila.scrollLeft = x; } else app.barra.append(cont);
   ui.ec = cont;
   app.refrescarBarra();
 }

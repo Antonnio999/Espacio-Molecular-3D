@@ -160,7 +160,7 @@ export async function correr(h) {
     comprobar(await js(`!!document.querySelector('.ventanita:not([hidden])')`), 'clic en Capas a media película: se abre');
     // acercamiento: dura el paso “Se acercan”
     await ir('enlace-covalente', 100);
-    const paso = (n) => `document.querySelector('#barra .rp-paso[aria-current="step"]')?.textContent === '${n}'`;
+    const paso = (n) => `document.querySelector('#barra .rp-paso[aria-current="step"]')?.dataset.paso === '${n}'`;
     await cronometro(paso(2));
     entre(await cronometro(`!(${paso(2)})`), 1.45, 30, '“Se acercan” dura');
   }
@@ -285,7 +285,7 @@ export async function correr(h) {
     comprobar(await js(`!!document.querySelector('.ec-acc .btn.destacado')`), 'el botón “Ver la animación” queda destacado');
     await captura('reacciones-balanceada');
     await clic('.ec-acc .btn', 'Ver la animación', { pausa: 0 });
-    const paso = (n) => `document.querySelector('#barra .rp-paso[aria-current="step"]')?.textContent === '${n}'`;
+    const paso = (n) => `document.querySelector('#barra .rp-paso[aria-current="step"]')?.dataset.paso === '${n}'`;
     const nota = () => js(`document.querySelector('.ecf-nota')?.textContent + ' [' + [...document.querySelectorAll('.ecf-p.on')].map(e=>e.textContent).join(' ') + ']'`);
     await esperar(1200); log(`  · paso 1: ${await nota()}`); await captura('reacciones-paso1');
     const t1 = +((await cronometro(paso(2))) + 1.25).toFixed(2); entre(t1, 2.1, 3.1, 'se rompen los enlaces');

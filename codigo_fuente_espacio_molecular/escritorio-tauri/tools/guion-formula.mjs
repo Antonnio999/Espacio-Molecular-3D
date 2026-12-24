@@ -62,7 +62,7 @@ export async function correr(h) {
     await escribirFormula('Fe2O3');
     comprobar((await vida('diag()')) === 'bien', `“Fe2O3”: ${await vida('diag()')}`);
     // a medio camino
-    await clic('#barra .rp-paso[aria-label="Paso 2"]', '', { pausa: 700 });
+    await clic('#barra .rp-paso[data-paso="2"]', '', { pausa: 700 });
     await clic('#barra .baccion', '', { pausa: 300 }); await mouseFuera();
     await revisar('formula-paso2');
     await jugar(1000);

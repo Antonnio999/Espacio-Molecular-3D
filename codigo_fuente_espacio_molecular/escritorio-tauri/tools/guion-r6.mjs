@@ -8,7 +8,7 @@ const PARTES = (process.env.R6 || 'controles,toques,chon,bio,democrito,thomson,r
 export async function correr(h) {
   const { js, esperar, log, comprobar, falla, clic, clicEn, mouseFuera, panel, girar, captura, solapes, ir, ponerTam, tam } = h;
   const rep = () => js(`(()=>{const b=document.querySelector('#barra .baccion'), p=document.querySelector('#barra .rp-paso[aria-current="step"]');
-    return { estado: b?.dataset.estado, paso: p ? +p.textContent : 0 };})()`);
+    return { estado: b?.dataset.estado, paso: p ? +p.dataset.paso : 0 };})()`);
   // puntos del escenario → píxeles de la pantalla
   const enPantalla = (x, y, z = 0) => js(`(()=>{const a=__em3d, q=a.camera.position.clone().set(${x},${y},${z}).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return [r.left+(q.x+1)/2*r.width, r.top+(1-q.y)/2*r.height];})()`);
   // todo lo que se ve de la escena (letreros incluidos) queda dentro de la zona libre

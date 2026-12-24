@@ -1328,6 +1328,8 @@ img, a { -webkit-user-drag: none; }
 #barra { align-self: stretch; display: flex; flex-flow: row wrap; align-items: center; justify-content: center; gap: 0 var(--e-4); min-height: calc(var(--fila) + var(--sb)); padding: 0 calc(var(--e-3) + var(--sd)) var(--sb) var(--e-3); background: var(--panel); border-top: 1px solid var(--borde); }
 .dock, .herramientas { display: flex; align-items: center; justify-content: center; gap: var(--e-2) var(--e-3); min-width: 0; padding: var(--e-1) 0; }
 .dock { flex-wrap: wrap; }
+.dock > * { flex: none; }
+:is(.dock, .ecuacion).mide, .mide :is(.seg, .chips, .interrs, .acciones, .ec-fila, .ec-acc) { flex-wrap: nowrap; justify-content: flex-start; }
 .dock .herramientas { padding: 0; }
 .herramientas { gap: var(--e-1); }
 .herr { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--e-2); height: var(--ctl); padding: 0 var(--e-3); border: 0; border-radius: var(--r-2); background: none; color: var(--tinta); font-weight: 700; font-size: var(--t-2); }
@@ -1346,16 +1348,21 @@ img, a { -webkit-user-drag: none; }
 .dock .acciones { flex-wrap: nowrap; gap: var(--e-1); }
 .dock .contador { gap: var(--e-1); }
 .dock .contador .cnt-n { flex: none; font-size: var(--t-2); }
+.dock .bd-cuenta { flex-direction: row; gap: var(--e-2); }
 .dock .cnt-b { width: 32px; height: 32px; font-size: var(--t-3); }
 .dock .cnt-v { min-width: 24px; font-size: var(--t-3); }
 .dock select.sel, .ecuacion select.sel { width: auto; height: var(--ctl); padding: 0 var(--e-2); font-size: var(--t-2); }
 .ecuacion select.sel { max-width: 220px; }
+.dock .dk-t { white-space: nowrap; }
 .dock .dk-sep, .ecuacion .dk-sep { width: 1px; height: 24px; background: var(--borde); }
 .dock .dk-t { font-size: var(--t-1); font-weight: 800; color: var(--suave); }
 .dock .dk-v { font-size: var(--t-2); font-weight: 800; min-width: 2.2em; text-align: center; }
 .dock > [data-dock] { display: flex; align-items: center; gap: var(--e-3); }
 .ecuacion { display: flex; flex-flow: row wrap; align-items: center; justify-content: center; gap: var(--e-1) var(--e-4); max-width: 100%; padding: var(--e-1) 0; }
+.ecuacion > * { flex: none; }
 .ecuacion .ec-acc { border-top: 0; padding-top: 0; align-self: center; }
+.ecuacion .coef-ctrl { flex-direction: row-reverse; gap: 2px; }
+.ecuacion .cb { width: 32px; height: 32px; border-radius: var(--r-2); font-size: var(--t-3); }
 /* piezas de la barra */
 .cr-f, .rp-b { flex: none; width: var(--ctl); height: var(--ctl); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-2); background: none; font-weight: 800; }
 .cr-f:hover, .rp-b:hover { background: var(--gris); }
@@ -1367,11 +1374,20 @@ img, a { -webkit-user-drag: none; }
 .ba-rel { background: color-mix(in srgb, var(--sobre-vivo) 26%, transparent); }
 .baccion[data-estado="hecho"] { background: var(--ok-suave); border-color: var(--ok); color: var(--tinta); }
 .reproductor { display: flex; align-items: center; gap: var(--e-1); }
-.rp-pasos { display: flex; gap: var(--e-1); margin: 0 2px; }
-.rp-paso { width: 32px; height: 32px; padding: 0; border: 2px solid var(--borde-control); border-radius: 50%; background: var(--sup); color: var(--suave); font-weight: 800; font-size: var(--t-2); }
-.rp-paso:hover { border-color: var(--vivo); }
-.rp-paso.ok { border-color: var(--ok); color: var(--ok); }
-.rp-paso[aria-current="step"] { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); }
+.rp-pasos { display: flex; align-items: center; margin: 0 2px; }
+.rp-pasos[hidden] { display: none; }
+.rp-paso { position: relative; flex: none; display: flex; align-items: center; gap: 6px; height: var(--ctl); padding: 0 var(--e-2); border: 0; border-radius: var(--r-2); background: none; color: var(--tinta); font-size: var(--t-2); font-weight: 700; white-space: nowrap; }
+.rp-paso:hover { background: var(--gris); }
+.rp-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--borde-control); border-radius: 50%; background: var(--sup); color: var(--suave); font-size: var(--t-1); font-weight: 800; line-height: 1; }
+.rp-paso + .rp-paso { margin-left: 10px; }
+.rp-paso + .rp-paso::before { content: ''; position: absolute; left: -10px; width: 12px; height: 2px; background: var(--borde-control); }
+.rp-paso.ok .rp-n { border-color: var(--ok); color: var(--ok); }
+.rp-paso[aria-current="step"] { color: var(--vivo); font-weight: 800; }
+.rp-paso[aria-current="step"] .rp-n { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); }
+/* si no caben todos los nombres queda el del paso actual (antes de empezar, el del primero) */
+.dock.corta .rp-paso:not([aria-current]) .rp-t { display: none; }
+.dock.corta .rp-pasos:not(:has([aria-current])) .rp-paso:first-child .rp-t { display: inline; }
+#barra .dock.solo-n .rp-t { display: none; }
 .rp-vel { font-size: var(--t-1); }
 .capas { position: relative; }
 .capas-b { display: flex; align-items: center; gap: var(--e-2); }
@@ -1380,10 +1396,24 @@ img, a { -webkit-user-drag: none; }
 .capas-caja { left: auto; right: 0; transform: none; min-width: 240px; }
 .capas-caja:not([hidden]) { display: flex; flex-direction: column; gap: var(--e-1); }
 .capas-caja .interr { min-height: 40px; padding: 0 var(--e-2); white-space: nowrap; }
+#barra .dk-vacio { display: none; }
+.dk-guardado { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--e-2); }
+.dk-guardado > .dk-t { flex: 0 0 100%; padding-top: var(--e-1); }
+.dk-guardado > .dk-rep { display: none; }
+.dk-guardado > .dk-auto { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); padding: var(--e-1) var(--e-2); }
+.dk-guardado input[type="range"] { flex: 1 1 140px; min-width: 140px; min-height: var(--ctl); }
+.dk-guardado > :is(.interr, .btn) { flex: 1; }
+.dk-guardado > :is(.dk-t, .contador) { padding-inline: var(--e-2); }
+.capas-caja .rp-vel { width: 100%; height: 40px; display: flex; justify-content: space-between; padding: 0 var(--e-2); font-size: var(--t-2); font-weight: 700; }
+.capas-caja .rp-vel::before { content: 'Velocidad'; }
 /* la frase de la escena: una línea sobre la barra, sin caja. Los avisos sí llevan fondo */
 #fraseCaja { align-self: stretch; display: flex; justify-content: center; margin: 0 calc(var(--fr-der, 0px) + var(--e-3)) var(--e-2) calc(var(--fr-izq, 0px) + var(--e-3)); pointer-events: none; }
-#fraseCaja:not(:has(#anuncio:not([hidden]))) { display: none; }
+#fraseCaja:not(:has(> :not([hidden]))), #fraseCaja:has(#anuncio:not([hidden])) .relato { display: none; }
 .franja { position: relative; max-width: min(760px, 100%); padding: var(--e-1) var(--e-3); }
+/* el relato de una escena (y su pregunta) usa el lugar de la frase */
+.relato { max-width: min(900px, 100%); pointer-events: auto; }
+.relato .fr-txt { font-size: var(--t-3); line-height: 1.35; text-wrap: balance; text-shadow: 0 0 3px var(--fondo), 0 0 3px var(--fondo), 0 0 6px var(--fondo); }
+.relato:has(.fr-extra:not([hidden])), .relato:has(.fr-det:not([hidden])) { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-2); box-shadow: var(--s-1); }
 #anuncio { max-width: min(900px, 100%); padding: var(--e-1) 40px var(--e-1) var(--e-3); border-radius: var(--r-2); pointer-events: auto; }
 .fr-fila { display: flex; align-items: center; gap: var(--e-3); }
 #anuncio .fr-txt { display: block; max-height: 30vh; overflow: auto; font-size: var(--t-3); line-height: 1.35; text-align: center; text-wrap: balance; text-shadow: 0 0 3px var(--fondo), 0 0 3px var(--fondo), 0 0 6px var(--fondo), 0 0 10px var(--fondo); }
@@ -1406,7 +1436,7 @@ img, a { -webkit-user-drag: none; }
 .geo-flotante { display: flex; align-items: center; gap: var(--e-3); min-height: var(--ctl); }
 .geo-flotante .interr { font-weight: 800; white-space: nowrap; }
 .geo-flotante small { display: none; }
-.ficha-enlace { position: absolute; z-index: var(--z-hoja); right: calc(8px + var(--sd)); bottom: calc(var(--piso) + 8px); width: 290px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-3); font-size: var(--t-2); display: flex; flex-direction: column; gap: var(--e-2); pointer-events: none; }
+.ficha-enlace { position: absolute; z-index: var(--z-hoja); right: calc(8px + var(--sd)); bottom: calc(var(--sobre) + 8px); width: 290px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-3); font-size: var(--t-2); display: flex; flex-direction: column; gap: var(--e-2); pointer-events: none; }
 .hotbar { position: static; display: flex; align-items: center; gap: var(--e-2); margin-bottom: var(--e-2); padding: var(--e-2); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }
 /* preguntas de cierre: al lado del riel, sobre la barra */
 .preguntas-caja { position: absolute; z-index: var(--z-hoja); left: calc(var(--riel) + var(--si) + 8px); bottom: calc(var(--piso) + 8px); width: 340px; max-height: calc(100% - var(--panel-fin) - var(--piso) - 24px); overflow: auto; background: var(--panel); color: var(--tinta); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-2) var(--e-3) var(--e-3); }
@@ -1474,14 +1504,18 @@ img, a { -webkit-user-drag: none; }
   #barra > :is(.dock, .herramientas, .ecuacion, .franja) { background: var(--panel); border: 1px solid var(--borde); border-radius: 23px; box-shadow: var(--s-1); padding: 0 6px; }
   .herr { padding: 0 10px; }
   .herr-txt { display: none; }
-  .dock .cnt-b { width: 44px; height: 44px; }
+  .dock .cnt-b, .ecuacion .cb { width: 44px; height: 44px; }
+  .rp-t { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
   #anuncio, #anuncio[data-tipo="guia"] { background: var(--panel); border: 1px solid var(--borde); padding-right: 46px; }
-  #anuncio .fr-txt { font-size: var(--t-2); text-shadow: none; }
+  .relato { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-2); }
+  #anuncio .fr-txt, .relato .fr-txt { font-size: var(--t-2); text-shadow: none; }
   #inferior .ecuacion-fija, .nom-base { margin: 0; padding: 0; }
   .hotbar { margin: 0; gap: 3px; padding: 4px; max-width: 100%; }
-  .hb-slot { flex: 1 1 40px; min-width: 0; width: 40px; height: 42px; }
+  .hb-slot { flex: 1 1 40px; min-width: 0; width: 40px; height: 44px; }
+  .hb-n, .hb-ayuda { display: none; }
+  .hb-slot .hb-el { transform: none; }
   .tablero { left: calc(var(--tb-izq, 0px) + 8px); right: calc(var(--tb-der, 0px) + 8px); }
-  .ficha-enlace { width: 212px; padding: var(--e-2); }
+  .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; width: 212px; padding: var(--e-2); }
   .ficha-enlace dl { grid-template-columns: 84px 1fr; gap: 2px var(--e-2); }
 }
 /* vertical: las hojas suben desde abajo, con manija; una a la vez */
@@ -1491,6 +1525,44 @@ img, a { -webkit-user-drag: none; }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 64px - var(--st))); }
   #panel::before, .panel-der::before, #graficoVivo::before, #ficha::before, .preguntas-caja::before { content: ''; flex: none; align-self: center; display: block; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
   #app.hoja-abierta #anuncio[data-tipo="guia"] { display: none; }
+  /* la cápsula de controles: arriba los pasos (con el nombre del actual), al medio el ejemplo y la acción; «Capas» va con «Leer» */
+  #barra > :is(.dock, .ecuacion) { align-self: stretch; flex: 1 1 100%; gap: 0 6px; }
+  #barra .dock > * { max-width: 100%; }
+  .dock .seg, .dock .acciones { flex-wrap: wrap; justify-content: center; }
+  .dock > [data-dock]:has(.reproductor), .dock .reproductor { display: contents; }
+  .dock .rp-pasos { order: -3; flex: 1 1 calc(100% - 60px); justify-content: center; margin: 0; }
+  .dock .rp-paso:not([aria-current]) .rp-t { display: none; }
+  .dock .rp-pasos:not(:has([aria-current])) .rp-paso:first-child .rp-t { display: inline; }
+  /* repetir va al lado de los pasos: así el ejemplo y la acción principal tienen su fila entera */
+  .dock .rp-pasos:not([hidden]) ~ .rp-b, .dock .rp-b:has(~ .rp-pasos:not([hidden])) { order: -2; }
+  .dock.mide :is(.rp-pasos, .rp-pasos:not([hidden]) ~ .rp-b, .rp-b:has(~ .rp-pasos:not([hidden]))) { position: absolute; }
+  .dock > :has(> .carrusel), .dock .carrusel { flex: 1 1 170px; min-width: 170px; }
+  .dock .cr-c { flex: 1 1 0; min-width: 0; padding: 0 var(--e-2); }
+  .dock .cr-nom, .dock .cr-cnt { overflow: hidden; text-overflow: ellipsis; }
+  .dock .cr-mini { display: none; }
+  .dock .segb { padding-inline: var(--e-2); }
+  /* la pregunta con sus respuestas tiene su propia fila */
+  .dock > [data-junto] { order: -1; flex: 1 1 100%; justify-content: center; flex-wrap: wrap; }
+  .dock.mide > [data-junto] { position: absolute; }
+  #barra :is(.dock, .ec-acc) > .capas, .dock > [data-dock] > .capas { position: absolute; right: calc(8px + var(--sd)); bottom: calc(6px + var(--sb)); max-width: none; }
+  #barra .capas > .capas-b { height: 46px; border: 1px solid var(--borde); border-radius: var(--r-full); background: var(--panel); box-shadow: var(--s-1); }
+  #inferior:has(.capas) #pie { align-self: stretch; justify-content: flex-start; }
+  .capas-b .capas-f { display: none; }
+  #barra .capas > .capas-b, #pie .rb { padding: 0 10px; }
+  /* reacciones: arriba la ecuación entera; abajo la reacción elegida y la acción */
+  .ecuacion .ec-fila { order: -1; flex: 1 1 100%; justify-content: center; }
+  .ecuacion.mide .ec-fila { position: absolute; }
+  .ecuacion > .dk-sep { display: none; }
+  .ecuacion > .sel { flex: 1 1 150px; min-width: 150px; }
+  /* partículas: tres columnas, cada una con su nombre, su montón y su cuenta */
+  .dock > :has(> .bandeja) { display: contents; }
+  .dock .bandeja { flex: 1 1 100px; flex-direction: column; gap: 0; padding: var(--e-1) 0; background: none; }
+  .dock .bandeja .contador { gap: 0; }
+  .dock .bandeja .cnt-v { min-width: 22px; }
+  .dock .bd-cuenta { display: contents; }
+  .dock .bd-cuenta .cnt-n { order: -1; }
+  .rp-paso[aria-current], .rp-pasos:not(:has([aria-current])) .rp-paso:first-child { flex: 0 1 auto; min-width: 0; }
+  .dock .rp-pasos { min-width: 0; }
   #desafio { top: calc(58px + var(--st)); left: 8px; right: 8px; }
   .centro-abajo #arribaCentro { top: calc(8px + max(var(--des-alto), 52px + var(--st))); }
   .cr-rejilla:not([hidden]) { grid-template-columns: repeat(2, 112px); }
@@ -1510,9 +1582,36 @@ img, a { -webkit-user-drag: none; }
   #barra > :is(.dock, .ecuacion, .herramientas)::-webkit-scrollbar { display: none; }
   #barra > :is(.dock, .ecuacion) > * { flex: none; max-width: none; }
   #barra > .dock :is(.chips, .interrs), #barra > .ecuacion :is(.ec-fila, .ec-acc) { flex-wrap: nowrap; }
-  #barra > .sigue-izq::before, #barra > .sigue-der::after { content: ''; position: sticky; z-index: 2; flex: none; align-self: stretch; width: 34px; pointer-events: none; }
-  #barra > .sigue-izq::before { left: -6px; margin-right: -40px; background: linear-gradient(to right, var(--panel) 25%, transparent); }
-  #barra > .sigue-der::after { right: -6px; margin-left: -40px; background: linear-gradient(to left, var(--panel) 25%, transparent); }
+  #barra > :is(.dock, .ecuacion) { gap: 6px; }
+  .dock .cr-c { min-width: 0; width: 118px; padding: 0 var(--e-2); }
+  .dock .cr-nom { overflow: hidden; text-overflow: ellipsis; }
+  .dock .cr-mini, .capas-b .capas-f { display: none; }
+  .dock .segb { padding-inline: var(--e-2); }
+  .dock.solo-n .cr-c { width: 92px; }
+  .dock.solo-n .rp-paso { padding: 0 2px; }
+  .rp-paso { padding: 0 6px; }
+  .rp-t { max-width: 110px; }
+  .rp-paso + .rp-paso { margin-left: 4px; }
+  .rp-paso + .rp-paso::before { left: -5px; width: 8px; }
+  /* «Capas» y la acción principal nunca quedan fuera: lo que se desliza es lo de al medio */
+  #barra > .dock > :has(> .capas:only-child) { display: contents; }
+  #barra > .dock .capas { position: sticky; right: 0; z-index: 3; margin-left: auto; }
+  #barra > .dock.mide .capas { position: relative; }
+  #barra > .ecuacion { overflow: visible; }
+  #barra > .ecuacion > .ec-fila { flex: 1 1 0; min-width: 0; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; }
+  .ecuacion .ec-fila::-webkit-scrollbar { display: none; }
+  .ecuacion .ec-fila > * { flex: none; }
+  #barra > .ecuacion.mide > .ec-fila { flex: none; overflow: visible; }
+  .dock .bd-cuenta .cnt-n { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dock .bandeja { gap: var(--e-1); padding: 0; background: none; }
+  .bd-pila::after { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dato-papel); font-size: var(--t-3); font-weight: 900; text-shadow: 0 0 3px var(--dato-tinta), 0 0 3px var(--dato-tinta); }
+  .bd-p .bd-pila::after { content: 'p⁺'; }
+  .bd-n .bd-pila::after { content: 'n⁰'; }
+  .bd-e .bd-pila::after { content: 'e⁻'; }
+  #pie .rb, .dock .capas-b, .ecuacion .capas-b { padding: 0 10px; }
+  #barra .sigue-izq::before, #barra .sigue-der::after { content: ''; position: sticky; z-index: 2; flex: none; align-self: stretch; width: 34px; pointer-events: none; }
+  #barra .sigue-izq::before { left: -6px; margin-right: -34px; background: linear-gradient(to right, var(--panel) 25%, transparent); }
+  #barra .sigue-der::after { right: -6px; margin-left: -40px; background: linear-gradient(to left, var(--panel) 25%, transparent); }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { top: calc(58px + var(--st)); bottom: auto; width: min(320px, 44%); max-height: calc(100% - var(--piso) - 64px - var(--st)); }
   #panel, .preguntas-caja { left: calc(8px + var(--si)); }
   .centro-abajo #arribaCentro { top: calc(6px + max(var(--des-alto), 52px + var(--st))); }
@@ -1521,7 +1620,6 @@ img, a { -webkit-user-drag: none; }
   .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; max-height: calc(100% - var(--piso) - 64px); overflow: auto; }
   .btn.btn-centro { height: 46px; }
   .tablero > * { flex-shrink: 0; }
-  .ecuacion .coef-ctrl { flex-direction: row-reverse; gap: var(--e-1); }
 }
 </style>
 

@@ -154,7 +154,7 @@ export function iniciarMarco(app) {
         if (e.id === 'fraseCaja') continue;
         for (const x of e.matches('[data-reserva-abajo]') ? e.children : [e]) { const r = rect(x); if (r) piso = Math.min(piso, r.top); }
       }
-      const fr = rect($('anuncio'));
+      const fr = rect($('anuncio')) || rect($('fraseCaja').querySelector('.relato'));
       px('--piso', A.bottom - piso); px('--sobre', A.bottom - Math.min(piso, fr ? fr.top : piso));
       const des = rect($('desafio'));
       px('--des-alto', des ? des.bottom - A.top : 0);

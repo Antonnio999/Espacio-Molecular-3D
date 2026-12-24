@@ -26,14 +26,14 @@ export async function correr(h) {
   await irA('sustancias', 'zoom');
   await ex(`__em3d.extra.vida.lupa()`);
   await clic('#barra .rp-vel', '', { pausa: 150 }); // ×2
-  await clic('#barra .rp-paso[aria-label="Paso 1"]', '', { pausa: 200 });
+  await clic('#barra .rp-paso[data-paso="1"]', '', { pausa: 200 });
   await clic('#barra .baccion', '', { pausa: 100 });
   let vioLupa = false, maxR = 0, vioEntra = false;
   for (let i = 0; i < 70 && !vioLupa; i++) { await esperar(250); const l = await ex(`__em3d.extra.vida.lupa()`); if (l && l.visible) { vioLupa = true; maxR = Math.max(maxR, l.radio); if (l.entra > 0 && l.entra < 1) vioEntra = true; } }
   comprobar(vioLupa, 'Del vaso al átomo: aparece la lupa al pasar de un paso al siguiente');
   if (vioLupa) { await captura(`zoom_lupa_${W}`); }
   await clic('#barra .baccion', '', { pausa: 200 });
-  await clic('#barra .rp-paso[aria-label="Paso 3"]', '', { pausa: 600 });
+  await clic('#barra .rp-paso[data-paso="3"]', '', { pausa: 600 });
   const hRot = await ex(`__em3d.extra.vida.hRotulos()`);
   comprobar(Array.isArray(hRot) && hRot.length >= 2, `Del vaso al átomo: los rótulos del H van a un lado y son ocluibles (${hRot && hRot.length})`);
   const nitidos = await ex(`(()=>{let n=0; __em3d.scene.traverse(o=>{ if (o.isSprite && o.material.map && o.material.map.anisotropy>=16) n++; }); return n;})()`);
@@ -69,7 +69,7 @@ export async function correr(h) {
   /* 6.5 Alótropos: ozono con un enlace entero y uno punteado por lado, sin extremos dentro de las esferas */
   await irA('sustancias', 'alotropos');
   await plegar();
-  await clic('#barra .rp-paso[aria-label="Paso 1"]', '', { pausa: 200 });
+  await clic('#barra .rp-paso[data-paso="1"]', '', { pausa: 200 });
   await clic('#barra .rp-vel', '', { pausa: 100 });
   await clic('#barra .baccion', '', { pausa: 100 });
   let dentroMax = 0, cilMax = 0;

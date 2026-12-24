@@ -138,7 +138,7 @@ export async function correr(h) {
     await mover('Carbón', 50); await mover('Ceniza', 1); await jugar(900);
     await revisar('asado-50');
     // a la mitad del camino la suma sigue igual
-    await clic('#barra .rp-paso[aria-label="Paso 1"]', '', { pausa: 1500 });
+    await clic('#barra .rp-paso[data-paso="1"]', '', { pausa: 1500 });
     await clic('#barra .baccion', '', { pausa: 400 }); await mouseFuera();
     cerca(await vida('ahora()'), await vida('antes()'), 'a medias la suma no cambia', 1e-6);
     await revisar('asado-medio');

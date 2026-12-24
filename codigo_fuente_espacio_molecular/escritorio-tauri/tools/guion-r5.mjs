@@ -15,8 +15,8 @@ export async function correr(h) {
     let antes = '';
     window.__crono = setInterval(() => {
       const b = document.querySelector('#barra .rp-paso[aria-current="step"]'), e = document.querySelector('#barra .baccion');
-      const k = (b ? b.textContent : '-') + '|' + (e ? e.dataset.estado : '');
-      if (k !== antes) { antes = k; window.__pasos.push([b ? +b.textContent : 0, e ? e.dataset.estado : '', performance.now()]); }
+      const k = (b ? b.dataset.paso : '-') + '|' + (e ? e.dataset.estado : '');
+      if (k !== antes) { antes = k; window.__pasos.push([b ? +b.dataset.paso : 0, e ? e.dataset.estado : '', performance.now()]); }
     }, 40); })()`);
   // duración (s) de cada paso que se vio completo, con el reproductor en marcha
   const duraciones = async () => {
@@ -27,7 +27,7 @@ export async function correr(h) {
     return out;
   };
   const estadoRep = () => js(`(()=>{const b=document.querySelector('#barra .baccion'), p=document.querySelector('#barra .rp-paso[aria-current="step"]'), r=b.querySelector('.ba-rel').style.transform.match(/scaleX\\(([^)]+)\\)/);
-    return { estado: b.dataset.estado, paso: p ? +p.textContent : 0, avance: r ? +r[1] : 0, vel: document.querySelector('#barra .rp-vel').textContent };})()`);
+    return { estado: b.dataset.estado, paso: p ? +p.dataset.paso : 0, avance: r ? +r[1] : 0, vel: document.querySelector('#barra .rp-vel').textContent };})()`);
   const esperarEstado = async (quiero, tope = 60000) => {
     const t0 = Date.now();
     while ((await estadoRep()).estado !== quiero && Date.now() - t0 < tope) await esperar(100);
@@ -115,7 +115,7 @@ export async function correr(h) {
       const a = await estadoRep(), fa = await foto(); await esperar(1500);
       const b = await estadoRep(), fb = await foto();
       comprobar(a.estado === 'pausado' && a.avance === b.avance && fa.length === fb.length && fa.every((v, i) => Math.abs(v - fb[i]) < 0.07), `en pausa todo queda quieto (avance ${a.avance.toFixed(2)} → ${b.avance.toFixed(2)})`);
-      await clic('#barra .rp-paso', '1', { pausa: 300 });
+      await clic('#barra .rp-paso[data-paso="1"]', '', { pausa: 300 });
       const c = await estadoRep();
       comprobar(c.paso === 1 && c.avance < a.avance, `el botón 1 retrocede al primer paso (avance ${c.avance.toFixed(2)})`);
       const medir = async () => { const x = (await estadoRep()).avance; const t0 = Date.now(); await esperar(2000); return ((await estadoRep()).avance - x) / ((Date.now() - t0) / 1000); };
@@ -124,7 +124,7 @@ export async function correr(h) {
       await clic('#barra .rp-vel', '', { pausa: 100 });
       await clic('#barra .rp-vel', '', { pausa: 100 });
       const vel = (await estadoRep()).vel;
-      await clic('#barra .rp-paso', '1', { pausa: 300 });
+      await clic('#barra .rp-paso[data-paso="1"]', '', { pausa: 300 });
       await clic('#barra .baccion', boton, { pausa: 200 });
       const v05 = await medir();
       comprobar(vel === '×0,5' && v05 / v1 > 0.35 && v05 / v1 < 0.65, `${vel}: avanza a ${(v05 / v1).toFixed(2)} veces la velocidad normal`);
@@ -211,17 +211,17 @@ export async function correr(h) {
         };
         await ir('enlace-metalico', 2000); await panel(estado);
         await mirar('metalico');
-        await clic('#barra .rp-paso', '3', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 3300 }); await clic('#barra .baccion', '', { pausa: 300 });
+        await clic('#barra .rp-paso[data-paso="3"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 3300 }); await clic('#barra .baccion', '', { pausa: 300 });
         await mirar('metalico-paso3');
-        await clic('#barra .rp-paso', '5', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 5600 }); // Fase 10A: elegir un paso deja en pausa
+        await clic('#barra .rp-paso[data-paso="5"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 5600 }); // Fase 10A: elegir un paso deja en pausa
         await mirar('metalico-comparar');
         await clic('#barra .interr', 'Conectar a una pila', { pausa: 1200 });
         await mirar('metalico-pila');
         await ir('enlace-octeto', 2000); await panel(estado);
         await mirar('octeto');
-        await clic('#barra .rp-paso', '2', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 1500 }); await clic('#barra .baccion', '', { pausa: 300 });
+        await clic('#barra .rp-paso[data-paso="2"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 1500 }); await clic('#barra .baccion', '', { pausa: 300 });
         await mirar('octeto-paso2');
-        await clic('#barra .rp-paso', '4', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 2500 }); await clic('#barra .baccion', '', { pausa: 300 });
+        await clic('#barra .rp-paso[data-paso="4"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 2500 }); await clic('#barra .baccion', '', { pausa: 300 });
         await mirar('octeto-paso4');
       }
     }

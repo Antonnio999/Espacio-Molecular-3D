@@ -245,7 +245,7 @@ export async function correr(h) {
       comprobar(abajo(t) === 'ninguna' && (await prendido('hervidor')), 'reparado, el diferencial se queda arriba');
       // pausa, pasos y volver al principio
       await clic('#barra .segb', 'Fuga a tierra', { pausa: 700 });
-      await clic('#barra .rp-paso', '4', { pausa: 900 }); // Fase 10A: elegir un paso ya deja la escena en pausa (antes había que pulsar «Ver la fuga» para detenerla)
+      await clic('#barra .rp-paso[data-paso="4"]', '', { pausa: 900 }); // Fase 10A: elegir un paso ya deja la escena en pausa (antes había que pulsar «Ver la fuga» para detenerla)
       const a = (await tablero()).titulo;
       await esperar(2500);
       comprobar((await tablero()).titulo === a, `en pausa la escena se queda quieta (“${a}”)`);

@@ -121,7 +121,7 @@ function deducir(app, tl, zona, fin) {
   entrada.addEventListener('keydown', (e) => { if (e.key === 'Enter') revisar(); e.stopPropagation(); });
   zona.append(
     texto('Primero se anotan los estados que se saben por regla; el que falta es el que <b>equilibra la balanza</b>.'),
-    h('div', { 'data-dock': '' }, rotuloE, entrada, comprobar, siguiente),
+    h('div', { 'data-dock': '', 'data-junto': '' }, rotuloE, entrada, comprobar, siguiente),
     aviso);
 
   const datos = () => {

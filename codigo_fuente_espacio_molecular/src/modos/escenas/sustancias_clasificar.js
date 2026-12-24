@@ -87,8 +87,7 @@ export function escenaClasificar(app, grupo) {
   app.panel.append(
     texto('Mire las partículas. ¿Es un <b>elemento</b>, un <b>compuesto</b> o una <b>mezcla</b>?'),
     h('div', { 'data-dock': '' }, car),
-    h('div', { 'data-dock': '' }, preg),
-    botones,
+    h('div', { 'data-dock': '', 'data-junto': '' }, preg, botones),
     estado,
     seccion('Colores', leyenda),
     seccion('Muestras clasificadas', tabla));
@@ -133,7 +132,7 @@ export function escenaClasificar(app, grupo) {
     dato.visible = lista;
     simple.visible = lista && esSimpleMolecular(m); // junto al nombre, solo cuando ya se clasificó (antes daría la respuesta)
     botones.innerHTML = '';
-    preg.parentElement.hidden = lista; // ya clasificada: no queda nada que preguntar
+    preg.hidden = lista; // ya clasificada: no queda nada que preguntar
     if (!e.clase) {
       ponerTexto(preg, '¿Qué es?');
       botones.append(...Object.entries(CLASES).map(([k, n]) => boton(n, () => responder('clase', k))));

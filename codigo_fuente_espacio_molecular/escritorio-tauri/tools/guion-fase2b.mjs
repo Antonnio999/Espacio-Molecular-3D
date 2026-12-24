@@ -57,7 +57,7 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   await clic('.ec-acc .btn', 'Solución', 2600);
   log(`Solución → fase: ${await texto('#arribaCentro .segb[aria-pressed="true"]')} · ecuación: ${await texto('.ec-resumen')}`);
   await clic('.reproductor .rp-b[title="Volver al principio"]', '', 300);
-  await clic('.reproductor .rp-paso', '2', 500);
+  await clic('.reproductor .rp-paso[data-paso="2"]', '', 500);
   await clic('.reproductor .baccion', '', 100); // pausa a media reacción
   await captura('reacciones-2-a-medio-camino');
   await clic('.reproductor .baccion', '', 3200);
@@ -77,7 +77,7 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   log(`desafíos, grupos → ${await js(`[...document.querySelectorAll('#panelCuerpo .psec .ptit')].map(e=>e.textContent.trim()).join(' | ')`)}`);
   await captura('desafios-por-oa');
   await clic('#panelCuerpo .des', 'combustión del metano', 1500);
-  log(`desafío del metano → modo ${await js('__em3d.modoId')} · ${await texto('.ec-fila select')}`.slice(0, 120));
+  log(`desafío del metano → modo ${await js('__em3d.modoId')} · ${await texto('.ecuacion select')}`.slice(0, 120));
   await clic('.ec-acc .btn', 'Solución', 5500);
   await clic('#desafio .btn', 'Comprobar', 900);
   log(`Comprobar → ${await texto('#desafio .des-msg')}`);
@@ -101,10 +101,10 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   log(`barra → ${await js(`[...document.querySelectorAll('#barra .dock button')].map(b=>b.textContent.trim()).join(' · ')`)}`);
   await clic('#arribaCentro .segb', 'Predice y prueba', 600);
   await clic('#barra .baccion', 'Golpe', 600);
-  log(`predice → pregunta: ${await texto('#barra .franja')}`);
+  log(`predice → pregunta: ${await texto('#fraseCaja .relato')}`);
   await captura('metales-predice-pregunta');
-  await clic('#barra .franja .btn', 'quiebra', 5000);
-  log(`predice → resultado: ${await texto('#barra .franja')} | ${await texto('#panelCuerpo .progreso')}`);
+  await clic('#fraseCaja .relato .btn', 'quiebra', 5000);
+  log(`predice → resultado: ${await texto('#fraseCaja .relato')} | ${await texto('#panelCuerpo .progreso')}`);
   await captura('metales-predice-resultado');
 
   /* ---------- enlace: carrusel, reproductor, Lewis y redes ---------- */
@@ -115,7 +115,7 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   log(`covalente: ${antesEj} → ${await texto('#barra .cr-t')}`);
   await clic('#barra .reproductor .baccion', '', 600);
   log(`reproductor en pausa → ${await js(`document.querySelector('#barra .reproductor .baccion').getAttribute('aria-label')`)} · Lewis visible: ${await js(`!!document.querySelector('.pd-lewis') && !document.querySelector('.pd-lewis').hidden`)}`);
-  await clic('#barra .reproductor .rp-paso', '3', 9000);
+  await clic('#barra .reproductor .rp-paso[data-paso="3"]', '', 9000);
   log(`paso 3 → ${await js(`document.querySelector('#barra .reproductor .baccion').getAttribute('aria-label')`)} · Lewis visible: ${await js(`!!document.querySelector('.pd-lewis') && !document.querySelector('.pd-lewis').hidden`)}`);
   await captura('covalente-terminado');
   marcar('enlace-redes');

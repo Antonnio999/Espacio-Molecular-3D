@@ -459,7 +459,7 @@ export async function correr(h) {
     return camara;
   }
   await ir('nomenclatura-fabrica', 2000);
-  await flechas('barra de la sección', '#barra .linea', () => js(`__em3d.subId`));
+  await flechas('secciones del módulo', '#secciones .linea', () => js(`__em3d.subId`), true);
   await ir('modelos-dalton', 2500);
   await flechas('línea de tiempo', '#secciones .linea', () => js(`__em3d.subId`), true);
   await ir('libre', 2000);

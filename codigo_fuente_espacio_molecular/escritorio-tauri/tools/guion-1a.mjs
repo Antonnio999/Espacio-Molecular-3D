@@ -50,7 +50,10 @@ export async function correr({ c, esperar, captura, log, marcar }) {
 
   // atenuación al girar la cámara
   const mouse = (type, x, y, buttons = 1) => c.enviar('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 });
-  await mouse('mousePressed', 800, 250); await mouse('mouseMoved', 860, 260); await mouse('mouseMoved', 900, 270); await esperar(300);
+  // desde un punto del espacio que no tape ningún recuadro, en cualquier tamaño de pantalla
+  const [gx, gy] = await eval_(`(()=>{ const L=document.querySelector('#lienzo canvas'), libre=(x,y)=>document.elementFromPoint(x,y)===L;
+    for (let y=innerHeight*0.25; y<innerHeight*0.8; y+=12) for (let x=innerWidth-20; x>innerWidth*0.4; x-=12) if (libre(x,y) && libre(x-60,y+10) && libre(x-100,y+20)) return [Math.round(x), Math.round(y)]; return [innerWidth/2, innerHeight/2]; })()`);
+  await mouse('mousePressed', gx, gy); await mouse('mouseMoved', gx - 60, gy + 10); await mouse('mouseMoved', gx - 100, gy + 20); await esperar(300);
   prueba('La barra se atenúa al girar', await eval_(`document.getElementById('app').classList.contains('girando')`));
   await mouse('mouseReleased', 900, 270, 0); await esperar(600);
   prueba('Y vuelve al soltar', !(await eval_(`document.getElementById('app').classList.contains('girando')`)));

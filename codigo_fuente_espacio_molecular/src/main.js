@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarRelatos, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
+import { barraEnUnaFila } from './barra.js';
 import { iniciarMarco } from './marco.js';
 import { barraSubs } from './modos/comun.js';
 import { mayorLibre } from './area_calc.js';
@@ -249,6 +250,7 @@ app.anuncio = crearAnuncios(app);
 app.reencuadrar = () => {}; app.zonaCambio = () => {}; app.ajustar = () => {}; // los de verdad están más abajo
 const marco = iniciarMarco(app);
 deslizable(barra);
+barraEnUnaFila(app);
 respuestasALaVista(app);
 window.__em3d = app;
 window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
@@ -372,7 +374,7 @@ function irModo(id, sub) {
       app.interaccion.desactivar();
       app.modoActivo.salir && app.modoActivo.salir(app);
     }
-    panel.innerHTML = ''; barra.innerHTML = ''; olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app); app.ponerSecciones(null);
+    panel.innerHTML = ''; barra.innerHTML = ''; quitarRelatos(); olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app); app.ponerSecciones(null);
     app.centro.innerHTML = ''; cerrarVentanitas(); app.carrusel = null; app.libreCfg = null;
     barra.hidden = true;
     limpiarAvisos();
@@ -662,7 +664,7 @@ app.areaLibre = ({ cartel = true } = {}) => {
   if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const c = cartel && app.anuncio.rectCartel({ guia: true });
-  if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h });
+  if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }); else if (cartel) pon($('fraseCaja').querySelector('.relato'));
   return mayorLibre({ W: A.width, H: A.height, tapas, prop: app.libreCfg ? app.libreCfg.prop : 0 });
 };
 // Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre

@@ -147,7 +147,7 @@ export async function correr(h) {
   /* 3. Elegir un paso pausa */
   await irA('sustancias', 'alotropos');
   await esperar(1200);
-  await clic('#barra .rp-paso', '2', { pausa: 700 });
+  await clic('#barra .rp-paso[data-paso="2"]', '', { pausa: 700 });
   const e1p = await js(`document.querySelector('#barra .reproductor').estado()`);
   comprobar(e1p && e1p.andando === false && e1p.paso === 1, `elegir el paso 2 deja la escena en pausa en el paso 2 (paso ${e1p && e1p.paso + 1}, andando=${e1p && e1p.andando})`);
   await esperar(900);

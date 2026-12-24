@@ -3,7 +3,7 @@
 // Cada escena se dibuja según el instante que pide el reproductor: así se puede pausar, repetir, saltar de paso
 // y ver las dos miradas al mismo tiempo.
 import * as THREE from 'three';
-import { h, seccion, boton, segmentado, interruptor, controlesPantalla, sepDock, carrusel, reproductor, menuCapas, franja, instruccion, IC } from '../../ui.js';
+import { h, seccion, boton, segmentado, interruptor, controlesPantalla, sepDock, carrusel, reproductor, menuCapas, franja, ponerRelato, IC } from '../../ui.js';
 import { GEO, matColor, matElemento, cambiarTexto, spriteSimbolo, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, crearClickeables } from '../comun.js';
 import { definirHitos, hito, tieneHito } from '../../progreso.js';
@@ -649,7 +649,7 @@ export function escenaCuatro(app, grupo) {
   function contar(e) {
     if (!st.sit) {
       textos.poner(st.vista === 'antigua'
-        ? { html: 'Para Empédocles y Aristóteles, todo estaba hecho de <b>fuego, aire, agua y tierra</b>.', detalle: 'Cada elemento tenía dos cualidades. Si una cambiaba, un elemento se transformaba en otro.' }
+        ? { html: 'Para Empédocles y Aristóteles, todo estaba hecho de <b>fuego, aire, agua y tierra</b>. Toque la <b>gota</b> o el <b>leño</b>.', detalle: 'Cada elemento tenía dos cualidades. Si una cambiaba, un elemento se transformaba en otro.' }
         : { html: 'Hoy sabemos que <b>ninguno de los cuatro</b> es un elemento químico.', detalle: 'Un elemento químico está formado por un solo tipo de átomo, como el oxígeno o el hierro. El agua es un compuesto, el aire y la tierra son mezclas, y el fuego es algo que les pasa a las sustancias al reaccionar.' });
       return;
     }
@@ -693,7 +693,6 @@ export function escenaCuatro(app, grupo) {
     preguntaPuesta = '';
     car.poner(id);
     rep.configurar(SIT[id].pasos.map(t => ({ t, dur: 3.6 })), { texto: SIT[id].verbo, icono: SIT[id].icono });
-    ins.ocultar();
     selector.poner(st.comparar ? '' : st.vista);
     armar(); encuadrar(); contar(rep.estado());
     if (andar) rep.reproducir();
@@ -741,9 +740,8 @@ export function escenaCuatro(app, grupo) {
   par.setAttribute('aria-label', 'Experimento o modelo');
   const fila = h('div', { class: 'fila-centro', 'data-reserva': true }, par, selector);
   app.centro.append(fila);
-  const ins = instruccion(app, 'Toque la <b>gota</b> o el <b>leño</b>, o elija abajo una situación.');
   controlesPantalla(app, car, sepDock(), rep, sepDock(), comparar, capas);
-  app.barra.prepend(textos);
+  ponerRelato(textos);
   definirHitos(HITOS, IDS.length);
   IDS.forEach(id => { if (tieneHito(HITOS, id)) car.marcar(id, true); });
   listo = true;

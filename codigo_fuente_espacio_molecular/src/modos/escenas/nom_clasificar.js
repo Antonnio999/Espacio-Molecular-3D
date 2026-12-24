@@ -60,7 +60,7 @@ export function escenaClasificar(app, grupo) {
   const titulo = rotulo(tl, ' ', 0, 3.55, { prio: 3, alto: 0.55 });
   const aviso = h('p', { class: 'nota-estado', role: 'status' });
   const marcador = h('span', { class: 'dk-t' });
-  const botones = h('div', { 'data-dock': '', class: 'nom-canastos' });
+  const botones = h('div', { 'data-dock': '', 'data-junto': '', class: 'nom-canastos' });
   const bOtra = boton('Segunda ronda ›', () => poner(ronda === 0 ? 1 : 0), 'primario');
   const bReiniciar = boton('Empezar de nuevo', () => poner(ronda));
   app.panel.append(

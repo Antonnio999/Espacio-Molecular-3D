@@ -262,7 +262,7 @@ export async function correr(h) {
       await revisar(`rend-${estado}-${String(pct).replace('.', '_')}`);
       if (pct === 90.4) { // con la pregunta sin contestar, repetir un paso la quita
         comprobar(await js(`__em3d.anuncio.hayPregunta()`), 'al terminar sale la pregunta');
-        await clic('#barra .rp-paso[aria-label="Paso 2"]', '', { pausa: 900 }); await mouseFuera();
+        await clic('#barra .rp-paso[data-paso="2"]', '', { pausa: 900 }); await mouseFuera();
         comprobar(!(await js(`__em3d.anuncio.hayPregunta()`)), 'al repetir un paso no queda la pregunta pegada');
       }
       if (pct === 78.6) await responder('Cerca de 78 %');
@@ -273,12 +273,12 @@ export async function correr(h) {
     await jugar(900);
     comprobar(!(await js(`__em3d.anuncio.hayPregunta()`)), 'la pregunta ya acertada no vuelve a salir');
     // volver a “Disolver” y pausar: el líquido está azul y todavía no hay cobre
-    await clic('#barra .rp-paso[aria-label="Paso 2"]', '', { pausa: 1100 });
+    await clic('#barra .rp-paso[data-paso="2"]', '', { pausa: 1100 });
     await clic('#barra .baccion', '', { pausa: 500 }); await mouseFuera();
     comprobar((await vida('paso()')) === 1 && (await vida('liquido()')) === 'azul' && (await vida('cobre()')) === 0, `al volver: paso ${(await vida('paso()')) + 1}, líquido ${await vida('liquido()')}, ${await vida('cobre()')} granos de cobre`);
     await foto('rend-volver');
-    await clic('#barra .rp-paso[aria-label="Paso 4"]', '', { pausa: 900 }); await foto('rend-filtrar');
-    await clic('#barra .rp-paso[aria-label="Paso 5"]', '', { pausa: 1200 }); await foto('rend-secar');
+    await clic('#barra .rp-paso[data-paso="4"]', '', { pausa: 900 }); await foto('rend-filtrar');
+    await clic('#barra .rp-paso[data-paso="5"]', '', { pausa: 1200 }); await foto('rend-secar');
     await clic('#barra .baccion', '', { pausa: 300 });
     await hitos('rendimiento');
   }

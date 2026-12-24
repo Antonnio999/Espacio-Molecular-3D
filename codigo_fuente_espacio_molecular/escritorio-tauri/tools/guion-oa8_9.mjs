@@ -23,7 +23,7 @@ export async function correr(h) {
   const boton = async (texto, pausa = 700) => { await clic('#barra .segb', texto, { pausa }); await mouseFuera(); };
   // salta a un paso y lo deja quieto cerca del final, para revisarlo
   // Fase 10A: elegir un paso deja la animación en pausa; para ver el paso «cerca del final» se la echa a andar un rato y se la detiene
-  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[aria-label="Paso ${n}"]`, '', { pausa: 120 }); await clic('#barra .baccion', '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
+  const enPaso = async (n, ms = 1300) => { await clic(`#barra .rp-paso[data-paso="${n}"]`, '', { pausa: 120 }); await clic('#barra .baccion', '', { pausa: ms }); await clic('#barra .baccion', '', { pausa: 200 }); await mouseFuera(); };
   const velocidad = async (v) => { for (let k = 0; k < 6 && (await js(`document.querySelector('#barra .rp-vel').textContent`)) !== v; k++) await rapido(); };
   const alTerminar = async (pausa = 900) => { await velocidad('×2'); await jugar(pausa); await velocidad('×1'); };
   const tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }); };

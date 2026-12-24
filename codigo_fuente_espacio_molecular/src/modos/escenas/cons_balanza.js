@@ -142,7 +142,7 @@ export function escenaBalanza(app, grupo) {
     texto('¿La masa cambia cuando ocurre una reacción? Elija reacción y recipiente, <b>prediga</b> en la barra y haga reaccionar.'),
     h('div', { 'data-dock': '' }, car),
     h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Recipiente'), segR),
-    h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Predigo'), segP),
+    h('div', { 'data-dock': '', 'data-junto': '' }, h('span', { class: 'dk-t' }, 'Predigo'), segP),
     desl, h('div', { 'data-dock': '' }, rep), h('div', { 'data-dock': '' }, capas),
     estado, seccion('Lo que se pone', detalle, ecu), seccion('Átomos (modelo)', h('div', { 'data-quedar': '' }, h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Elemento'), h('th', {}, 'Dentro'), h('th', {}, 'Fuera'), h('th', {}, 'Total'))), tabla))),
     empuje,
