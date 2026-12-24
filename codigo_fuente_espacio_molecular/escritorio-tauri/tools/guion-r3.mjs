@@ -76,8 +76,8 @@ export async function correr(h) {
     await captura('prediccion-antes');
     const asa = () => js(`(()=>{const r=document.querySelector('#graficoVivo .gv-asa circle').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2];})()`);
     const [x, y] = await asa();
-    // el 45 °C queda en esta altura del área de dibujo (márgenes de grafico_vivo.js: 27 arriba y 36 abajo)
-    const meta = (v) => g.svg[1] + g.svg[3] - 36 - v / 100 * (g.svg[3] - 63);
+    // el 45 °C queda en esta altura del área de dibujo (márgenes de grafico_vivo.js: 27 arriba y 40 abajo)
+    const meta = (v) => g.svg[1] + g.svg[3] - 40 - v / 100 * (g.svg[3] - 67);
     await arrastrar([x, y], [x - 60, meta(45)]);
     g = await grafico();
     comprobar(/(Su predicción:|Usted) 4[456] °C/.test(g.pred), `al arrastrar la línea: “${g.pred}”`);

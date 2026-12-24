@@ -8,7 +8,7 @@ import { estiloLetrero } from '../../letreros_color.js';
 import { TEMA3D } from '../../temas.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const M0 = { izq: 36, der: 10, arr: 27, aba: 36 }; // márgenes del área de dibujo, en píxeles
+const M0 = { izq: 36, der: 10, arr: 27, aba: 40 }; // márgenes del área de dibujo, en píxeles
 const DER_GRANDE = 104; // con el gráfico grande, a la derecha queda una columna para los rótulos (A, B, predicción y final)
 const ALTO_ROTULO = 15;
 const SEP = 20; // distancia mínima entre los rótulos de las puntas: los subíndices (N₂, H₂) no tocan el de abajo
