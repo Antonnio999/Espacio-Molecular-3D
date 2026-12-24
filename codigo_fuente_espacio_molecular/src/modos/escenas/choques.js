@@ -94,9 +94,11 @@ function montaje(app, fin, tipo) {
           b.material = eraB ? mB : mA;
           b.position.set(x, y, 0);
           if (est !== 2) return;
-          b.position.x -= RADIO * 0.65; halos[i].position.set(x, y, -RADIO - 0.03); // detrás: así no tiñe a A ni a B
+          // unido es más ancho que una partícula sola: junto a la pared se dibuja un poco más adentro, para no atravesarla
+          const M = RADIO * 1.8, xu = Math.max(CAJA.x0 + M, Math.min(CAJA.x1 - M, x));
+          b.position.x = xu - RADIO * 0.65; halos[i].position.set(xu, y, -RADIO - 0.03); // detrás: así no tiñe a A ni a B
           if (gas) socios[i].material = eraB ? mA : mB;
-          socios[i].position.set(x + RADIO * (gas ? 0.65 : 0.85), y, 0.05);
+          socios[i].position.set(xu + RADIO * (gas ? 0.65 : 0.85), y, 0.05);
         });
         piezas.forEach((c, k) => { c.visible = f.vivos ? f.vivos[k] : true; });
         fondo.opacity = st.temp === 'caliente' ? 0.12 : 0;
