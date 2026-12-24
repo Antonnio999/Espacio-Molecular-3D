@@ -619,15 +619,22 @@ export function franja() {
   const fila = h('div', { class: 'fr-fila' }, txt, mas);
   const extra = h('div', { class: 'fr-extra', hidden: true });
   const el = h('div', { class: 'franja', role: 'status', 'aria-live': 'polite' }, det, fila, extra);
-  const abrir = (v) => { det.hidden = !v; mas.setAttribute('aria-expanded', String(v)); mas.textContent = v ? 'Ver menos' : 'Ver más'; };
-  mas.addEventListener('click', () => abrir(det.hidden));
-  let clave = '';
+  let clave = '', abierta = false;
+  // en el celular acostado la frase va en una línea: si no cabe, «Ver más» la muestra entera
+  const cortada = () => txt.scrollWidth > txt.clientWidth + 2;
+  const verMas = () => { mas.hidden = !det.innerHTML && !abierta && !cortada(); };
+  const abrir = (v) => {
+    abierta = v; det.hidden = !v || !det.innerHTML; el.classList.toggle('entera', v);
+    mas.setAttribute('aria-expanded', String(v)); mas.textContent = v ? 'Ver menos' : 'Ver más';
+  };
+  mas.addEventListener('click', () => { abrir(!abierta); verMas(); });
+  new ResizeObserver(verMas).observe(fila);
   el.poner = ({ html = '', detalle = '' } = {}) => {
     const k = html + '|' + detalle;
     extra.hidden = true; fila.hidden = false;
     if (k === clave) return;
     clave = k;
-    txt.innerHTML = html; det.innerHTML = detalle; mas.hidden = !detalle; abrir(false);
+    txt.innerHTML = html; det.innerHTML = detalle; abrir(false); verMas();
   };
   // en lugar del subtítulo, un contenido propio (por ejemplo, la pregunta de cierre)
   el.contenido = (nodo) => { clave = ''; abrir(false); fila.hidden = true; extra.hidden = false; extra.innerHTML = ''; extra.append(nodo); };

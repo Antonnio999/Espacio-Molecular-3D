@@ -180,7 +180,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   marcar('atomo');
   await ir('atomo', 'armar'); await esperar(800);
   const ficha = () => js(`document.querySelector('.pda-ficha .ident-t').innerText.replace(/\\n/g, ' / ')`);
-  log(`átomo: panel ${await js(`document.querySelector('.pd-atomo').classList.contains('plegado') ? 'plegado' : 'abierto'`)} · ${await ficha()}`);
+  log(`átomo: panel ${await js(`document.querySelector('.pd-atomo').classList.contains('oculto') ? 'cerrado' : 'abierto'`)} · ${await ficha()}`);
   await captura('atomo-plegado');
   // arrastre con eventos del navegador de prueba (CDP), no con el mouse del PC
   const centro = (sel) => js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
@@ -204,7 +204,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   await clic('.pda-pest .segb', 'Möller'); await captura('atomo-moller');
   await clic('.pda-pest .segb', 'Cajas'); await captura('atomo-cajas');
   await clic('.pda-pest .segb', 'Cajas');
-  log(`pestaña repetida → ${await js(`document.querySelector('.pd-atomo').classList.contains('plegado') ? 'plegado' : 'abierto'`)}`);
+  log(`pestaña repetida → ${await js(`document.querySelector('.pd-atomo').classList.contains('oculto') ? 'cerrado' : 'abierto'`)}`);
   await js(`(() => { const s = document.querySelector('.pd-sel'); s.value = '20'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await esperar(900);
   log(`ir a un elemento 20 → ${await ficha()}`);
   await captura('atomo-calcio');

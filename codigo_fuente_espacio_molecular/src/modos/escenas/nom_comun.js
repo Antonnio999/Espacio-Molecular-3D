@@ -1,7 +1,7 @@
 // Piezas compartidas por las escenas de “Compuestos y nomenclatura” (OA 19): iones y moléculas en 3D, medidor de
 // carga neta, el tablero con los tres nombres (con su anatomía en colores), tarjetas de iones y la leyenda CPK.
 import * as THREE from 'three';
-import { h, pestanasTeclado, IC } from '../../ui.js';
+import { h, pestanasTeclado } from '../../ui.js';
 import { GEO, matColor, ponerCilindro, flecha as flecha3d, ponerFlecha } from '../../graficos.js';
 import { colorDe, EL } from '../../quimica.js';
 import { molde } from '../../lotes.js';
@@ -148,18 +148,8 @@ export function tablonNombres(app) {
   const meta = h('div', { class: 'nom-meta' });
   fila.id = 'nom-cols';
   pestanasTeclado(pestanas, 'nom-cols');
-  // celular acostado: plegada queda en una fila (la fórmula y el nombre que se está mirando)
-  const plg = h('button', { class: 'nom-plg', 'aria-expanded': 'true' });
-  const caja = h('div', { class: 'nom-tablon', role: 'group', 'aria-label': 'Nombres del compuesto', 'aria-live': 'polite' }, titulo, pestanas, fila, meta, plg);
-  const plegar = (v) => {
-    caja.classList.toggle('plegada', v);
-    plg.setAttribute('aria-expanded', String(!v));
-    plg.setAttribute('aria-label', v ? 'Ver todos los nombres' : 'Plegar los nombres');
-    plg.title = plg.getAttribute('aria-label');
-    plg.innerHTML = v ? IC.arriba : IC.abajo;
-  };
-  plg.addEventListener('click', () => plegar(!caja.classList.contains('plegada')));
-  plegar(false);
+  // en el celular se ve un sistema a la vez (las pestañas), al lado de la fórmula: ocupa una fila y no hay que plegarla
+  const caja = h('div', { class: 'nom-tablon', role: 'group', 'aria-label': 'Nombres del compuesto', 'aria-live': 'polite' }, titulo, pestanas, fila, meta);
   const el = h('div', { class: 'nom-base' }, caja);
   function ver(k) {
     visto = k;

@@ -359,7 +359,8 @@ function cerrarMenu() { menu.hidden = true; btnMenu.setAttribute('aria-expanded'
 btnMenu.addEventListener('click', () => (menu.hidden ? abrirMenu() : cerrarMenu()));
 
 function irModo(id, sub) {
-  app.barrer('irModo'); // lo primero, en los dos caminos (otra pestaña del mismo módulo y otro módulo)
+  // lo primero, en los dos caminos (otra pestaña del mismo módulo y otro módulo)
+  app.barrer('irModo'); quitarRelatos();
   const def = MODOS.find(m => m.id === id) || MODOS[0];
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();
@@ -374,7 +375,7 @@ function irModo(id, sub) {
       app.interaccion.desactivar();
       app.modoActivo.salir && app.modoActivo.salir(app);
     }
-    panel.innerHTML = ''; barra.innerHTML = ''; quitarRelatos(); olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app); app.ponerSecciones(null);
+    panel.innerHTML = ''; barra.innerHTML = ''; olvidarControles(); app.ficha.ocultar(); quitarPanelDer(app); app.ponerSecciones(null);
     app.centro.innerHTML = ''; cerrarVentanitas(); app.carrusel = null; app.libreCfg = null;
     barra.hidden = true;
     limpiarAvisos();

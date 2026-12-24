@@ -12,14 +12,15 @@ export const tamanoEn = (w, h, prop) => (prop > 0 ? Math.min(w / prop, h) : Math
 
 /* W, H: tamaño de la pantalla · tapas: [{ x0, y0, x1, y1 }] · prop: forma de lo que se quiere mostrar (ancho / alto; 0: no se sabe)
    aire: separación con cada recuadro · minimo: parte de la pantalla (0 a 1) bajo la cual no vale la pena y se entrega entera.
-   Gana el rectángulo donde el modelo se ve más grande; si empatan (hasta 2 %), el de mayor superficie. */
+   Gana el rectángulo donde el modelo se ve más grande; si la diferencia es chica (hasta 8 %), el de mayor superficie: así
+   el modelo no se va a un rincón por ganar unos pocos píxeles. */
 export function mayorLibre({ W, H, tapas = [], prop = 0, aire = 8, minimo = 0.05 }) {
   const entera = { x0: 0, x1: W, y0: 0, y1: H, W, H, entera: true };
   if (!(W > 0) || !(H > 0)) return entera;
   const c = tapas.map((t) => limpia(t, W, H, aire)).filter(Boolean);
   if (!c.length) return entera;
   const ys = unicos([0, H, ...c.flatMap((t) => [t.y0, t.y1])]);
-  let mejor = null;
+  const todos = [];
   for (let i = 0; i < ys.length; i++) for (let j = ys.length - 1; j > i; j--) {
     const y0 = ys[i], y1 = ys[j], h = y1 - y0;
     // lo que tapa esta franja, de izquierda a derecha: los huecos entre medio son los rectángulos posibles
@@ -28,12 +29,13 @@ export function mayorLibre({ W, H, tapas = [], prop = 0, aire = 8, minimo = 0.05
     for (const t of [...enFranja, { x0: W, x1: W }]) {
       const w = t.x0 - x;
       if (w > 0.5) {
-        const s = tamanoEn(w, h, prop), sup = w * h;
-        if (!mejor || s > mejor.s * 1.02 || (s > mejor.s * 0.98 && sup > mejor.sup)) mejor = { x0: x, x1: t.x0, y0, y1, s, sup };
+        todos.push({ x0: x, x1: t.x0, y0, y1, s: tamanoEn(w, h, prop), sup: w * h });
       }
       x = Math.max(x, t.x1);
     }
   }
+  const tope = 0.92 * Math.max(0, ...todos.map((r) => r.s));
+  const mejor = todos.filter((r) => r.s >= tope).sort((a, b) => b.sup - a.sup || b.s - a.s)[0];
   if (!mejor || mejor.sup < minimo * W * H) return entera;
   return { x0: mejor.x0, x1: mejor.x1, y0: mejor.y0, y1: mejor.y1, W, H, entera: false };
 }

@@ -119,7 +119,7 @@ export function iniciarDesafio(app, d) {
     h('div', { class: 'des-acc' },
       boton('Comprobar', () => {
         const r = d.check(app);
-        if (r.ok) { marcar(d.id); decir('¡Logrado! Elija el siguiente en la lista de la derecha.', 'ok'); b.classList.add('logrado'); mostrarLista(app, d); }
+        if (r.ok) { marcar(d.id); decir('¡Logrado! Elija el siguiente en la lista.', 'ok'); b.classList.add('logrado'); mostrarLista(app, d); }
         else decir(sinPista(app, r.msg), 'alerta');
       }, 'primario'),
       boton('Otros desafíos', () => { if (lista && !lista.hidden) cerrarLista(); else mostrarLista(app, d); }, '', 'Mostrar u ocultar la lista de desafíos'),
@@ -135,6 +135,7 @@ export function iniciarDesafio(app, d) {
 
 let mundo = null;
 export const desafios = {
+  abreLeer: true, // lo que hay que hacer aquí es elegir de la lista
   entrar(app) {
     mundo = new Mundo(app, { editable: false, ver: { simbolos: false, auto: false } });
     ['ch4', 'h2o', 'co2', 'nh3', 'o2'].forEach((k, i) => { const a = (i / 5) * Math.PI * 2; mundo.agregarMolecula(k, new THREE.Vector3(Math.cos(a) * 5, Math.sin(a) * 2.5, Math.sin(a) * 2)); });

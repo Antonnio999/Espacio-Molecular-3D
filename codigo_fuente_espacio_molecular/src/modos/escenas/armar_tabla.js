@@ -67,10 +67,11 @@ function porConfiguracion(app) {
   }
   function construir() {
     rejilla.innerHTML = ''; Object.keys(celdas).forEach((k) => delete celdas[k]);
+    rejilla.classList.toggle('base', nivel === 'base'); // en el celular vertical, el nivel base muestra solo los grupos que se usan
     const poner = (nodo, fila, col) => { nodo.style.gridRow = String(fila); nodo.style.gridColumn = String(col); rejilla.append(nodo); return nodo; };
-    for (let g = 1; g <= 18; g++) poner(h('span', { class: 'at-cab' }, String(g)), 1, g + 1);
+    for (let g = 1; g <= 18; g++) poner(h('span', { class: 'at-cab' + (g > 2 && g < 13 ? ' at-medio' : '') }, String(g)), 1, g + 1);
     for (let p = 1; p <= 7; p++) {
-      poner(h('span', { class: 'at-cab' }, `P${p}`), p + 1, 1);
+      poner(h('span', { class: 'at-cab at-per' + (p > 4 ? ' at-medio' : '') }, `P${p}`), p + 1, 1);
       for (let g = 1; g <= 18; g++) {
         const clave = `${p}-${g}`, z = ZDE[clave];
         if (z == null) {
@@ -81,7 +82,7 @@ function porConfiguracion(app) {
       }
     }
     [['L', 'Lantánidos', 57, 9], ['A', 'Actínidos', 89, 10]].forEach(([c, nombre, z0, fila]) => {
-      poner(h('span', { class: 'at-cab at-cab-f' }, nombre), fila, 1);
+      poner(h('span', { class: 'at-cab at-cab-f at-medio' }, nombre), fila, 1);
       for (let col = 1; col <= 15; col++) { const clave = `${c}${col}`; celdas[clave] = poner(celda(clave, z0 + col - 1, `${nombre}, columna ${col}`), fila, col + 3); }
     });
   }

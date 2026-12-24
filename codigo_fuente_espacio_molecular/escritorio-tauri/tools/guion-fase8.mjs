@@ -119,19 +119,16 @@ export async function correr(h) {
       await clic('.preguntas-btn', '', { pausa: 700 });
       comprobar((await caja()) === 0, `${s}: se vuelve a cerrar`);
     }
-    // la pizarra de nombres también se pliega
+    // la pizarra de nombres ocupa una sola fila: la fórmula, el sistema elegido y su nombre
     await ir('nomenclatura-formacion', 2500);
     await jugar(900); // con un compuesto formado, la pizarra trae sus nombres
     if (await visible('#anuncio .an-x')) await clic('#anuncio .an-x', '', { pausa: 600 });
     const tablon = () => js(`Math.round(document.querySelector('.nom-tablon').getBoundingClientRect().height)`);
-    const t1 = await tablon();
-    await clic('.nom-plg', '', { pausa: 900 });
-    const t2 = await tablon();
-    comprobar(t2 < t1 && t2 <= 48, `la pizarra de nombres plegada: ${t1} → ${t2} px`);
-    await sinSolapes('pizarra plegada');
-    await foto('chico-pizarra-plegada');
-    await clic('.nom-plg', '', { pausa: 900 });
-    comprobar((await tablon()) === t1, 'la pizarra se vuelve a abrir');
+    comprobar((await tablon()) <= 48, `la pizarra de nombres cabe en una fila: ${await tablon()} px`);
+    await clic('.nom-pb', 'Stock', { pausa: 400 });
+    comprobar(await visible('.nom-col[data-sis="stock"] .nom-nombre') && !(await visible('.nom-col[data-sis="tradicional"] .nom-nombre')), 'cada pestaña muestra su nombre');
+    await sinSolapes('pizarra de nombres');
+    await foto('chico-pizarra');
   }
 
   /* ---------- portada ---------- */

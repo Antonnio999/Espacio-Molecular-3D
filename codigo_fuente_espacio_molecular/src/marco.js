@@ -60,6 +60,7 @@ export function iniciarMarco(app) {
     else if (!compacto()) escribir(CLAVE_PANEL, { ...leer(CLAVE_PANEL, {}), [SALA.matches ? 'sala' : 'escritorio']: tamano() });
   };
   const deEntrada = () => {
+    if (app.modoActivo && app.modoActivo.abreLeer) return 'completo'; // la sección es su lista (Desafíos): entra abierta
     if (ACOSTADO.matches) return leer(CLAVE_ACOSTADO, null) === 'abierto' ? 'completo' : 'cerrado';
     if (compacto()) return 'cerrado';
     if (panel.querySelector(TRABAJO)) return 'completo';
