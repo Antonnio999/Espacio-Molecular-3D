@@ -72,22 +72,22 @@ export async function correr(h) {
     await ir('experimentos-temperatura', 2500);
     await clic('#barra button', '', { n: await js(`[...document.querySelectorAll('#barra button')].filter(e=>e.getBoundingClientRect().width>0).findIndex(e=>e.classList.contains('rp-b'))`), pausa: 700 });
     let g = await grafico();
-    comprobar(g.visible && g.pred.includes('Arrastre') && g.puntas.length === 2, `antes de juntar: “${g.pred}” y ${g.puntas.join(' · ')}`);
+    comprobar(g.visible && /Su predicción|su predicción/.test(g.pred) && g.puntas.length === 2, `antes de juntar: “${g.pred}” y ${g.puntas.join(' · ')}`);
     await captura('prediccion-antes');
     const asa = () => js(`(()=>{const r=document.querySelector('#graficoVivo .gv-asa circle').getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2];})()`);
     const [x, y] = await asa();
-    // el 45 °C queda en esta altura del área de dibujo (márgenes de grafico_vivo.js: 20 arriba y 36 abajo)
-    const meta = (v) => g.svg[1] + g.svg[3] - 36 - v / 100 * (g.svg[3] - 56);
+    // el 45 °C queda en esta altura del área de dibujo (márgenes de grafico_vivo.js: 27 arriba y 36 abajo)
+    const meta = (v) => g.svg[1] + g.svg[3] - 36 - v / 100 * (g.svg[3] - 63);
     await arrastrar([x, y], [x - 60, meta(45)]);
     g = await grafico();
-    comprobar(/Su predicción: 4[456] °C/.test(g.pred), `al arrastrar la línea: “${g.pred}”`);
+    comprobar(/(Su predicción:|Usted) 4[456] °C/.test(g.pred), `al arrastrar la línea: “${g.pred}”`);
     await captura('prediccion-puesta');
     // partir y pausar a mitad de camino
     await clic('#barra .baccion', 'Juntar', { pausa: 6000 });
     await clic('#barra .baccion', 'Juntar', { pausa: 900 });
     const pausado = await grados();
     g = await grafico();
-    comprobar(g.dif.startsWith('Diferencia:') && /predicción/.test(g.pred), `en pausa: ${pausado.join(' y ')} °C · ${g.dif} · la predicción sigue (“${g.pred}”)`);
+    comprobar(g.dif.startsWith('Diferencia:') && /predicción|Usted 4/.test(g.pred), `en pausa: ${pausado.join(' y ')} °C · ${g.dif} · la predicción sigue (“${g.pred}”)`);
     await captura('pausa');
     // el mouse sobre un instante anterior: la escena muestra ese instante
     const [sx, sy, sw, sh] = g.svg;
@@ -105,7 +105,7 @@ export async function correr(h) {
     comprobar(Math.abs(vuelta[0] - pausado[0]) < 0.2 && Math.abs(vuelta[1] - pausado[1]) < 0.2, `al sacar el mouse vuelve a donde estaba: ${vuelta.join(' y ')} °C`);
     await clic('#barra .baccion', 'Juntar', { pausa: 9500 });
     g = await grafico();
-    comprobar(/^Equilibrio: 50,\d °C$/.test(g.final) && /Usted predijo 4[456] °C/.test(g.frase), `al terminar: “${g.final}” · “${g.frase}”`);
+    comprobar(/^(Equilibrio:|Final) 50,\d °C$/.test(g.final) && /Usted predijo 4[456] °C/.test(g.frase), `al terminar: “${g.final}” · “${g.frase}”`);
     await captura('prediccion-final');
     // aislantes: lo mismo con tres curvas
     await opcion('Aislantes');

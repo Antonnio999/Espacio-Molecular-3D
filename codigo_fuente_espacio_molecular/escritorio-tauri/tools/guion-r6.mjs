@@ -269,7 +269,8 @@ export async function correr(h) {
     // tocar otra órbita a medio salto avisa y no rompe el salto
     await clic('#panel .diag-niveles [data-n="4"]', '', { pausa: 500 });
     await clic('#panel .diag-niveles [data-n="1"]', '', { pausa: 200 });
-    const aviso = await js(`document.querySelector('#estadoPanel, #panel')?.innerText.includes('termine este salto') || document.body.innerText.includes('termine este salto')`);
+    // los avisos hacen fila: este sale cuando ya se alcanzó a leer el anterior, siempre antes de que el salto termine
+    const aviso = await js(`new Promise((ok)=>{const t0=performance.now(); const f=()=>{ if (document.body.innerText.includes('termine este salto')) ok(true); else if (performance.now()-t0>3000) ok(false); else setTimeout(f,100); }; f();})`);
     comprobar(aviso, 'tocar otro nivel a medio salto avisa “Espere a que termine este salto”');
     await esperar(4500);
     const r4 = await js(`(()=>{let e; __em3d.scene.traverse((o)=>{ if (o.userData.saltarin) e=o; }); return Math.hypot(e.position.x, e.position.y);})()`);

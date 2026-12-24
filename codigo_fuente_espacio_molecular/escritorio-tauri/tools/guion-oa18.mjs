@@ -20,11 +20,15 @@ export async function correr(h) {
   const hitos = async (sub) => comprobar((await avance()) === `✓ ${HITOS[sub]} de ${HITOS[sub]}`, `${sub}: ${await avance()} hitos`);
   const tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }); };
   async function mover(etiqueta, valor) {
+    // 1.4.0: si el deslizador está guardado en «Capas», se abre y al final se cierra
+    const enCapas = await js(`!!document.querySelector('#barra .ventanita[hidden] input[type=range][aria-label=${JSON.stringify(etiqueta)}]')`);
+    if (enCapas) await clic('#barra .capas-b', '', { pausa: 200 });
     const pasos = await js(`(()=>{const r=document.querySelector('#barra input[type=range][aria-label=${JSON.stringify(etiqueta)}]'); r.focus(); return Math.round((${valor} - +r.min) / +r.step);})()`);
     await tecla('Home', 'Home', 36);
     for (let i = 0; i < pasos; i++) await tecla('ArrowRight', 'ArrowRight', 39);
     await js(`document.activeElement.blur()`);
     await esperar(250);
+    if (enCapas) await clic('#barra .capas-b', '', { pausa: 250 });
   }
   const abrir = async (sub, pausa = 2000) => { await ir(`conservacion-${sub}`, pausa); await panel('abierto'); };
   const seg = async (texto, pausa = 500) => { await clic('#barra .segb', texto, { pausa }); };
@@ -138,7 +142,7 @@ export async function correr(h) {
     await mover('Carbón', 50); await mover('Ceniza', 1); await jugar(900);
     await revisar('asado-50');
     // a la mitad del camino la suma sigue igual
-    await clic('#barra .rp-paso[data-paso="1"]', '', { pausa: 1500 });
+    await clic('#barra .rp-b:not(.rp-vel)', '', { pausa: 1500 }); // un solo paso: no hay número que apretar, se vuelve al principio
     await clic('#barra .baccion', '', { pausa: 400 }); await mouseFuera();
     cerca(await vida('ahora()'), await vida('antes()'), 'a medias la suma no cambia', 1e-6);
     await revisar('asado-medio');

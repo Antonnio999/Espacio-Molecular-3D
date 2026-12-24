@@ -262,19 +262,19 @@ export async function correr(h) {
     await entrarCasa();
     await clic('#panel summary', 'Boleta del mes', { pausa: 600 });
     const ver = () => js(`({ orden: [...document.querySelectorAll('#panel .bo-fila')].map(f => +f.querySelector('.bo-kwh').textContent.replace(' kWh','').replace(',','.')),
-      formula: document.querySelector('#panel .bo-formula').textContent, frase: document.querySelector('#panel .bo-frase').textContent,
+      formula: document.querySelector('#panel .bo-formula').textContent.replace(/\\s+/g,' '), frase: document.querySelector('#panel .bo-frase').textContent,
       total: [...document.querySelectorAll('#panel .bo .ley')].map(e => e.innerText.replace(/\\s+/g,' ')).join(' · ') })`);
     let b = await ver();
     comprobar(b.orden.length === 8 && b.orden.every((x, i) => !i || b.orden[i - 1] >= x), `8 aparatos ordenados por gasto: ${b.orden.join(' · ')}`);
-    comprobar(b.formula === 'Hervidor: 2000 W × 0,5 h × 30 días ÷ 1000 = 30 kWh', b.formula);
+    comprobar(b.formula === 'Hervidor2.000 W · 0,5 h · 30 días1.000 = 30 kWh', b.formula);
     comprobar(/El hervidor tiene más potencia, pero el refrigerador gasta más: 45 kWh contra 30/.test(b.frase), b.frase);
     await captura('boleta');
     await clic('#panel .bo-nom', 'Televisor', { pausa: 400 });
-    comprobar((await ver()).formula.startsWith('Televisor: 100 W × 4 h'), (await ver()).formula);
+    comprobar((await ver()).formula.startsWith('Televisor100 W · 4 h'), (await ver()).formula);
     await clic('#panel button[aria-label="Más horas: Televisor"]', '', { pausa: 400 });
-    comprobar((await ver()).formula === 'Televisor: 100 W × 5 h × 30 días ÷ 1000 = 15 kWh', (await ver()).formula);
+    comprobar((await ver()).formula === 'Televisor100 W · 5 h · 30 días1.000 = 15 kWh', (await ver()).formula);
     await clic('#panel button[aria-label="Menos horas: Hervidor"]', '', { pausa: 400 });
-    comprobar((await ver()).formula.startsWith('Hervidor: 2000 W × 0 h'), (await ver()).formula);
+    comprobar((await ver()).formula.startsWith('Hervidor2.000 W · 0 h'), (await ver()).formula);
     await clic('#panel button[aria-label="Más horas: Hervidor"]', '', { pausa: 400 });
     const antes = (await ver()).total;
     await js(`(()=>{const e=document.querySelector('#panel .bo input[type=number]'); e.value=300; e.dispatchEvent(new Event('input',{bubbles:true}))})()`);

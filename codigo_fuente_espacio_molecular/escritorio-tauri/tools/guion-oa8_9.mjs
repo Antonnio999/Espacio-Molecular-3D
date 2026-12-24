@@ -28,11 +28,15 @@ export async function correr(h) {
   const alTerminar = async (pausa = 900) => { await velocidad('×2'); await jugar(pausa); await velocidad('×1'); };
   const tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk }); };
   async function mover(etiqueta, valor) {
+    // 1.4.0: si el deslizador está guardado en «Capas», se abre y al final se cierra
+    const enCapas = await js(`!!document.querySelector('#barra .ventanita[hidden] input[type=range][aria-label=${JSON.stringify(etiqueta)}]')`);
+    if (enCapas) await clic('#barra .capas-b', '', { pausa: 200 });
     const pasos = await js(`(()=>{const r=document.querySelector('#barra input[type=range][aria-label=${JSON.stringify(etiqueta)}]'); r.focus(); return Math.round((${valor} - +r.min) / +r.step);})()`);
     await tecla('Home', 'Home', 36);
     for (let i = 0; i < pasos; i++) await tecla('ArrowRight', 'ArrowRight', 39);
     await js(`document.activeElement.blur()`);
     await esperar(400);
+    if (enCapas) await clic('#barra .capas-b', '', { pausa: 250 });
   }
 
   async function acceso() {
