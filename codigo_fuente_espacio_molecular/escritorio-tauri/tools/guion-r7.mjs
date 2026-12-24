@@ -65,7 +65,9 @@ export async function correr(h) {
     const al = await enPantalla(-4.75, -1.55, -2.6); await clicEn(...al); await esperar(900);
     comprobar((await escrito()).length === 0, 'una muestra sin probar no muestra resultado de otra');
     const cu = await enPantalla(-6.65, -1.55, -2.6); await clicEn(...cu); await esperar(900);
-    const despues = await escrito();
+    // en «Explorar» la prueba elegida corre sola otra vez sobre la muestra: el resultado se escribe al terminar
+    let despues = await escrito();
+    for (let k = 0; k < 24 && !despues.length; k++) { await esperar(250); despues = await escrito(); }
     comprobar(despues[0] === antes[0], `al volver al cobre sigue escrito: “${despues[0]}”`);
     await captura('metales-escrito');
     await clic('#barra .baccion', 'Brillo', { pausa: 500 });
