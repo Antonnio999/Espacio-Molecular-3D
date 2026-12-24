@@ -69,7 +69,7 @@ async function punto(selector, texto = '', n = 0) {
     if (q) { c = L.filter(e => nombre(e) === q || e.getAttribute('aria-label') === q); if (!c.length) c = L.filter(e => nombre(e).includes(q)); }
     const e = c[${n}];
     if (!e) return null;
-    if (e.closest('.panel-cuerpo, .linea, .dock, .ecuacion, .pd-cuerpo, .tablero, #menu, .ayuda-caja, #portada')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (e.closest('.panel-cuerpo, .linea, .dock, .ecuacion, .pd-cuerpo, .tablero, #menu, .ayuda-caja, #portada, .ventanita')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const arriba = document.elementFromPoint(x, y);
     const libre = !!arriba && (arriba === e || e.contains(arriba));
@@ -127,7 +127,12 @@ const solapes = () => js(JS_SOLAPES);
 // ¿el botón del menú está a la vista y sin nada encima?
 const menuLibre = () => js(`(()=>{const b=document.getElementById('btnMenu'), r=b.getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return !!e && (e===b || b.contains(e));})()`);
 
+// Modo docente: entrar o salir, y abrir ahí los controles de la sección (los de «⋯»)
+const docente = nav.docente;
+const controlesSala = async (si = true) => { await js(`(()=>{const m=__em3d.momentos; if ((m.estado().muestra==='controles')!==${!!si}) m.ver('controles');})()`); await esperar(350); };
+
 export const herramientas = {
+  docente, controlesSala,
   c, js, esperar, log, falla, comprobar, clic, clicEn, punto, arrastrar, mouseFuera, panel, girar, captura, solapes, menuLibre, ir, tam,
   errores, donde: nav.donde, abrirPagina: nav.abrirPagina,
 };
@@ -192,10 +197,16 @@ async function recorrer(lista) {
   await js('window.showSaveFilePicker = undefined');
   const sospechosos = [];
   let pulsados = 0;
+  // cualquier ventana que un botón haya dejado abierta (menú, ayuda, «Límites del modelo»…)
+  const VENTANAS = `[...document.querySelectorAll('[role="dialog"], #menu')].filter((d) => !d.hidden && d.getClientRects().length > 0)`;
   for (const s of lista) {
     await ir(s);
     const entrar = async () => {
-      await js(`['menu','ajustes','ayuda','guia'].forEach(i => { document.getElementById(i).hidden = true; })`);
+      for (let i = 0; i < 3 && await js(`${VENTANAS}.length > 0`); i++) {
+        for (const type of ['rawKeyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await esperar(200);
+      }
+      await js(`${VENTANAS}.forEach((d) => { d.hidden = true; })`);
       await ir(s, 1100);
     };
     const actual = () => js(`__em3d.modoId + (__em3d.subId ? '-' + __em3d.subId : '')`);
@@ -223,7 +234,7 @@ async function recorrer(lista) {
         const cambio = r.cambio || Object.keys(d).some((campo) => a[campo] === b[campo] && d[campo] !== b[campo]);
         if (!cambio && !k.dudoso) sospechosos.push(`${s} · “${k.t}”${k.n ? ` [${k.n}]` : ''}`);
         // si quedó algo abierto encima, se vuelve a entrar para que no tape lo siguiente
-        if (await js(`!!document.querySelector('.ventanita:not([hidden])') || ['menu','ajustes','ayuda','guia'].some(i => !document.getElementById(i).hidden)`)) await entrar();
+        if (await js(`!!document.querySelector('.ventanita:not([hidden])') || ${VENTANAS}.length > 0`)) await entrar();
       }
       if (abrir) { await entrar(); await panel(inicial); }
     }

@@ -1,7 +1,7 @@
 // Las 6 verificaciones del bloque R1 de AUDITORIA_REPARACION_111.md, con clics reales.
 //   node tools/probar-clics.mjs --guion=r1        (antes: node ../tools/build.mjs)
 export async function correr(h) {
-  const { c, js, esperar, log, comprobar, clic, mouseFuera, panel, captura, solapes, menuLibre, ir, ponerTam } = h;
+  const { c, js, esperar, log, comprobar, clic, mouseFuera, panel, captura, solapes, menuLibre, ir, ponerTam, docente } = h;
 
   const letreros = () => js(`(()=>{const o=[]; __em3d.scene.traverseVisible(x=>{ if (x.userData.texto) o.push(x.userData.texto); }); return o;})()`);
   const grados = async () => (await letreros()).filter((t) => /^-?\d+,\d °C$/.test(t)).map((t) => parseFloat(t.replace(',', '.')));
@@ -129,9 +129,9 @@ export async function correr(h) {
   await esperar(300);
   comprobar(!(await cartel()).visible && (await js(`document.getElementById('ajustes').hidden`)), 'con el foco adentro, Esc lo cierra (y no abre Ajustes)');
   await entrar();
-  await clic('#btnPresentar', '', { pausa: 900 });
-  comprobar(!(await cartel()).visible, 'en modo presentación no salen guías');
-  await clic('#salirPres', '', { pausa: 900 });
+  await docente(true);
+  comprobar(!(await cartel()).visible, 'en Modo docente no salen guías');
+  await docente(false);
   await clic('#btnAjustes', '', { pausa: 700 });
   await clic('#ajustes .interr', 'Mostrar frases de ayuda');
   await captura('4-ajustes');

@@ -40,7 +40,7 @@ export function parteDe(lista, parte) {
 export const JS_SOLAPES = `(()=>{
   // en escritorio y sala el riel y la barra son una sola pieza; en el celular, cada cápsula cuenta por su lado
   const cel = !!window.__em3d && __em3d.compacto();
-  const sel = (cel ? '#btnMenu, #arribaIzq > .panel-cab, #vistaCtl, #pie > *, #barra > *, ' : '#arribaIzq, #barra, ') + '#panel, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-caja, #graficoVivo, .panel-der, #ficha, #hotbar, .ecf, #desafio, .ficha-enlace, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #salirPres, #verUI, #menu, #desLista, .nom-tablon';
+  const sel = (cel ? '#btnMenu, #arribaIzq > .panel-cab, #vistaCtl, #pie > *, #barra > *, ' : '#arribaIzq, #barra, ') + '#panel, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-caja, #graficoVivo, .panel-der, #ficha, #hotbar, .ecf, #desafio, .ficha-enlace, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #docTitulo, #docSalir, #docFranja, #docPregunta, #verUI, #menu, #desLista, .nom-tablon';
   // el menú se abre a propósito encima de los recuadros: solo no debe tapar su propio botón ni salirse de la pantalla
   const hoja = (e) => e.matches('#panel, .panel-der, #graficoVivo, #ficha, .preguntas-caja'), tablero = (e) => e.matches('.tablero');
   const encima = (e) => e.id === 'menu', conMenu = (e) => e.id === 'btnMenu' || e.id === 'arribaIzq';
@@ -63,6 +63,9 @@ export const JS_SOLAPES = `(()=>{
     if (ix > 2 && iy > 2) out.push(a.n + ' ∩ ' + b.n + ' (' + Math.round(ix) + '×' + Math.round(iy) + ')');
   }
   const W = innerWidth, H = innerHeight;
+  // las piezas del Modo docente solo existen dentro del modo (y no con todo oculto ni en la portada); el riel, solo fuera
+  const raizApp = document.getElementById('app'), sala = raizApp.matches('.docente:not(.en-portada, .sin-ui)');
+  for (const e of document.querySelectorAll(sala ? '#arribaIzq, #pie, #chipPreset' : '.doc-ui')) if (e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0) out.push((e.id || e.className) + (sala ? ' a la vista en el Modo docente' : ' a la vista fuera del Modo docente'));
   for (const a of cajas) if (a.r.left < -1 || a.r.right > W + 1 || (!alcanzable(a.e) && (a.r.top < -1 || a.r.bottom > H + 1))) out.push(a.n + ' se sale de la pantalla');
   if (desliza) portada.scrollTop = antes;
   return out;
@@ -80,7 +83,7 @@ export const JS_VISTA = `(()=>{
   const portada = document.getElementById('portada'), raiz = ventana || (portada && !portada.hidden ? portada : app);
 
   /* 1. botones: lo que se ve de cada uno, recortado por sus cajas y por la pantalla */
-  for (const e of raiz.querySelectorAll('.baccion, .btn, .segb, .rp-b, .rp-paso, .chip, .interr, .cnt-b, .cb, .rb, .vbtn, .hoja-x')) {
+  for (const e of raiz.querySelectorAll('.baccion, .btn, .segb, .rp-b, .rp-paso, .chip, .interr, .cnt-b, .cb, .rb, .vbtn, .hoja-x, .doc-b, .cl-op')) {
     if (!seVe(e)) continue;
     const r = e.getBoundingClientRect(), v = { l: r.left, t: r.top, r: r.right, b: r.bottom };
     let deslizaX = false, deslizaY = false;
@@ -229,8 +232,29 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
     while (Date.now() < fin && await c.eval('!!__em3d.viajando')) await esperar(40);
     await esperar(asiento);
   };
+  // Modo docente (1.4.0): entra o sale sin pasar por «Elegir la clase»
+  const docente = async (si) => { await c.eval(`__em3d.ponerDocente(${!!si})`); await esperar(80); await quieta(); };
   await tam([1366, 768]);
   await abrirPagina();
 
-  return { c, errores, tam, ir, quieta, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
+  return { c, errores, tam, ir, quieta, docente, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
 }
+
+// Cuánto de la pantalla tapa la interfaz, en %: la misma cuenta con que se midió la 1.3.0 (cuadritos de 8 px con algo pintado
+// encima del lienzo). «marco» es la parte que ponen las piezas del Modo docente; el resto es contenido de la sección.
+export const JS_MEDIR = () => `(()=>{
+  const W=innerWidth,H=innerHeight,P=8,cw=Math.ceil(W/P),ch=Math.ceil(H/P),g=new Uint8Array(cw*ch),d=new Uint8Array(cw*ch),app=document.getElementById('app');
+  const vis=(e)=>{const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0.05;};
+  const pinta=(r,doc)=>{const x0=Math.max(0,Math.floor(r.left/P)),x1=Math.min(cw,Math.ceil(r.right/P)),y0=Math.max(0,Math.floor(r.top/P)),y1=Math.min(ch,Math.ceil(r.bottom/P));for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){g[y*cw+x]=1;if(doc)d[y*cw+x]=1;}};
+  const rec=(e,clip,doc)=>{ if(e.id==='lienzo'||!vis(e))return; doc=doc||e.classList.contains('doc-ui'); const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+    const q={left:Math.max(r.left,clip.left),top:Math.max(r.top,clip.top),right:Math.min(r.right,clip.right),bottom:Math.min(r.bottom,clip.bottom)};
+    const hay=q.right>q.left&&q.bottom>q.top, bg=/rgba?\\(([^)]+)\\)/.exec(s.backgroundColor),a=bg?(bg[1].split(',').length>3?+bg[1].split(',')[3]:1):0;
+    const txt=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+    if(hay&&(a>0.25||s.backgroundImage!=='none'||txt||e.tagName==='svg'||e.tagName==='CANVAS'))pinta(q,doc);
+    const c2=/(auto|scroll|hidden|clip)/.test(s.overflow+s.overflowY)?q:clip;
+    if(e.tagName!=='svg')for(const h of e.children)rec(h,c2,doc);
+  };
+  for(const h of app.children)rec(h,{left:0,top:0,right:W,bottom:H},false);
+  const por=(k)=>Math.round(1000*k.reduce((a,b)=>a+b,0)/k.length)/10;
+  return {tapado:por(g),marco:por(d)};
+})()`;

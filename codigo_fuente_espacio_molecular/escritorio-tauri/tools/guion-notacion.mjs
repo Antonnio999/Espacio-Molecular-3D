@@ -24,7 +24,7 @@ const SECCIONES = [
 ];
 
 export async function correr(h) {
-  const { c, js, esperar, log, falla, comprobar, clic, ir, solapes, captura, errores, panel } = h;
+  const { c, js, esperar, log, falla, comprobar, clic, ir, solapes, captura, errores, panel, controlesSala } = h;
   const [W] = h.tam;
   const DIR = path.resolve(import.meta.dirname, '..', 'verificacion', 'notacion');
   fs.mkdirSync(DIR, { recursive: true });
@@ -218,20 +218,20 @@ export async function correr(h) {
   await js(`localStorage.clear()`);
   await h.abrirPagina();
 
-  /* ---------- modo docente (zoom 130 %): el proyector más justo, con la notación más ancha ---------- */
+  /* ---------- Modo docente con sus controles a la vista: el proyector más justo, con la notación más ancha ---------- */
   if (W === 1366) {
     log('\n· Modo docente');
     const F4 = { key: 'F4', code: 'F4', windowsVirtualKeyCode: 115 };
     const tecla = async () => { await c.enviar('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...F4 }); await c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', ...F4 }); await esperar(1200); };
     await ir('estequiometria-mol', 1500);
     await clic('#btnAjustes', '', { pausa: 500 }); await escape();
-    await tecla();
+    await tecla(); await escape(); // F4 ofrece «Elegir la clase»: Esc la cierra y deja el modo
     comprobar(await js(`document.getElementById('app').classList.contains('docente')`), 'F4 activa el modo docente');
     for (const modo of [['division', 'División', 'inverso'], ['unidades', 'Análisis dimensional', 'separada'], ['numero', 'Número del resultado', 'equivalente']]) {
       await opcion(modo[1], modo[2]);
       for (const sec of ['estequiometria-mol', 'estequiometria-formula', 'estequiometria-rendimiento', 'conservacion-asado', 'experimentos-temperatura', 'circuitos-circuito', 'circuitos-casa']) {
         await ir(sec, 1500);
-        await panel('abierto');
+        await controlesSala();
         if (sec === 'estequiometria-mol') await clic('.segb', 'Convertir', { pausa: 600 });
         if (sec === 'estequiometria-formula') await clic('#barra .baccion', '', { pausa: 5500 });
         let x = await solapes();

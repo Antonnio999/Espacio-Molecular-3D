@@ -24,7 +24,7 @@ const buena = (extra = {}) => JSON.parse(JSON.stringify({ formato: 'em3d-preset'
 const Q = (x, ...r) => ({ q: x, op: ['Uno', 'Dos', 'Tres'], ok: 1, por: 'Porque sí.', ...(r[0] || {}) });
 
 export async function correr(h) {
-  const { c, js, esperar, log, comprobar, clic, mouseFuera, captura, solapes, ir, panel, abrirPagina } = h;
+  const { c, js, esperar, log, comprobar, clic, mouseFuera, captura, solapes, ir, panel, abrirPagina, docente } = h;
   const [W, H] = h.tam;
   const { anuncio, responder } = ayudantes(h);
   const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'em3d-presets-'));
@@ -53,8 +53,8 @@ export async function correr(h) {
   async function cerrar() { if (await visible('.dlg:not([hidden])')) await tecla('Escape'); }
   async function abrirPreset() {
     await cerrar();
-    await clic('#btnClase');
-    await clic('#claseCaja .cl-op', 'Preset de clase');
+    if (await js(`__em3d.ajustes.docente && __em3d.modoId !== 'inicio'`)) await js(`__em3d.abrirPreset()`); // en la sala no está el menú «Clase»
+    else { await clic('#btnClase'); await clic('#claseCaja .cl-op', 'Clase guardada'); }
     await esperar(300);
   }
   // el selector de archivos del navegador, sin ventana: se le entrega la ruta al <input type=file> por el protocolo de prueba
@@ -76,11 +76,11 @@ export async function correr(h) {
   comprobar((await guardado('preset')) === null, 'nada guardado de presets');
   await clic('#btnClase');
   const filas = await js(`[...document.querySelectorAll('#claseCaja .cl-op b')].map(b => b.textContent)`);
-  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Preset de clase|Modo docente', 'la fila «Preset de clase» va antes del Modo docente', filas.join('|'));
-  comprobar((await js(`document.querySelector('#claseCaja .cl-op:nth-child(4) kbd')`)) === null, 'la fila del preset no tiene tecla propia');
-  await clic('#claseCaja .cl-op', 'Preset de clase');
-  comprobar(await visible('#preset'), 'el diálogo de presets se abre desde el menú Clase');
-  comprobar(/No hay ningún preset activo/.test(await texto('#preset .dlg-cuerpo')), 'dice que no hay preset activo');
+  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
+  comprobar((await js(`document.querySelector('#claseCaja .cl-op:nth-child(4) kbd')`)) === null, 'la fila de la clase guardada no tiene tecla propia');
+  await clic('#claseCaja .cl-op', 'Clase guardada');
+  comprobar(await visible('#preset'), 'el diálogo de clases guardadas se abre desde el menú Clase');
+  comprobar(/No hay ninguna clase guardada activa/.test(await texto('#preset .dlg-cuerpo')) && !/preset|huella/i.test(await texto('#preset .dlg-caja')), 'dice que no hay una clase activa, sin «preset» ni «huella»');
   await foto('presets-vacio');
   await cerrar();
 
@@ -89,17 +89,18 @@ export async function correr(h) {
   const progresoAntes = await hitos();
   const rEj = await importar(archivo('ejemplo.json', EJEMPLO));
   comprobar(/Se cargó y activó/.test(rEj.estado) && !rEj.codigos.length, 'el ejemplo se importa sin errores ni avisos', JSON.stringify(rEj));
-  const ch = await chip();
-  comprobar(ch.visible && ch.texto === 'Reactivo limitante con l…', 'chip visible, título cortado a 24 caracteres con …', ch.texto);
+  comprobar(await js(`__em3d.ajustes.docente === true`), 'la clase guardada activó el Modo docente');
   comprobar(await seccionActual() === 'estequiometria/limitante' && (await js('location.hash')) === '#estequiometria-limitante', 'se abrió la sección de inicio del preset');
-  comprobar(await js(`document.getElementById('chipDocente').hidden === false && __em3d.ajustes.docente === true`), 'el preset activó el Modo docente');
-  comprobar(await js(`document.getElementById('chipPreset').compareDocumentPosition(document.getElementById('chipDocente')) & Node.DOCUMENT_POSITION_PRECEDING`) > 0, 'el chip va justo después del chip del Modo docente');
-  comprobar(await js(`document.getElementById('chipDocente').nextElementSibling === document.getElementById('chipPreset')`), 'el chip del preset es el siguiente al del Modo docente');
+  comprobar(!(await chip()).visible && /Reactivo limitante|Clase guardada/.test(await js(`JSON.stringify(__em3d.clase.actual())`)), 'en la sala no hay botones de más: la clase manda en la lista de paradas');
   comprobar(await js(`__em3d.presetTicket('1m-20').preguntas.length === 1 && __em3d.presetCierre('estequiometria/limitante').preguntas.length === 1 && __em3d.rutaAula().secciones.length === 3`), 'el preset ofrece 1 pregunta de ticket, 1 de cierre y una ruta de 3 secciones');
   comprobar(await js(`localStorage.getItem('em3d-ruta-oa') === null || JSON.parse(localStorage.getItem('em3d-ruta-oa')) !== 'preset'`), 'la ruta del preset no se escribió en «ruta-oa» del profesor');
   await foto('presets-activo');
   await cerrar();
-  await sinSolapes('chip del preset a la vista');
+  await sinSolapes('la clase guardada en la sala');
+  await docente(false);
+  const ch = await chip();
+  comprobar(ch.visible && ch.texto === 'Reactivo limitante con l…', 'fuera del modo, el botón de la clase está a la vista (título cortado a 24 caracteres con …)', ch.texto);
+  await sinSolapes('botón de la clase guardada a la vista');
 
   // ticket: la pregunta agregada aparece entre las de la app y se guarda aparte
   await clic('#btnClase'); await clic('#claseCaja .cl-op', 'Ticket de salida');
@@ -172,16 +173,19 @@ export async function correr(h) {
   /* ---------- 2 · ruta, Laboratorio libre y Nomenclatura ---------- */
   await importar(archivo('ejemplo.json', EJEMPLO)); await cerrar();
   await esperar(300);
-  const rutas = await js(`[...document.querySelectorAll('#guionOA .go-oa option')].map(o => o.value + '=' + o.textContent)[0]`);
-  comprobar(/^preset=Ruta del preset/.test(rutas), 'la ruta del preset aparece primera en la lista del Modo docente', rutas);
+  await js(`__em3d.elegirClase()`); await esperar(400);
+  comprobar(await visible('.ec-guardada'), '«Elegir la clase» ofrece la clase guardada', await texto('.dlg:not([hidden]) .ec-rapidas'));
+  await cerrar();
+  comprobar((await js(`__em3d.clase.actual().id`)) === 'preset', 'y su ruta queda elegida');
   await ir('estequiometria-mol', 800);
   await js(`__em3d.pasoRuta(1)`); await esperar(900);
-  comprobar(await seccionActual() === 'estequiometria/limitante', 'Av Pág sigue la ruta del preset');
+  comprobar(await seccionActual() === 'estequiometria/limitante', 'pasar de parada sigue la ruta de la clase guardada');
   await js(`__em3d.pasoRuta(1)`); await esperar(900);
   comprobar(await seccionActual() === 'libre/null', 'la ruta del preset termina en el Laboratorio libre');
   await js(`[...document.querySelectorAll('.tabs button')].find(b => b.textContent === 'Moléculas').click()`); await esperar(500);
   const deClase = await js(`[...document.querySelectorAll('.pr-clase .bib-it')].map(b => b.querySelector('span').textContent)`);
   comprobar(deClase.length === 2, 'el Laboratorio libre muestra «Moléculas de la clase»', deClase.join(','));
+  await docente(false);
   await ir('nomenclatura-nombres', 1200); await panel('abierto'); await esperar(500);
   comprobar(/4 · De la clase/.test(await texto('#panel')), 'Practicar nombres tiene el nivel «4 · De la clase»');
   await js(`__em3d.irModo('libre', null)`); await esperar(500);
@@ -201,7 +205,7 @@ export async function correr(h) {
   await clic('#preset .dlg-pie .btn', 'Exportar…');
   await esperar(800);
   const exp = await js(`({ nombre: window.__descarga && window.__descarga.nombre, texto: window.__descargaTexto })`);
-  comprobar(exp.nombre && /^Preset - Reactivo limitante con la valla de hierro \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.json$/.test(exp.nombre), 'el archivo exportado se llama «Preset · título fecha.json»', exp.nombre);
+  comprobar(exp.nombre && /^Clase [·-] Reactivo limitante con la valla de hierro \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.json$/.test(exp.nombre), 'el archivo exportado se llama «Clase · título fecha.json»', exp.nombre);
   const salida = JSON.parse(exp.texto || '{}');
   comprobar(exp.texto && exp.texto.endsWith('\n') && salida.formato === 'em3d-preset', 'el archivo exportado es un preset');
   const nucleo = (o) => JSON.stringify({ ficha: o.ficha, preguntas: o.preguntas, aula: o.aula });
@@ -214,7 +218,7 @@ export async function correr(h) {
   await js(`__em3d.ponerDocente(false)`); await esperar(300);
   await abrirPreset();
   await clic('#preset .dlg-pie .btn', 'Volver a los valores por defecto');
-  comprobar(/Se quitará el preset «Reactivo limitante con la valla de hierro»\. Las respuestas de sus estudiantes no se borran\./.test(await texto('#preset .pr-confirma')), 'pide confirmación con el mensaje del plan');
+  comprobar(/Se quitará la clase guardada «Reactivo limitante con la valla de hierro»\. Las respuestas de sus estudiantes no se borran\./.test(await texto('#preset .pr-confirma')), 'pide confirmación con el mensaje del plan');
   await clic('#preset .dlg-pie .btn', 'Cancelar');
   comprobar((await chip()).visible, 'cancelar deja el preset activo');
   const progresoUsado = await hitos();
@@ -224,8 +228,9 @@ export async function correr(h) {
   comprobar(await js(`__em3d.presetTicket('1m-20') === null && __em3d.presetCierre('estequiometria/limitante') === null && __em3d.rutaAula() === null`), 'el ticket, el cierre y la ruta quedan como los de la app');
   comprobar((await hitos()) === progresoUsado, 'el progreso quedó igual');
   comprobar((await guardado('ticket-preset:1m-20')) !== null, 'las respuestas de los estudiantes no se borraron');
-  comprobar(await js(`__em3d.ajustes.docente === false && document.getElementById('chipDocente').hidden`), 'el Modo docente volvió a como estaba antes del preset');
-  comprobar(await js(`document.querySelector('#guionOA .go-oa option[value="preset"]') === null`), 'la ruta del preset salió de la lista');
+  comprobar(await js(`__em3d.ajustes.docente === false && !document.getElementById('app').classList.contains('docente')`), 'el Modo docente volvió a como estaba antes');
+  await cerrar(); await js(`__em3d.elegirClase()`); await esperar(400);
+  comprobar(!(await visible('.ec-guardada')) && (await js(`__em3d.clase.actual().id`)) !== 'preset', 'la clase guardada salió de «Elegir la clase»');
   await cerrar();
   await abrirPagina(); await ir('estequiometria-limitante', 1000);
   comprobar(!(await chip()).visible && (await guardado('preset')) === null, 'recargar: sigue sin preset');
@@ -272,9 +277,20 @@ export async function correr(h) {
   await foto('presets-ficha');
   await cerrar();
 
+  /* ---------- una clase exportada por la 1.3.0 publicada ---------- */
+  await clic('#chipPreset'); await importar(path.resolve(import.meta.dirname, '../../tools/pruebas/clase-guardada-1.3.0.json')); await cerrar();
+  await ir('enlace-ionico', 1500);
+  const de130 = await js(`({ docente: __em3d.ajustes.docente, ocultas: __em3d.ajustes.ocultarRespuestas !== false, clase: __em3d.clase.actual(), preg: __em3d.momentos.estado().preg, huella: __em3d.huellaPreset(), ticket: __em3d.presetTicket('1m-20') })`);
+  comprobar(de130.huella === '39b8473f' && de130.docente && de130.ocultas && de130.clase.secciones.length === 3 && de130.ticket.preguntas.length === 2 && de130.ticket.modo === 'reemplazar', 'la clase de la 1.3.0 abre completa: Modo docente, respuestas ocultas, 3 paradas y su ticket', JSON.stringify(de130));
+  await js('__em3d.momentos.pregunta(true)'); await esperar(300);
+  const q1 = await texto('#docPregunta .doc-q'); await clic('#docPregunta .doc-otra-p', 'Otra pregunta'); const q2 = await texto('#docPregunta .doc-q');
+  comprobar(q1 === '¿Cuál es la fórmula de la sal?' && q2 === '¿Quién gana el electrón?' && !(await visible('#docPregunta .doc-r')), 'sus dos preguntas de la sección se pueden proyectar, con la respuesta guardada', `${q1} / ${q2}`);
+  await foto('presets-clase-130');
+  await js('__em3d.momentos.pregunta(false)'); await docente(false);
+
   /* ---------- 7 · crear y editar dentro de la app ---------- */
   await abrirPreset();
-  await clic('#preset .dlg-pie .btn', 'Crear nuevo');
+  await clic('#preset .dlg-pie .btn', 'Crear una nueva');
   comprobar(await visible('#prTitulo') && (await cuantos('#preset .pr-sec')) === 7, 'el editor muestra sus 7 bloques');
   await clic('#preset .dlg-pie .btn', 'Guardar y activar');
   comprobar(/vacio/.test(await js(`[...document.querySelectorAll('#preset .pr-error')].map(li => li.dataset.codigo).join()`)) && (await visible('#prTitulo')), 'sin título no se guarda y el editor sigue abierto');
@@ -345,8 +361,7 @@ export async function correr(h) {
 
   /* ---------- 9 · solapes con el chip a la vista (panel abierto, plegado y oculto) ---------- */
   await importar(archivo('ejemplo.json', EJEMPLO)); await cerrar();
-  // en el celular (844×390) el Modo docente ya traía solapes en la versión anterior (9B): se mide el chip del preset sin él
-  if (H < 500) await js(`__em3d.ponerDocente(false)`);
+  await docente(false); // el botón de la clase solo está fuera de la sala
   for (const sec of ['estequiometria-limitante', 'libre']) {
     await ir(sec, 1500);
     for (const estado of ['abierto', 'plegado', 'oculto']) {

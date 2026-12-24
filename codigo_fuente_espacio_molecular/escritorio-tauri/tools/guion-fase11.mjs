@@ -1,11 +1,11 @@
-// Fase 1 de la 1.4.0: contadores en su tope, Presentar que agranda el modelo, guía del docente completa, «Comparar modelos»
+// Fase 1 de la 1.4.0: contadores en su tope, Modo docente que agranda el modelo, guía del docente completa, «Comparar modelos»
 // alcanzable en el celular, un recuadro a la vez y autoría legible en las imágenes.
 //   node tools/probar-clics.mjs --guion=fase11 --tamanos=1366x768,1920x1080,844x390,390x844 --salida=fase11
 import fs from 'node:fs';
 import path from 'node:path';
 import { JS_VISTA, JS_ESPACIO } from './edge.mjs';
 
-export async function correr({ js, esperar, log, comprobar, falla, captura, ir, tam, panel, donde }) {
+export async function correr({ js, esperar, log, comprobar, falla, captura, ir, tam, panel, donde, docente }) {
   const T = `${tam[0]}x${tam[1]}`;
   const celular = tam[0] <= 760 || tam[1] <= 520;
   const quieta = async () => { for (let i = 0; i < 40 && await js('!!__em3d.viajando'); i++) await esperar(50); await esperar(250); };
@@ -60,33 +60,33 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
   await contador('atomo-particulas', '', 'Partículas «−»', porTexto('.sost .cnt-b', 'Quitar electrones'), 5, /No quedan electrones/);
   await contador('atomo-particulas', '', 'Partículas «+»', porTexto('.sost .cnt-b', 'Agregar electrones'), 4005, /no admite más electrones/);
 
-  /* ---------- 2. Presentar vuelve a encuadrar ---------- */
+  /* ---------- 2. el Modo docente (también con el botón Presentar) vuelve a encuadrar ---------- */
   await ir('enlace-ionico'); await js(`document.querySelector('.baccion[data-estado="corriendo"]')?.click()`); await quieta();
   const a = await js(JS_ESPACIO);
   await captura(`presentar-antes_${T}`);
-  await js(`document.getElementById('btnPresentar').click()`); await esperar(120); await quieta();
+  await docente(true);
   const b = await js(JS_ESPACIO), sube = (b.alto / a.alto - 1) * 100;
   await captura(`presentar-despues_${T}`);
-  await js(`document.getElementById('salirPres').click()`); await esperar(120); await quieta();
+  await docente(false);
   const d = await js(JS_ESPACIO);
   log(`  ${T} Enlace iónico: ${a.alto} → ${b.alto} px de alto (${sube.toFixed(0)} %) · al salir ${d.alto} px`);
   // la meta (35 % más grande que la vista normal de la 1.3.0) se mide en píxeles: desde la 1.4.0 la vista normal también creció
   const REF = { 1366: 318, 1920: 560 }[tam[0]];
-  if (!celular) comprobar(sube >= 8, `${T} Presentar agranda el modelo de Enlace iónico (${sube.toFixed(0)} %)`);
-  if (REF) comprobar(b.alto >= REF * 1.35, `${T} en Presentar el modelo mide ${Math.round((b.alto / REF - 1) * 100)} % más que en la vista normal de la 1.3.0 (35 % o más)`);
-  comprobar(Math.abs(d.alto - a.alto) <= a.alto * 0.06, `${T} al salir de Presentar el modelo vuelve a su tamaño`);
+  if (!celular) comprobar(sube >= 8, `${T} el Modo docente agranda el modelo de Enlace iónico (${sube.toFixed(0)} %)`);
+  if (REF) comprobar(b.alto >= REF * 1.35, `${T} en el Modo docente el modelo mide ${Math.round((b.alto / REF - 1) * 100)} % más que en la vista normal de la 1.3.0 (35 % o más)`);
+  comprobar(Math.abs(d.alto - a.alto) <= a.alto * 0.06, `${T} al salir del Modo docente el modelo vuelve a su tamaño`);
   // con la animación terminada (los iones ya unidos), solo se informa
   await ir('enlace-ionico'); await esperar(9500); await quieta();
-  const f0 = await js(JS_ESPACIO); await js(`document.getElementById('btnPresentar').click()`); await esperar(120); await quieta();
+  const f0 = await js(JS_ESPACIO); await docente(true);
   const f1 = await js(JS_ESPACIO); await captura(`presentar-final_${T}`);
   log(`  ${T} Enlace iónico, animación terminada: ${f0.alto} → ${f1.alto} px de alto (${((f1.alto / f0.alto - 1) * 100).toFixed(0)} %)`);
   await ir('libre'); await quieta();
-  await js(`document.getElementById('salirPres').click()`); await esperar(200); await quieta();
+  await docente(false);
   if (!celular) {
-    const l0 = await js(JS_ESPACIO); await js(`document.getElementById('btnPresentar').click()`); await esperar(120); await quieta(); const l1 = await js(JS_ESPACIO);
+    const l0 = await js(JS_ESPACIO); await docente(true); const l1 = await js(JS_ESPACIO);
     await captura(`presentar-libre_${T}`);
-    comprobar(l1.distancia <= l0.distancia + 0.05, `${T} Laboratorio libre: Presentar encuadra lo construido (distancia ${l0.distancia} → ${l1.distancia})`);
-    await js(`document.getElementById('salirPres').click()`); await esperar(200);
+    comprobar(l1.distancia <= l0.distancia + 0.05, `${T} Laboratorio libre: el Modo docente encuadra lo construido (distancia ${l0.distancia} → ${l1.distancia})`);
+    await docente(false);
   }
 
   /* ---------- 3. guía del docente ---------- */

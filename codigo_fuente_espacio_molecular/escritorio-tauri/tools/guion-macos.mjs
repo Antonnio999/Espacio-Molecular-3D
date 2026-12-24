@@ -81,7 +81,7 @@ export async function correr(h) {
   await tecla('z', { mod: MOD.meta });
   comprobar((await cuenta())[0] === 3, 'la tecla Windows + Z no deshace');
   // teclas de Mac sin efecto en Windows
-  const claseP = () => js(`document.getElementById('app').classList.contains('presentar')`);
+  const claseP = () => js(`document.getElementById('app').classList.contains('docente')`); // 1.4.0: ⌥R (Presentar) y ⌥T son el mismo Modo docente
   await tecla('r', { code: 'KeyR', mod: MOD.alt });
   comprobar(!(await claseP()), '⌥R no hace nada en Windows');
   // dos dedos en Windows: sigue siendo zoom (no orbita) y el pellizco no se toca
@@ -224,7 +224,7 @@ export async function correr(h) {
   await libreVacio();
   await agregar('H', -3, 0); await agregar('O', 0, 0);
   await js(`(()=>{const m=__em3d.extra.mundoLab; m.seleccionar(m.atomos[1]); __em3d.ponerDocente(true);})()`);
-  await js(`window.__pasos = 0; const pr = __em3d.pasoRuta; __em3d.pasoRuta = (d) => { window.__pasos++; return pr && pr.call(__em3d, d); };`);
+  await js(`window.__pasos = 0; const pm = __em3d.momentos.paso; __em3d.momentos.paso = (d) => { window.__pasos++; return pm(d); };`);
   await js(`(()=>{const i=document.createElement('input'); i.id='prueba-campo'; i.type='text'; i.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999'; document.body.append(i); i.focus();})()`);
   const antes = await cuenta(), modoAntes = await js(`__em3d.modoId`);
   await tecla('Backspace');
@@ -237,27 +237,30 @@ export async function correr(h) {
   await tecla('i', { code: 'KeyI', mod: MOD.alt });
   const despues = await cuenta();
   comprobar(JSON.stringify(antes) === JSON.stringify(despues), `Retroceso, ⌥←, ⌥→, ⌘Z, ⇧⌘Z, ⌥R, ⌥T y ⌥I dentro de un <input> no tocan la escena (${antes} → ${despues})`);
-  comprobar(await js(`window.__pasos`) === 0, '⌥← y ⌥→ dentro del campo no cambian de parada');
-  comprobar(await js(`__em3d.modoId`) === modoAntes && !(await claseP()) && await js(`!!__em3d.ajustes.docente`), 'ni cambian de sección, ni presentan, ni salen del Modo docente');
+  comprobar(await js(`window.__pasos`) === 0, '⌥← y ⌥→ dentro del campo no cambian de momento');
+  comprobar(await js(`__em3d.modoId`) === modoAntes && await claseP() && await js(`!!__em3d.ajustes.docente`), 'ni cambian de sección ni salen del Modo docente');
   await js(`document.getElementById('prueba-campo').blur()`);
   // ya fuera del campo, las mismas teclas sí valen
   await tecla('ArrowRight', { mod: MOD.alt });
   await tecla('ArrowLeft', { mod: MOD.alt });
-  comprobar(await js(`window.__pasos`) === 2, '⌥← y ⌥→ fuera del campo cambian de parada en Modo docente');
+  comprobar(await js(`window.__pasos`) === 2, '⌥← y ⌥→ fuera del campo pasan los momentos en Modo docente');
   await js(`document.getElementById('prueba-campo').remove(); __em3d.ponerDocente(false); __em3d.pasoRuta && 0;`);
 
   /* ================= 5. Teclas alternativas ================= */
   log('\n=== 5. ⌥R, ⌥T, ⌥I, ⌘?, ⌃⌘F ===');
   await tecla('r', { code: 'KeyR', mod: MOD.alt });
-  comprobar(await claseP(), '⌥R activa el Modo presentación');
+  await cerrarDialogos(); // al entrar ofrece «Elegir la clase»
+  comprobar(await claseP(), '⌥R activa el Modo docente');
   await tecla('r', { code: 'KeyR', mod: MOD.alt });
   comprobar(!(await claseP()), '⌥R lo desactiva');
   await tecla('t', { code: 'KeyT', mod: MOD.alt });
+  await cerrarDialogos();
   comprobar(await js(`!!__em3d.ajustes.docente`), '⌥T activa el Modo docente');
   await tecla('t', { code: 'KeyT', mod: MOD.alt });
   comprobar(!(await js(`!!__em3d.ajustes.docente`)), '⌥T lo desactiva');
   // con ® (lo que escribe ⌥R en Mac) y con la letra normal
   await tecla('®', { code: 'KeyR', mod: MOD.alt });
+  await cerrarDialogos();
   comprobar(await claseP(), '⌥R vale aunque la tecla escriba ® (se lee e.code)');
   await tecla('r', { code: 'KeyR', mod: MOD.alt });
   await js(`window.__pc = 0; __em3d.pantallaCompleta = () => { window.__pc++; };`);

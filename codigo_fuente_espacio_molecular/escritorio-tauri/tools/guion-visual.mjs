@@ -14,7 +14,7 @@ const CICLO = ['inicio/tarjetas', 'materia/mezclas', 'estequiometria/limitante',
   'materia/estados', 'enlace/ionico', 'cotidianas/oxidacion'];
 
 export async function correr(h) {
-  const { c, js, esperar, log, falla, comprobar, clic, ir, solapes, captura, errores, panel, mouseFuera } = h;
+  const { c, js, esperar, log, falla, comprobar, clic, ir, solapes, captura, errores, panel, mouseFuera, controlesSala } = h;
   const [W] = h.tam;
   const DIR = path.resolve(import.meta.dirname, '..', 'verificacion', 'visual');
   fs.mkdirSync(DIR, { recursive: true });
@@ -248,14 +248,14 @@ export async function correr(h) {
   await revisar('valla');
   for (const estado of ['plegado', 'abierto']) { await panel(estado); await esperar(700); await foto(`valla-${estado}`); }
 
-  // ---------- 6b · Modo docente (letras al 130 %): botón, ventana y los dos modelos sin solapes ----------
+  // ---------- 6b · Modo docente: botón, ventana y los dos modelos sin solapes ----------
   if (primero) {
     log('· Modo docente');
     const f4 = async () => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key: 'F4', code: 'F4', windowsVirtualKeyCode: 115 }); await esperar(1500); };
-    await f4();
+    await f4(); await escape(); // F4 ofrece «Elegir la clase»: Esc la cierra y deja el modo
     comprobar(await js(`document.getElementById('app').classList.contains('docente')`), 'F4 activa el Modo docente');
     for (const [k, parte] of [['materia/mezclas', 'Disolver en agua'], ['estequiometria/limitante', 'Valla de hierro'], ['estequiometria/molar', ''], ['enlace/formacion', '']]) {
-      await entrar(k);
+      await entrar(k); await controlesSala();
       if (parte) await clic('.segb', parte, { pausa: 1000 });
       await mouseFuera(); await esperar(800);
       const sD = await solapes();
@@ -263,7 +263,7 @@ export async function correr(h) {
       if (parte) await revisar(`docente-${k.replace('/', '-')}`);
       else await foto(`docente-${k.replace('/', '-')}`);
     }
-    await entrar('estequiometria/molar');
+    await entrar('estequiometria/molar'); await js(`__em3d.momentos.ver('leer')`); await esperar(400);
     await clic('.limites-modelo .baccion', '', { pausa: 600 });
     const dd = await js(`(()=>{const d = document.getElementById('limitesModelo'); if (!d || d.hidden) return null; const r = d.querySelector('.ayuda-caja, .dlg-caja')?.getBoundingClientRect() || d.getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })()`);
     comprobar(dd === true, 'docente: la ventana «Límites del modelo» cabe en la pantalla');

@@ -1,6 +1,6 @@
 // Verificación de la expansión v2.0 sobre el archivo suelto, SIN abrir ventanas (Edge sin pantalla):
 // recorre todas las secciones y la pantalla de inicio, anota todo error de consola, revisa que los controles no se
-// solapen con el panel abierto, plegado y oculto ni al presentar, y saca capturas. También busca botones cortados o fuera
+// solapen con el panel abierto, plegado y oculto ni en el Modo docente, y saca capturas. También busca botones cortados o fuera
 // de la vista, contenido que no se alcanza deslizando y cajas aplastadas (en las secciones y en las ventanas), y mide
 // cuánto espacio recibe el modelo.
 //
@@ -8,7 +8,7 @@
 //
 //   node tools/verificar-v2.mjs                  (antes: node ../tools/build.mjs)
 //   node tools/verificar-v2.mjs --salida=fase1-v2 --solo=modelos-cuatro --guion=cuatro
-//   --paneles=abierto                            (solo un estado: abierto, plegado, oculto, presentar)
+//   --paneles=abierto                            (solo un estado: abierto, plegado, oculto, docente)
 //   --docente=si                                 (con el Modo docente activado)
 //   --tactil=si                                  (los tamaños de celular, como con el dedo)
 //   --solo=ventanas                              (solo Ayuda, Guía, Ajustes, Cuaderno, Ticket, Glosario, Preset y menús)
@@ -38,7 +38,7 @@ const SUELTO = path.resolve(FUENTE, arg('archivo', 'dist/Espacio_Molecular_3D.ht
 // otros tamaños: --tamanos=390x844,844x390
 const TAMANOS = arg('tamanos', '1366x768,1920x1080,844x390,390x844').split(',').map((t) => t.split('x').map(Number));
 const DOCENTE = arg('docente', '') === 'si', DEDO = arg('tactil', '') === 'si';
-const PANELES = arg('paneles', 'abierto,plegado,oculto,presentar').split(',');
+const PANELES = arg('paneles', DOCENTE ? 'docente' : 'abierto,plegado,oculto,docente').split(',');
 
 fs.mkdirSync(SALIDA, { recursive: true });
 const informe = [];
@@ -46,7 +46,7 @@ const log = (s) => { console.log(s); informe.push(s); };
 
 // --url=http://127.0.0.1:8765/ prueba la web servida (ver servidor-local.mjs) en vez del archivo suelto
 const nav = await abrirEdge({ aqui: AQUI, pagina: SUELTO, url: arg('url', ''), puerto: Number(arg('puerto', '9336')), prefijo: 'v2', tactil: DEDO });
-const { c, errores, tam, ir, quieta, terminar } = nav;
+const { c, errores, tam, ir, quieta, docente, terminar } = nav;
 const TEMA = arg('tema', ''), PAUSA = Number(arg('pausa', '0')), SUFIJO = `${TEMA ? `_${TEMA}` : ''}${DOCENTE ? '_docente' : ''}${DEDO ? '_tactil' : ''}`;
 if (TEMA || DOCENTE) { await c.eval(`localStorage.setItem('em3d-ajustes', JSON.stringify(${JSON.stringify({ v: 2, ...(TEMA ? { tema: TEMA } : {}), ...(DOCENTE ? { docente: true } : {}) })}))`); await nav.abrirPagina(); }
 const PERFIL_CAPTURAS = SALIDA;
@@ -64,7 +64,6 @@ const panelEn = async (estado) => {
   await esperar(180);
 };
 const panelAhora = () => c.eval(`(()=>{const p=document.getElementById('panel').classList; return p.contains('oculto') ? 'oculto' : p.contains('plegado') ? 'plegado' : 'abierto';})()`);
-const presentar = async (si) => { await c.eval(`document.getElementById('${si ? 'btnPresentar' : 'salirPres'}').click()`); await esperar(80); if (si) await quieta(); };
 
 // píxeles distintos entre dos capturas
 const distintos = (a, b) => { let n = 0; for (let i = 0; i < a.rgba.length; i += 4) if (Math.max(Math.abs(a.rgba[i] - b.rgba[i]), Math.abs(a.rgba[i + 1] - b.rgba[i + 1]), Math.abs(a.rgba[i + 2] - b.rgba[i + 2])) > 12) n++; return n; };
@@ -153,7 +152,7 @@ for (const t of TAMANOS) {
   if (lista.length) await ir('libre', 300);
   const celular = Math.min(...t) <= 520, entrada = celular || t[0] >= 1600 ? 'oculto' : 'plegado';
   for (const s of lista) {
-    if (!s.startsWith('inicio')) await panelEn(entrada);
+    if (!s.startsWith('inicio') && !DOCENTE) await panelEn(entrada);
     if (PAUSA) await ir(s, PAUSA); else { await ir(s, 300); await quieta(); }
     const inicio = s.startsWith('inicio');
     if (!inicio) {
@@ -165,14 +164,14 @@ for (const t of TAMANOS) {
     if (REPOSO) await revisarReposo(s);
     await captura(`${s}_${t[0]}x${t[1]}${SUFIJO}`);
     for (const estado of inicio ? ['abierto'] : PANELES.filter((e) => !celular || e !== 'plegado')) {
-      if (estado === 'presentar') {
-        await panelEn(entrada); await presentar(true);
+      if (estado === 'docente') {
+        if (!DOCENTE) { await panelEn(entrada); await docente(true); }
         const p = await c.eval(JS_ESPACIO);
-        Object.assign(m[s], { altoPresentar: p.alto, distanciaPresentar: p.distancia });
+        Object.assign(m[s], { altoDocente: p.alto, distanciaDocente: p.distancia });
       } else if (!inicio && await panelAhora() !== estado) await panelEn(estado);
       // si algo falla y no se sabía, queda la captura de ese estado
       if (await revisarVista(s, estado)) await captura(`${s}_${estado}_${t[0]}x${t[1]}${SUFIJO}`);
-      if (estado === 'presentar') await presentar(false);
+      if (estado === 'docente' && !DOCENTE) await docente(false);
     }
   }
   if (VENTANAS) await revisarVentanas(t);

@@ -9,7 +9,7 @@ import { SECCIONES } from './edge.mjs';
 import { OAS } from '../../src/curriculo.js';
 
 export async function correr(h) {
-  const { c, js, esperar, log, falla, comprobar, clic, mouseFuera, captura, solapes, ir, panel, ponerTam } = h;
+  const { c, js, esperar, log, falla, comprobar, clic, mouseFuera, captura, solapes, ir, panel, ponerTam, docente } = h;
   const [W, H] = h.tam;
   const chico = H < 520;
   const { jugar } = ayudantes(h);
@@ -58,7 +58,7 @@ export async function correr(h) {
   comprobar(await visible('#btnMas'), 'el botón «Más», donde está «Clase», está a la vista');
   await sinSolapes('sección con el botón «Clase»');
   await clic('#btnClase');
-  comprobar((await cuantos('#claseCaja .cl-op')) === 5 && await visible('#claseCaja'), '«Clase» abre sus 5 herramientas (cuaderno, ticket, glosario, preset y modo docente)');
+  comprobar((await cuantos('#claseCaja .cl-op')) === 5 && await visible('#claseCaja'), '«Clase» abre sus 5 herramientas (cuaderno, ticket, glosario, clase guardada y modo docente)');
   comprobar(await dentro('#claseCaja'), 'la ventanita de «Clase» cabe en la pantalla');
   await foto('01-clase');
   await cerrar();
@@ -72,10 +72,10 @@ export async function correr(h) {
       await foto(`chico-${id}`);
       await cerrar();
     }
-    await tecla('F4', { pausa: 1200 });
+    await tecla('F4', { pausa: 1200 }); await cerrar(); // F4 ofrece «Elegir la clase»: Esc la cierra y deja el modo
     comprobar(await js(`document.getElementById('app').classList.contains('docente')`), 'F4 activa el modo docente');
-    comprobar(await visible('#chipDocente'), 'el aviso «Docente» está a la vista');
-    comprobar(await dentro('#vistaCtl'), 'los botones de arriba caben en la pantalla');
+    comprobar(await visible('#docTitulo') && await visible('#docFranja') && !(await visible('#arribaIzq')), 'quedan el título y la franja, sin los botones de siempre');
+    comprobar(await dentro('#docTitulo') && await dentro('#docFranja'), 'el título y la franja caben en la pantalla');
     await foto('chico-docente');
     await tecla('F4', { pausa: 800 });
     await celularAcostado();
@@ -150,82 +150,53 @@ export async function correr(h) {
   const normales = [];
   for (const s of PARA_LETRAS) { await ir(s, 2000); normales.push(await letraMenor()); }
   await tecla('F4', { pausa: 1500 });
-  comprobar(await js(`document.getElementById('app').classList.contains('docente')`), 'F4 activa el modo docente');
-  comprobar(await visible('#chipDocente') && await visible('#guionOA'), 'se ven el aviso «Docente» y la ruta por objetivo');
+  comprobar(await visible('.ec-lista'), 'al entrar ofrece «Elegir la clase»');
+  await cerrar();
+  comprobar(await js(`document.getElementById('app').classList.contains('docente')`), 'F4 activa el modo docente y Esc cierra solo la ventana');
+  comprobar(await visible('#docParada') && await visible('#docFranja') && !(await visible('#arribaIzq')), 'se ven la parada de la clase y los momentos, sin el riel');
   for (let i = 0; i < PARA_LETRAS.length; i++) {
     await ir(PARA_LETRAS[i], 2000);
     const n = await letraMenor();
     comprobar(n >= 21.5, `${PARA_LETRAS[i]}: el letrero más chico mide ${n} px por línea (normal: ${normales[i]})`);
   }
 
-  // una pregunta de cierre: tocar solo marca, “Mostrar respuesta” la corrige y recién ahí se guarda el avance
-  async function preguntaOculta(nombre, caja, correcta, alFinal) {
-    const antes = await avance();
-    if (caja === '.preguntas-caja') await clic('.preguntas-btn', '', { pausa: 600 });
-    await clic(`${caja} .preg > .btn`, correcta, { pausa: 700 });
-    const t = await texto(`${caja} .preg`);
-    comprobar(!/[✓✗]|Todavía no/.test(t), `${nombre}: al tocar no dice si está bien`);
-    comprobar((await cuantos(`${caja} .preg .btn[data-elegida]`)) === 1, `${nombre}: la alternativa queda marcada`);
-    comprobar(await visible(`${caja} .preg .mostrar-resp`), `${nombre}: aparece «Mostrar respuesta»`);
-    comprobar((await avance()) === antes, `${nombre}: el avance no delata la respuesta (${antes})`);
-    await sinSolapes(`${nombre} antes de mostrar`);
-    await foto(`${alFinal}-oculta`);
-    await clic(`${caja} .preg .mostrar-resp`, '', { pausa: 900 });
-    comprobar((await texto(`${caja} .preg`)).includes('✓'), `${nombre}: «Mostrar respuesta» la corrige`);
-    comprobar((await avance()) !== antes, `${nombre}: el avance se guarda (${antes} → ${await avance()})`);
-    await foto(`${alFinal}-revelada`);
-    if (caja === '.preguntas-caja') await clic('.preguntas-btn', '', { pausa: 400 });
-    await mouseFuera();
+  // la pregunta del momento: sin alternativas ni respuesta hasta pedirlas
+  for (const [s, n] of [['sustancias-alotropos', '03-alotropos'], ['conservacion-abierto', '04-conservacion']]) {
+    await ir(s, 2000); const antes = await avance();
+    await tecla('p', { pausa: 600 });
+    comprobar(await visible('#docPregunta .doc-q') && !(await visible('#docPregunta .doc-r')) && !(await visible('#docPregunta .doc-ops')), `${s}: la pregunta sale sin alternativas ni respuesta`);
+    await sinSolapes(`${s} con la pregunta`); await foto(`${n}-oculta`);
+    await clic('#docPregunta .mostrar-resp', '', { pausa: 600 });
+    comprobar(await visible('#docPregunta .doc-r'), `${s}: «Mostrar respuesta» la muestra en la misma franja`);
+    comprobar((await avance()) === antes, `${s}: el avance no cambia`);
+    await sinSolapes(`${s} con la respuesta`); await foto(`${n}-revelada`);
+    await cerrar();
+    comprobar(!(await visible('#docPregunta')) && await js(`__em3d.ajustes.docente`), `${s}: Esc guarda la pregunta y sigue el modo`);
   }
-  await ir('sustancias-alotropos', 2000);
-  await jugar(900);
-  comprobar(await js(`__em3d.anuncio.hayPregunta()`), 'alótropos: sale la pregunta de cierre');
-  await clic('.preguntas-btn', '', { pausa: 600 });
-  const primera = await js(`document.querySelector('.preguntas-caja .preg > .btn').textContent`);
-  await clic('.preguntas-btn', '', { pausa: 400 });
-  await preguntaOculta('alótropos', '.preguntas-caja', primera, '03-alotropos');
-
-  await ir('conservacion-abierto', 2000);
-  await jugar(900);
-  comprobar(await js(`__em3d.anuncio.hayPregunta()`), 'sistema abierto y cerrado: sale la pregunta de cierre');
-  await clic('.preguntas-btn', '', { pausa: 600 });
-  const prim2 = await js(`document.querySelector('.preguntas-caja .preg > .btn').textContent`);
-  await clic('.preguntas-btn', '', { pausa: 400 });
-  await preguntaOculta('conservación', '.preguntas-caja', prim2, '04-conservacion');
-
-  await ir('modelos-cuatro', 2500);
-  await jugar(1200);
-  comprobar(await visible('#fraseCaja .preg'), 'cuatro elementos: sale la pregunta');
-  await preguntaOculta('cuatro elementos', '#fraseCaja', 'No', '05-cuatro');
-
-  await ir('tabla-propiedades', 2000);
-  await clic('#app .segb', 'Prediga y pruebe', { pausa: 700 });
-  await clic('#barra .baccion', '', { pausa: 700 });
-  if (await visible('#fraseCaja .preg .btn')) {
-    await clic('#fraseCaja .preg .btn', '', { pausa: 500 });
-    let hay = false;
-    for (let i = 0; i < 40 && !hay; i++) { await esperar(500); hay = await visible('#fraseCaja .preg .mostrar-resp'); }
-    comprobar(hay, 'metales: al terminar la prueba ofrece «Mostrar respuesta»');
-    comprobar(!/Acertó|No fue así/.test(await texto('#fraseCaja')), 'metales: no dice si acertó antes de mostrar');
-    await foto('06-metales-oculta');
-    await clic('#fraseCaja .preg .mostrar-resp', '', { pausa: 700 });
-    comprobar(/Acertó|No fue así/.test(await texto('#fraseCaja')), 'metales: «Mostrar respuesta» dice si acertó');
-  } else falla('metales: no salió la predicción');
 
   /* ---------- ruta por objetivo ---------- */
   await ir('sustancias-zoom', 1800);
   const ruta = OAS.find((o) => o.id === '8-13').secciones;
   const aqui = () => js(`[__em3d.modoId, __em3d.subId]`);
-  comprobar((await texto('#guionOA .go-cnt')) === `1 de ${ruta.length}`, `la ruta parte en 1 de ${ruta.length}`);
+  const parada = () => js(`(()=>{const c=__em3d.clase.actual(); return [c.pos + 1, c.secciones.length];})()`);
+  await js(`__em3d.darClase('8-13')`); await esperar(1500);
+  comprobar((await parada()).join(' de ') === `1 de ${ruta.length}` && (await texto('#docParada')).includes(`1 de ${ruta.length}`), `la clase parte en 1 de ${ruta.length}`);
+  // al final de los momentos, Av Pág avisa y recién la segunda cambia de sección
   for (let i = 1; i <= 3; i++) {
+    await js(`(()=>{const m=__em3d.momentos; m.ir(m.estado().n - 1); for (let k=0;k<8&&m.animando();k++) m.completar();})()`); await esperar(500);
+    await js(`__em3d.momentos.completar()`); await esperar(200);
+    const antes = (await aqui()).join('/');
+    await tecla('PageDown', { pausa: 400 });
+    comprobar((await aqui()).join('/') === antes, `parada ${i}: una pulsación en el último momento no cambia de sección`);
     await tecla('PageDown', { pausa: 1500 });
     const [m, s] = await aqui();
-    comprobar(m === ruta[i][0] && (ruta[i][1] === null || s === ruta[i][1]) && (await texto('#guionOA .go-cnt')) === `${i + 1} de ${ruta.length}`, `Av Pág va a la parada ${i + 1}: ${m}/${s}`);
+    comprobar(m === ruta[i][0] && (ruta[i][1] === null || s === ruta[i][1]) && (await parada())[0] === i + 1, `la segunda va a la parada ${i + 1}: ${m}/${s}`);
   }
-  await tecla('PageUp', { pausa: 1500 });
-  comprobar((await aqui())[1] === ruta[2][1], 'Re Pág vuelve a la parada anterior');
-  await clic('#guionOA .go-sig', '', { pausa: 1500 });
-  comprobar((await aqui())[1] === ruta[3][1], 'el botón «Siguiente» avanza en la ruta');
+  await clic('#docParada', '', { pausa: 600 });
+  comprobar((await cuantos('#docParadas .doc-parada')) === ruta.length, `la lista muestra las ${ruta.length} paradas`);
+  await sinSolapes('lista de paradas'); await foto('06-paradas');
+  await clic('#docParadas .doc-parada:nth-of-type(6)', '', { pausa: 1500 });
+  comprobar((await parada())[0] === 6, 'tocar una parada de la lista salta a ella');
 
   for (const s of ['enlace-ionico', 'experimentos-temperatura', 'conservacion-datos', 'nomenclatura-fabrica', 'estequiometria-mol', 'libre', 'tabla-tabla3d']) {
     await ir(s, 2200);
@@ -235,11 +206,7 @@ export async function correr(h) {
   }
   await ir('enlace-ionico', 1500);
   await tecla('F2', { pausa: 900 });
-  comprobar(await visible('#chipDocente') && !(await visible('#btnAjustes')), 'en presentación queda solo el aviso «Docente»');
-  await foto('08-docente-presentacion');
-  await tecla('F2', { pausa: 900 });
-  await clic('#chipDocente', '', { pausa: 900 });
-  comprobar(!(await js(`document.getElementById('app').classList.contains('docente')`)) && !(await visible('#guionOA')), 'el aviso «Docente» sale del modo');
+  comprobar(!(await js(`__em3d.ajustes.docente`)) && await visible('#arribaIzq'), 'F2 es el mismo modo: también sale');
 
   /* ---------- cuaderno: imágenes ---------- */
   // Decodifica la última imagen guardada: cuánto difiere del fondo y cuánto es negro en la parte de la vista 3D
@@ -361,17 +328,18 @@ export async function correr(h) {
   await foto('12-mapa-ticket');
 
   await ir('tabla-tabla3d', 1800);
-  await tecla('F4', { pausa: 1200 });
+  await docente(true);
   await tecla('t', { pausa: 700 });
-  await clic('#ticket .tk-preg:nth-of-type(1) .tk-op', '', { pausa: 300 });
+  comprobar(await js(`getComputedStyle(document.querySelector('#ticket .tk-op')).pointerEvents`) === 'none', 'ticket proyectado: las alternativas se leen, no se marcan');
   comprobar((await cuantos('#ticket .preg-res')) === 0 && (await cuantos('#ticket .mostrar-resp')) === 2, 'ticket en modo docente: respuestas ocultas');
   await ventana('ticket', 'Ticket en modo docente');
-  await clic('#ticket .tk-proyectar', '', { pausa: 500 });
-  comprobar(!(await visible('#ticket .tk-final')) && !(await visible('#ticket .mostrar-resp')), 'ticket proyectado: solo las preguntas');
+  comprobar(!(await visible('#ticket .tk-final')) && await visible('#ticket .mostrar-resp'), 'en Modo docente el ticket abre ya proyectado: las preguntas y «Mostrar respuesta»');
+  await clic('#ticket .mostrar-resp', '', { pausa: 500 });
+  comprobar((await cuantos('#ticket .preg-res')) === 1, 'ticket proyectado: «Mostrar respuesta» muestra una');
   await ventana('ticket', 'Ticket proyectado');
   await foto('13-ticket-proyectado');
   await cerrar();
-  await tecla('F4', { pausa: 900 });
+  await docente(false);
 
   /* ---------- glosario ---------- */
   const escribir = async (t) => {
@@ -539,7 +507,7 @@ export async function correr(h) {
 
   /* ---------- las 92 secciones con el modo docente encendido (solo a 1366×768, el proyector más justo) ---------- */
   if (W !== 1366) return;
-  await tecla('F4', { pausa: 1200 });
+  await docente(true);
   let conSolapes = 0;
   const sinNombre = new Set();
   for (const s of SECCIONES) {

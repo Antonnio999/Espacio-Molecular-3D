@@ -55,9 +55,11 @@ export function ayudantes(h) {
     return { n, menor: +menor.toFixed(1), chicos, fuera };
   })()`);
   // captura + solapes + letreros, con el panel abierto y oculto
+  // en el Modo docente no hay recuadro que abrir ni ocultar: se revisa la sala, tal como se proyecta
   async function revisar(nombre) {
-    for (const estado of ['abierto', 'oculto']) {
-      await panel(estado); await esperar(1300); await mouseFuera(); await esperar(300);
+    const sala = await js(`!!__em3d.ajustes.docente`);
+    for (const estado of sala ? ['sala'] : ['abierto', 'oculto']) {
+      if (!sala) await panel(estado); await esperar(1300); await mouseFuera(); await esperar(300);
       const s = await solapes();
       comprobar(!s.length, `${nombre} [${estado}] sin solapes${s.length ? `: ${s.join(' · ')}` : ''}`);
       const L = await letreros();
@@ -65,7 +67,7 @@ export function ayudantes(h) {
       comprobar(!L.fuera.length, `${nombre} [${estado}] letreros dentro de la zona libre${L.fuera.length ? `: ${L.fuera.slice(0, 6).join(' · ')}` : ''}`);
       await foto(`${nombre}-${estado}`);
     }
-    await panel('abierto'); await esperar(500);
+    if (!sala) await panel('abierto'); await esperar(500);
   }
   return { W, foto, enPantalla, tocar, vida, seccion, anuncio, alFinal, jugar, rapido, responder, hayPregunta, abrirPreguntas, cerrarPreguntas, textoPregunta, letreros, revisar };
 }
