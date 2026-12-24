@@ -76,6 +76,7 @@ for (const [s, x] of Object.entries(MOMENTOS)) {
   if (f && o.id !== '*') ok(`${s}: existe la pregunta «${o.id}»`, new RegExp(`(id: '${o.id}'|caso\\('${o.id}')`).test(leer(f)));
 }
 // Anexo 3 de PLAN_1.4.0.md: 22 nuevas y 7 reformuladas, con la redacción exacta que se aprobó
+// (la de Litio se cambió al cierre: la escena parte con las piscinas a la vista y la anterior se contestaba sola)
 const NUEVAS = {
   libre: [1, 'predecir', 'Vamos a unir hidrógenos a un carbono. ¿Cuántos aceptará? ¿Por qué no más?', 'Cuatro: el carbono comparte sus 4 electrones de valencia y completa 8.'],
   'materia-mezclas': [3, 'predecir', 'Echamos sal al agua y deja de verse. ¿Desapareció? ¿Cómo lo comprobarían?', 'No: sus partículas quedan repartidas entre las del agua. La masa es la misma y, si el agua se evapora, la sal vuelve a verse.'],
@@ -85,7 +86,7 @@ const NUEVAS = {
   'entorno-corteza': [1, 'explicar', 'El oxígeno es casi la mitad de la masa de las rocas. ¿Dónde está, si no es gas?', 'Unido al silicio, al aluminio y a otros elementos: ahí no es O₂.'],
   'entorno-chon': [1, 'observar', 'Sigan un carbono y un hidrógeno: ¿cuántos enlaces forma cada uno?', 'El carbono 4 y el hidrógeno 1, en todas las moléculas de la escena.'],
   'entorno-bio': [3, 'observar', '¿Qué elementos se repiten en casi todas estas moléculas?', 'Carbono, hidrógeno y oxígeno; algunas también llevan nitrógeno, fósforo o azufre.'],
-  'entorno-litio': [1, 'predecir', 'El litio está disuelto en salmuera. ¿Cómo sacarían el agua sin gastar combustible?', 'Con pozas al sol: el agua se evapora y el litio queda más concentrado.'],
+  'entorno-litio': [1, 'predecir', 'El sol evaporará el agua de estas piscinas. ¿Qué pasará con el litio disuelto?', 'Se queda en la salmuera: solo se evapora el agua. Por eso el litio pasa de 0,2 % a cerca de 6 %.'],
   'modelos-dalton': [1, 'predecir', 'El CO tiene 16 g de oxígeno por cada 12 g de carbono. ¿Cuántos gramos tendrá el CO₂?', '32 g: el doble exacto. Calza con átomos enteros, que no se parten.'],
   'modelos-thomson': [1, 'predecir', 'Vamos a encender las placas. Si el haz tiene carga negativa, ¿hacia cuál se curvará?', 'Hacia la placa positiva: cargas distintas se atraen.'],
   'modelos-cuantico': [1, 'predecir', 'Si los electrones fueran solo bolitas, ¿cuántas bandas marcarían en la pantalla?', 'Dos. Aparecen muchas franjas: también se comportan como ondas.'],

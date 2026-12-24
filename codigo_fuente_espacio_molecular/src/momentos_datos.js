@@ -56,7 +56,7 @@ export const MOMENTOS = {
   'entorno-litio': {
     reabrir: true,
     m: [m('Salar', ['elige', '1 · Salar']), m('Planta', ['elige', '2 · Planta']), m('Batería que se carga', ['elige', '3 · Batería'], ['gancho', 'cargada', 0.15], ['toca', '⚡ Cargar']), m('Batería en uso', ['elige', '3 · Batería'], ['gancho', 'cargada', 1], ['toca', 'Usar el celular'])],
-    p: predecir(1, { q: 'El litio está disuelto en salmuera. ¿Cómo sacarían el agua sin gastar combustible?', r: 'Con pozas al sol: el agua se evapora y el litio queda más concentrado.' }),
+    p: predecir(1, { q: 'El sol evaporará el agua de estas piscinas. ¿Qué pasará con el litio disuelto?', r: 'Se queda en la salmuera: solo se evapora el agua. Por eso el litio pasa de 0,2 % a cerca de 6 %.' }),
   },
 
   /* ---------- la química de la vida ---------- */
