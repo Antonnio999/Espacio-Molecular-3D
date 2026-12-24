@@ -4,18 +4,21 @@
 //   · los de alerta pasan adelante de los demás que esperan
 //   · un texto repetido no se encola: si es el que se ve, su tiempo parte de nuevo
 //   · hay a lo más TOPE avisos, contando el que se ve: si sobran, se descarta el más antiguo de los que esperan
+//   · Modo docente: los que explican lo que se está viendo (explica: true) se guardan (retener) y salen con «Mostrar
+//     respuesta» (soltar). Los de error o seguridad, y los que dicen por qué un botón no hace nada, se muestran igual
 export const MINIMO = 1500, TOPE = 3;
 const mismo = (a, b) => a.html === b.html;
 
 export function crearCola({ minimo = MINIMO, tope = TOPE } = {}) {
-  let actual = null, espera = [];
+  let actual = null, espera = [], reteniendo = false, guardados = [];
   const mostrar = (av) => { actual = av ? { ...av, visto: 0, queda: av.dura } : null; };
   const siguiente = () => mostrar(espera.shift() || null);
-  return {
+  const cola = {
     actual: () => actual,
     enEspera: () => espera.map((a) => a.html),
     /** { html, nivel, dura } → true si cambió lo que se ve */
     poner(av) {
+      if (reteniendo && av.explica) { guardados = [...guardados.filter((x) => !mismo(x, av)), av].slice(-tope); return false; }
       if (!actual) { mostrar(av); return true; }
       if (mismo(actual, av)) { Object.assign(actual, { nivel: av.nivel, queda: av.dura, visto: 0 }); espera = []; return true; } // volvió a pasar: lo que esperaba ya es viejo
       espera = espera.filter((x) => !mismo(x, av));
@@ -34,6 +37,12 @@ export function crearCola({ minimo = MINIMO, tope = TOPE } = {}) {
       return true;
     },
     cerrar: siguiente, // la × cierra el que se ve
-    vaciar() { actual = null; espera = []; },
+    vaciar() { actual = null; espera = []; guardados = []; },
+    /** Modo docente: desde ahora los avisos que explican se guardan; con false se vuelve a lo normal y lo guardado se olvida */
+    retener(si) { reteniendo = !!si; guardados = []; },
+    guardados: () => guardados.map((a) => a.html),
+    /** muestra lo guardado y deja de guardar → true si cambió lo que se ve */
+    soltar() { reteniendo = false; const l = guardados; guardados = []; return l.map((av) => cola.poner(av)).some(Boolean); },
   };
+  return cola;
 }

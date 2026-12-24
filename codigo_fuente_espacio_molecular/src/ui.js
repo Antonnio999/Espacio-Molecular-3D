@@ -1,7 +1,8 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
 import { MAC, accionMac } from './plataforma.js';
-import { estado as estadoDe, total as totalDe, irPaso } from './reproductor_calc.js';
+import { estado as estadoDe, total as totalDe, irPaso, durDe } from './reproductor_calc.js';
+import { limitesTramo } from './momentos_calc.js';
 import { crearCola } from './avisos_cola.js';
 // celular acostado: poco alto. Ahí los recuadros parten plegados y se abre uno a la vez
 export const ACOSTADO = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
@@ -36,14 +37,15 @@ export function destinoAvisos(el) { destino = el || null; }
 // ¿se está viendo el contenido del recuadro izquierdo?
 export function panelALaVista() {
   const p = document.getElementById('panel');
-  return !!p && !p.classList.contains('oculto') && !p.classList.contains('plegado') && !document.getElementById('app').classList.contains('presentar');
+  return !!p && !p.classList.contains('oculto') && !p.classList.contains('plegado') && p.getClientRects().length > 0; // (en el Modo docente está guardado)
 }
 export function hayDestino() { return !!(destino && destino.isConnected); }
 export function notaEstado(clase = '') { return h('p', { class: 'nota-estado ' + clase, hidden: true, role: 'status', 'aria-live': 'polite' }); }
-export function aviso(texto, tipo = 'info', ms) {
+// explica: true es para los que cuentan por qué pasó lo que se ve: en el Modo docente esperan a «Mostrar respuesta»
+export function aviso(texto, tipo = 'info', ms, { explica = false } = {}) {
   let el = destino && destino.isConnected ? destino : null;
   if (el && el.closest('#panel') && !panelALaVista()) el = null;
-  if (!el) { if (anuncios) anuncios.aviso(texto, tipo, ms); return; }
+  if (!el) { if (anuncios) anuncios.aviso(texto, tipo, ms, explica); return; }
   if (el._txt === texto && !el.hidden) { el.classList.remove('vieja'); reavivar(el, ms); return; }
   el._txt = texto;
   el.hidden = false;
@@ -211,7 +213,7 @@ export function respuestasALaVista(app) {
     for (const l of lineas) {
       if (!l.isConnected || l.hidden || hace > (l.matches('.resultado') ? 5000 : 1200)) continue; // un resultado puede tardar lo que dura el ensayo
       const t = l.querySelector('.ne-txt, p') || l, html = t.innerHTML.trim();
-      if (html) aviso(html, l.dataset.tipo || 'info');
+      if (html) aviso(html, l.dataset.tipo || 'info', undefined, { explica: l.matches('.resultado') });
     }
   }).observe(document.getElementById('panel'), { childList: true, subtree: true, characterData: true });
 }
@@ -334,10 +336,10 @@ function acomodar(caja) {
   const fija = ACOSTADO.matches && !!caja.closest('.dock, .ecuacion'), boton_ = VENTANAS.get(caja);
   for (const k of ['position', 'left', 'right', 'bottom', 'transform', 'maxHeight', 'overflow']) caja.style[k] = '';
   if (fija && boton_) {
-    const b = boton_.getBoundingClientRect(), z = b.width / boton_.offsetWidth || 1; // z: en Modo docente la barra va ampliada
-    Object.assign(caja.style, { position: 'fixed', left: '0px', right: 'auto', transform: 'none', overflow: 'auto', bottom: `${(window.innerHeight - b.top + 6) / z}px`, maxHeight: `${(b.top - 14) / z}px` });
+    const b = boton_.getBoundingClientRect();
+    Object.assign(caja.style, { position: 'fixed', left: '0px', right: 'auto', transform: 'none', overflow: 'auto', bottom: `${window.innerHeight - b.top + 6}px`, maxHeight: `${b.top - 14}px` });
     const w = caja.getBoundingClientRect().width;
-    caja.style.left = `${Math.max(8, Math.min(window.innerWidth - 8 - w, b.left + b.width / 2 - w / 2)) / z}px`;
+    caja.style.left = `${Math.max(8, Math.min(window.innerWidth - 8 - w, b.left + b.width / 2 - w / 2))}px`;
     return;
   }
   const r = caja.getBoundingClientRect();
@@ -518,6 +520,9 @@ export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opci
   }
   el.poner = (id) => elegir(id, false);
   el.paso = paso;
+  el.elegir = (id) => elegir(id);
+  el.valor = () => actual;
+  el.items = items;
   el.marcar = (id, hecho) => { const b = rejilla.querySelector(`[data-id="${id}"]`); if (b) b.classList.toggle('hecho', !!hecho); };
   app.carrusel = el;
   pintar();
@@ -550,7 +555,7 @@ export function botonAccion({ icono = IC.play, texto = '', alPresionar, titulo }
    así se puede pausar, repetir, saltar de paso y mostrar dos vistas sincronizadas. */
 const VELOCIDADES = [0.5, 1, 2];
 export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
-  let lista = pasos, t = 0, vel = 1, andando = false, previo = '';
+  let lista = pasos, t = 0, vel = 1, andando = false, previo = '', alto = null; // alto: dónde se detiene solo (tramo)
   const total = () => totalDe(lista);
   const principal = botonAccion({ ...accion, alPresionar: () => (andando ? pausar() : reproducir()) });
   const reset = h('button', { class: 'rp-b', title: 'Volver al principio', 'aria-label': 'Volver al principio', html: IC.reiniciar, onclick: () => reiniciar() });
@@ -580,23 +585,30 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
     });
     if (alCambiar) alCambiar(e);
   }
-  function reproducir() { if (t >= total() - 1e-4) t = 0; andando = true; pintar(); }
-  function pausar() { andando = false; pintar(); }
-  function reiniciar() { t = 0; andando = false; pintar(true); }
+  function reproducir() { alto = null; if (t >= total() - 1e-4) t = 0; andando = true; pintar(); }
+  function pausar() { alto = null; andando = false; pintar(); }
+  function reiniciar() { alto = null; t = 0; andando = false; pintar(true); }
   // Elegir un paso lo deja en pausa al inicio del paso (Fase 10A); con { seguir: true } sigue reproduciendo, como antes
-  function ir(i, { seguir = false } = {}) { const r = irPaso(lista, i, { seguir }); t = r.t; andando = r.andando; pintar(true); }
+  function ir(i, { seguir = false } = {}) { alto = null; const r = irPaso(lista, i, { seguir }); t = r.t; andando = r.andando; pintar(true); }
+  // Un paso (o de uno a otro), de principio a fin, y se detiene ahí (Modo docente)
+  function tramo(i, hasta = i, corte = 1) { const r = limitesTramo(lista.map(durDe), i, hasta, corte); t = r.desde; alto = r.alto; andando = true; pintar(true); }
+  function completar() { if (!andando) return false; t = alto === null ? total() : alto; alto = null; andando = false; pintar(true); return true; }
   el.estado = estado;
   el.reproducir = reproducir;
   el.pausar = pausar;
   el.reiniciar = reiniciar;
   el.ir = ir;
-  el.fijar = (seg) => { t = Math.min(total(), Math.max(0, seg)); andando = false; pintar(true); }; // deja la escena en un instante
+  el.tramo = tramo;
+  el.completar = completar;
+  el.cuantos = () => lista.length;
+  el.nombre = (i) => (lista[i] ? lista[i].t || '' : '');
+  el.fijar = (seg) => { alto = null; t = Math.min(total(), Math.max(0, seg)); andando = false; pintar(true); }; // deja la escena en un instante
   el.actualizar = (dt) => {
-    if (andando) { t = Math.min(total(), t + dt * vel); if (t >= total() - 1e-4) andando = false; }
+    if (andando) { const tope = alto === null ? total() : alto; t = Math.min(tope, t + dt * vel); if (t >= tope - 1e-4) { andando = false; alto = null; } }
     pintar();
     return estado();
   };
-  el.configurar = (nuevos, ac) => { lista = nuevos; t = 0; andando = false; armarPasos(); if (ac) principal.rotular(ac.texto, ac.icono); pintar(true); };
+  el.configurar = (nuevos, ac) => { lista = nuevos; alto = null; t = 0; andando = false; armarPasos(); if (ac) principal.rotular(ac.texto, ac.icono); pintar(true); };
   armarPasos(); pintar(true);
   return el;
 }
@@ -612,6 +624,34 @@ export function menuCapas(app, capas, { texto: rotulo = 'Capas' } = {}) {
   el.poner = (id, v) => interr[id] && interr[id].poner(v);
   return el;
 }
+
+/* ---------- registro de los controles de la sección: encontrarlos por su texto (momentos del Modo docente) ----------
+   Son los mismos de siempre, estén en la barra, en «Capas», en el panel o en un recuadro: aunque no se vean siguen en la página. */
+const DEL_MARCO = '#arribaIzq, #menu, #secciones, #portada, #pie, .doc-ui, .dlg, .ayuda, .preguntas-caja, .hoja-x, .an-x';
+const llano = (t) => String(t || '').normalize('NFC').replace(/[\s\u00A0]+/g, ' ').trim();
+const sinIcono = (t) => llano(t).replace(/^[^\p{L}\p{N}+−¿¡(«“]+/u, ''); // «↺ Vaciar» y «Vaciar» son el mismo botón
+export function textoControl(el) {
+  const p = el.querySelector('.ba-txt, .rp-t');
+  if (p) return llano(p.textContent);
+  if (!el.querySelector('kbd')) return llano(el.textContent) || llano(el.getAttribute('aria-label'));
+  const c = el.cloneNode(true); c.querySelectorAll('kbd').forEach((k) => k.remove());
+  return llano(c.textContent);
+}
+// ¿la sección lo tiene a mano ahora? (guardado en una ventanita cerrada cuenta; escondido por la escena, no)
+export const disponible = (el) => {
+  if (el.disabled) return false;
+  for (let n = el; n && n.id !== 'app'; n = n.parentElement) if ((n.hidden && !n.matches('.ventanita, #barra, .psec')) || n.style.display === 'none') return false;
+  return true;
+};
+/** El control con ese texto. en: solo dentro de lo que calce con ese selector o ese aria-label */
+export function buscarControl(app, texto, { en = '', que = 'button' } = {}) {
+  const T = llano(texto), S = sinIcono(texto);
+  const dentro = (el) => !en || [...app.raiz.querySelectorAll(/^[.#[]/.test(en) ? en : `[aria-label="${en}"]`)].some((c) => c.contains(el));
+  const l = [...app.raiz.querySelectorAll(que)].filter((el) => !el.closest(DEL_MARCO) && disponible(el) && dentro(el));
+  const nombre = (el) => (que === 'button' ? textoControl(el) : llano(el.getAttribute('aria-label')));
+  return l.find((el) => nombre(el) === T || llano(el.getAttribute('aria-label')) === T) || l.find((el) => sinIcono(nombre(el)) === S) || null;
+}
+export const encendido = (el) => ['aria-pressed', 'aria-selected', 'aria-checked'].some((k) => el.getAttribute(k) === 'true') || (el.type === 'checkbox' && el.checked);
 
 /* ---------- franja de subtítulo: una o dos líneas, con “Ver más” ---------- */
 export function franja() {
@@ -786,11 +826,14 @@ export function crearAnuncios(app) {
       if (nueva && !abierta && !menosMovimiento()) { btn.classList.remove('pulso'); void btn.offsetWidth; btn.classList.add('pulso'); }
       app.despertar && app.despertar();
     },
-    aviso(html, nivel = 'info', ms) {
+    aviso(html, nivel = 'info', ms, explica = false) {
       ultimo = { html, nivel };
-      if (!avisos.poner({ tipo: 'aviso', nivel, html, detalle: '', dura: ms || DURA.aviso })) return; // espera su turno
+      if (!avisos.poner({ tipo: 'aviso', nivel, html, detalle: '', dura: ms || DURA.aviso, explica })) return; // espera su turno
       pintar(); destello(); // si el aviso se repite, también se nota
     },
+    // Modo docente: guardar los avisos que explican hasta «Mostrar respuesta» (reglas en avisos_cola.js)
+    retener(si) { avisos.retener(si); },
+    soltarGuardados() { if (avisos.soltar()) { pintar(); destello(); } },
     hayPregunta: () => P.some((p) => !p.hecha), // alguna sin responder
     // una (por su id) o todas; sin ninguna, el botón desaparece
     quitarPregunta(id) {

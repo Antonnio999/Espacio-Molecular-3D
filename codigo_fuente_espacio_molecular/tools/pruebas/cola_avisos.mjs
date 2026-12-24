@@ -38,4 +38,20 @@ c = crearCola(); c.poner(av('A')); c.poner(av('B')); c.cerrar();
 ok(ve(c) === 'B', 'la × muestra el siguiente');
 c.poner(av('C')); c.vaciar();
 ok(ve(c) === null && !c.enEspera().length, 'al cambiar de sección se vacía');
+
+// Modo docente: lo que explica espera a «Mostrar respuesta»; lo de seguridad y lo que dice por qué algo no se puede, no
+const ex = (html, nivel) => ({ ...av(html, nivel), explica: true });
+c = crearCola(); c.retener(true);
+ok(!c.poner(ex('Bajó porque salió CO₂')) && ve(c) === null && c.guardados().join() === 'Bajó porque salió CO₂', 'reteniendo, el que explica se guarda');
+ok(c.poner(av('Hay una fuga', 'alerta')) && ve(c) === 'Hay una fuga', 'el de seguridad sale igual');
+ok(!c.poner(ex('Bajó porque salió CO₂')) && c.guardados().length === 1, 'guardado dos veces, queda una');
+c.cerrar();
+ok(c.soltar() && ve(c) === 'Bajó porque salió CO₂' && !c.guardados().length, 'al mostrar la respuesta sale lo guardado');
+c.pasar(MINIMO);
+ok(c.poner(ex('Y el otro')) && ve(c) === 'Y el otro', 'y desde ahí se muestran como siempre');
+c = crearCola(); c.retener(true); ['1', '2', '3', '4'].forEach((t) => c.poner(ex(t)));
+ok(c.guardados().join() === '2,3,4', 'se guardan los 3 últimos');
+c.vaciar(); ok(!c.guardados().length && !c.poner(ex('5')) && ve(c) === null, 'al cambiar de sección se olvidan y sigue reteniendo');
+c.retener(false); ok(!c.guardados().length && c.poner(ex('6')) && ve(c) === '6', 'fuera del Modo docente no se guarda nada');
+c = crearCola(); ok(c.poner(ex('A')) && !c.soltar(), 'sin nada guardado, soltar no cambia lo que se ve');
 console.log(`Todo bien (${n} comprobaciones de la cola de avisos)`);

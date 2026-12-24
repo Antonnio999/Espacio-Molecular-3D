@@ -44,6 +44,7 @@ export function taller(grupo) {
    preguntas: [{ id, q, op: [textos], ok: índice correcto, si: explicación, no: pista }] */
 // unaVez: la pregunta ya acertada no vuelve a salir, aunque la escena pase por el final otra vez
 export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
+  (app.cierresAqui = app.cierresAqui || []).push(...preguntas); // de ahí las toma la pregunta del Modo docente
   definirHitos(clave, preguntas.length); // siempre las de la app: el «2 de 4» de la sección no cambia con un preset (D18)
   // Preset de clase (capa no destructiva): sus preguntas se agregan a las de la sección o las reemplazan, pero nunca
   // marcan hitos. app.presetCierre(clave) → { preguntas: [{ id, q, op, ok, si, no, preset: true }], modo } o null.

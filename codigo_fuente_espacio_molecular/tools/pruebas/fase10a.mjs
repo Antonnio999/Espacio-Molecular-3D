@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano, topeAgranda, decidirLugar, guiaHasta } from '../../src/letreros_calc.js';
 import { irPaso, estado, avanzar, total } from '../../src/reproductor_calc.js';
 import { crearEfimeros } from '../../src/efimeros.js';
+import { limitesTramo } from '../../src/momentos_calc.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // letreros
 ok(factorAlto(8) > 1 && factorAlto(8) <= 1.9, 'agranda lo chico, con tope 1,9');
@@ -82,6 +83,10 @@ ok(avanzar(P, r.t, false, 1).t === r.t, 'en pausa el tiempo no avanza');
 let s = { t: 5.5, andando: true }; s = avanzar(P, s.t, s.andando, 1);
 ok(s.t === 6 && s.andando === false, 'al final se detiene');
 ok(estado(P, 6, false).fin === true, 'fin marcado');
+// un tramo (Modo docente) usa las mismas reglas: parte donde deja «ir» y se detiene sin entrar al paso siguiente
+const D = P.map((p) => p.dur || 3), tr = limitesTramo(D, 0);
+ok(tr.desde === irPaso(P, 0).t && estado(P, tr.alto, false).paso === 0 && estado(P, tr.alto, false).k > 0.999, 'un tramo termina dentro de su paso');
+ok(limitesTramo(D, 1, 'fin').alto === total(P), 'hasta el final: el tiempo completo');
 // efímeros
 const e = crearEfimeros(); let quitados = 0, cancel = 0;
 const nodo = () => ({ remove() { quitados++; }, setAttribute() {} });

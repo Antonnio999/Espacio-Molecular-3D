@@ -228,7 +228,7 @@ export function crearClickeables(app) {
     }
     return null;
   }
-  return {
+  const api = {
     // punto: dónde va el hotspot respecto del objeto (en sus unidades), o null para no ponerlo
     agregar(obj, { nombre, alClic, punto = [0, 1, 0], tam = 0.55 }) {
       const it = { obj, nombre, alClic, base: obj.scale.clone(), k: 0, punto: null };
@@ -244,6 +244,9 @@ export function crearClickeables(app) {
     quitar(obj) { const i = lista.findIndex(it => it.obj === obj); if (i >= 0) { const [it] = lista.splice(i, 1); if (it.punto) { it.punto.material.dispose(); obj.remove(it.punto); } } },
     alPasar(ray) { const it = buscar(ray); marcar(it); return it ? 'pointer' : false; },
     alTocar(ray) { const it = buscar(ray); if (!it) return false; marcar(null); it.alClic(); return true; },
+    // lo mismo que tocarlo con el mouse, por su nombre (Modo docente)
+    tocar(nombre) { const it = lista.find((x) => x.nombre === nombre && seVe(x.obj)); if (!it) return false; marcar(null); it.alClic(); return true; },
+    nombres: () => lista.map((it) => it.nombre),
     actualizar(dt, t) {
       const latido = menosMovimiento() ? 0 : 0.14 * Math.sin(t * 3.2);
       for (const it of lista) {
@@ -259,4 +262,6 @@ export function crearClickeables(app) {
       lista.length = 0; sobre = null; pista.remove();
     },
   };
+  (app.clics = app.clics || []).push(api); // main.js los olvida al cambiar de sección
+  return api;
 }
