@@ -2,20 +2,9 @@
 // siempre iguales, no pesan nada en el .html (cero imágenes) y se guardan en una caché. Dan "tacto" a las piezas:
 // grano de metal, óxido, vetas de madera, vidrio esmerilado y la sombra de contacto.
 import * as THREE from 'three';
+import { azar } from './arte3d.js'; // repetible: la misma textura en todos los equipos
 
 const cache = new Map();
-
-// azar repetible (mulberry32): la misma textura en todos los equipos
-function azar(semilla) {
-  let a = semilla >>> 0;
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function hacer(clave, n, pintar, { repetir = true, color = true } = {}) {
   if (cache.has(clave)) return cache.get(clave);

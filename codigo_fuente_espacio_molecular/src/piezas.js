@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LIVIANO } from './dispositivo.js';
 import { microtex } from './microtex.js';
+import { PERFILES, acabado, orillar } from './arte3d.js';
 
 /* ---------- estado común: calidad del vidrio y de las sombras ---------- */
 // transmisión (vidrio que deja ver y refracta lo de atrás): solo en equipos con tarjeta de video; las sombras de las
@@ -45,19 +46,7 @@ function degradar(app) {
   app.despertar();
 }
 
-/* ---------- perfiles torneados (radio, altura) ---------- */
 const V2 = (x, y) => new THREE.Vector2(x, y);
-// cada perfil sube por fuera, da la vuelta en el borde y baja por dentro hasta el centro del fondo
-const PERFILES = {
-  vaso: (r, a, g, f) => [[0, 0], [r * 0.62, 0], [r - 0.28, 0.03], [r - 0.07, 0.16], [r, 0.42], [r, a - 0.25], [r + 0.07, a - 0.1], [r + 0.09, a],
-    [r - g * 0.35, a + 0.02], [r - g, a - 0.12], [r - g, f + 0.5], [r - g - 0.1, f + 0.14], [r - g - 0.45, f], [0, f]],
-  // Erlenmeyer: cuerpo cónico y cuello angosto
-  matraz: (r, a, g, f) => { const c = r * 0.3; return [[0, 0], [r * 0.7, 0], [r - 0.22, 0.05], [r, 0.4], [c + 0.2, a * 0.62], [c, a * 0.7], [c, a - 0.22], [c + 0.12, a - 0.07], [c + 0.15, a],
-    [c - g * 0.35, a + 0.02], [c - g, a - 0.2], [c - g, a * 0.7], [c + 0.2 - g, a * 0.62], [r - g, f + 0.45], [r - g - 0.25, f + 0.06], [r * 0.7, f], [0, f]]; },
-  // probeta: angosta y alta, con pie ancho
-  probeta: (r, a, g, f) => [[0, 0], [r + 1.1, 0], [r + 1.1, 0.3], [r + 0.55, 0.55], [r, 1.5], [r, a - 0.2], [r + 0.06, a - 0.08], [r + 0.08, a],
-    [r - g * 0.35, a + 0.02], [r - g, a - 0.1], [r - g, f + 0.4], [r - g - 0.1, f + 0.08], [0, f]],
-};
 
 export function crearPiezas(app) {
   prepararVisual(app);
@@ -82,11 +71,11 @@ export function crearPiezas(app) {
       return guardar(new THREE.MeshStandardMaterial({ color, transparent: true, opacity: opacidad, roughness: 0.08, metalness: 0, depthWrite: false, envMapIntensity: 1, side: THREE.DoubleSide }));
     },
     agua: (color = '#4C9BE0') => mat('agua|' + color, () => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.46, roughness: 0.04, metalness: 0, depthWrite: false, envMapIntensity: 1 })),
-    metal: (color = '#8A93A3') => mat('metal|' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.5, map: microtex.grano(), envMapIntensity: 1 })),
+    metal: (color) => mat('metal|' + color, () => new THREE.MeshStandardMaterial({ ...acabado('metal', color), map: microtex.grano() })),
     plastico: (color = '#2B5FD9') => mat('plastico|' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.55, envMapIntensity: 0.8 })),
-    madera: (color = '#C99A5B') => mat('madera|' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.75, map: microtex.vetas(), envMapIntensity: 0.6 })),
+    madera: (color) => mat('madera|' + color, () => new THREE.MeshStandardMaterial({ ...acabado('madera', color), map: microtex.vetas() })),
     // el color de las partículas (sal, azúcar): blancas, con el brillo de un cristalito
-    cristal: (color = '#F5F7FA') => mat('cristal|' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.3, envMapIntensity: 1 })),
+    cristal: (color) => mat('cristal|' + color, () => new THREE.MeshStandardMaterial(acabado('cristal', color))),
   };
 
   /* ----- sombras ----- */
@@ -160,6 +149,7 @@ export function crearPiezas(app) {
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOx = aOx;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D mapOxido;\nvarying float vOx;')
           .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\nvec3 txOx = texture2D(mapOxido, vMapUv * 1.7).rgb;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.24, 0.08) * (0.55 + 0.9 * txOx), clamp(vOx, 0.0, 1.0));\n#endif');
+        orillar(sh, matV);
       };
       matV.customProgramCacheKey = () => 'valla-oxido';
       const barrasM = new THREE.InstancedMesh(geoB, matV, barras);

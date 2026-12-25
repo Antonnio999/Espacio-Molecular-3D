@@ -5,6 +5,7 @@ import { h, aviso, seccion, segmentado, interruptor, num } from '../ui.js';
 import { ELEMENTOS, EL, colorDe, configuracion, configAbreviada, electronesValencia, valencia } from '../quimica.js';
 import { GEO, matElemento, spriteTexto, flecha, ponerFlecha, temaActual } from '../graficos.js';
 import { PALETA, PALETA_SEGURA, TINTA, SIN_DATO, ESCALA, colorEscala } from './paleta_tabla.js';
+import { sinOrilla } from '../arte3d.js';
 import { htmlElemento, filas } from '../fichas.js';
 import { reiniciarUI, liberarGrupo, texto, encuadrar, barraSubs, reenviarEscena } from './comun.js';
 import { escenaHistoria } from './escenas/historia.js';
@@ -86,7 +87,7 @@ function construir(app) {
     const base = posicion(e);
     // sin el ajuste de tono de la escena (que aclara y apaga los colores): la cara de arriba se ve del color de la
     // paleta y los costados, más oscuros, dan el relieve
-    const mat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.6, metalness: 0, envMapIntensity: ENV, toneMapped: false });
+    const mat = sinOrilla(new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.6, metalness: 0, envMapIntensity: ENV, toneMapped: false }));
     const cuerpo = new THREE.Mesh(geo, mat);
     cuerpo.position.copy(base);
     cuerpo.userData.el = e;

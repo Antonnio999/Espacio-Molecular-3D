@@ -17,10 +17,11 @@ const acabados = new Map(), deMaterial = new WeakMap();
 function acabado(m) {
   let a = deMaterial.get(m);
   if (a) return a;
-  const k = [m.roughness, m.metalness, m.envMapIntensity, m.emissive.getHex(), m.emissiveIntensity].join('|');
+  const k = [m.roughness, m.metalness, m.envMapIntensity, m.emissive.getHex(), m.emissiveIntensity, m.userData.orilla].join('|');
   a = acabados.get(k);
   if (!a) {
     a = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: m.roughness, metalness: m.metalness, envMapIntensity: m.envMapIntensity, emissive: m.emissive.clone(), emissiveIntensity: m.emissiveIntensity });
+    a.userData.orilla = m.userData.orilla; // la de los átomos, igual que su molde
     acabados.set(k, a);
   }
   deMaterial.set(m, a);

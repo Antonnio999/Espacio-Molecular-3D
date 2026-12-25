@@ -1,0 +1,105 @@
+// Prueba del arte 3D (src/arte3d.js y los números de luz de src/temas.js), sin navegador.
+//   node --no-warnings tools/pruebas/arte3d.mjs
+// Sale con error si:
+//   - un perfil torneado no cierra en el eje, tiene un radio negativo o pasa el tope de triángulos,
+//   - el azar con semilla no da siempre lo mismo,
+//   - en alguna de las 6 paletas un material no se distingue del fondo (cuerpo u orilla bajo 3 a 1; la sal y los cristales van
+//     siempre sobre una base: se les pide que se distingan de la madera y de la tierra),
+//   - la luz de una paleta no separa los tonos de una caja (techo, frente y costado), o quema el blanco de un techo,
+//   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más.
+import * as THREE from 'three';
+import { readFileSync, readdirSync } from 'node:fs';
+import { azar, PERFILES, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
+import { TEMA3D, TEMAS } from '../../src/temas.js';
+
+let n = 0; const fallas = [];
+const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
+
+/* ---------- 1. perfiles torneados ---------- */
+for (const [tipo, hacer] of Object.entries(PERFILES)) for (const [r, a, g] of [[3.5, 9.5, 0.18], [2.6, 6, 0.18], [1.6, 12, 0.12], [5, 14, 0.25]]) {
+  const p = hacer(r, a, g, 0.35), que = `${tipo} de ${r}×${a}`;
+  ok(p[0][0] === 0 && p[p.length - 1][0] === 0, `${que}: parte y termina en el eje (cerrado, sin hoyo en el fondo)`);
+  ok(p.every(([x, y]) => x >= 0 && y >= 0 && Number.isFinite(x + y)), `${que}: sin radios ni alturas negativas`);
+  ok(Math.max(...p.map(([, y]) => y)) <= a + 0.05, `${que}: no pasa de su alto`);
+  const geo = new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 56), tri = geo.index.count / 3;
+  ok(tri <= 2000, `${que}: ${tri} triángulos (tope 2.000)`);
+  geo.dispose();
+}
+
+/* ---------- 2. azar con semilla ---------- */
+const serie = (s) => { const f = azar(s); return Array.from({ length: 200 }, f); };
+const a1 = serie(41), a2 = serie(41), b1 = serie(42);
+ok(a1.join() === a2.join(), 'la misma semilla da la misma serie');
+ok(a1.join() !== b1.join(), 'otra semilla da otra serie');
+ok(a1.every((x) => x >= 0 && x < 1) && Math.abs(a1.reduce((s, x) => s + x, 0) / 200 - 0.5) < 0.08, 'la serie va de 0 a 1, repartida');
+
+/* ---------- 3. luz de una cara, como la calcula three.js (luces físicas, ajuste de tono ACES) ---------- */
+const c3 = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+const SOL = [9, 15, 7], RELLENO = [-10, 4, 0], CAMARA = [0, 0.42, 0.91]; // direcciones de src/luz.js y una cámara de frente, algo elevada
+const uni = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+const esc = (a, b) => Math.max(0, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+const AMBIENTE = 0.55; // lo que da el ambiente entero a una cara, medido en la app sobre la tabla periódica
+function luzEn(cara, luz) {
+  const E = [0, 0, 0], sumar = ([f, tono], k) => c3(tono).forEach((v, i) => { E[i] += v * f * k; });
+  sumar(luz.sol, esc(cara, uni(SOL))); sumar(luz.relleno, esc(cara, uni(RELLENO))); sumar(luz.frontal, esc(cara, uni(CAMARA)));
+  const w = cara[1] * 0.5 + 0.5, cielo = c3(luz.cielo[1]), suelo = c3(luz.suelo);
+  for (let i = 0; i < 3; i++) E[i] = (E[i] + luz.cielo[0] * (suelo[i] + (cielo[i] - suelo[i]) * w)) / Math.PI + AMBIENTE * luz.ambiente;
+  return E;
+}
+function aces(v) { // ACESFilmicToneMapping de three.js con exposición 1
+  const mul = (m, x) => [0, 1, 2].map((i) => m[i][0] * x[0] + m[i][1] * x[1] + m[i][2] * x[2]);
+  let c = mul([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], v.map((x) => x / 0.6));
+  c = c.map((x) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081));
+  return mul([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], c).map((x) => Math.min(1, Math.max(0, x)));
+}
+const Y = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const contraste = (a, b) => { const x = Y(a), y = Y(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const pant = (c) => { const v = Y(c); return 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); };
+const TECHO = [0, 1, 0], FRENTE = [0, 0, 1], COSTADO = [-1, 0, 0];
+const ver = (tono, cara, luz) => { const E = luzEn(cara, luz); return aces(c3(tono).map((v, i) => v * E[i])); };
+const f1 = (x) => x.toFixed(1).replace('.', ',');
+
+for (const t of TEMAS) {
+  const T = TEMA3D[t.id], fondo = c3(T.fondo), orilla = c3(T.orilla.tono);
+  ok(T.luz && T.orilla && T.polvo > 0, `${t.nombre}: trae luz, orilla y polvo`);
+  // silueta: el cuerpo (promedio entre techo y frente) o su orilla
+  let peor = [99, ''];
+  for (const [nombre, [tono]] of Object.entries(MATERIAL)) {
+    const cuerpo = ver(tono, TECHO, T.luz).map((v, i) => (v + ver(tono, FRENTE, T.luz)[i]) / 2);
+    const borde = cuerpo.map((v, i) => v + (orilla[i] - v) * T.orilla.objetos);
+    const mejor = Math.max(contraste(cuerpo, fondo), contraste(borde, fondo));
+    if (nombre === 'cristal' || nombre === 'costra') { // siempre sobre una base
+      for (const base of ['madera', 'tierra']) { const k = contraste(cuerpo, ver(MATERIAL[base][0], TECHO, T.luz)); ok(k >= 1.15, `${t.nombre}: ${nombre} se distingue de ${base} (${f1(k)})`); }
+    } else { ok(mejor >= 3, `${t.nombre}: ${nombre} se distingue del fondo (${f1(mejor)} a 1, pide 3)`); if (mejor < peor[0]) peor = [mejor, nombre]; }
+  }
+  // el carbono de los átomos en las paletas oscuras: con su orilla suave
+  if (T.oscuro) { const c = ver('#3A3F47', FRENTE, T.luz), b = c.map((v, i) => v + (orilla[i] - v) * T.orilla.atomos); ok(contraste(b, fondo) >= 2, `${t.nombre}: el borde del carbono se separa del fondo (${f1(contraste(b, fondo))})`); }
+  else ok(T.orilla.atomos === 0, `${t.nombre}: los átomos van sin orilla (su color no se toca)`);
+  // volumen: techo, frente y costado de una caja con tonos distintos, y un techo blanco que no se quema
+  const [te, fr, co] = [TECHO, FRENTE, COSTADO].map((c) => pant(ver('#C9A27A', c, T.luz)));
+  ok(te - fr >= 8 && te - co >= 30, `${t.nombre}: techo ${f1(te)}, frente ${f1(fr)}, costado ${f1(co)}`);
+  ok(pant(ver('#FFFFFF', TECHO, T.luz)) <= 250, `${t.nombre}: un techo blanco no se quema (${f1(pant(ver('#FFFFFF', TECHO, T.luz)))})`);
+  console.log(`${t.nombre.padEnd(18)} silueta más baja ${f1(peor[0])} (${peor[1]}) · techo ${f1(te)} · frente ${f1(fr)} · costado ${f1(co)}`);
+}
+
+/* ---------- 4. la orilla en el programa de dibujo ---------- */
+const fuente = THREE.ShaderLib.standard.fragmentShader;
+const armar = (m) => { const sh = { uniforms: {}, fragmentShader: fuente, vertexShader: '' }; m.onBeforeCompile(sh); return sh; };
+const obj = new THREE.MeshStandardMaterial(acabado('madera')), ato = deAtomo(new THREE.MeshStandardMaterial()), nada = sinOrilla(new THREE.MeshStandardMaterial()), fis = new THREE.MeshPhysicalMaterial();
+ponerOrilla(TEMA3D.noche.orilla);
+const [sO, sA, sN] = [obj, ato, nada].map(armar);
+ok(sO.fragmentShader.includes('uOrillaF') && sO.fragmentShader.indexOf('ceja') < sO.fragmentShader.indexOf('#include <colorspace_fragment>'), 'la orilla se mezcla antes de pasar al color de la pantalla');
+ok(sO.fragmentShader.includes('fwidth(normal)'), 'solo en lo curvo: las caras planas no se tiñen');
+ok(fuente.includes('totalEmissiveRadiance') && fuente.includes('vViewPosition'), 'three.js conserva los nombres que usa la cuenta');
+ok(sO.uniforms.uOrillaF.value === 0.5 && sA.uniforms.uOrillaF.value === 0.35 && sN.uniforms.uOrillaF.value === 0, 'cada uno con su fuerza: objetos, átomos y ninguno');
+ponerOrilla(TEMA3D.claro.orilla);
+ok(sO.uniforms.uOrillaF.value === 0.6 && sA.uniforms.uOrillaF.value === 0, 'al cambiar de paleta cambia en todos a la vez');
+ok(new Set([obj, ato, nada, fis].map((m) => m.customProgramCacheKey())).size === 1, 'todos comparten el mismo programa');
+ok(armar(ato.clone()).uniforms.uOrillaF === sA.uniforms.uOrillaF, 'la copia de un átomo sigue siendo de átomo');
+// familias con programa propio: 8 como máximo en toda la app (se guardan para siempre)
+const RAIZ = new URL('../../src/', import.meta.url), propias = new Set();
+for (const f of readdirSync(RAIZ, { recursive: true })) if (String(f).endsWith('.js')) for (const m of readFileSync(new URL(String(f).replaceAll('\\', '/'), RAIZ), 'utf8').matchAll(/customProgramCacheKey = \(\) => ([^;]+);/g)) propias.add(m[1]);
+ok(propias.size <= 7, `familias de material con programa propio: ${propias.size + 1} (tope 8)`);
+
+console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);
+process.exit(fallas.length ? 1 : 0);

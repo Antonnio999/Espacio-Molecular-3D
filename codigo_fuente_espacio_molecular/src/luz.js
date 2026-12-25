@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { tema3D } from './graficos.js';
+import { ponerOrilla } from './arte3d.js';
 
 const SOL = new THREE.Vector3(9, 15, 7), RELLENO = new THREE.Vector3(-10, 4, 0), EJE_Y = new THREE.Vector3(0, 1, 0);
 // luz del ambiente que le llega a una cara que mira hacia arriba, con el ambiente entero (medida sobre la tabla periódica)
@@ -39,7 +40,8 @@ export function crearLuz(renderer, scene, camera, controls) {
     sol,
     // la paleta que está puesta
     aplicar() {
-      const { luz } = tema3D();
+      const { luz, orilla } = tema3D();
+      ponerOrilla(orilla);
       if (!entorno || luz.ambiente !== escala) ambiente(luz.ambiente);
       poner(sol, luz.sol); poner(relleno, luz.relleno); poner(frontal, luz.frontal); poner(hemi, luz.cielo);
       hemi.groundColor.set(luz.suelo);

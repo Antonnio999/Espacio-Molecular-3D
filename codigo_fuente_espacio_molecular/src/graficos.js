@@ -4,6 +4,7 @@ import { colorDe, tintaSobre } from './quimica.js';
 import { LIVIANO as MOVIL, MODESTO } from './dispositivo.js';
 import { TEMA3D } from './temas.js';
 import { estiloLetrero, brillo } from './letreros_color.js';
+import { deAtomo } from './arte3d.js';
 
 // en celulares y equipos modestos las esferas y cilindros tienen menos caras (se ven casi igual y se dibujan más rápido)
 export const GEO = {
@@ -17,14 +18,14 @@ export const GEO = {
 const cacheMat = new Map();
 export function matElemento(s) {
   if (!cacheMat.has(s)) {
-    cacheMat.set(s, new THREE.MeshStandardMaterial({ color: new THREE.Color(colorDe(s)), roughness: 0.32, metalness: 0.02, envMapIntensity: 0.9 }));
+    cacheMat.set(s, deAtomo(new THREE.MeshStandardMaterial({ color: new THREE.Color(colorDe(s)), roughness: 0.32, metalness: 0.02, envMapIntensity: 0.9 })));
   }
   return cacheMat.get(s);
 }
 const cacheColor = new Map();
 export function matColor(hex, extra = {}) {
   const k = hex + JSON.stringify(extra);
-  if (!cacheColor.has(k)) cacheColor.set(k, new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.35, metalness: 0.02, envMapIntensity: 0.9, ...extra }));
+  if (!cacheColor.has(k)) cacheColor.set(k, deAtomo(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.35, metalness: 0.02, envMapIntensity: 0.9, ...extra })));
   return cacheColor.get(k);
 }
 export const MAT = {
