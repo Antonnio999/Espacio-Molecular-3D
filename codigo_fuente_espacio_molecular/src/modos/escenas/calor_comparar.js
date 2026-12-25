@@ -1,9 +1,11 @@
 // Transferencia de calor → Comparar: una olla sobre la llama muestra las tres formas a la vez.
 // La cuchara (conducción), el agua (convección) y la mano al costado (radiación).
 import * as THREE from 'three';
+import { LIVIANO } from '../../dispositivo.js';
 import { h, seccion, boton, segmentado } from '../../ui.js';
 import { texto } from '../comun.js';
-import { texturaSuave, vidrio, agua } from './util.js';
+import { FORMAS as OBJETOS, LEN } from './calor.js';
+import { fuegoEnCapas, mesa, tripode, vasoPrecipitado, bolitasSueltas, juntar, cajita, torno, matMetal, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
 import { cajaDe, v3 } from './taller.js';
 
 const FRIO = new THREE.Color('#2B6FE0'), CALIENTE = new THREE.Color('#E5484D');
@@ -18,54 +20,40 @@ export function compararCalor(app, fin) {
     const st = { caso: null, t: 0 };
     const vistos = new Set();
 
-    // mesa, quemador y llama
-    tl.caja(11.4, 0.3, 4.6, tl.mat({ color: '#D9C2A0', roughness: 0.75 }), -0.3, -3.15, 0);
-    const negro = tl.mat({ color: '#3A4252', metalness: 0.6, roughness: 0.4 });
-    tl.cil(0.7, 0.45, negro, 0, -2.78, 0);
-    [-1.9, 1.9].forEach(x => tl.caja(0.16, 1.4, 0.16, negro, x, -2.3, 0.6));
-    const fuego = ['#FF7A2F', '#FFC93C', '#3D8BFF'].map((color, i) => {
-      const s = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color, transparent: true, depthWrite: false })));
-      s.position.set(0, [-2.05, -2.25, -2.45][i], 0.3); tl.raiz.add(s); return s;
-    });
-
-    // olla de vidrio con agua, borde y mango
-    const vid = tl.guardar(vidrio());
-    tl.cil(2.2, 2.4, vid, 0, -0.4, 0, undefined, { abierto: true }).renderOrder = 4;
-    const metal = tl.mat({ color: '#AEB6C2', metalness: 0.8, roughness: 0.3 });
-    tl.cil(2.22, 0.12, metal, 0, -1.6, 0);
-    tl.toro(2.2, 0.08, metal, 0, 0.8, 0).rotation.x = Math.PI / 2;
-    tl.caja(1.3, 0.2, 0.45, metal, -2.85, 0.6, 0);
-    const liq = tl.guardar(agua('#4C9BE0', 0.2));
-    tl.cil(2.12, 1.9, liq, 0, -0.55, 0).renderOrder = 3;
+    // mesón, quemador de gas y olla de vidrio sobre su soporte
+    const SUELO = -3, FONDO = -1.62;
+    mesa(tl, { ancho: 11.4, fondo: 4.6, alto: 0.3, x: -0.3, y: SUELO, apoyos: [[0.3, 0, 1.7]] });
+    tl.malla(tl.guardar(juntar([[torno([[0, 0], [0.95, 0], [1, 0.05], [0.95, 0.12], [0.5, 0.18], [0.46, 0.3], [0.72, 0.34], [0.74, 0.44], [0.66, 0.5], [0, 0.52]])], [new THREE.CylinderGeometry(0.07, 0.07, 1.5, 10), [-1.3, 0.12, -0.5], [0, 0.4, Math.PI / 2]]])), matMetal(tl, 'metal', '#3A4252'), 0, SUELO, 0);
+    tripode(tl, { y: SUELO, r: 1.75, alto: FONDO - SUELO, rejilla: false });
+    const ancha = new THREE.Group(); ancha.position.set(0, SUELO + 0.5, 0); ancha.scale.set(1.75, 1, 1.75); tl.raiz.add(ancha); // la llama se abre bajo la olla
+    const fuego = fuegoEnCapas(tl, ['#2F6BFF', '#6FA8FF', '#BFE0FF'], { escala: 0.56, padre: ancha });
+    const olla = vasoPrecipitado(tl, { r: 2.2, alto: 2.45, y: FONDO, rayas: false, pico: null, opacidad: 0.3 });
+    olla.liq.nivel(2.02); olla.liq.malla.visible = true;
+    const aro = new THREE.TorusGeometry(2.25, 0.06, 10, 48);
+    tl.malla(tl.guardar(juntar([[aro, [0, 2.4, 0], [Math.PI / 2, 0, 0]], [cajita(1.5, 0.2, 0.44, 0.08), [-2.98, 2.26, 0]], [cajita(0.14, 0.5, 0.5, 0.05), [-2.26, 2.2, 0]]])), matMetal(tl, 'metal', '#AEB6C2'), 0, FONDO, 0);
 
     // cuchara de metal apoyada en el borde
-    const acero = tl.mat({ color: '#C9CED6', metalness: 0.9, roughness: 0.2 });
     const punta = v3(0.75, -1.15, 0.4), codo = v3(3.05, 2.05, 0.4);
-    tl.varilla(punta, codo, 0.11, acero);
-    tl.bola(1, acero, 0.66, -1.27, 0.4).scale.set(0.34, 0.46, 0.14);
     const eje = codo.clone().sub(punta), lado = v3(-eje.y, eje.x, 0).normalize();
-    const vecinas = Array.from({ length: 13 }, (_, i) => {
-      const m = tl.basico({ color: '#FFFFFF', transparent: true });
-      return { m, k: i / 12, b: tl.bola(0.13, m, 0, 0, 0.55) };
-    });
+    const cuchara = tl.malla(tl.guardar(OBJETOS.cuchara()), tl.mat({ color: '#C9CED6', metalness: 0.9, roughness: 0.2 }), 0, 0, 0);
+    cuchara.scale.setScalar(0.82); cuchara.quaternion.setFromUnitVectors(v3(0, 1, 0), eje.clone().normalize());
+    cuchara.position.copy(codo).addScaledVector(eje.clone().normalize(), -0.82 * LEN);
+    const matVecinas = tl.basico({ color: '#FFFFFF', transparent: true }), vecinas = bolitasSueltas(tl, 13, matVecinas); vecinas.malla.renderOrder = 5;
 
     // agua que circula en dos remolinos: sube por el centro y baja por las paredes
     const agua_ = tl.basico({ color: '#FFFFFF', transparent: true });
-    const nube = new THREE.InstancedMesh(tl.guardar(new THREE.SphereGeometry(0.11, 10, 8)), agua_, 56);
-    tl.raiz.add(nube); nube.renderOrder = 2;
+    const nube = new THREE.InstancedMesh(tl.guardar(new THREE.SphereGeometry(0.11, LIVIANO ? 9 : 12, LIVIANO ? 6 : 9)), enLiquido(agua_), 56);
+    tl.raiz.add(nube); tl.guardar(nube); nube.renderOrder = ORDEN_DENTRO; nube.frustumCulled = false;
 
     // mano abierta al costado, con la palma hacia la llama
     const piel = tl.mat({ color: '#E3A983', roughness: 0.65, transparent: true });
     const mano = new THREE.Group(); mano.position.set(-4.25, -2.2, 0.2); mano.rotation.y = -1; tl.raiz.add(mano); // girada para que se vean los dedos
-    const dedo = (r, largo, x, y, z, giro = 0) => { const d = tl.malla(tl.guardar(new THREE.CapsuleGeometry(r, largo, 4, 10)), piel, x, y, z, mano); d.rotation.z = giro; return d; };
-    tl.caja(0.4, 0.95, 0.95, piel, 0, -0.1, 0, mano);
-    [-0.33, -0.11, 0.11, 0.33].forEach((z, i) => dedo(0.105, [0.5, 0.64, 0.6, 0.46][i], 0, 0.62, z));
-    dedo(0.13, 0.4, 0.22, 0.14, 0.5, -0.65);
-    dedo(0.24, 0.45, -0.05, -0.82, 0);
+    const dedo = (r, largo, x, y, z, giro = 0) => [new THREE.CapsuleGeometry(r, largo, 5, 12), [x, y, z], [0, 0, giro]];
+    tl.malla(tl.guardar(juntar([[cajita(0.38, 1.0, 0.94, 0.17), [0, -0.1, 0]], ...[-0.34, -0.115, 0.115, 0.34].map((z, i) => dedo(0.108, [0.5, 0.64, 0.6, 0.46][i], 0, 0.62, z)), dedo(0.13, 0.42, 0.2, 0.12, 0.5, -0.6), dedo(0.27, 0.5, -0.02, -0.8, 0)])), piel, 0, 0, 0, mano);
 
     // ondas desde la llama hasta la mano
     const onda = tl.basico({ color: '#FF8A1F', transparent: true });
-    const ondas = Array.from({ length: 45 }, (_, i) => ({ b: tl.bola(0.065, onda, 0, 0, 0.5), fila: Math.floor(i / 15) - 1, f: (i % 15) / 15 }));
+    const ondas = bolitasSueltas(tl, 45, onda); ondas.malla.renderOrder = 5;
 
     // rótulos de cada caso (aparecen al elegirlo) y zonas para tocar la escena
     const rotulos = CASOS.map(c => { const s = tl.cartel(`${c.tipo}: ${c.boton.toLowerCase()}`, 0.46, c.en[0], c.en[1], 0.8); s.visible = false; return s; });
@@ -103,14 +91,15 @@ export function compararCalor(app, fin) {
         dt = Math.min(dt, 1 / 20);
         st.t += dt;
         const ver = (id) => (!st.caso || st.caso === id ? 1 : 0.18); // lo que no se está mirando queda tenue
-        fuego.forEach((s, i) => s.scale.set(1.5 - i * 0.35, (1.3 - i * 0.28) * (0.9 + Math.sin(st.t * 21 + i) * 0.1), 1));
+        fuego.vivir(st.t, 1);
         // conducción: vibran más junto al agua caliente y el empujón avanza hacia el mango
-        vecinas.forEach(({ m, k, b }) => {
-          const calor = 1 - k * 0.75, pulso = Math.max(0, Math.sin(st.t * 3.2 - k * 7)), a = (0.04 + 0.1 * calor) * (0.7 + 0.6 * pulso);
+        vecinas.bolas.forEach((b, i) => {
+          const k = i / 12, calor = 1 - k * 0.75, pulso = Math.max(0, Math.sin(st.t * 3.2 - k * 7)), a = (0.04 + 0.1 * calor) * (0.7 + 0.6 * pulso);
           b.position.copy(punta).addScaledVector(eje, 0.12 + k * 0.88).addScaledVector(lado, Math.sin(st.t * 17 + k * 40) * a);
           b.position.z = 0.55 + Math.cos(st.t * 13 + k * 31) * a * 0.5;
-          m.color.copy(FRIO).lerp(CALIENTE, Math.min(1, calor * (0.8 + 0.4 * pulso))); m.opacity = ver('cond');
+          b.scale.setScalar(0.13); vecinas.malla.setColorAt(i, col.copy(FRIO).lerp(CALIENTE, Math.min(1, calor * (0.8 + 0.4 * pulso))));
         });
+        vecinas.seguir(); vecinas.malla.instanceColor.needsUpdate = true; matVecinas.opacity = ver('cond');
         // convección
         for (let i = 0; i < 56; i++) {
           const der = i % 2, f = (st.t * 0.14 + Math.floor(i / 2) / 28) % 1, a = f * Math.PI * 2, r = i % 4 < 2 ? 1 : 0.62;
@@ -122,9 +111,9 @@ export function compararCalor(app, fin) {
         if (nube.instanceColor) nube.instanceColor.needsUpdate = true;
         agua_.opacity = ver('conv');
         // radiación
-        ondas.forEach(({ b, fila, f }) => {
-          const k = (f + st.t * 0.35) % 1;
-          b.position.set(-0.55 - k * 3.2, -2.3 + fila * (0.12 + k * 0.42) + Math.sin(k * 30 - st.t * 4) * 0.13, 0.5);
+        ondas.poner((i) => {
+          const fila = Math.floor(i / 15) - 1, k = ((i % 15) / 15 + st.t * 0.35) % 1;
+          return [-0.55 - k * 3.2, -2.3 + fila * (0.12 + k * 0.42) + Math.sin(k * 30 - st.t * 4) * 0.13, 0.5, 0.065];
         });
         onda.opacity = ver('rad'); piel.opacity = !st.caso || st.caso === 'rad' ? 1 : 0.4;
       },

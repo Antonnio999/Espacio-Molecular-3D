@@ -1,8 +1,10 @@
 // Laboratorio: metales, no metales y metaloides. Se prueban brillo, conductividad eléctrica y térmica, y maleabilidad.
 import * as THREE from 'three';
 import { h, seccion, aviso, segmentado, controlesPantalla, botonAccion, franja, ponerRelato, instruccion } from '../../ui.js';
-import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
+import { GEO, matColor, cambiarTexto } from '../../graficos.js';
 import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
+import { mesa as mesaDe, cajita, juntar, torno, CRISTAL, copias, ampolleta as ampolletaDe, fuegoEnCapas, liquido, matMetal } from '../../piezas.js';
+import { PERFILES, vidrio, conFondo } from '../../arte3d.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { suave, texturaSuave } from './util.js';
@@ -38,7 +40,27 @@ const CLASES = ['metal', 'nometal', 'metaloide'];
 const PROGRESO = 'tabla/propiedades';
 const TIPO = { metal: 'Metal', nometal: 'No metal', metaloide: 'Metaloide' };
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
-const NSEG = 14;
+const NSEG = 14, L = 4.2; // tramos y largo de la barra que se prueba
+// muestras de la bandeja: los metales, en lingote (más angosto arriba); los demás, en trozos como se encuentran
+function lingote(w, a, d) {
+  const g = cajita(w, a, d, 0.07), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const k = 1 - 0.2 * (P.getY(i) / a + 0.5); P.setXYZ(i, P.getX(i) * (0.4 * k + 0.6), P.getY(i), P.getZ(i) * k); }
+  g.computeVertexNormals(); return g;
+}
+const TROZOS = {
+  S: [[CRISTAL.grano, -0.3, 0.02, 0, 0.34, 0.3], [CRISTAL.grano, 0.26, -0.02, 0.06, 0.3, 1.4], [CRISTAL.grano, 0.02, -0.08, 0.26, 0.2, 2.6]],
+  C: [[CRISTAL.trozo, -0.12, 0, 0, 0.42, 0.5], [CRISTAL.trozo, 0.42, -0.1, 0.1, 0.24, 2.1]],
+  Si: [[CRISTAL.trozo, -0.26, 0, 0, 0.34, 1.1], [CRISTAL.trozo, 0.3, -0.04, 0.05, 0.3, 2.7]],
+  I: [[CRISTAL.prisma, -0.36, -0.1, 0.08, 0.2, 0.2], [CRISTAL.prisma, 0.02, -0.08, -0.08, 0.24, 1.3], [CRISTAL.prisma, 0.4, -0.12, 0.1, 0.19, 2.4], [CRISTAL.prisma, -0.14, 0.12, 0.06, 0.17, 0.8], [CRISTAL.prisma, 0.2, 0.1, 0.12, 0.16, 2.9]],
+};
+// barra con las aristas rebajadas, en tramos: el color de cada tramo muestra cuánto se calentó
+function geoBarraLarga(w, a, d) {
+  const b = 0.05, y = a / 2, z = d / 2, s = new THREE.Shape([[-z + b, -y], [z - b, -y], [z, -y + b], [z, y - b], [z - b, y], [-z + b, y], [-z, y - b], [-z, -y + b]].map(([p, q]) => new THREE.Vector2(p, q)));
+  const e = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, steps: NSEG * 2, bevelEnabled: true, bevelThickness: b, bevelSize: 0.045, bevelOffset: -0.045, bevelSegments: 1 });
+  const g = juntar([[e, [-(w - 2 * b) / 2, 0, 0], [0, Math.PI / 2, 0]]]), n = g.attributes.position.count;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  return g;
+}
 const DUR = 3; // segundos que dura cada prueba (brillo, electricidad y golpe)
 
 export function escenaMetales(app, grupo) {
@@ -52,21 +74,23 @@ export function escenaMetales(app, grupo) {
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
   const geoBarra = new THREE.BoxGeometry(1, 1, 1); des.push(geoBarra);
-  const mats = {}; Object.entries(MUESTRAS).forEach(([s, d]) => { mats[s] = mat({ color: d.color, metalness: d.metal, roughness: d.rug }); });
+  const kit = { raiz, guardar: (x) => { des.push(x); return x; } }; // el dueño de las piezas del laboratorio
+  const malla = (geo, m, padre = raiz, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(kit.guardar(geo), m); o.position.set(x, y, z); padre.add(o); return o; };
+  const SUELO = -2.025, FB = 0.8; // cubierta del mesón y fondo (z) donde está la barra
 
   // mesa y bandeja de muestras
-  const mesa = new THREE.Mesh(new THREE.BoxGeometry(17, 0.35, 7.5), mat({ color: '#D9C2A0', roughness: 0.7 })); des.push(mesa.geometry); mesa.position.set(0, -2.2, 0); raiz.add(mesa);
-  const bandeja = new THREE.Mesh(new THREE.BoxGeometry(15.8, 0.12, 1.9), mat({ color: '#FFFFFF', roughness: 0.5 })); des.push(bandeja.geometry); bandeja.position.set(0, -1.96, -2.6); raiz.add(bandeja);
+  mesaDe(kit, { ancho: 16.4, fondo: 5.9, alto: 0.32, y: SUELO, z: -0.75, apoyos: [[0, FB + 0.75, 1.7, 0.6]] });
+  malla(juntar([[cajita(15.6, 0.08, 1.9, 0.03), [0, 0.04, 0]], ...[-1, 1].map((s) => [cajita(15.7, 0.16, 0.08, 0.03), [0, 0.08, s * 0.93]]), ...[-1, 1].map((s) => [cajita(0.08, 0.16, 1.9, 0.03), [s * 7.81, 0.08, 0]])]), mat({ color: '#F6F5F2', roughness: 0.5 }), raiz, 0, SUELO, -2.6);
   // las 8 muestras se eligen directamente sobre la mesa
   const clics = crearClickeables(app);
   const matInv = new THREE.MeshBasicMaterial({ visible: false }); des.push(matInv);
-  const marca = new THREE.Mesh(geoBarra, mat({ color: '#1E6BFF', emissive: new THREE.Color('#1E6BFF'), emissiveIntensity: 0.45 })); marca.scale.set(1.65, 0.06, 1.3); raiz.add(marca);
+  const marca = new THREE.Mesh(geoBarra, mat({ color: '#1E6BFF', emissive: new THREE.Color('#1E6BFF'), emissiveIntensity: 0.45 })); marca.scale.set(1.65, 0.05, 1.45); raiz.add(marca);
   const enBandeja = {};
   Object.keys(MUESTRAS).forEach((s, i) => {
     const d = MUESTRAS[s];
     const g = new THREE.Group(); g.position.set(-6.65 + i * 1.9, -1.64, -2.6); raiz.add(g);
     // en la bandeja se usa un material menos espejado para que se reconozca el color de cada muestra
-    const b = new THREE.Mesh(geoBarra, mat({ color: d.color, metalness: d.metal * 0.5, roughness: Math.max(0.35, d.rug) })); b.scale.set(1.3, 0.5, 0.65); g.add(b);
+    malla(TROZOS[s] ? juntar(TROZOS[s].map(([f, x, y, z, r, giro]) => [f(), [x, y - 0.02, z], [0, giro, 0], r])) : lingote(1.3, 0.5, 0.72), mat({ color: d.color, metalness: d.metal * 0.5, roughness: Math.max(0.35, d.rug), flatShading: !!TROZOS[s] }), g, 0, -0.045, 0);
     const zona = new THREE.Mesh(geoBarra, matInv); zona.scale.set(1.8, 2, 1.5); zona.position.y = 0.6; g.add(zona);
     const t = letrero(s, 0.55); t.position.set(0, 0.85, 0); g.add(t);
     clics.agregar(g, { nombre: `Probar: ${d.n}`, alClic: () => elegir(s), punto: [0, 1.5, 0], tam: 0.42 });
@@ -75,18 +99,25 @@ export function escenaMetales(app, grupo) {
 
   // la muestra que se prueba (barra dividida en segmentos para ver el calor avanzar)
   const prueba = new THREE.Group(); prueba.position.set(0, -0.9, 0.8); raiz.add(prueba);
-  [-0.9, 1.2].forEach(x => { const sop = new THREE.Mesh(geoBarra, mat({ color: '#7D8796', metalness: 0.4, roughness: 0.5 })); sop.scale.set(0.35, 0.92, 0.5); sop.position.set(x, -1.57, 0.8); raiz.add(sop); });
-  const L = 4.2;
-  const segs = [];
-  for (let i = 0; i < NSEG; i++) { const m = new THREE.Mesh(geoBarra, mat({ color: '#FFFFFF' })); m.scale.set(L / NSEG + 0.002, 0.42, 0.62); m.position.x = -L / 2 + (i + 0.5) * L / NSEG; prueba.add(m); segs.push(m); }
-  const trozos = [];
-  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(geoBarra, mat({ color: '#FFFFFF' })); m.visible = false; prueba.add(m); trozos.push({ m, v: new THREE.Vector3(), w: new THREE.Vector3() }); }
+  malla(juntar([-0.9, 1.2].flatMap((x) => [[cajita(0.42, 0.915, 0.52, 0.05), [x, SUELO + 0.4575, FB]], [cajita(0.62, 0.09, 0.8, 0.03), [x, SUELO + 0.045, FB]]])), mat({ color: '#7D8796', metalness: 0.4, roughness: 0.5 }));
+  const matBarra = mat({ color: '#FFFFFF', vertexColors: true }), barra = malla(geoBarraLarga(L, 0.42, 0.62), matBarra, prueba);
+  // cuánto calor le toca a cada punto de la barra: entre los dos tramos vecinos
+  const deTramo = Array.from({ length: barra.geometry.attributes.position.count }, (_, i) => Math.min(NSEG - 1.001, Math.max(0, ((barra.geometry.attributes.position.getX(i) + L / 2) / L) * NSEG - 0.5)));
+  const pintarBarra = (base, rojo, c) => {
+    const C = barra.geometry.attributes.color;
+    deTramo.forEach((u, i) => { const j = Math.floor(u), f = c ? c[j] * (1 - (u - j)) + c[j + 1] * (u - j) : 0, k = 1 + 0.5 * f; _c.copy(base).lerp(rojo, f * 0.85); C.setXYZ(i, _c.r * k, _c.g * k, _c.b * k); });
+    C.needsUpdate = true;
+  };
+  const _c = new THREE.Color(), COLOR = new THREE.Color(), ROJO = new THREE.Color('#FF4A1A');
+  // los pedazos en que se quiebra un sólido frágil
+  const matTrozos = mat({ color: '#FFFFFF', flatShading: true }), pedazos = copias(kit.guardar, CRISTAL.trozo(), matTrozos, 9, prueba);
+  const trozos = Array.from({ length: 9 }, () => { const m = new THREE.Object3D(); m.visible = false; return { m, v: new THREE.Vector3(), w: new THREE.Vector3() }; });
   const etqMuestra = letrero('', 0.55); etqMuestra.position.set(0, -1.75, 2.9); raiz.add(etqMuestra);
   const etqRes = letrero('', 0.6); etqRes.position.set(0, -0.12, 0.8); etqRes.visible = false; raiz.add(etqRes); // justo sobre la muestra
 
   // equipo: brillo (linterna)
   const eqBrillo = new THREE.Group(); raiz.add(eqBrillo);
-  const linterna = new THREE.Mesh(GEO.cil, mat({ color: '#2B3445', metalness: 0.4, roughness: 0.4 })); linterna.scale.set(0.35, 1.4, 0.35); linterna.position.set(-3.2, 1.8, 2.4); linterna.lookAt(new THREE.Vector3(0, -0.7, 0.8)); linterna.rotateX(Math.PI / 2); eqBrillo.add(linterna);
+  const linterna = malla(torno([[0, -0.72], [0.17, -0.72], [0.2, -0.68], [0.2, -0.45], [0.18, -0.42], [0.18, 0.3], [0.2, 0.36], [0.31, 0.56], [0.33, 0.6], [0.33, 0.7], [0.29, 0.7], [0.24, 0.6], [0, 0.56]], 28), matMetal(kit, 'metal', '#2B3445'), eqBrillo, -3.2, 1.8, 2.4); linterna.lookAt(new THREE.Vector3(0, -0.7, 0.8)); linterna.rotateX(Math.PI / 2);
   const haz = new THREE.Mesh(GEO.cono, new THREE.MeshBasicMaterial({ color: '#FFF6C8', transparent: true, opacity: 0.22, depthWrite: false })); des.push(haz.material);
   eqBrillo.add(haz);
   { const a = new THREE.Vector3(-3.2, 1.8, 2.4), b = new THREE.Vector3(0, -0.6, 0.8); haz.position.copy(a).lerp(b, 0.5); haz.scale.set(1.1, a.distanceTo(b), 1.1); haz.lookAt(a); haz.rotateX(-Math.PI / 2); }
@@ -96,19 +127,22 @@ export function escenaMetales(app, grupo) {
 
   // equipo: electricidad (pila, cables y ampolleta)
   const eqElec = new THREE.Group(); raiz.add(eqElec);
-  const pila = new THREE.Mesh(GEO.cil, mat({ color: '#1F7A3A', roughness: 0.5 })); pila.scale.set(0.55, 1.6, 0.55); pila.position.set(-4.2, -1.2, 0.8); eqElec.add(pila);
-  const tapaP = new THREE.Mesh(GEO.cil, mat({ color: '#C9CED6', metalness: 0.8, roughness: 0.3 })); tapaP.scale.set(0.2, 0.2, 0.2); tapaP.position.set(-4.2, -0.3, 0.8); eqElec.add(tapaP);
+  malla(torno([[0, 0.02], [0.44, 0.02], [0.5, 0.07], [0.5, 1.4], [0.45, 1.45], [0, 1.45]], 28), mat({ color: '#1F7A3A', roughness: 0.5 }), eqElec, -4.2, SUELO, FB);
+  malla(juntar([[torno([[0, 0], [0.46, 0], [0.48, 0.04], [0.46, 0.08], [0, 0.08]], 28)], [torno([[0, 1.43], [0.46, 1.43], [0.47, 1.47], [0.42, 1.52], [0.2, 1.54], [0.18, 1.72], [0.15, 1.75], [0, 1.75]], 28)]]), matMetal(kit, 'metal', '#C9CED6'), eqElec, -4.2, SUELO, FB);
   const etPila = letrero('Pila', 0.45); etPila.position.set(-5.3, -0.6, 0.8); eqElec.add(etPila);
-  const bulbo = new THREE.Mesh(GEO.esfera, mat({ color: '#FFFBEA', transparent: true, opacity: 0.55, emissive: new THREE.Color('#FFD34D'), emissiveIntensity: 0, roughness: 0.1 })); bulbo.scale.setScalar(0.62); bulbo.position.set(0, 2.15, 0.8); eqElec.add(bulbo);
-  const rosca = new THREE.Mesh(GEO.cil, mat({ color: '#A8AFBA', metalness: 0.8, roughness: 0.3 })); rosca.scale.set(0.3, 0.45, 0.3); rosca.position.set(0, 1.45, 0.8); eqElec.add(rosca);
+  const foco = ampolletaDe(kit, { y: 1.22, z: FB, padre: eqElec }), CENTRO = new THREE.Vector3(0, 2.28, FB); // parte apagada: sin brillo ni reflejo
+  malla(torno([[0, 0], [0.36, 0], [0.4, 0.04], [0.4, 0.34], [0.36, 0.38], [0.29, 0.38], [0.29, 0.12], [0, 0.12]], 28), mat({ color: '#2B3445', roughness: 0.6 }), eqElec, 0, 1.06, FB);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFD34D', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); des.push(halo.material);
-  halo.scale.setScalar(3.4); halo.position.copy(bulbo.position); eqElec.add(halo);
-  const luzB = new THREE.PointLight('#FFD34D', 0, 9); luzB.position.copy(bulbo.position); eqElec.add(luzB);
-  const matCable = matColor('#C8323C');
+  halo.scale.setScalar(3.4); halo.position.copy(CENTRO); eqElec.add(halo);
+  const luzB = new THREE.PointLight('#FFD34D', 0, 9); luzB.position.copy(CENTRO); eqElec.add(luzB);
   const ruta = [new THREE.Vector3(-4.2, -0.3, 0.8), new THREE.Vector3(-4.2, 1.25, 0.8), new THREE.Vector3(-0.2, 1.25, 0.8), new THREE.Vector3(0.2, 1.25, 0.8), new THREE.Vector3(3.3, 1.25, 0.8), new THREE.Vector3(3.3, -0.9, 0.8), new THREE.Vector3(2.15, -0.9, 0.8)];
   const ruta2 = [new THREE.Vector3(-2.15, -0.9, 0.8), new THREE.Vector3(-3.4, -0.9, 0.8), new THREE.Vector3(-3.4, -1.95, 0.8), new THREE.Vector3(-4.2, -1.95, 0.8)];
-  [ruta, ruta2].forEach(r => { for (let i = 0; i < r.length - 1; i++) { if (r === ruta && i === 2) continue; const c = new THREE.Mesh(GEO.cil, matCable); ponerCilindro(c, r[i], r[i + 1], 0.05); eqElec.add(c); } });
-  const pinzas = [-2.15, 2.15].map(x => { const p = new THREE.Mesh(GEO.esferaB, mat({ color: '#2B3445', metalness: 0.5, roughness: 0.4 })); p.scale.set(0.22, 0.3, 0.4); p.position.set(x, -0.9, 0.8); eqElec.add(p); return p; });
+  // los cables, en una pieza: tramos rectos con el codo redondeado
+  const cables = [], _y = new THREE.Vector3(0, 1, 0);
+  [ruta, ruta2].forEach(r => { for (let i = 0; i < r.length - 1; i++) { if (r === ruta && i === 2) continue; const a = r[i], b = r[i + 1], d = b.clone().sub(a), c = new THREE.CylinderGeometry(0.05, 0.05, d.length(), 10); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_y, d.clone().normalize())); cables.push([c, a.clone().lerp(b, 0.5).toArray()], [new THREE.SphereGeometry(0.05, 10, 8), b.toArray()]); } });
+  malla(juntar(cables), mat({ color: '#C8323C', roughness: 0.55 }), eqElec);
+  // pinzas que toman la barra por sus dos puntas
+  malla(juntar([-1, 1].flatMap((s) => [[cajita(0.34, 0.1, 0.4, 0.03), [s * 2.13, -0.9 + 0.27, FB], [0, 0, -s * 0.12]], [cajita(0.34, 0.1, 0.4, 0.03), [s * 2.13, -0.9 - 0.27, FB], [0, 0, s * 0.12]], [cajita(0.14, 0.62, 0.36, 0.04), [s * 2.32, -0.9, FB]]])), matMetal(kit, 'metal', '#4A5568'), eqElec);
   const geoE = new THREE.SphereGeometry(1, 8, 6); des.push(geoE);
   const instE = new THREE.InstancedMesh(geoE, matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.8 }), 40); eqElec.add(instE);
   const largoRuta = []; let acum = 0;
@@ -121,9 +155,13 @@ export function escenaMetales(app, grupo) {
 
   // equipo: calor (mechero y gota de cera)
   const eqTerm = new THREE.Group(); raiz.add(eqTerm);
-  const mechero = new THREE.Mesh(GEO.cil, mat({ color: '#5B667A', metalness: 0.6, roughness: 0.4 })); mechero.scale.set(0.3, 0.3, 0.3); mechero.position.set(-1.85, -1.88, 0.8); eqTerm.add(mechero);
-  const llama = new THREE.Mesh(GEO.cono, mat({ color: '#FF8A1F', emissive: new THREE.Color('#FF8A1F'), emissiveIntensity: 0.9, transparent: true, opacity: 0.85 })); llama.scale.set(0.26, 0.75, 0.26); llama.position.set(-1.85, -1.36, 0.8);
-  eqTerm.add(llama);
+  // mechero de alcohol: frasco de vidrio, alcohol, tapa con mecha y llama
+  const perfilM = PERFILES.botica(0.36, 0.5, 0.03, 0.04), GX = -2.22, GZ = FB + 0.14; // bajo la punta de la barra: la llama la envuelve y queda a la vista
+  const frasco = new THREE.Group(); frasco.position.set(GX, SUELO, GZ); eqTerm.add(frasco);
+  liquido(kit, perfilM, { padre: frasco, color: '#8CB8E8', opacidad: 0.4, seg: 24 }).nivel(0.22);
+  conFondo(malla(torno(perfilM, 28), kit.guardar(vidrio()), frasco)).renderOrder = 4;
+  malla(torno([[0, 0], [0.2, 0], [0.21, 0.03], [0.19, 0.09], [0.07, 0.11], [0.07, 0.15], [0, 0.15]], 20), matMetal(kit, 'metal', '#5E6775'), frasco, 0, 0.48, 0);
+  const llama = fuegoEnCapas(kit, ['#F0762A', '#FFC23C', '#FFF0B8'], { x: GX, y: SUELO + 0.6, z: GZ, escala: 0.34, padre: eqTerm });
   const cera = new THREE.Mesh(GEO.esfera, mat({ color: '#F5EBD0', roughness: 0.6 })); cera.scale.set(0.3, 0.22, 0.3); eqTerm.add(cera);
   const etqTerm = letrero('Gota de cera', 0.4); eqTerm.add(etqTerm);
   const reloj = letrero('', 0.5); reloj.position.set(-4.6, 1.4, 0.8); eqTerm.add(reloj);
@@ -131,8 +169,8 @@ export function escenaMetales(app, grupo) {
   // equipo: martillo
   const eqMal = new THREE.Group(); raiz.add(eqMal);
   const martillo = new THREE.Group(); eqMal.add(martillo);
-  const cabeza = new THREE.Mesh(geoBarra, mat({ color: '#4A5260', metalness: 0.7, roughness: 0.35 })); cabeza.scale.set(0.7, 0.7, 1.5); martillo.add(cabeza);
-  const mango = new THREE.Mesh(GEO.cil, mat({ color: '#9A6A3E', roughness: 0.7 })); mango.scale.set(0.15, 3.4, 0.15); mango.position.set(1.8, 0, 0); mango.rotation.z = Math.PI / 2; martillo.add(mango);
+  malla(juntar([[torno([[0, -0.35], [0.33, -0.35], [0.37, -0.31], [0.37, -0.12], [0.29, -0.04], [0.29, 0.34], [0.34, 0.4], [0.3, 0.56], [0.18, 0.68], [0, 0.72]], 28)], [cajita(0.62, 0.36, 0.42, 0.08), [0.06, 0.15, 0]]]), matMetal(kit, 'metal', '#9AA3B1'), martillo);
+  malla(torno([[0, 0], [0.1, 0], [0.115, 0.3], [0.1, 1.2], [0.14, 2.3], [0.15, 3.1], [0.12, 3.22], [0, 3.24]], 18), mat({ color: '#9A6A3E', roughness: 0.7 }), martillo, 0.2, 0.15, 0).rotation.z = -Math.PI / 2;
   martillo.position.set(0, 2.2, 0.8);
 
   // panel
@@ -189,10 +227,10 @@ export function escenaMetales(app, grupo) {
 
   function colocar(s) {
     const d = MUESTRAS[s];
-    segs.forEach(m => { m.material.color.set(d.color); m.material.metalness = d.metal; m.material.roughness = d.rug; m.material.emissive.set('#000000'); m.visible = true; });
-    prueba.scale.set(1, 1, 1);
-    trozos.forEach(t => { t.m.visible = false; t.m.material.color.set(d.color); t.m.material.metalness = d.metal; t.m.material.roughness = d.rug; });
-    marca.position.set(enBandeja[s].position.x, -1.9, -2.6);
+    barra.visible = true; matBarra.metalness = d.metal * 0.55; matBarra.roughness = d.rug; pintarBarra(COLOR.set(d.color), ROJO, null);
+    prueba.scale.set(1, 1, 1); prueba.position.y = -0.9;
+    trozos.forEach(t => { t.m.visible = false; }); pedazos.poner(() => null); matTrozos.color.set(d.color); matTrozos.metalness = d.metal * 0.55; matTrozos.roughness = d.rug;
+    marca.position.set(enBandeja[s].position.x, SUELO + 0.09, -2.6);
     cambiarTexto(etqMuestra, `${d.n} (${s})`, OPT);
   }
   // el resultado escrito sobre la muestra solo se muestra si es de la prueba activa; sin prueba elegida, un texto neutro
@@ -317,7 +355,7 @@ export function escenaMetales(app, grupo) {
       } else if (k === 'elec') {
         const nivel = d.elec >= 0.5 ? 1 : d.elec >= 0.15 ? 0.3 : 0;
         const on = suave(st.k / 2.2);
-        bulbo.material.emissiveIntensity = 2.2 * nivel * on;
+        foco.encender(nivel * on);
         halo.material.opacity = 0.85 * nivel * on;
         luzB.intensity = 25 * nivel * on;
         instE.count = nivel ? 40 : 0;
@@ -333,8 +371,7 @@ export function escenaMetales(app, grupo) {
         const nuevo = c.slice();
         for (let i = 1; i < NSEG; i++) nuevo[i] += D * dt * (c[i - 1] - c[i] + (i < NSEG - 1 ? c[i + 1] - c[i] : 0)) * 0.6;
         for (let i = 1; i < NSEG; i++) c[i] = Math.min(1, Math.max(0, nuevo[i]));
-        const base = new THREE.Color(d.color), rojo = new THREE.Color('#FF4A1A');
-        segs.forEach((m, i) => { m.material.color.copy(base).lerp(rojo, c[i] * 0.85); m.material.emissive.set('#FF3A0A'); m.material.emissiveIntensity = c[i] * 0.45; });
+        pintarBarra(COLOR.set(d.color), ROJO, c);
         // gota de cera en el extremo derecho
         const xf = L / 2 - 0.25;
         if (!st.cayo && c[NSEG - 1] > 0.3) { st.cayo = true; st.tCae = st.k; }
@@ -343,7 +380,7 @@ export function escenaMetales(app, grupo) {
         etqTerm.position.set(xf + 0.9, 0.6, 0.8); etqTerm.visible = !st.cayo;
         cambiarTexto(reloj, st.cayo ? `La cera cayó a los ${st.tCae.toFixed(1).replace('.', ',')} s` : `Tiempo: ${st.k.toFixed(1).replace('.', ',')} s`, OPT);
         if (!st.listo && ((st.cayo && st.k - st.tCae > 0.8) || st.k > 7)) terminar();
-        llama.scale.y = 0.75 * (1 + 0.1 * Math.sin(t * 13));
+        llama.vivir(t, 1);
       } else if (k === 'mal') {
         const f = st.k;
         // golpe: el martillo toma impulso, baja hasta tocar la muestra a los 1,6 s y vuelve a subir
@@ -353,21 +390,22 @@ export function escenaMetales(app, grupo) {
         if (antes < 1.6 && f >= 1.6) {
           if (d.mal) { /* se aplana */ }
           else {
-            segs.forEach(m => { m.visible = false; });
+            barra.visible = false;
             trozos.forEach((tz, i) => {
-              tz.m.visible = true; tz.m.scale.set(rnd(0.25, 0.6), rnd(0.15, 0.35), rnd(0.2, 0.5));
+              tz.m.visible = true; tz.m.scale.set(rnd(0.15, 0.36), rnd(0.12, 0.28), rnd(0.14, 0.32));
               tz.m.position.set(rnd(-1.8, 1.8), 0, rnd(-0.2, 0.2)); tz.m.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
               tz.v.set(rnd(-2.5, 2.5), rnd(1.5, 3.5), rnd(-1, 1.5)); tz.w.set(rnd(-5, 5), rnd(-5, 5), rnd(-5, 5));
             });
           }
         }
-        if (f >= 1.6 && d.mal) { const a = suave((f - 1.6) / 0.5); prueba.scale.set(1 + 0.22 * a, 1 - 0.55 * a, 1 + 0.35 * a); }
+        if (f >= 1.6 && d.mal) { const a = suave((f - 1.6) / 0.5); prueba.scale.set(1 + 0.22 * a, 1 - 0.55 * a, 1 + 0.35 * a); prueba.position.y = -1.11 + 0.21 * (1 - 0.55 * a); } // se aplana sin separarse de los soportes
         trozos.forEach(tz => {
           if (!tz.m.visible) return;
           tz.v.y -= 9.8 * dt; tz.m.position.addScaledVector(tz.v, dt);
           if (tz.m.position.y < -1.05) { tz.m.position.y = -1.05; tz.v.multiplyScalar(0.3); tz.v.y = Math.abs(tz.v.y) * 0.3; tz.w.multiplyScalar(0.5); }
           tz.m.rotation.x += tz.w.x * dt; tz.m.rotation.y += tz.w.y * dt;
         });
+        pedazos.seguir(trozos.map((tz) => tz.m));
         if (antes < DUR && f >= DUR) terminar();
       }
     },

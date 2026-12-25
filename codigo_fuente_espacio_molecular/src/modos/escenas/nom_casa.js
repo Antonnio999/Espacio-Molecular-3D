@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { h, seccion, carrusel } from '../../ui.js';
 import { crearClickeables, texto, liberarGrupo } from '../comun.js';
 import { cierre, taller, cajaDe } from './taller.js';
-import { montar, vaso } from './reac_comun.js';
+import { montar } from './reac_comun.js';
+import { envase, geoTapa, geoEtiqueta, mesa } from '../../piezas.js';
+import { unir } from '../../paisaje.js';
 import { rotulo, escribir } from './estequio_comun.js';
 import { txFormula, leerFormula } from './estequio_calc.js';
 import { combinarIones, ionCation } from './nomenclatura_calc.js';
@@ -43,6 +45,14 @@ export const COSAS = [
   { id: 'SiO2', f: 'SiO2', lugar: 3, comun: 'arena', ...deIones('Si4', 'O'), color: '#D9C08A', uso: 'La arena y el cuarzo; materia prima del vidrio.' },
 ];
 const LUGARES = ['Despensa', 'Baño', 'Bodega', 'Patio'];
+// en qué se guarda cada uno: forma, color de la tapa y, si se vende en plástico que no deja ver lo de adentro, color del envase
+const ENVASE = {
+  NaHCO3: ['frasco', '#C8794A'], Na2CO3: ['bidon', '#2F7F8C', '#EDF1F5'], CaCO3: ['frasco', '#5B667A'],
+  NaF: ['botica', '#2F6BD0'], H2O2: ['botella', '#F4F4F0', '#8A5A3A'], NaClO: ['bidon', '#1F5FBF', '#F1F3F5'],
+  CaO: ['frasco', '#8A93A3'], CaSO4: ['frasco', '#8A93A3'], Fe2O3: ['botica', '#3E4A5E'],
+  CuSO4: ['botica', '#3E4A5E'], NaNO3: ['frasco', '#7C8F4E'], SiO2: ['botica', '#B98A55'],
+};
+const R_ENV = { frasco: 0.48, botica: 0.45, botella: 0.4, bidon: 0.46 }, ALTO_ENV = 0.96;
 // el compuesto con sus nombres: el del motor, o el nombre fijo de las que quedan fuera
 const datosDe = (x) => (x.fijo ? { ...x.fijo, formula: x.f, comun: x.comun } : { ...x.c(), comun: x.comun });
 
@@ -58,20 +68,26 @@ export function escenaCasa(app, grupo) {
   let actual = null, sub = null, tls = null;
   const vistos = new Set();
 
-  const madera = tl.mat({ color: '#B08968', roughness: 0.8 }), polvo = new Map();
   const X = [-6.45, -4.45, -2.45, -0.45], Y = [1.0, -0.8, -2.6];
   LUGARES.forEach((t, k) => rotulo(tl, t, X[k], 2.9, { prio: 2, alto: 0.46 }));
-  for (const y of Y) tl.caja(8.1, 0.14, 1.3, madera, -3.45, y - 0.07, 0);
+  for (const y of Y) mesa(tl, { ancho: 8.1, fondo: 1.4, alto: 0.15, x: -3.45, y, tono: '#B98F5E', apoyos: X.map((x) => [x + 3.45, 0, 0.5]) });
+  const aro = tl.toro(0.62, 0.05, tl.mat({ color: '#1E6BFF' }), 0, 0.05, 0); aro.rotation.x = Math.PI / 2; aro.visible = false; // marca el envase elegido
+  const pintado = tl.mat({ vertexColors: true, roughness: 0.6 });
   const cuantos = [0, 0, 0, 0];
   const frascos = COSAS.map((x) => {
     const fila = cuantos[x.lugar]++;
     const g = new THREE.Group(); g.position.set(X[x.lugar], Y[fila], 0); tl.raiz.add(g);
-    const v = vaso(tl, 0, 0, 0.46, 0.92, g); v.liquido(0.7, x.color, 0.96);
-    tl.cil(0.5, 0.14, tl.mat({ color: '#5B667A' }), 0, 0.98, 0, g);
+    const [forma, tapa, opaco = null] = ENVASE[x.id], r = R_ENV[forma];
+    const e = envase(tl, { forma, r, alto: ALTO_ENV, padre: g, opaco, contenido: { color: x.color, nivel: 0.62, solido: true }, tapa: null, etiqueta: null });
+    const piezas = [{ geo: geoTapa(forma, r, ALTO_ENV), tono: tapa }, { geo: geoEtiqueta(forma, r, ALTO_ENV), tono: opaco ? '#CFE0F2' : '#F4F1E8' }];
+    if (e.contenido) { // el polvo va en la misma malla que la tapa y la etiqueta, y el vidrio en una sola pasada: son 12 envases chicos
+      piezas.push({ geo: e.contenido.malla.geometry.clone(), tono: x.color });
+      e.contenido.malla.removeFromParent(); e.cuerpo.clear();
+    }
+    tl.malla(tl.guardar(unir(piezas)), pintado, 0, 0, 0, g);
     rotulo(tl, txFormula(x.f), 0, 1.32, { padre: g, z: 0.7, alto: 0.38, prio: 1 });
-    const aro = tl.toro(0.62, 0.06, tl.mat({ color: '#1E6BFF' }), 0, 0.03, 0, g); aro.rotation.x = Math.PI / 2; aro.visible = false;
     clic.agregar(g, { nombre: x.comun, alClic: () => elegir(x.id), punto: null });
-    return { x, g, aro };
+    return { x, g };
   });
   const titulo = rotulo(tl, 'Toque un frasco', 4.3, 2.9, { prio: 3, alto: 0.55 });
 
@@ -93,7 +109,7 @@ export function escenaCasa(app, grupo) {
   function elegir(id) {
     const q = frascos.find((f) => f.x.id === id), x = q.x;
     actual = id; vistos.add(id); car.poner(id);
-    for (const f of frascos) f.aro.visible = f === q;
+    aro.visible = true; aro.position.set(q.g.position.x, q.g.position.y + 0.05, 0);
     if (sub) { liberarGrupo(app, sub); tls.salir(); }
     sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
     const d = datosDe(x);

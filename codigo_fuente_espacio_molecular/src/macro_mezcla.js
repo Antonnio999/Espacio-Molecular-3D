@@ -8,8 +8,8 @@ import { texto, liberarGrupo } from './modos/comun.js';
 import { taller, v3 } from './modos/escenas/taller.js';
 import { rotulo, deslizador } from './modos/escenas/estequio_comun.js';
 import { bloqueCalculo, ponerCalculo, ponerAviso } from './notacion_vista.js';
-import { crearPiezas } from './piezas.js';
-import { LIVIANO } from './dispositivo.js';
+import { crearPiezas, liquido, enLiquido, CRISTAL } from './piezas.js';
+import { PERFILES } from './arte3d.js';
 import { mezcla, exprMasaAgua, exprMasaTotal, exprConcentracion, SOLUTOS, LIMITES_MEZCLA as L } from './macro_calc.js';
 
 // letreros de este modelo: más altos en el mundo 3D que los de otras escenas (el vaso y la valla son altos y, con el
@@ -26,7 +26,6 @@ const escribirG = (tl, s, t) => {
 const MAX_PART = 400;
 const DUR = 5.5;          // segundos que tardan en disolverse los cristales
 const RADIO = 3.9, ALTO = 8;
-const SEG = LIVIANO ? 24 : 48;
 const suave = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 export function crearMacroMezcla(app) {
@@ -45,17 +44,14 @@ export function crearMacroMezcla(app) {
   raiz.add(contacto);
   P.sombrear(base); P.sombrear(vaso);
 
-  const geoAgua = P.guardar(new THREE.CylinderGeometry(1, 1, 1, SEG, 1));
-  const agua = new THREE.Mesh(geoAgua, P.mat.agua()); agua.renderOrder = 1;
-  const geoSup = P.guardar(new THREE.CircleGeometry(1, SEG));
-  geoSup.rotateX(-Math.PI / 2);
-  const sup = new THREE.Mesh(geoSup, P.guardar(new THREE.MeshStandardMaterial({ color: '#8FCBF5', transparent: true, opacity: 0.5, roughness: 0.03, depthWrite: false, envMapIntensity: 1 })));
-  sup.renderOrder = 1;
-  raiz.add(agua, sup);
+  // el agua sigue la pared del vaso, con el borde levantado contra el vidrio (menisco)
+  const kit = { raiz, guardar: P.guardar };
+  const agua = liquido(kit, PERFILES.vaso(RADIO, ALTO, 0.18, 0.35), { color: '#4C9BE0', opacidad: 0.36, orden: 1 });
 
-  // cristales: cubitos de sal o cristalitos alargados de azúcar; el color de cada uno varía un poquito
-  const geoCristal = P.guardar(new THREE.BoxGeometry(1, 1, 1));
-  const cristales = new THREE.InstancedMesh(geoCristal, P.mat.cristal(), MAX_PART);
+  // cristales: cubos de sal o granos con caras de azúcar. Se pintan después del agua, para verlos enteros; el color de cada uno varía un poquito
+  const geos = { sal: P.guardar(CRISTAL.cubo()), azucar: P.guardar(CRISTAL.grano()) };
+  const matCristal = enLiquido(P.mat.cristal()); matCristal.flatShading = true;
+  const cristales = new THREE.InstancedMesh(geos.sal, matCristal, MAX_PART); cristales.renderOrder = 1.5;
   cristales.frustumCulled = false; cristales.count = 0;
   const colores = new THREE.Color();
   for (let i = 0; i < MAX_PART; i++) { const v = 0.9 + 0.1 * Math.sin(i * 12.9898); colores.setScalar(v); cristales.setColorAt(i, colores); }
@@ -103,7 +99,8 @@ export function crearMacroMezcla(app) {
     est.nPart = Math.min(MAX_PART, Math.round(m.g * 6.5));
     est.nDis = m.g > 0 ? Math.round(est.nPart * m.n.disuelto / m.g) : 0;
     // forma del cristal según el soluto
-    est.tam = soluto() === 'sal' ? [0.34, 0.34, 0.34] : [0.5, 0.3, 0.3];
+    cristales.geometry = geos[soluto()];
+    est.tam = soluto() === 'sal' ? 0.2 : 0.23;
     cristales.material.color.set(m.S.id === 'sal' ? '#F5F7FA' : '#FFF1D6');
     dibujarCristales(0);
     app.despertar(600);
@@ -120,7 +117,7 @@ export function crearMacroMezcla(app) {
         const orden = (n - 1 - i) / Math.max(1, est.nDis);
         f = 1 - suave((T / DUR - orden * 0.55) / 0.45);
       }
-      esc.set(est.tam[0] * f, est.tam[1] * f, est.tam[2] * f);
+      esc.setScalar(est.tam * f);
       pos.copy(sitio[i]);
       m4.compose(pos, giro[i], esc);
       cristales.setMatrixAt(i, m4);
@@ -152,10 +149,8 @@ export function crearMacroMezcla(app) {
       // el agua sube o baja de a poco hasta el nivel que pide el deslizador
       const dn = est.nivelMeta - est.nivel;
       est.nivel = Math.abs(dn) < 0.005 ? est.nivelMeta : est.nivel + dn * Math.min(1, dt * 8);
-      const nv = Math.max(0.001, est.nivel);
-      agua.visible = sup.visible = est.nivel > 0.01;
-      agua.scale.set(ri, nv, ri); agua.position.y = fondo + nv / 2;
-      sup.scale.set(ri, 1, ri); sup.position.y = fondo + nv + 0.005;
+      agua.malla.visible = est.nivel > 0.01;
+      if (agua.malla.visible && est.nivel !== est.pintado) { est.pintado = est.nivel; agua.nivel(fondo + est.nivel); }
       const disolviendo = est.T < DUR + 0.1 && est.nDis > 0;
       if (disolviendo || est.pend) dibujarCristales(Math.min(est.T, DUR + 0.1)); // un último cuadro al terminar
       est.pend = disolviendo;

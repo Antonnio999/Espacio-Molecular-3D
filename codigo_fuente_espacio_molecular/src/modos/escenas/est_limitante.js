@@ -12,13 +12,31 @@ import { macroLimitante } from '../../macro_limitante.js';
 import { edicionLibre } from '../../edicion_libre.js';
 import { D, cociente } from '../../notacion_vista.js';
 import { rotulo, escribir, deslizador, tablaMasas, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
+import { cajita, copias } from '../../piezas.js';
+import { unir } from '../../paisaje.js';
 
 const AMONIACO = ECS.amoniaco;
 
 /* ---------- A · la receta ---------- */
+// rebanada de pan de molde, de frente: corteza con bisel y, por los dos lados, la miga con sus poros
+function geoRebanada() {
+  const forma = (k) => {
+    const s = new THREE.Shape(), P = (x, y) => [x * k, 0.01 + (y - 0.01) * k];
+    s.moveTo(...P(-0.42, -0.44)); s.lineTo(...P(0.42, -0.44)); s.quadraticCurveTo(...P(0.49, -0.44), ...P(0.49, -0.37)); s.lineTo(...P(0.49, 0.08));
+    s.bezierCurveTo(...P(0.6, 0.17), ...P(0.58, 0.42), ...P(0.36, 0.45)); s.quadraticCurveTo(...P(0, 0.5), ...P(-0.36, 0.45)); s.bezierCurveTo(...P(-0.58, 0.42), ...P(-0.6, 0.17), ...P(-0.49, 0.08));
+    s.lineTo(...P(-0.49, -0.37)); s.quadraticCurveTo(...P(-0.49, -0.44), ...P(-0.42, -0.44));
+    return s;
+  };
+  const corteza = new THREE.ExtrudeGeometry(forma(0.95), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2, curveSegments: 6 }); corteza.translate(0, 0, -0.07);
+  const poros = Array.from({ length: 18 }, (_, i) => { const a = i * 2.39996, r = 0.36 * Math.sqrt((i + 0.5) / 18); return [Math.cos(a) * r, Math.sin(a) * r * 0.95, 0.012 + 0.016 * ((i * 7) % 5) / 4]; });
+  return unir([{ geo: corteza, tono: '#B06F35' }, ...[0, Math.PI].flatMap((giro) => { const s = giro ? -1 : 1; return [
+    { geo: new THREE.ShapeGeometry(forma(0.86), 6), tono: '#F0D3A0', en: [0, 0, s * 0.107], giro: [0, giro, 0] },
+    ...poros.map(([x, y, r]) => ({ geo: new THREE.CircleGeometry(r, 7), tono: '#D8AE72', en: [x, y, s * 0.109], giro: [0, giro, 0] })),
+  ]; })]);
+}
 function receta(app, fin) {
   return (tl, zona) => {
-    let panes = 8, laminas = 2, sub = null, tls = null, piezas = [], listo = false, lPan = null, lQueso = null, lRes = null;
+    let panes = 8, laminas = 2, sub = null, tls = null, piezas = [], rebanadas = null, quesos = null, listo = false, lPan = null, lQueso = null, lRes = null;
     const PANES = panes;
     const rep = reproductor({ pasos: [{ t: 'Armar', dur: 2.5 }], accion: { texto: 'Armar', icono: IC.play } });
     const estado = h('p', { class: 'nota-estado', role: 'status' });
@@ -35,26 +53,16 @@ function receta(app, fin) {
     function armar() {
       if (sub) { liberarGrupo(app, sub); tls.salir(); }
       sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
-      const miga = tls.mat({ color: '#E8C083', roughness: 0.9 }), corteza = tls.mat({ color: '#B9793B', roughness: 0.9 });
-      const queso = tls.mat({ color: '#F6C32E', roughness: 0.6 });
-      const geo = tls.guardar(new THREE.BoxGeometry(1, 1, 1));
-      const caja = (m) => { const o = tls.malla(geo, m); return o; };
       const n = hechos();
       piezas = [];
-      // cada rebanada parte en su columna; si le toca, viaja a su sándwich
+      // cada rebanada parte en su columna; si le toca, viaja a su sándwich y se acuesta
       for (let i = 0; i < panes; i++) {
-        const x = -5.2 + (i % 2) * 1.3, y = Y[Math.floor(i / 2)];
-        const g = new THREE.Group(); tls.raiz.add(g);
-        const c = caja(corteza); c.scale.set(1.12, 0.92, 0.22); g.add(c);
-        const m = caja(miga); m.scale.set(0.94, 0.74, 0.24); g.add(m);
         const k = Math.floor(i / 2), arriba = i % 2;
-        piezas.push({ g, c, m, ini: v3(x, y, 0), fin: k < n ? v3(3.1, Y[k] + (arriba ? 0.28 : -0.28), 0) : null, turno: k, escFin: v3(1.7, 0.3, 1.2) });
+        piezas.push({ m: new THREE.Object3D(), ini: v3(-5.2 + (i % 2) * 1.3, Y[k], 0), fin: k < n ? v3(3.1, Y[k] + (arriba ? 0.24 : -0.24), 0) : null, turno: k, crece: 0.5 });
       }
-      for (let i = 0; i < laminas; i++) {
-        const g = new THREE.Group(); tls.raiz.add(g);
-        const q = caja(queso); q.scale.set(1, 0.8, 0.14); g.add(q);
-        piezas.push({ g, c: q, m: null, ini: v3(-1.6, Y[i], 0), fin: i < n ? v3(3.1, Y[i], 0) : null, turno: i, escFin: v3(1.95, 0.16, 1.3), queso: true });
-      }
+      for (let i = 0; i < laminas; i++) piezas.push({ m: new THREE.Object3D(), ini: v3(-1.6, Y[i], 0), fin: i < n ? v3(3.1, Y[i], 0) : null, turno: i, crece: 0.68 });
+      rebanadas = copias(tls.guardar, geoRebanada(), tls.mat({ vertexColors: true, roughness: 0.9 }), panes, tls.raiz);
+      quesos = copias(tls.guardar, cajita(1.06, 0.88, 0.1, 0.03), tls.mat({ color: '#F6C32E', roughness: 0.55 }), laminas, tls.raiz);
       const limita = panes / 2 < laminas ? 'panes' : panes / 2 > laminas ? 'queso' : 'nada';
       lPan = rotulo(tls, `Alcanza para ${panes / 2}`, -4.55, 2.45, { prio: 2, extra: limita === 'panes' ? COLOR_ROJO : {} });
       lQueso = rotulo(tls, `Alcanza para ${laminas}`, -1.55, 2.45, { prio: 2, extra: limita === 'queso' ? COLOR_ROJO : {} });
@@ -81,14 +89,12 @@ function receta(app, fin) {
         piezas.forEach((p) => {
           if (!p.fin) return;
           const k = enTramo(e.t, p.turno * turnoT, (p.turno + 0.85) * turnoT);
-          p.g.position.lerpVectors(p.ini, p.fin, k);
-          p.g.position.z = Math.sin(Math.PI * k) * 0.8;
-          if (p.m) { // al llegar, la rebanada se ve de costado
-            p.c.scale.set(1.12, 0.92, 0.22).lerp(p.escFin, k);
-            p.m.scale.set(0.94, 0.74, 0.24).lerp(v3(p.escFin.x * 0.9, p.escFin.y * 0.7, p.escFin.z * 1.03), k);
-          } else p.c.scale.set(1, 0.8, 0.14).lerp(p.escFin, k);
+          p.m.position.lerpVectors(p.ini, p.fin, k);
+          p.m.position.z = Math.sin(Math.PI * k) * 0.8;
+          p.m.rotation.x = -k * Math.PI / 2; p.m.scale.setScalar(1 + p.crece * k);
         });
-        piezas.forEach((p) => { if (!p.fin) p.g.position.copy(p.ini); });
+        piezas.forEach((p) => { if (!p.fin) p.m.position.copy(p.ini); });
+        rebanadas.seguir(piezas.slice(0, panes).map((p) => p.m)); quesos.seguir(piezas.slice(panes).map((p) => p.m));
         for (let i = 0; i < n; i++) if (e.t >= (i + 0.85) * turnoT) listos++;
         const sp = panes - 2 * n, sq = laminas - n;
         const sobra = sp ? `sobran ${sp} panes` : sq ? `sobra ${sq} ${sq === 1 ? 'lámina' : 'láminas'} de queso` : 'no sobra nada';
@@ -172,12 +178,16 @@ function enGramos(app, fin) {
     const BASE = -1.55, POR_VEZ = 1.6;
     const XS = { N2: -2.6, H2: 2.6 };
     const columnas = {};
+    // columna de esquinas redondas: se estira a lo alto sin deformarse
+    const planta = new THREE.Shape(), a = 0.6, b = 0.4, q = 0.12;
+    planta.moveTo(-a + q, -b); planta.lineTo(a - q, -b); planta.quadraticCurveTo(a, -b, a, -b + q); planta.lineTo(a, b - q); planta.quadraticCurveTo(a, b, a - q, b); planta.lineTo(-a + q, b); planta.quadraticCurveTo(-a, b, -a, b - q); planta.lineTo(-a, -b + q); planta.quadraticCurveTo(-a, -b, -a + q, -b);
+    const geoCol = tl.guardar(new THREE.ExtrudeGeometry(planta, { depth: 1, bevelEnabled: false, curveSegments: 5 })); geoCol.translate(0, 0, -0.5); geoCol.rotateX(-Math.PI / 2);
     for (const f of ['N2', 'H2']) {
       const gasto = tl.mat({ color: COLOR[f], transparent: true, opacity: 0.22, depthWrite: false });
       const queda = tl.mat({ color: COLOR[f], roughness: 0.4 });
-      tl.caja(1.9, 0.14, 1.2, tl.mat({ color: '#5B667A', metalness: 0.4 }), XS[f], BASE - 0.09, 0);
+      tl.malla(tl.guardar(cajita(1.9, 0.14, 1.2, 0.05)), tl.mat({ color: '#5B667A', metalness: 0.4 }), XS[f], BASE - 0.09, 0);
       columnas[f] = {
-        queda: tl.caja(1, 1, 1, queda, XS[f], BASE, 0), gasto: tl.caja(1, 1, 1, gasto, XS[f], BASE, 0),
+        queda: tl.malla(geoCol, queda, XS[f], BASE, 0), gasto: tl.malla(geoCol, gasto, XS[f], BASE, 0),
         veces: rotulo(tl, ' ', XS[f], BASE + 0.4, { prio: 2 }),
         abajo: rotulo(tl, ' \n ', XS[f], BASE - 0.75, { prio: 2, alto: 0.96 }),
       };
@@ -248,8 +258,8 @@ function enGramos(app, fin) {
           const usado = c.xi * a;
           const alto = veces * POR_VEZ, altoGasto = usado * POR_VEZ, altoQueda = alto - altoGasto;
           col.queda.visible = altoQueda > 0.01; col.gasto.visible = altoGasto > 0.01;
-          col.queda.scale.set(1.2, Math.max(0.001, altoQueda), 0.8); col.queda.position.y = BASE + altoQueda / 2;
-          col.gasto.scale.set(1.2, Math.max(0.001, altoGasto), 0.8); col.gasto.position.y = BASE + altoQueda + altoGasto / 2;
+          col.queda.scale.set(1, Math.max(0.001, altoQueda), 1); col.queda.position.y = BASE + altoQueda / 2;
+          col.gasto.scale.set(1, Math.max(0.001, altoGasto), 1); col.gasto.position.y = BASE + altoQueda + altoGasto / 2;
           const limita = c.limitante.includes(f) && (g.N2 > 0 || g.H2 > 0);
           col.veces.position.y = BASE + alto + 0.42;
           escribir(tl, col.veces, `${limita ? 'Limita · ' : ''}${cifra(veces, 3)} veces`);

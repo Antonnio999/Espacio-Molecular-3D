@@ -8,7 +8,7 @@ import { ELEMENTOS } from '../../data/elementos.js';
 import { cierre, cajaDe, v3 } from './taller.js';
 import { montar } from './reac_comun.js';
 import { ficha, liberarFicha, suave } from './util.js';
-import { balanzaDigital } from '../../piezas.js';
+import { balanzaDigital, cajita } from '../../piezas.js';
 import { cifra, masaMolar, desglose, leerFormula, txFormula } from './estequio_calc.js';
 import { OBJETIVOS, TABLA_CHICA } from './estequio_datos.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
@@ -66,14 +66,14 @@ export function escenaMolar(app, grupo) {
   const completo = () => puestos.length === Object.keys(leerFormula(obj.f)).length;
   const masa = () => desglose(obj.f).filter((d) => puestos.includes(d.s)).reduce((a, d) => a + d.total, 0);
 
+  const soltar = (b) => { b.mat.dispose(); b.cuerpo.geometry.dispose(); };
   function poner(f) {
     obj = OBJETIVOS.find((o) => o.f === f);
     puestos = []; pendiente = null; listo = false;
-    if (sub) { bloques.forEach((b) => { b.mat.dispose(); }); sub.g.removeFromParent(); sub.salir(); }
+    if (sub) { bloques.forEach(soltar); sub.g.removeFromParent(); sub.salir(); }
     bloques = [];
     const g = new THREE.Group(); tl.raiz.add(g);
-    const geo = new THREE.BoxGeometry(1, 1, 1), bordes = new THREE.EdgesGeometry(geo), lineaMat = new THREE.LineBasicMaterial({ color: '#5B667A' });
-    sub = { g, geo, bordes, lineaMat, salir: () => { geo.dispose(); bordes.dispose(); lineaMat.dispose(); g.traverse((o) => { if (o.isSprite) o.material.dispose(); }); } };
+    sub = { g, salir: () => { g.traverse((o) => { if (o.isSprite) o.material.dispose(); }); } };
     car.poner(f);
     escribir(tl, titulo, `${txFormula(f)} · ${obj.n}`);
     pintar();
@@ -106,8 +106,8 @@ export function escenaMolar(app, grupo) {
     const alto = ALTO_TOTAL * d.pct / 100;
     const abajo = BASE_Y + bloques.reduce((a, b) => a + b.alto, 0);
     const mat = new THREE.MeshStandardMaterial({ color: colorDe(s), roughness: 0.45 });
-    const cuerpo = new THREE.Mesh(sub.geo, mat); cuerpo.scale.set(1.3, Math.max(0.02, alto), 0.9);
-    cuerpo.add(new THREE.LineSegments(sub.bordes, sub.lineaMat));
+    // bloque con las aristas rebajadas; el alto es su parte de la masa total y una junta fina lo separa del siguiente
+    const cuerpo = new THREE.Mesh(cajita(1.3, Math.max(0.02, alto - 0.02), 0.9, Math.min(0.06, alto * 0.25)), mat);
     sub.g.add(cuerpo);
     const l = rotulo(tl, `${s}: ${d.n} × ${cifra(d.m, 3)} = ${cifra(d.total, 3)}`, X_COL + 0.95, abajo + alto / 2, { padre: sub.g, lado: 'izq', prio: 2 });
     l.userData.ancla = v3(X_COL + 0.66, abajo + alto / 2, 0); // si el rótulo se corre, una línea fina lo une a su bloque
@@ -177,7 +177,7 @@ export function escenaMolar(app, grupo) {
     salir() {
       clics.limpiar(); fin.quitar();
       fichas.forEach((m) => liberarFicha(m));
-      bloques.forEach((b) => b.mat.dispose()); if (sub) sub.salir();
+      bloques.forEach(soltar); if (sub) sub.salir();
       tl.salir();
     },
   };

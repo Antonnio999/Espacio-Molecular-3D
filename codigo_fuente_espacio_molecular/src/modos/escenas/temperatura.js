@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { h, seccion, boton, segmentado, reproductor, ponerTexto, IC } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, D, cociente, producto, suma } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
-import { vidrio, agua } from './util.js';
+import { vidrio, conFondo, azar } from '../../arte3d.js';
+import { vasoPrecipitado, termometro, taza, velo, mesa, bolitasSueltas, enLiquido, cajita, juntar, torno } from '../../piezas.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { estado, tau, duracion, calorTotal } from './calor_calc.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
@@ -47,21 +48,32 @@ function vasitos() {
   };
 }
 
-// partículas que vibran dentro de una caja: más rápido y más lejos mientras más temperatura
-function enjambre(tl, n, x, y, ancho, alto) {
-  const m = tl.basico({ color: '#FFFFFF' });
-  const bolas = Array.from({ length: n }, (_, i) => {
-    const col = Math.ceil(Math.sqrt(n * ancho / alto)), fil = Math.ceil(n / col);
-    const bx = x - ancho / 2 + (i % col + 0.5) * ancho / col, by = y - alto / 2 + (Math.floor(i / col) + 0.5) * alto / fil;
-    const b = tl.bola(0.15, m, bx, by, 0.2);
-    return { b, bx, by, f: i * 1.7 };
-  });
+// partículas del agua: cada una se agita en torno a su lugar, más rápido y más lejos mientras más temperatura.
+// Todas en una sola malla y pintadas después del líquido: se cuentan a simple vista
+function enjambre(tl, n, x, y, ancho, alto, padre) {
+  const m = enLiquido(tl.mat({ color: '#FFFFFF', roughness: 0.35 }));
+  const col = Math.ceil(Math.sqrt(n * ancho / alto)), fil = Math.ceil(n / col), bolas = bolitasSueltas(tl, n, m, padre);
+  const lugar = Array.from({ length: n }, (_, i) => [x - ancho / 2 + (i % col + 0.5) * ancho / col, y - alto / 2 + (Math.floor(i / col) + 0.5) * alto / fil, i * 1.7]);
   let fase = 0;
   return (dt, T) => {
     const v = rapidez(T);
     fase += dt * 7 * v;
     tono(m.color, T);
-    bolas.forEach(q => q.b.position.set(q.bx + Math.sin(fase + q.f) * 0.14 * v, q.by + Math.cos(fase * 1.3 + q.f * 2) * 0.14 * v, 0.2));
+    bolas.poner((i) => { const [bx, by, f] = lugar[i]; return [bx + Math.sin(fase + f) * 0.14 * v, by + Math.cos(fase * 1.3 + f * 2) * 0.14 * v, 0.2, 0.15]; });
+  };
+}
+// partículas de un gas: van libres por todo el envase y rebotan en las paredes. A 0 K quedan quietas donde estaban
+function gasLibre(tl, n, [w, a, d], padre) {
+  const m = tl.mat({ color: '#FFFFFF', roughness: 0.35 }), bolas = bolitasSueltas(tl, n, m, padre), R = 0.15;
+  const hasta = [w / 2 - R, a / 2 - R, d / 2 - R], az = azar(41);
+  // va y vuelve entre −L y L a velocidad pareja
+  const rebota = (s, L) => { const k = (((s + L) % (4 * L)) + 4 * L) % (4 * L); return (k < 2 * L ? k : 4 * L - k) - L; };
+  const q = Array.from({ length: n }, () => { const v = [0, 1, 2].map(() => az() * 2 - 1), V = (0.8 + 0.5 * az()) / Math.hypot(...v); return hasta.map((L, i) => [(az() * 2 - 1) * L, v[i] * V]); });
+  let fase = 0;
+  return (dt, T) => {
+    fase += dt * 2.6 * rapidez(T);
+    tono(m.color, T);
+    bolas.poner((i) => [...q[i].map(([p, v], j) => rebota(p + v * fase, hasta[j])), R]);
   };
 }
 
@@ -88,13 +100,19 @@ function equilibrio(app, fin) {
     const st = { m: [1, 1], T0: [80, 20], T: [80, 20], listo: false, fase: 0, previo: null };
     const masas = () => [st.m[0] * 100, st.m[1] * 100];
     const largo = () => duracion(...masas()); // minutos del esquema que cubre la animación
-    const vid = tl.guardar(vidrio());
+    const SUELO = -1.6, RADIO = { 1: 1.2, 3: 2.08 }, NIVEL = 2.75; // a igual altura, tres veces el agua: el radio crece √3
+    mesa(tl, { ancho: 10.6, fondo: 3.6, alto: 0.26, y: SUELO });
+    // cada lado tiene sus dos vasos listos (100 y 300 g) y se muestra el que toca
     const vasos = [0, 1].map(i => {
       const g = new THREE.Group(); tl.raiz.add(g);
-      const caja = tl.caja(1, 3.2, 1.6, vid, 0, 0, 0, g); caja.renderOrder = 4;
-      const liq = tl.guardar(agua('#4C9BE0', 0.25));
-      const cont = tl.caja(1, 2.9, 1.5, liq, 0, -0.1, 0, g); cont.renderOrder = 3;
-      return { g, caja, cont, liq, mover: null, rot: tl.cartel(' ', 0.52, 0, 2.15, 0), masa: tl.cartel(' ', 0.36, 0, -2.2, 0.6) };
+      const de = {};
+      for (const m of [1, 3]) {
+        const r = RADIO[m], v = vasoPrecipitado(tl, { r, alto: 3.4, y: SUELO, padre: g, opacidad: 0.3, pico: i ? 1.7 : -1.7 });
+        v.liq.nivel(NIVEL); v.liq.malla.visible = true;
+        const lado = i ? 1 : -1, termo = termometro(tl, { x: lado * r * 0.5, y: 0.2, z: -r * 0.35, r: 0.085, alto: 4, padre: v.g }); termo.g.rotation.z = -lado * 0.1;
+        de[m] = { ...v, r, termo, mover: enjambre(tl, 16 * m, 0, 1.45, 2 * r - 0.62, 2.3, v.g) };
+      }
+      return { g, de, rot: tl.cartel(' ', 0.52, 0, 2.15, 0), masa: tl.cartel(' ', 0.36, 0, -2.3, 1.2) };
     });
     // la flecha del calor: más gruesa mientras mayor es la diferencia de temperatura
     const flecha = new THREE.Group(); flecha.position.set(0, 3.2, 0.4); tl.raiz.add(flecha);
@@ -103,8 +121,8 @@ function equilibrio(app, fin) {
     const cabeza = tl.cil(0, 0.7, naranjo, 1.05, 0, 0, flecha, { rb: 1 }); cabeza.rotation.z = -Math.PI / 2;
     const flechaQ = tl.cartel('calor →', 0.46, 0, 3.95, 0.4, { color: '#9A3412', fondo: '#FFEDE0', borde: '#F5B08A' });
     // energía que cruza la pared común: una partícula golpea a la del otro lado
-    const chispa = tl.basico({ color: '#FF8A1F' });
-    const chispas = Array.from({ length: 12 }, (_, i) => ({ b: tl.bola(0.11, chispa, 0, 0, 0.95), y: -1.3 + (i % 6) * 0.46 + (i > 5 ? 0.23 : 0), f: i / 12 }));
+    const chispas = Array.from({ length: 12 }, (_, i) => ({ y: SUELO + 0.35 + (i % 6) * 0.4 + (i > 5 ? 0.2 : 0), f: i / 12 })), chispa = bolitasSueltas(tl, 12, enLiquido(tl.basico({ color: '#FF8A1F' })));
+    chispa.malla.renderOrder = 5;
 
     const rep = reproductor({ pasos: [{ t: 'Juntar los vasos', dur: DURA }], accion: { texto: 'Juntar', icono: IC.play } });
     const reloj = relojGrafico(rep, largo);
@@ -126,16 +144,10 @@ function equilibrio(app, fin) {
     }
 
     function armar() {
-      const ancho = st.m.map(m => (m > 1 ? 4.4 : 2.4));
-      const x = [-1, 1].map((s, i) => s * (ancho[i] / 2 + 0.05));
       vasos.forEach((v, i) => {
-        const w = ancho[i];
-        v.caja.scale.x = w; v.cont.scale.x = w - 0.12;
-        if (v.mover) v.g.remove(...v.bolas);
-        const antes = v.g.children.length;
-        v.mover = enjambre({ basico: tl.basico, bola: (r, m, bx, by, bz) => tl.bola(r, m, bx, by, bz, v.g) }, 16 * st.m[i], 0, -0.1, w - 0.5, 2.5);
-        v.bolas = v.g.children.slice(antes);
-        v.x = x[i];
+        for (const m in v.de) v.de[m].g.visible = +m === st.m[i];
+        v.es = v.de[st.m[i]];
+        v.x = (i ? 1 : -1) * (v.es.r + 0.04);
         tl.escribir(v.masa, `${i ? 'B' : 'A'}: ${st.m[i] * 100} g de agua`);
       });
     }
@@ -171,7 +183,7 @@ function equilibrio(app, fin) {
     }
 
     return {
-      caja: () => cajaDe(-4.9, -2.7, 4.9, 4.35, 1), // lo justo para dos vasos de 300 g: así se ven grandes
+      caja: () => cajaDe(-5.1, -2.7, 5.1, 4.35, 1), // lo justo para dos vasos de 300 g: así se ven grandes
       actualizar(dt) {
         dt = Math.min(dt, 1 / 20);
         const e = rep.actualizar(dt);
@@ -191,8 +203,8 @@ function equilibrio(app, fin) {
         vasos.forEach((v, i) => {
           const meta = v.x + (junto ? 0 : (i ? 0.9 : -0.9));
           v.g.position.x += (meta - v.g.position.x) * Math.min(1, dt * 6);
-          v.mover(dt, st.T[i]);
-          v.liq.color.copy(tono(c, st.T[i]));
+          v.es.mover(dt, st.T[i]); v.es.termo.poner((st.T[i] + 10) / 120);
+          v.es.liq.mat.color.copy(tono(c, st.T[i]));
           tl.escribir(v.rot, `${dec(st.T[i])} °C`);
           v.rot.position.x = v.masa.position.x = v.g.position.x;
         });
@@ -202,11 +214,10 @@ function equilibrio(app, fin) {
         palo.scale.x = palo.scale.z = grosor; cabeza.scale.x = cabeza.scale.z = 0.16 + 0.34 * parte;
         if (e.andando) st.fase += dt;
         const cuantas = Math.ceil(chispas.length * parte);
-        chispas.forEach((q, i) => {
-          const k = (st.fase * 0.9 + q.f) % 1;
-          q.b.visible = pasa && i < cuantas;
-          q.b.position.set(-0.55 + 1.1 * k, q.y, 0.95);
-          q.b.scale.setScalar(0.11 * Math.sin(Math.PI * k) + 0.02);
+        chispa.poner((i) => {
+          if (!pasa || i >= cuantas) return null;
+          const q = chispas[i], k = (st.fase * 0.9 + q.f) % 1;
+          return [-0.55 + 1.1 * k, q.y, 0, 0.11 * Math.sin(Math.PI * k) + 0.02];
         });
         ponerTexto(calor, `${dec(s.Q)} kJ`);
         ponerTexto(total, e.fin ? `${dec(calorTotal(mA, st.T0[0], mB, st.T0[1]))} kJ` : '—');
@@ -223,19 +234,17 @@ function escalas(app, fin) {
     const st = { T: 20, arrastra: false, tocado: 0 };
     const Y0 = -3.2, Y1 = 3.4;
     const yDe = (T) => Y0 + (T - MIN) / (MAX - MIN) * (Y1 - Y0);
-    const vid = tl.guardar(vidrio());
-    tl.cil(0.42, Y1 - Y0 + 0.5, vid, -3, (Y0 + Y1) / 2, 0).renderOrder = 4;
-    const rojo = tl.mat({ color: '#E5484D', roughness: 0.3 });
-    tl.bola(0.75, rojo, -3, Y0 - 0.5, 0);
-    const columna = tl.cil(0.22, 1, rojo, -3, Y0, 0);
+    // la columna va justo de Y0 (cero absoluto) a Y1; una raya cada 50 °C, sin números
+    const RT = 0.42, termo = termometro(tl, { x: -3, y: Y0 - RT * 2.6, r: RT, alto: Y1 - Y0 + RT * 4.8, marcas: [-250, -200, -150, -100, -50, 0, 50, 100, 150].map((T) => (T - MIN) / (MAX - MIN)) });
     [[MIN, 'Cero absoluto: −273 °C = 0 K'], [0, 'El agua se congela: 0 °C = 273 K = 32 °F'], [100, 'El agua hierve: 100 °C = 373 K = 212 °F']].forEach(([T, t]) => {
-      tl.caja(1.2, 0.05, 0.3, tl.mat({ color: '#5B667A' }), -3, yDe(T), 0.4);
       tl.cartel(t, 0.34, -7, yDe(T), 0);
     });
+    tl.malla(tl.guardar(juntar([MIN, 0, 100].map((T) => [torno([[RT + 0.02, -0.035], [RT + 0.13, -0.035], [RT + 0.13, 0.035], [RT + 0.02, 0.035], [RT + 0.02, -0.035]]), [-3, yDe(T), 0]]))), tl.mat({ color: '#5B667A', roughness: 0.5 }));
     const toque = tl.caja(2, Y1 - Y0 + 1.6, 1.4, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), -3, (Y0 + Y1) / 2 - 0.2, 0);
     const rot = tl.cartel(' ', 0.62, 1.6, 3.4, 0);
-    tl.caja(5.4, 4.4, 1.2, vid, 2.2, -0.2, 0).renderOrder = 4;
-    const mover = enjambre(tl, 30, 2.2, -0.2, 4.6, 3.6);
+    const envase = new THREE.Group(); envase.position.set(2.2, -0.2, 0); tl.raiz.add(envase);
+    const caja = conFondo(tl.malla(tl.guardar(cajita(5.4, 4.4, 2, 0.3)), tl.guardar(vidrio()), 0, 0, 0, envase)); caja.renderOrder = 4;
+    const mover = gasLibre(tl, 30, [5.1, 4.1, 1.7], envase);
     tl.cartel('Partículas de un gas', 0.36, 2.2, -2.95, 0);
 
     const desliza = h('input', { type: 'range', min: String(MIN), max: String(MAX), step: '0.05', value: '20', 'aria-label': 'Temperatura', style: { width: '190px', accentColor: 'var(--vivo)' } });
@@ -262,14 +271,13 @@ function escalas(app, fin) {
     const P = new THREE.Plane(v3(0, 0, 1), 0), p = v3();
     const arrastrar = (ray) => { if (ray.ray.intersectPlane(P, p)) poner(MIN + (p.y - Y0) / (Y1 - Y0) * (MAX - MIN)); };
     return {
-      caja: () => cajaDe(-10.4, -4.6, 5.4, 4.2, 1),
+      caja: () => cajaDe(-10.4, -4.4, 5.3, 4.3, 1),
       alPasar: (ray) => ray.intersectObject(toque, false).length > 0,
       alPresionar(ray) { if (!ray.intersectObject(toque, false).length) return false; st.arrastra = true; arrastrar(ray); return true; },
       alArrastrar(ray) { if (st.arrastra) arrastrar(ray); },
       alSoltar() { st.arrastra = false; },
       actualizar(dt) {
-        const alto = Math.max(0.02, yDe(st.T) - Y0 + 0.2);
-        columna.scale.y = alto; columna.position.y = Y0 - 0.2 + alto / 2;
+        termo.poner((st.T - MIN) / (MAX - MIN));
         mover(dt, st.T);
       },
     };
@@ -277,25 +285,27 @@ function escalas(app, fin) {
 }
 
 const VASOS = [
-  { n: 'Lata de metal', k: 0.14, color: '#AEB6C2', met: 0.85, rug: 0.3 },
-  { n: 'Taza de loza', k: 0.07, color: '#F4EFE6', met: 0, rug: 0.35 },
-  { n: 'Vaso de plumavit', k: 0.02, color: '#FFFFFF', met: 0, rug: 1 },
+  { n: 'Lata de metal', forma: 'lata', k: 0.14, color: '#AEB6C2', met: 0.85, rug: 0.3 },
+  { n: 'Taza de loza', forma: 'loza', k: 0.07, color: '#F4EFE6', met: 0, rug: 0.35 },
+  { n: 'Vaso de plumavit', forma: 'plumavit', k: 0.02, color: '#FFFFFF', met: 0, rug: 1 },
 ];
 
 function aislantes(app, fin) {
   return (tl, zona) => {
     const st = { T: [80, 80, 80], tapa: false, listo: false };
+    const SUELO = -2.26, R = 1.2, ALTO = 2.4;
+    mesa(tl, { ancho: 10.8, fondo: 3.6, alto: 0.26, x: -3, y: SUELO, apoyos: VASOS.map((_, i) => [(i - 1) * 3.6, 0, R * 0.95]) });
+    const geoTapa = tl.guardar(torno([[0, 0], [1.24, 0], [1.3, 0.05], [1.3, 0.13], [1.2, 0.2], [0.3, 0.26], [0.16, 0.28], [0.14, 0.36], [0.24, 0.44], [0.22, 0.54], [0, 0.58]])), matTapa = tl.mat({ color: '#8C5A2B', roughness: 0.8 });
     const vasos = VASOS.map((v, i) => {
       const x = -6.6 + i * 3.6;
-      const m = tl.mat({ color: v.color, metalness: v.met, roughness: v.rug, side: THREE.DoubleSide });
-      tl.cil(1.2, 2.4, m, x, -1, 0, undefined, { rb: 0.95, abierto: true });
-      tl.cil(0.95, 0.12, m, x, -2.2, 0);
-      const liq = tl.mat({ color: '#E5484D', roughness: 0.2 });
-      tl.cil(1.08, 0.1, liq, x, -0.05, 0);
-      const tapa = tl.cil(1.28, 0.18, tl.mat({ color: '#8C5A2B', roughness: 0.8 }), x, 0.29, 0);
+      const t = taza(tl, { forma: v.forma, r: R, alto: ALTO, x, y: SUELO, material: tl.mat({ color: v.color, metalness: v.met, roughness: v.rug }), opacidad: 0.62 });
+      t.liq.nivel(ALTO - 0.32);
+      const tapa = tl.malla(geoTapa, matTapa, x, SUELO + ALTO + 0.01, 0);
       tapa.visible = false;
+      // los tres echan el mismo vapor al partir: cuál se enfría antes lo dice la medición
+      const vapor = velo(tl, { x, y: SUELO + ALTO, ancho: 1.3, alto: 1.5, r: 0.4, semilla: 9 });
       tl.cartel(v.n, 0.38, x, -2.75, 0.8);
-      return { ...v, x, liq, tapa, rot: tl.cartel('80,0 °C', 0.48, x, 1.05, 0.4) };
+      return { ...v, x, liq: t.liq.mat, tapa, vapor, rot: tl.cartel('80,0 °C', 0.48, x, 1.2, 0.4) };
     });
     const rep = reproductor({ pasos: [{ t: 'Dejar enfriar 30 minutos', dur: 9 }], accion: { texto: 'Dejar enfriar', icono: IC.play } });
     const reloj = relojGrafico(rep, () => 30);
@@ -311,18 +321,18 @@ function aislantes(app, fin) {
       seccion('Tapas', segmentado([['no', 'Sin tapa'], ['si', 'Con tapa']], 'no', (v) => { st.tapa = v === 'si'; vasos.forEach(q => { q.tapa.visible = st.tapa; }); rep.reiniciar(); limpiar(); })),
       texto('Antes de partir, prediga cuál mantendrá mejor el calor. El tiempo va acelerado.', 'suave'));
     fin.decir('Prediga: ¿qué vaso mantendrá el agua más caliente? Luego apriete <b>Dejar enfriar</b>.');
-    let previo = null;
+    let previo = null, reloj3d = 0;
     const c = new THREE.Color();
     return {
-      caja: () => cajaDe(-8.2, -3.1, 2.2, 1.6, 1.2),
+      caja: () => cajaDe(-8.4, -3.1, 2.4, 1.7, 1.2),
       actualizar(dt) {
-        const e = rep.actualizar(dt);
+        const e = rep.actualizar(dt); reloj3d += dt;
         const min = 30 * e.t / e.total;
         if (previo && ((e.nuevo && !previo.nuevo) || (e.andando && previo.fin))) limpiar();
         previo = e;
         vasos.forEach((v, i) => {
           st.T[i] = 20 + 60 * Math.exp(-v.k * (st.tapa ? 0.6 : 1) * min);
-          v.liq.color.copy(tono(c, st.T[i]));
+          v.liq.color.copy(tono(c, st.T[i])); v.vapor.vivir(reloj3d, st.tapa ? 0 : Math.max(0, (st.T[i] - 30) / 50));
           tl.escribir(v.rot, `${dec(st.T[i])} °C`);
         });
         g.poner(e.nuevo ? 0 : min, st.T);

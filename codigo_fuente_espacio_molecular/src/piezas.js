@@ -392,6 +392,21 @@ export function envase(tl, { forma = 'frasco', r = 0.5, alto = 1.2, x = 0, y = 0
   return { g, cuerpo, contenido: cont, tapa: capuchon, etiqueta: papel, perfil };
 }
 
+/* ---------- tazas y vasos opacos ---------- */
+// loza con pie y pared gruesa, lata con borde doblado y cintura, vaso cónico de plumavit. Todos con interior: el líquido sigue su pared
+const PERFIL_TAZA = {
+  loza: (r, a) => [[0, 0.05 * r], [0.62 * r, 0.05 * r], [0.68 * r, 0], [0.78 * r, 0], [0.9 * r, 0.09 * r], [0.97 * r, 0.27 * r], [r, 0.6 * r], [r, a - 0.07 * r], [0.985 * r, a - 0.02 * r], [0.95 * r, a], [0.915 * r, a - 0.02 * r], [0.9 * r, a - 0.07 * r], [0.9 * r, 0.6 * r], [0.86 * r, 0.32 * r], [0.74 * r, 0.17 * r], [0, 0.13 * r]],
+  lata: (r, a) => [[0, 0.04 * r], [0.86 * r, 0.04 * r], [0.9 * r, 0], [0.97 * r, 0], [r, 0.04 * r], [r, 0.1 * r], [0.965 * r, 0.15 * r], ...[0.36, 0.46, 0.56].flatMap((k) => [[0.965 * r, (k - 0.035) * a], [0.99 * r, k * a], [0.965 * r, (k + 0.035) * a]]), [0.965 * r, a - 0.13 * r], [r, a - 0.09 * r], [1.01 * r, a - 0.04 * r], [0.98 * r, a], [0.945 * r, a - 0.03 * r], [0.94 * r, a - 0.12 * r], [0.94 * r, 0.1 * r], [0, 0.08 * r]],
+  plumavit: (r, a) => [[0, 0.09 * r], [0.6 * r, 0.09 * r], [0.66 * r, 0], [0.73 * r, 0], [0.77 * r, 0.04 * r], [0.96 * r, a - 0.2 * r], [1.03 * r, a - 0.16 * r], [1.05 * r, a - 0.06 * r], [1.0 * r, a], [0.93 * r, a - 0.02 * r], [0.88 * r, a - 0.1 * r], [0.7 * r, 0.26 * r], [0.62 * r, 0.18 * r], [0, 0.17 * r]],
+};
+export const geoTaza = (forma, r, alto, asa = forma === 'loza') => juntar([[torno(PERFIL_TAZA[forma](r, alto))],
+  ...(asa ? [[manga([[-0.93, 0.8], [-1.22, 0.85], [-1.5, 0.68], [-1.47, 0.42], [-1.22, 0.24], [-0.93, 0.27]].map(([x, k]) => [x * r, k * alto, 0]), 0.1 * r, LIVIANO ? 6 : 10, 24), [0, 0, 0], [0, 0, 0], [1, 1, 1.35]]] : [])]);
+/** material: el del recipiente. liq: { mat, nivel(altura) }. No tiene transparencia: el líquido se ve desde arriba */
+export function taza(tl, { forma = 'loza', r = 1.2, alto = 2.4, x = 0, y = 0, z = 0, padre = tl.raiz, material, color = '#8CC4F0', opacidad = 0.4, asa } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), cuerpo = pieza(comun(tl, `taza|${forma}|${r}|${alto}|${asa}`, () => geoTaza(forma, r, alto, asa)), material, g);
+  return { g, cuerpo, liq: liquido(tl, PERFIL_TAZA[forma](r, alto), { padre: g, color, opacidad }) };
+}
+
 /* ---------- gotas: gotero, bureta y su soporte. El origen queda en la punta ---------- */
 export const geoGota = () => torno([[0, -1], [0.42, -0.9], [0.78, -0.62], [0.96, -0.2], [0.94, 0.16], [0.72, 0.56], [0.42, 0.96], [0.18, 1.36], [0, 1.6]], LIVIANO ? 12 : 20);
 /** Gota que cuelga de la punta, crece y cae. poner(k, y0, y1): k de 0 a 1; hasta 0,35 cuelga y crece, después cae acelerando */
@@ -574,16 +589,17 @@ export const geoHilos = (r, alto, grueso = 0.022) => juntar([0, 1, 2].map((i) =>
 export const geoTermometro = (r, alto) => torno([...arcoTubo(r * 1.5, r), [r, alto - r * 0.8], [r * 0.7, alto - r * 0.25], [0, alto]], LIVIANO ? 14 : 20);
 const arcoTubo = (R, r) => Array.from({ length: 8 }, (_, i) => { const t = (i / 7) * (Math.PI - Math.asin(Math.min(1, r / R))); return [i ? R * Math.sin(t) : 0, R * (1 - Math.cos(t))]; });
 /** poner(k): columna de 0 (en el bulbo) a 1 (arriba) */
-export function termometro(tl, { x = 0, y = 0, z = 0, r = 0.13, alto = 3, color = '#C23B34', padre = tl.raiz } = {}) {
+// marcas: a qué altura de la columna va cada raya (0 a 1); sin marcas, 16 parejas
+export function termometro(tl, { x = 0, y = 0, z = 0, r = 0.13, alto = 3, color = '#C23B34', marcas = null, padre = tl.raiz } = {}) {
   const g = enGrupo(tl, { x, y, z, padre }), base = r * 2.6, largo = alto - base - r * 2.2;
   const m = comun(tl, 'alcohol|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
   pieza(comun(tl, 'bulbo|' + r, () => torno([[0, r * 0.25], [r * 0.8, r * 0.5], [r * 1.22, r * 1.1], [r * 1.22, r * 1.8], [r * 0.8, r * 2.4], [r * 0.42, r * 2.7], [0, r * 2.7]], 16)), m, g);
   const columna = pieza(comun(tl, 'columna|' + r, () => { const c = new THREE.CylinderGeometry(r * 0.42, r * 0.42, 1, 10); c.translate(0, 0.5, 0); return c; }), m, g, 0, base, 0);
   const vid = new THREE.Mesh(comun(tl, `termometro|${r}|${alto}`, () => geoTermometro(r, alto)), vidrioDe(tl)); vid.renderOrder = 4; g.add(vid);
-  sinToque(pieza(comun(tl, `rayasTermometro|${r}|${alto}`, () => geoRayas(r * 1.05, Array.from({ length: 16 }, (_, i) => base + (largo * (i + 1)) / 17), { desde: 0.25, grueso: Math.max(0.012, r * 0.09), largo: 0.75 })), matRaya(tl), g, 0, 0, 0, 4.5));
+  sinToque(pieza(comun(tl, `rayasTermometro|${r}|${alto}|${marcas}`, () => geoRayas(r * 1.05, marcas ? marcas.map((k) => base + largo * k) : Array.from({ length: 16 }, (_, i) => base + (largo * (i + 1)) / 17), { desde: 0.25, grueso: Math.max(0.012, r * 0.09), largo: 0.75 })), matRaya(tl), g, 0, 0, 0, 4.5));
   const poner = (k) => { columna.scale.y = Math.max(0.01, largo * Math.min(1, Math.max(0, k))); };
   poner(0.3);
-  return { g, poner, mat: m };
+  return { g, poner, mat: m, base, largo };
 }
 // Ampolleta de filamento: rosca, vidrio en forma de pera y el alambre. Mide 1,57 de alto a escala 1. Solo brilla cuando se lo piden
 export const geoAmpolleta = () => torno([[0.21, 0.46], [0.22, 0.56], [0.3, 0.68], [0.45, 0.82], [0.56, 0.96], [0.6, 1.1], [0.57, 1.27], [0.46, 1.43], [0.27, 1.54], [0, 1.57]], LIVIANO ? 18 : 28);

@@ -10,6 +10,8 @@ import { cifra, cientifica, masaMolar, leerFormula, contarAtomos, masaDeMol, par
 import { MUESTRAS, volumenMolar } from './estequio_datos.js';
 import { rotulo, escribir, estacion, flecha, deslizador, corto, COLOR_FUERTE } from './estequio_comun.js';
 import { edicionLibre } from '../../edicion_libre.js';
+import { cajita, copias, juntar, torno, mesa } from '../../piezas.js';
+import { acabado, vidrio, conFondo } from '../../arte3d.js';
 
 const ESCALA = 0.62;       // lado en la escena = lado real en cm × 0,62 (para comparar los 6 cubos)
 const ESCALA_BALANZA = 0.3; // en “Convertir” el cubo llega a 3 mol: se dibuja más chico
@@ -21,50 +23,31 @@ const molCorto = (x) => molTxt(x).replace(/,0$/, '');
 const atomosTexto = (f, n) => Object.entries(leerFormula(f)).map(([s, c]) => `${molCorto(c * n)} de ${s}`);
 const unir = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
-// cubo de una muestra: lado en unidades de la escena. El agua va dentro de un envase transparente
+// cubo de una muestra, con las aristas rebajadas: lado en unidades de la escena. El agua va dentro de una caja de vidrio
+const METAL = ['Cu', 'Al'], CRISTALINO = ['NaCl', 'C12H22O11'];
 function cubo(tl, m, padre) {
   const g = new THREE.Group(); padre.add(g);
   const agua = m.f === 'H2O';
-  const mat = tl.mat({ color: m.color, roughness: agua ? 0.1 : m.f === 'Cu' || m.f === 'Al' ? 0.3 : 0.75, metalness: m.f === 'Cu' || m.f === 'Al' ? 0.6 : 0.05, transparent: agua, opacity: agua ? 0.72 : 1 });
-  const geo = tl.guardar(new THREE.BoxGeometry(1, 1, 1));
-  const solido = tl.malla(geo, mat, 0, 0.5, 0, g);
-  const linea = tl.guardar(new THREE.LineBasicMaterial({ color: agua ? '#2F6BD0' : '#5B667A' }));
-  const bordes = new THREE.LineSegments(tl.guardar(new THREE.EdgesGeometry(geo)), linea);
-  bordes.raycast = () => {}; // si no, la línea atrapa toques hasta a un cubo de distancia
-  solido.add(bordes);
-  let envase = null;
-  if (agua) {
-    envase = tl.malla(geo, tl.mat({ color: '#D8E8F5', transparent: true, opacity: 0.22, depthWrite: false }), 0, 0.53, 0, g);
-    envase.scale.set(1.14, 1.12, 1.14); envase.renderOrder = 3;
-    const aristas = new THREE.LineSegments(tl.guardar(new THREE.EdgesGeometry(geo)), tl.guardar(new THREE.LineBasicMaterial({ color: '#9FB6CF' })));
-    aristas.raycast = () => {};
-    envase.add(aristas);
-  }
+  const mat = tl.mat(agua ? { color: '#4C9BE0', roughness: 0.06, transparent: true, opacity: 0.4, depthWrite: false } : METAL.includes(m.f) ? acabado('metal', m.color) : CRISTALINO.includes(m.f) ? acabado('cristal', m.color) : { color: m.color, roughness: 0.8 });
+  tl.malla(tl.guardar(cajita(1, 1, 1, 0.045)), mat, 0, agua ? 0.55 : 0.5, 0, g).renderOrder = agua ? 2 : 0;
+  if (agua) conFondo(tl.malla(tl.guardar(cajita(1.12, 1.16, 1.12, 0.05)), tl.guardar(vidrio()), 0, 0.58, 0, g)).renderOrder = 3;
   return g;
 }
+// bandeja de huevos: cartón con un hueco para cada uno
+const HUECOS = Array.from({ length: 12 }, (_, i) => [-1.4 + (i % 6) * 0.56, i < 6 ? -0.32 : 0.32]);
+const geoBandeja = () => juntar([[cajita(3.56, 0.1, 1.42, 0.04), [0, -0.2, 0]], ...HUECOS.map(([x, z]) => [torno([[0, 0], [0.16, 0], [0.24, 0.1], [0.275, 0.2], [0.255, 0.2], [0.2, 0.08], [0, 0.03]], 16), [x, -0.16, z]])]);
+const geoHuevo = () => torno([[0, -1], [0.3, -0.955], [0.56, -0.83], [0.76, -0.6], [0.85, -0.3], [0.84, 0], [0.74, 0.34], [0.57, 0.66], [0.34, 0.9], [0.15, 0.985], [0, 1]], 18);
 
 function docena(app, fin) {
   return (tl, zona) => {
     const clics = crearClickeables(app);
     // una docena: bandeja inclinada con 12 huevos
     const bandeja = new THREE.Group(); bandeja.position.set(-4.9, 2.45, 0); bandeja.rotation.x = 0.55; tl.raiz.add(bandeja);
-    tl.caja(3.5, 0.14, 1.35, tl.mat({ color: '#B98B5E', roughness: 0.9 }), 0, -0.2, 0, bandeja);
-    const cascara = tl.mat({ color: '#F4DFC0', roughness: 0.6 });
-    const huevos = Array.from({ length: 12 }, (_, i) => {
-      const e = tl.bola(0.25, cascara, -1.4 + (i % 6) * 0.56, 0.1, i < 6 ? -0.32 : 0.32, bandeja);
-      e.scale.set(0.24, 0.31, 0.24);
-      return e;
-    });
-    // una resma: pila de 500 hojas (se dibujan 16 láminas)
-    const hoja = tl.mat({ color: '#FFFFFF', roughness: 0.9 });
-    const borde = tl.guardar(new THREE.LineBasicMaterial({ color: '#8A93A3' }));
-    const geoHoja = tl.guardar(new THREE.BoxGeometry(2.4, 0.07, 1.4));
-    const geoBorde = tl.guardar(new THREE.EdgesGeometry(geoHoja));
-    const hojas = Array.from({ length: 16 }, (_, i) => {
-      const l = tl.malla(geoHoja, hoja, 4.9 + (azar(i, 3) - 0.5) * 0.1, 2.05 + i * 0.062, 0);
-      l.add(new THREE.LineSegments(geoBorde, borde));
-      return l;
-    });
+    tl.malla(tl.guardar(geoBandeja()), tl.mat({ color: '#B7A48C', roughness: 0.95 }), 0, 0, 0, bandeja);
+    const huevos = copias(tl.guardar, geoHuevo(), tl.mat({ color: '#EBC79C', roughness: 0.6 }), 12, bandeja);
+    // una resma: pila de 500 hojas (se dibujan 16 láminas, una más clara y otra más oscura para poder contarlas)
+    const hojas = copias(tl.guardar, new THREE.BoxGeometry(2.4, 0.058, 1.4), tl.mat({ color: '#FFFFFF', roughness: 0.9 }), 16, tl.raiz), tonoHoja = new THREE.Color();
+    for (let i = 0; i < 16; i++) hojas.malla.setColorAt(i, tonoHoja.set(i % 2 && i < 15 ? '#B9C3D2' : '#FBFCFE'));
     const lHuevos = rotulo(tl, '12 huevos', -4.9, 3.35, { prio: 2 });
     const lHojas = rotulo(tl, '500 hojas', 4.9, 3.35, { prio: 2 });
     const lMol = rotulo(tl, '6,022 × 10²³ partículas en cada una', 0, 2.15, { prio: 2, extra: COLOR_FUERTE });
@@ -75,7 +58,7 @@ function docena(app, fin) {
     let x = -(lados.reduce((a, l) => a + l, 0) + hueco * (lados.length - 1)) / 2;
     let elegida = null;
     const PISO = -2.5;
-    tl.caja(15, 0.2, 2.4, tl.mat({ color: '#C9D1DE', roughness: 0.8 }), 0, PISO - 0.12, 0);
+    mesa(tl, { ancho: 15, fondo: 2.8, alto: 0.24, y: PISO - 0.02 });
     const muestras = MUESTRAS.map((m, i) => {
       const lado = lados[i], cx = x + lado / 2; x += lado + hueco;
       const g = cubo(tl, m, tl.raiz); g.position.set(cx, PISO, 0); g.scale.setScalar(lado);
@@ -103,10 +86,10 @@ function docena(app, fin) {
       actualizar(dt, ahora) {
         const e = rep.actualizar(Math.min(dt, 1 / 20));
         const cuantos = e.nuevo || e.paso > 0 ? 12 : Math.min(12, Math.floor(e.k * 14) + 1);
-        huevos.forEach((o, i) => { o.visible = i < cuantos; });
+        huevos.poner((i) => (i < cuantos ? [HUECOS[i][0], 0.13, HUECOS[i][1], 0.29] : null));
         escribir(tl, lHuevos, `${cuantos} huevos`);
         const nHojas = e.paso === 0 ? 0 : e.paso === 1 ? Math.min(16, Math.ceil(e.k * 20)) : 16;
-        hojas.forEach((l, i) => { l.visible = i < nHojas; });
+        hojas.poner((i) => (i < nHojas ? [4.9 + (azar(i, 3) - 0.5) * 0.1, 2.05 + i * 0.062, 0, 1] : null));
         lHojas.visible = nHojas > 0;
         const q = e.paso === 2 ? enTramo(e.k, 0, 0.5) : 0;
         lMol.visible = q > 0.5;
@@ -136,7 +119,7 @@ function convertir(app, fin) {
   return (tl, zona) => {
     let m = MUESTRAS[1], n = 1, contar = false, yaSolto = false;
     const Y = -1.0;
-    const bal = estacion(tl, -5, Y, 'Balanza', { ancho: 3, bajo: true });
+    const bal = estacion(tl, -5, Y, 'Balanza', { ancho: 3, bajo: true, balanza: true });
     const mol = estacion(tl, 0, Y, 'Cantidad', { ancho: 3, bajo: true });
     const part = estacion(tl, 5, Y, 'Partículas', { ancho: 3, bajo: true });
     // cubo en la balanza
@@ -144,7 +127,7 @@ function convertir(app, fin) {
     // frasco: el nivel marca cuántos mol hay (lleno = 3 mol)
     const frasco = vaso(tl, 0, Y + 0.08, 0.75, 2.2);
     // contador: puntitos en una caja, más puntos = más partículas
-    tl.caja(2.2, 2.2, 0.12, tl.mat({ color: '#EAF0F8', roughness: 0.9 }), 5, Y + 1.2, -0.6);
+    tl.malla(tl.guardar(juntar([[cajita(2.3, 2.3, 0.1, 0.05), [0, 0, 0]], ...[-1, 1].flatMap((s) => [[cajita(0.09, 2.3, 0.2, 0.03), [s * 1.12, 0, 0.09]], [cajita(2.3, 0.09, 0.2, 0.03), [0, s * 1.12, 0.09]]])])), tl.mat({ color: '#EAF0F8', roughness: 0.9 }), 5, Y + 1.23, -0.48);
     const puntos = nube(tl, 60, tl.mat({ color: '#2563D9', roughness: 0.35 }));
 
     flecha(tl, [-3.4, -0.45, 0], [-1.6, -0.45, 0], { doble: true });

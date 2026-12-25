@@ -5,6 +5,7 @@ import { h, boton } from '../../ui.js';
 import { cifra, cuadre, txFormula, txEcuacion, molDeMasa, leerNumero, diagnostico } from './estequio_calc.js';
 import { ECS, resolver } from './estequio_datos.js';
 import { v3 } from './taller.js';
+import { balanzaDigital, cajita } from '../../piezas.js';
 
 /* ---------- letreros ---------- */
 // cartel blanco que se agranda solo si en la pantalla quedara chico (13 px o más de letra)
@@ -116,11 +117,14 @@ export function campoRespuesta(ejercicios) {
 
 /* ---------- estaciones: un plato (balanza o contador) con su letrero ---------- */
 // rotuloBajo: el letrero va bajo el plato (hay un objeto encima); si no, va sobre el plato
-export function estacion(tl, x, y, nombre, { ancho = 2.6, bajo = false, alto = 0.96 } = {}) {
-  const base = tl.mat({ color: '#8A93A3', metalness: 0.35, roughness: 0.45 });
-  const plato = tl.mat({ color: '#5B667A', metalness: 0.4, roughness: 0.35 });
-  tl.caja(ancho, 0.16, 1.1, plato, x, y, 0);
-  tl.caja(ancho * 0.45, 0.22, 0.7, base, x, y - 0.19, 0);
+export function estacion(tl, x, y, nombre, { ancho = 2.6, bajo = false, alto = 0.96, balanza = false } = {}) {
+  let plato;
+  if (balanza) plato = balanzaDigital(tl, { x, y: y - 0.45, ancho: ancho * 0.88, alto: 0.4, hondo: 1.5, cuadrado: [ancho * 0.84, 0.1, 1.2] }).plato;
+  else {
+    plato = tl.mat({ color: '#5B667A', metalness: 0.4, roughness: 0.35 });
+    tl.malla(tl.guardar(cajita(ancho, 0.16, 1.1, 0.05)), plato, x, y, 0);
+    tl.malla(tl.guardar(cajita(ancho * 0.45, 0.24, 0.7, 0.06)), tl.mat({ color: '#8A93A3', metalness: 0.35, roughness: 0.45 }), x, y - 0.18, 0);
+  }
   const s = rotulo(tl, `${nombre}\n—`, x, y + (bajo ? -0.82 : 0.65), { alto, prio: 2 });
   let encendida = false;
   return {

@@ -9,6 +9,8 @@ import { radioCov } from '../quimica.js';
 import { crearLotes, molde } from '../lotes.js';
 import { crearMacroMezcla } from '../macro_mezcla.js';
 import { ponerAvisoModelo } from '../avisos_modelo.js';
+import { termometro } from '../piezas.js';
+import { LIVIANO } from '../dispositivo.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, letrero } from './comun.js';
 
 let grupo = null, sub = null, est = {}, lotes = null;
@@ -17,14 +19,16 @@ const OPT_ETQ = { color: '#17202E', fondo: 'rgba(255,255,255,0.95)', borde: '#D5
 const etq = (t, alto = 0.5) => spriteTexto(t, alto, OPT_ETQ);
 
 /* ---------- partículas ---------- */
+// en un celular cada átomo mide pocos píxeles: con menos caras se ve igual
+const ATOMO = LIVIANO ? new THREE.SphereGeometry(1, 12, 8) : GEO.esfera, PALITO = LIVIANO ? new THREE.CylinderGeometry(1, 1, 1, 8, 1, true) : GEO.cil;
 function palito(g, a, b, s1, s2) {
   const mid = a.clone().lerp(b, 0.5);
-  const m1 = new THREE.Mesh(GEO.cil, s1 === 'H' ? matColor('#D6D9DF') : matElemento(s1));
-  const m2 = new THREE.Mesh(GEO.cil, s2 === 'H' ? matColor('#D6D9DF') : matElemento(s2));
+  const m1 = new THREE.Mesh(PALITO, s1 === 'H' ? matColor('#D6D9DF') : matElemento(s1));
+  const m2 = new THREE.Mesh(PALITO, s2 === 'H' ? matColor('#D6D9DF') : matElemento(s2));
   ponerCilindro(m1, a, mid, 0.07); ponerCilindro(m2, mid, b, 0.07);
   g.add(molde(m1), molde(m2));
 }
-function esfera(g, s, p, k = 1) { const m = new THREE.Mesh(GEO.esfera, matElemento(s)); m.scale.setScalar(rk(s) * k); m.position.copy(p); g.add(molde(m)); return m; }
+function esfera(g, s, p, k = 1) { const m = new THREE.Mesh(ATOMO, matElemento(s)); m.scale.setScalar(rk(s) * k); m.position.copy(p); g.add(molde(m)); return m; }
 function particula(tipo) {
   const g = new THREE.Group();
   if (tipo === 'He' || tipo === 'Ar') esfera(g, tipo, new THREE.Vector3(), 1.3);
@@ -135,21 +139,21 @@ function texturaNube() {
   texNube = new THREE.CanvasTexture(cv);
   return texNube;
 }
-const yT = (T) => -CAJA.y + ((T + 40) / 180) * (CAJA.y * 2); // altura del termómetro para una temperatura
+const kT = (T) => (T + 40) / 180; // parte de la columna del termómetro para una temperatura: de −40 a 140 °C
 function crearMacro() {
   const g = new THREE.Group();
   recipiente(g);
   const W = CAJA.x * 2 - 0.14, P = CAJA.z * 2 - 0.14;
   const des = [];
   // agua líquida y su superficie con olas
-  const matAgua = new THREE.MeshStandardMaterial({ color: '#2F86D6', transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0, depthWrite: false });
+  const matAgua = new THREE.MeshStandardMaterial({ color: '#2F86D6', transparent: true, opacity: 0.4, roughness: 0.08, metalness: 0, depthWrite: false });
   const agua = new THREE.Mesh(new THREE.BoxGeometry(W, 1, P), matAgua); agua.renderOrder = 1;
   const geoSup = new THREE.PlaneGeometry(W, P, 30, 20); geoSup.rotateX(-Math.PI / 2);
   const sup = new THREE.Mesh(geoSup, new THREE.MeshStandardMaterial({ color: '#7FC6F5', transparent: true, opacity: 0.68, roughness: 0.04, metalness: 0.15, side: THREE.DoubleSide, depthWrite: false }));
   sup.renderOrder = 2; sup.userData.base = Float32Array.from(geoSup.attributes.position.array);
   des.push(agua.geometry, matAgua, geoSup, sup.material);
   // cubos de hielo con el centro blanquecino (aire atrapado), como los de la casa
-  const geoH = new RoundedBoxGeometry(LADO_H, LADO_H, LADO_H, 4, 0.34);
+  const geoH = new RoundedBoxGeometry(LADO_H, LADO_H, LADO_H, LIVIANO ? 2 : 4, 0.34);
   const matH = new THREE.MeshStandardMaterial({ color: '#D8EEFF', transparent: true, opacity: 0.86, roughness: 0.08, metalness: 0.05, emissive: new THREE.Color('#8FC6F5'), emissiveIntensity: 0.18 });
   const matC = new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.5, roughness: 0.7, depthWrite: false });
   des.push(geoH, matH, matC);
@@ -178,22 +182,17 @@ function crearMacro() {
     g.add(s); nubes.push(s);
   }
   const noSeVe = spriteTexto('Vapor de agua (no se ve)', 0.62, OPT_ETQ); noSeVe.visible = false; g.add(noSeVe);
-  // termómetro al costado
-  const term = new THREE.Group(); term.position.set(-CAJA.x - 1.15, 0, 0);
-  const matRojo = new THREE.MeshStandardMaterial({ color: '#E5484D', roughness: 0.35, emissive: new THREE.Color('#A0181E'), emissiveIntensity: 0.25 });
-  const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, CAJA.y * 2 + 0.3, 18), new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false }));
-  const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 12), matRojo); bulbo.position.y = -CAJA.y - 0.3;
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 12), matRojo);
-  des.push(tubo.geometry, tubo.material, bulbo.geometry, matRojo, col.geometry);
-  term.add(tubo, bulbo, col);
+  // termómetro al costado: una raya cada 20 °C y, más largas, las de 0 y 100 °C
+  const kit = { raiz: g, guardar: (x) => { des.push(x); return x; } };
+  const term = termometro(kit, { x: -CAJA.x - 1.2, y: -CAJA.y - 0.5, r: 0.36, alto: CAJA.y * 2 + 1.3, marcas: Array.from({ length: 10 }, (_, i) => i / 9) });
+  const matRaya = kit.guardar(new THREE.MeshBasicMaterial({ color: '#5B667A' })), geoRaya = kit.guardar(new THREE.BoxGeometry(0.3, 0.07, 0.07));
   [[0, '0 °C'], [100, '100 °C']].forEach(([T, t]) => {
-    const raya = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: '#5B667A' }));
-    raya.position.y = yT(T); des.push(raya.geometry, raya.material);
-    const e = spriteTexto(t, 0.5, { color: '#5B667A', tam: 40, peso: 900, contorno: '#FFFFFF' }); e.center.set(1, 0.5); e.position.set(-0.4, yT(T), 0);
-    term.add(raya, e);
+    const y = term.base + term.largo * kT(T), raya = new THREE.Mesh(geoRaya, matRaya); raya.position.set(-0.56, y, 0);
+    const e = spriteTexto(t, 0.56, { color: '#5B667A', tam: 40, peso: 900, contorno: '#FFFFFF' }); e.center.set(1, 0.5); e.position.set(-0.76, y, 0);
+    term.g.add(raya, e);
   });
-  g.add(agua, sup, burb, term);
-  return { g, agua, sup, cubos, burb, bb: [], acum: 0, nubes, noSeVe, niebla: 0, col, W, P, fr: { h: 0, l: 1, v: 0 }, t: 0, des };
+  g.add(agua, sup, burb);
+  return { g, agua, sup, cubos, burb, bb: [], acum: 0, nubes, noSeVe, niebla: 0, term, W, P, fr: { h: 0, l: 1, v: 0 }, t: 0, des };
 }
 const _m4 = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q0 = new THREE.Quaternion();
 function actMacro(dt) {
@@ -272,8 +271,7 @@ function actMacro(dt) {
   M.fase = fase;
   ponerEstado();
   // termómetro
-  const hT = Math.max(0.05, yT(est.T) + CAJA.y);
-  M.col.scale.y = hT; M.col.position.y = -CAJA.y + hT / 2;
+  M.term.poner(kT(est.T));
 }
 
 const ESTADOS = {
