@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, encuadrar, encuadrarVisible, cajaVisible, decorado, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, encuadrarVisible, cajaVisible, rnd } from '../comun.js';
 import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave } from './util.js';
+import { crearPaisaje } from '../../paisaje.js';
+import { maquetaSalar, nivelSuelo, talud, PX, PW, PD, HONDO } from './salar.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const CONC = [0.2, 0.6, 1.5, 3.0, 4.5, 6.0]; // % de litio al comenzar cada etapa (y al final)
@@ -38,6 +40,7 @@ export function escenaLitio(app, grupo) {
   let gotasAntes = null;
   const st = { paso: 'salar', t: 0, mes: 0, play: false, mezcla: 0, mezclando: false, carga: 0.15, dir: 0, pausa: false, vel: 1 };
   const raiz = new THREE.Group(); grupo.add(raiz);
+  const K = crearPaisaje(app);
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
   const geoCaja = new THREE.BoxGeometry(1, 1, 1); des.push(geoCaja);
@@ -45,55 +48,20 @@ export function escenaLitio(app, grupo) {
 
   /* ===================== 1. salar y piscinas ===================== */
   const gS = new THREE.Group(); raiz.add(gS);
-  const matSuelo = mat({ color: '#E2D4B6', roughness: 1 });
-  caja(matSuelo, 32, 0.6, 16.6, -0.5, -0.9, -2, gS);
-  const matCerro = mat({ color: '#9C7B63', roughness: 1, flatShading: true }), matNieve = mat({ color: '#FFFFFF', roughness: 0.8 });
-  const fondo = new THREE.Group(); gS.add(fondo); // cerros y Sol
-  [[-12, 3.6, 3], [-4.6, 3.2, 2.4], [4, 4.6, 4], [11.6, 3.4, 2.8]].forEach(([x, r, alto]) => {
-    const c = new THREE.Mesh(GEO.cono, matCerro); c.scale.set(r, alto, r * 0.5); c.position.set(x, -0.6 + alto / 2, -8); fondo.add(c);
-    const n = new THREE.Mesh(GEO.cono, matNieve); n.scale.set(r * 0.2, alto * 0.2, r * 0.1); n.position.set(x, -0.6 + alto * 0.9, -8); fondo.add(n);
-  });
-  const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFC93A', transparent: true, depthWrite: false })); des.push(sol.material);
-  sol.scale.setScalar(3.4); sol.position.set(11.4, 5, -8.4); fondo.add(sol);
-  const nucleoSol = new THREE.Mesh(GEO.esfera, mat({ color: '#FFD84D', emissive: new THREE.Color('#FFB800'), emissiveIntensity: 0.6 })); nucleoSol.scale.setScalar(0.9); nucleoSol.position.copy(sol.position); fondo.add(nucleoSol);
-  decorado(fondo);
-  // piscinas
-  const matBorde = mat({ color: '#D6C9AE', roughness: 1 });
-  const PX = (i) => -8.8 + i * 4.5, PW = 3.6, PD = 3.4, FONDO = -0.6, ALTO = 1.0;
-  const piscinas = [0, 1, 2, 3, 4].map(i => {
-    const x = PX(i);
-    caja(matBorde, PW + 0.6, 0.5, 0.3, x, -0.35, PD / 2 + 0.15, gS); caja(matBorde, PW + 0.6, 0.5, 0.3, x, -0.35, -PD / 2 - 0.15, gS);
-    caja(matBorde, 0.3, 0.5, PD, x - PW / 2 - 0.15, -0.35, 0, gS); caja(matBorde, 0.3, 0.5, PD, x + PW / 2 + 0.15, -0.35, 0, gS);
-    caja(mat({ color: '#CDBF9F', roughness: 1 }), PW, 0.05, PD, x, FONDO, 0, gS);
-    const aguaM = caja(mat({ color: '#3F9BE0', roughness: 0.12, transparent: true, opacity: 0.88 }), PW, 1, PD, x, 0, 0, gS);
-    const sal = caja(mat({ color: '#FFFFFF', roughness: 0.7, emissive: new THREE.Color('#FFFFFF'), emissiveIntensity: 0.08 }), PW - 0.05, 1, PD - 0.05, x, 0, 0, gS);
-    const cristales = new THREE.Group(); gS.add(cristales);
-    for (let j = 0; j < 16; j++) { const c = new THREE.Mesh(geoCaja, sal.material); c.scale.setScalar(rnd(0.15, 0.32)); c.position.set(x + rnd(-1.5, 1.5), FONDO + 0.1, rnd(-1.4, 1.4)); c.rotation.y = rnd(0, 3); cristales.add(c); }
-    const et = letrero(`Piscina ${i + 1}`, 0.6); et.position.set(x, 0.1, PD / 2 + 1.0); gS.add(et);
-    return { x, aguaM, sal, cristales, et };
-  });
-  // canales entre piscinas y bombeo
-  for (let i = 0; i < 4; i++) caja(matBorde, 1.0, 0.2, 0.5, PX(i) + PW / 2 + 0.6, -0.05, 0, gS);
-  const matTubo = mat({ color: '#2B3445', metalness: 0.4, roughness: 0.4 });
-  const pozo = new THREE.Group(); pozo.position.set(-13.4, -0.6, 0); gS.add(pozo);
-  caja(matTubo, 1.2, 0.5, 1.2, 0, 0.25, 0, pozo);
-  const torre = new THREE.Mesh(GEO.cil, matTubo); torre.scale.set(0.18, 2.4, 0.18); torre.position.y = 1.4; pozo.add(torre);
-  const balancin = caja(mat({ color: '#E0571F', roughness: 0.5 }), 3.0, 0.25, 0.3, 0, 2.6, 0, pozo);
-  const tuboP = new THREE.Mesh(GEO.cil, matTubo); ponerCilindro(tuboP, new THREE.Vector3(-12.8, 0.1, 0), new THREE.Vector3(PX(0) - PW / 2 - 0.3, 0.1, 0), 0.12); gS.add(tuboP);
+  const { piscinas, ponerSal, balancin, camion, elSol, liberar } = maquetaSalar(app, K, gS); // cómo se ve (salar.js)
+  piscinas.forEach((p, i) => { const et = letrero(`Piscina ${i + 1}`, 0.6); et.position.set(p.x, 0.1, PD / 2 + 1.0); gS.add(et); });
+  const matTubo = mat({ color: '#4A5568', metalness: 0.4, roughness: 0.5 });
   const etPozo = letrero('Se bombea salmuera', 0.62); etPozo.position.set(-13.4, 3.8, 0); gS.add(etPozo);
   // camión que lleva la salmuera concentrada a la planta
   const CAMION_X = PX(4) - 1.9, VIAJE = 5; // termina dentro del cuadro, con su letrero
-  const camion = new THREE.Group(); camion.position.set(CAMION_X, -0.6, 4.8); gS.add(camion);
-  caja(mat({ color: '#2B6FE0', roughness: 0.4 }), 1.3, 1.1, 1.3, 1.6, 0.85, 0, camion);
-  const tanque = new THREE.Mesh(GEO.cil, mat({ color: '#D5DBE5', metalness: 0.6, roughness: 0.3 })); tanque.scale.set(0.65, 2.6, 0.65); tanque.rotation.z = Math.PI / 2; tanque.position.set(-0.4, 0.95, 0); camion.add(tanque);
-  [-1.2, 0.2, 1.6].forEach(x => [-0.6, 0.6].forEach(z => { const r = new THREE.Mesh(GEO.cil, matTubo); r.scale.set(0.32, 0.2, 0.32); r.rotation.x = Math.PI / 2; r.position.set(x, 0.32, z); camion.add(r); }));
+  camion.position.x = CAMION_X;
   const etCamion = letrero('', 0.62); gS.add(etCamion);
   // flujo de salmuera y vapor
   const geoGota = new THREE.SphereGeometry(1, 8, 6); des.push(geoGota);
   const flujo = new THREE.InstancedMesh(geoGota, mat({ color: '#3F9BE0', roughness: 0.2 }), 40); flujo.count = 0; gS.add(flujo);
   const vapor = [];
-  for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#C3D1E2', transparent: true, opacity: 0, depthWrite: false })); des.push(s.material); s.userData = { f: Math.random(), x: rnd(-1.4, 1.4), z: rnd(-1.2, 1.2) }; gS.add(s); vapor.push(s); }
-  const etMes = letrero('Mes 0', 1.05); etMes.position.set(PX(2), 5.2, -0.6); gS.add(etMes);
+  for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false })); des.push(s.material); s.raycast = () => {}; s.userData = { f: i / 6, x: ((i * 5) % 6 - 2.5) * 0.5, z: ((i * 2) % 5 - 2) * 0.45 }; gS.add(s); vapor.push(s); }
+  const etMes = letrero('Mes 0', 1.05); etMes.position.set(PX(2), 6.1, -0.6); gS.add(etMes);
   const etConc = letrero('', 0.85, { color: '#1E5AA8', borde: '#9DB8E8' }); gS.add(etConc);
   const etSal = letrero('Queda sal común (NaCl)', 0.6, { color: '#5B667A' }); etSal.visible = false; gS.add(etSal);
 
@@ -245,7 +213,8 @@ export function escenaLitio(app, grupo) {
   });
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
-  let ultimaPantalla = -1;
+  const _v = new THREE.Vector3(), costras = [0, 0, 0, 0, 0], GROSOR = (i) => (i < 2 ? 0.22 : 0.12);
+  let ultimaPantalla = -1, bombeo = 0;
   return {
     actualizar(dtReal) {
       const rotulo = andando() ? '❚❚ Pausa' : '▶ Reproducir';
@@ -260,54 +229,56 @@ export function escenaLitio(app, grupo) {
         const txMes = `Mes ${Math.floor(m)}`; if (etDes.textContent !== txMes) etDes.textContent = txMes; // tocar la página solo cuando cambia
         cambiarTexto(etMes, m >= MESES ? 'Mes 18: salmuera lista' : `Mes ${Math.floor(m)}`, OPT);
         const conc = etapa >= 5 ? CONC[5] : CONC[etapa] + (CONC[etapa + 1] - CONC[etapa]) * f;
-        balancin.rotation.z = Math.sin(t * 2) * 0.25;
+        if (st.play) bombeo += amb.dt; // el pozo trabaja solo mientras corren los meses
+        balancin.rotation.z = Math.sin(bombeo * 2) * 0.2;
         let nFlujo = 0;
         piscinas.forEach((p, i) => {
           // nivel del agua: la piscina activa se llena, se evapora y luego pasa a la siguiente
           let nivel = 0;
           if (i === etapa) nivel = f < 0.12 ? suave(f / 0.12) : 1 - 0.6 * (f - 0.12) / 0.88;
           else if (i === etapa - 1 && f < 0.12) nivel = 0.4 * (1 - suave(f / 0.12));
-          p.aguaM.visible = nivel > 0.01;
-          p.aguaM.scale.y = Math.max(0.01, nivel * ALTO); p.aguaM.position.y = FONDO + 0.05 + p.aguaM.scale.y / 2 + p.sal.scale.y;
-          colorConc(i === etapa ? conc : CONC[Math.min(i + 1, 5)], _c); p.aguaM.material.color.copy(_c);
           // costra de sal que queda en el fondo
-          const costra = i < etapa ? 1 : i === etapa ? f : 0;
-          const grosor = i < 2 ? 0.22 : 0.12;
-          p.sal.scale.y = Math.max(0.001, costra * grosor); p.sal.position.y = FONDO + 0.05 + p.sal.scale.y / 2;
-          p.cristales.children.forEach((c, j) => { c.visible = costra > j / 16; c.position.y = FONDO + 0.08 + p.sal.scale.y; });
+          costras[i] = i < etapa ? 1 : i === etapa ? f : 0;
+          p.agua.visible = nivel > 0.01;
+          if (p.agua.visible) {
+            const y = Math.min(-0.03, -HONDO + costras[i] * GROSOR(i) + nivel * 0.68), meter = 2 * talud(y); // bajo el borde
+            p.agua.position.set(p.x, nivelSuelo(i) + y, 0); p.agua.scale.set((PW + meter) / PW, 1, (PD + meter) / PD);
+            p.agua.material.color.copy(colorConc(i === etapa ? conc : CONC[Math.min(i + 1, 5)], _c));
+          }
           // salmuera que pasa por el canal hacia la piscina siguiente
           if (i === etapa && f < 0.12 && i > 0) {
             for (let k = 0; k < 14 && nFlujo < 40; k++) {
               const u = (k / 14 + t * 1.5) % 1;
-              _m.compose(new THREE.Vector3(PX(i - 1) + PW / 2 - 0.2 + u * 1.3, 0.05 + Math.sin(u * Math.PI) * 0.15, 0.15 * Math.sin(k * 2.4)), _q, _s.setScalar(0.13));
+              _m.compose(_v.set(PX(i - 1) + PW / 2 - 0.35 + u * 1.75, nivelSuelo(i - 1) + 0.09 - u * 0.12 - Math.max(0, u - 0.85) * 1.4, 0.13 * Math.sin(k * 2.4)), _q, _s.setScalar(0.12));
               flujo.setMatrixAt(nFlujo++, _m);
             }
           }
         });
         if (etapa === 0 && f < 0.12) { // bombeo desde el pozo
-          for (let k = 0; k < 14 && nFlujo < 40; k++) { const u = (k / 14 + t * 1.2) % 1; _m.compose(new THREE.Vector3(-12.8 + u * (PX(0) - PW / 2 + 12.5), 0.1, 0), _q, _s.setScalar(0.14)); flujo.setMatrixAt(nFlujo++, _m); }
+          for (let k = 0; k < 14 && nFlujo < 40; k++) { const u = (k / 14 + t * 1.2) % 1; _m.compose(_v.set(PX(0) - PW / 2 + 0.12 + u * 0.4 + 0.05 * Math.sin(k * 3), nivelSuelo(0) + 0.14 - u * u * 0.75, 0.06 * Math.cos(k * 5)), _q, _s.setScalar(0.1)); flujo.setMatrixAt(nFlujo++, _m); }
         }
+        ponerSal(costras, GROSOR);
         flujo.count = nFlujo;
         // solo si las gotas se movieron: marcarlas en cada cuadro no dejaría descansar a la app
         const gotas = nFlujo ? `${etapa} ${t}` : '';
         if (gotas !== gotasAntes) { flujo.instanceMatrix.needsUpdate = true; gotasAntes = gotas; }
         if (nFlujo) flujo.material.color.copy(colorConc(conc, _c));
-        // vapor sobre la piscina activa
+        // velo de evaporación sobre la piscina activa: agua sola, a temperatura ambiente (casi no se ve)
         const act = piscinas[Math.min(etapa, 4)];
         vapor.forEach(s => {
           const u = s.userData, sube = (u.f + t * 0.35) % 1;
-          s.position.set(act.x + u.x, 0.6 + sube * 3.4, u.z);
-          s.scale.setScalar(0.6 + sube * 1.4); s.material.opacity = etapa < 5 && f > 0.12 ? 0.55 * Math.sin(sube * Math.PI) : 0;
+          s.position.set(act.x + u.x, 0.4 + sube * 2.4, u.z);
+          s.scale.setScalar(1 + sube * 1.5); s.material.opacity = etapa < 5 && f > 0.12 ? 0.22 * Math.sin(sube * Math.PI) : 0; s.visible = s.material.opacity > 0.005;
         });
         etConc.visible = etapa < 5;
-        if (etapa < 5) { cambiarTexto(etConc, `Litio: ${num(conc)} %`, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); etConc.position.set(act.x, 3.9, 0); }
-        etSal.visible = etapa >= 1; etSal.position.set(PX(0), 2.0, 0);
+        if (etapa < 5) { cambiarTexto(etConc, `Litio: ${num(conc)} %`, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); etConc.position.set(act.x, 3, 0); }
+        etSal.visible = etapa >= 1; etSal.position.set(PX(0), 1, -2.4);
         // camión: en el mes 15 se carga y luego parte a la planta
         const fc = etapa >= 5 ? f : 0;
         camion.position.x = CAMION_X + suave(Math.max(0, fc - 0.45) / 0.55) * VIAJE;
         etCamion.visible = etapa >= 5;
         if (etapa >= 5) { cambiarTexto(etCamion, 'Salmuera con 6 % de litio → planta química', { ...OPT, color: '#1F7A3A' }); etCamion.position.copy(camion.position).add(new THREE.Vector3(0, 3.2, 0)); }
-        nucleoSol.scale.setScalar(0.9 + Math.sin(t * 2) * 0.04);
+        elSol.quaternion.copy(app.camera.quaternion); // siempre de frente
       }
       if (gP.visible) {
         if (st.mezclando) st.mezcla = Math.min(1, st.mezcla + dt / 4);
@@ -348,7 +319,7 @@ export function escenaLitio(app, grupo) {
         if (st.dir) { for (let i = 0; i < 16; i++) { let u = (i / 16 + st.t * 0.25) % 1; if (st.dir > 0) u = 1 - u; _m.compose(enCamino(u), _q, _s.setScalar(0.1)); elecB.setMatrixAt(i, _m); } elecB.instanceMatrix.needsUpdate = true; }
       }
     },
-    salir() { amb.soltar(); des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
+    salir() { amb.soltar(); liberar(); K.dispose(); des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
     caja() { return gS.visible ? new THREE.Box3(new THREE.Vector3(...CAJA_SALAR[0]), new THREE.Vector3(...CAJA_SALAR[1])) : cajaVisible(gP.visible ? gP : gB); },
   };
 }
