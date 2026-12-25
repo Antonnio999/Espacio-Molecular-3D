@@ -373,7 +373,7 @@ export function geoGradilla(xs, r, { alto = 2, fondo = r * 2.9, aire = 1.12 } = 
 }
 export const matMadera = (tl, color) => comun(tl, 'madera|' + color, () => new THREE.MeshStandardMaterial({ ...acabado('madera', color), map: microtex.vetas() }));
 export const matMetal = (tl, nombre = 'metal', color = undefined) => comun(tl, `${nombre}|${color}`, () => new THREE.MeshStandardMaterial({ ...acabado(nombre, color), map: microtex.grano() }));
-export const gradilla = (tl, xs, r, { y = 0, padre = tl.raiz, ...op } = {}) => sinToque(pieza(tl.guardar(geoGradilla(xs, r, op)), matMadera(tl), padre, 0, y));
+export const gradilla = (tl, xs, r, { y = 0, padre = tl.raiz, ...op } = {}) => sinToque(pieza(tl.guardar(geoGradilla(xs, r, op)), matMadera(tl, '#C39C6B'), padre, 0, y));
 
 /* ---------- envases con tapa y etiqueta: 'botella' | 'frasco' | 'botica' | 'bidon' ---------- */
 const TAPA = { botella: [0.42, 0.88, 0.16], frasco: [0.94, 0.86, 0.2], botica: [0.62, 0.9, 0.2], bidon: [0.5, 0.89, 0.16] }; // radio (en radios del envase), dónde parte y cuánto mide (en altos)
@@ -474,12 +474,12 @@ export function matLlama(color, opacidad) {
   m.color = uColor.value; // el color de la capa se lee y se cambia como en cualquier material
   return m;
 }
-export const geoLlama = (seg = SEG) => torno([[0, 0], [0.32, 0.05], [0.44, 0.18], [0.45, 0.34], [0.38, 0.52], [0.26, 0.7], [0.12, 0.88], [0, 1]], seg);
+export const geoLlama = (seg = SEG) => torno(new THREE.SplineCurve([[0, 0], [0.32, 0.05], [0.44, 0.18], [0.45, 0.34], [0.38, 0.52], [0.26, 0.7], [0.12, 0.88], [0, 1]].map(([x, y]) => V2(x, y))).getPoints(LIVIANO ? 10 : 12).map((p) => [Math.max(0, p.x), p.y]), seg);
 const BLANCO = new THREE.Color('#FFFFFF');
 /** Llama de tres capas: envoltura (el color más oscuro), punta y cono interior (el más claro). La base va en el origen; a escala 1 mide
  *  1,45 de alto. color([tres]) la cambia; vivir(reloj, fuerza 0–1) la mueve; apagada (fuerza 0) no se dibuja */
 export function fuegoEnCapas(tl, colores, { x = 0, y = 0, z = 0, escala = 1, padre = tl.raiz } = {}) {
-  const g = enGrupo(tl, { x, y, z, padre }), geo = comun(tl, 'llama', () => geoLlama(LIVIANO ? 16 : 24)), hsl = {};
+  const g = enGrupo(tl, { x, y, z, padre }), geo = comun(tl, 'llama', () => geoLlama(LIVIANO ? 14 : 15)), hsl = {};
   const mats = colores.map((c) => { const m = tl.guardar(matLlama(c, 0.9)); m.emissive = new THREE.Color(c); m.uniforms.uBrillo.value = m.emissive; m.uniforms.uFilo.value.set(0.75, 0.78); return m; });
   const claro = (c) => { new THREE.Color(c).getHSL(hsl); return hsl.l; };
   // la capa de cada color sale de cuán claro es, no del orden en que viene
@@ -708,8 +708,8 @@ export function burbujas(tl, { n = 30, radio = 0.8, r = 0.07, puntos = 7, semill
     },
   };
 }
-// Bocanadas difusas, siempre de frente a la cámara, cada una con su opacidad. El borde es más oscuro: así el vapor blanco también se ve
-// sobre un fondo claro
+// Bocanadas difusas, siempre de frente a la cámara, cada una con su opacidad. El vapor lleva el centro apenas más oscuro: así también
+// se ve sobre un fondo claro
 const matBocanada = (tono, borde) => new THREE.ShaderMaterial({
   uniforms: { uTono: { value: new THREE.Color(tono) }, uBorde: { value: new THREE.Color(borde) } },
   vertexShader: `attribute float aOp; varying float vOp; varying vec2 vP;
@@ -741,7 +741,7 @@ function columnaDeAire(tl, { n, tono, borde, opacidad, crece, x = 0, y = 0, z = 
   };
 }
 /** Vapor de agua: blanco, tenue y que se deshace al subir. Parte apagado; vivir(t, fuerza) */
-export const velo = (tl, op = {}) => columnaDeAire(tl, { n: LIVIANO ? 9 : 14, tono: '#FFFFFF', borde: '#B4C2D4', opacidad: 0.25, crece: 1.3, ...op });
+export const velo = (tl, op = {}) => columnaDeAire(tl, { n: LIVIANO ? 9 : 14, tono: '#C6D2E1', borde: '#F2F6FA', opacidad: 0.25, crece: 1.3, ...op });
 /** Humo de una combustión: gris y más denso */
 export const humo = (tl, op = {}) => columnaDeAire(tl, { n: LIVIANO ? 12 : 20, tono: '#6A7080', borde: '#4A505E', opacidad: 0.55, crece: 1.6, alto: 2.6, ...op });
 

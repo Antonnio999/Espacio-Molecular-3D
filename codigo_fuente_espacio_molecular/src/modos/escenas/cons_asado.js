@@ -4,7 +4,9 @@ import { h, seccion, boton, reproductor, ponerTexto, IC } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, D, cociente } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe, v3 } from './taller.js';
-import { montar, nube, azar, molecula, enTramo, fuego } from './reac_comun.js';
+import { montar, azar, enTramo, fuego } from './reac_comun.js';
+import { moleculas } from './enjambre.js';
+import { cajita, juntar, cristales, sombras } from '../../piezas.js';
 import { cifra, masaMolar, txFormula } from './estequio_calc.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE } from './estequio_comun.js';
 import { ASADO, asado, EC_CARBON } from './conservacion_calc.js';
@@ -27,33 +29,31 @@ export function escenaAsado(app, grupo) {
   ], { unaVez: true });
 
   // la parrilla, el carbón y la ceniza
-  const negro = tl.mat({ color: '#2B303B', roughness: 0.6, metalness: 0.35 });
-  tl.caja(3.9, 0.55, 1.8, negro, X_PAR, PISO + 0.5, 0);
-  for (const dx of [-1.6, 1.6]) tl.caja(0.18, 0.6, 1.4, negro, X_PAR + dx, PISO, 0);
-  const reja = tl.mat({ color: '#8A93A3', metalness: 0.7, roughness: 0.35 });
-  for (let i = 0; i < 9; i++) tl.varilla(v3(X_PAR - 1.8 + i * 0.45, PISO + 0.84, -0.85), v3(X_PAR - 1.8 + i * 0.45, PISO + 0.84, 0.85), 0.045, reja);
-  const matCarbon = tl.mat({ color: '#23262E', roughness: 0.95, emissive: new THREE.Color('#000000') });
-  const geo = tl.guardar(new THREE.DodecahedronGeometry(1));
-  const trozos = Array.from({ length: 22 }, (_, i) => {
-    const m = tl.malla(geo, matCarbon, X_PAR + (azar(i, 1) - 0.5) * 3, PISO + 1.05 + (i % 3) * 0.22, (azar(i, 2) - 0.5) * 1.1);
-    m.rotation.set(azar(i, 3) * 6, azar(i, 4) * 6, 0);
-    return m;
-  });
-  const ceniza = nube(tl, 30, tl.mat({ color: '#B9BDC6', roughness: 1 }));
-  const llamas = [-0.9, 0.1, 1.0].map((dx) => fuego(tl, ['#FF7A1A', '#FFB020', '#FF5320'], X_PAR + dx, PISO + 1.15, 0.2, 0.7));
+  const negro = tl.mat({ color: '#6A7588', roughness: 0.6, metalness: 0.3 });
+  // el brasero, con el borde de adelante más bajo para ver el carbón, y la parrilla encima, sobre sus dos soportes
+  const patas = [-1.7, 1.7].flatMap((x) => [-0.72, 0.72].map((z) => [new THREE.CylinderGeometry(0.06, 0.045, 0.55, 10), [x, -0.02, z], [z * -0.12, 0, x * 0.05]]));
+  tl.malla(tl.guardar(juntar([[cajita(3.9, 0.1, 1.8, 0.04), [0, 0.28, 0]], [cajita(3.9, 0.55, 0.09, 0.035), [0, 0.5, -0.87]], [cajita(3.9, 0.2, 0.09, 0.035), [0, 0.34, 0.87]],
+    [cajita(0.09, 0.42, 1.8, 0.035), [-1.92, 0.44, 0]], [cajita(0.09, 0.42, 1.8, 0.035), [1.92, 0.44, 0]], ...patas,
+    ...[-1.92, 1.92].map((x) => [cajita(0.1, 1.15, 0.12, 0.035), [x, 1.0, -0.6]])])), negro, X_PAR, PISO, 0);
+  sombras(tl, PISO - 0.28, [[X_PAR, 0, 2, 0.9]]);
+  const reja = tl.mat({ color: '#8A93A3', metalness: 0.65, roughness: 0.4 }), barrote = (x, z, largo, giro) => [new THREE.CylinderGeometry(0.035, 0.035, largo, 8), [x, 1.55, z], giro];
+  tl.malla(tl.guardar(juntar([...Array.from({ length: 13 }, (_, i) => barrote(-1.8 + i * 0.3, 0, 1.6, [Math.PI / 2, 0, 0])), ...[-0.8, 0.8].map((z) => barrote(0, z, 3.9, [0, 0, Math.PI / 2])), barrote(2.35, 0, 0.7, [Math.PI / 2, 0, 0]), ...[-0.35, 0.35].map((z) => barrote(2.12, z, 0.5, [0, 0, Math.PI / 2]))])), reja, X_PAR, PISO, 0);
+  // carbón: trozos irregulares, negros; se ponen rojos (brasas) solo mientras arden
+  const matCarbon = tl.mat({ color: '#2A2D33', roughness: 0.95, emissive: new THREE.Color('#000000'), flatShading: true });
+  const carbon = cristales(tl, { tipo: 'trozo', n: 34, material: matCarbon, semilla: 3 });
+  const lecho = Array.from({ length: 34 }, (_, i) => { const capa = i < 18 ? 0 : i < 28 ? 1 : 2, a = 1.6 - capa * 0.35; return [X_PAR + (((i * 0.618) % 1) - 0.5) * 2 * a, capa, (azar(i, 2) - 0.5) * (1.2 - capa * 0.35)]; });
+  const ceniza = cristales(tl, { tipo: 'grano', n: 130, material: tl.mat({ color: '#B9BDC6', roughness: 1, flatShading: true }) });
+  const llamas = [-0.95, 0.1, 1.0].map((dx) => fuego(tl, ['#FF7A1A', '#FFB020', '#FF5320'], X_PAR + dx, PISO + 0.75, 0.15, 0.7));
 
   // moléculas: O₂ que llega y CO₂ que se va
-  const gas = new THREE.Group(); tl.raiz.add(gas);
-  const N = 6;
-  const o2 = Array.from({ length: N }, () => { const m = molecula('o2', 0.56); gas.add(m); return m; });
-  const co2 = Array.from({ length: N }, () => { const m = molecula('co2', 0.56); gas.add(m); return m; });
+  const N = 6, delO2 = moleculas(tl, 'o2', N, 0.56), delCO2 = moleculas(tl, 'co2', N, 0.56), o2 = delO2.lista, co2 = delCO2.lista;
 
   // columnas “Antes” y “Ahora”: alturas proporcionales a la masa
   const COLORES = { carbon: '#3A3F4A', o2: '#E5484D', ceniza: '#B9BDC6', co2: '#5B8DEF' };
   const barra = (x, color) => tl.caja(1.25, 1, 0.9, tl.mat({ color, roughness: 0.5 }), x, PISO, 0);
   const antes = [barra(X_ANTES, COLORES.carbon), barra(X_ANTES, COLORES.o2)];
   const ahora = [barra(X_AHORA, COLORES.ceniza), barra(X_AHORA, COLORES.carbon), barra(X_AHORA, COLORES.co2), barra(X_AHORA, COLORES.o2)];
-  for (const x of [X_ANTES, X_AHORA]) tl.caja(1.8, 0.14, 1.2, reja, x, PISO - 0.09, 0);
+  tl.malla(tl.guardar(juntar([X_ANTES, X_AHORA].map((x) => [cajita(1.8, 0.14, 1.2, 0.05), [x, PISO - 0.09, 0]]))), reja);
   const lAntes = rotulo(tl, ' ', X_ANTES, PISO - 0.75, { prio: 3, alto: 0.96 });
   const lAhora = rotulo(tl, ' ', X_AHORA, PISO - 0.75, { prio: 3, alto: 0.96 });
   const etq = (x, lado) => rotulo(tl, ' ', x, 0, { z: 0.55, lado, prio: 1 });
@@ -107,7 +107,7 @@ export function escenaAsado(app, grupo) {
 
   // un tramo de columna: de y0 (abajo) con la altura que corresponde a sus gramos
   const poner = (m, y0, alto) => { m.visible = alto > 0.004; m.scale.y = Math.max(0.001, alto); m.position.y = y0 + alto / 2; return y0 + alto; };
-  const llegada = v3(X_PAR, PISO + 1.3, 0.4);
+  const llegada = v3(X_PAR, PISO + 1.15, 0.4);
 
   return {
     caja: () => caja,
@@ -119,18 +119,19 @@ export function escenaAsado(app, grupo) {
 
       // carbón, ceniza y llamas
       const queda = 1 - enTramo(k, 0.05, 0.95);
-      const talla = 0.17 + 0.09 * Math.min(1, (op.carbon - 50) / 300);
-      trozos.forEach((m, i) => { m.visible = queda > 0.02 && i < 12 + Math.round(op.carbon / 50); m.scale.setScalar(talla * Math.max(0.02, queda)); });
+      const talla = 0.24 + 0.05 * Math.min(1, (op.carbon - 50) / 300);
+      const cuantos = 14 + Math.round(op.carbon / 25), r = talla * Math.cbrt(queda); // el volumen baja con la masa
+      carbon.poner((i) => (queda < 0.02 || i >= cuantos ? null : [lecho[i][0], PISO + 0.33 + r * 0.75 + lecho[i][1] * r * 1.15, lecho[i][2], r]));
       const arde = k > 0.01 && k < 0.99;
       matCarbon.emissive.set(arde ? '#B8401A' : '#000000'); matCarbon.emissiveIntensity = 0.5 + 0.2 * Math.sin(t * 7);
-      ceniza.poner((i) => (k < 0.15 ? null : [X_PAR + (azar(i, 11) - 0.5) * 3.2, PISO + 0.92 + azar(i, 12) * 0.1, (azar(i, 13) - 0.5) * 1.1, 0.09 * enTramo(k, 0.15, 0.95) * (0.5 + op.ceniza / 10)]));
+      ceniza.poner((i) => (k < 0.15 ? null : [X_PAR + (azar(i, 11) - 0.5) * 3.2, PISO + 0.36 + azar(i, 12) * 0.05, (azar(i, 13) - 0.5) * 1.4, 0.065 * enTramo(k, 0.15, 0.95) * (0.6 + op.ceniza / 10)]));
       llamas.forEach((l) => l.vivir(t, arde ? 1 : 0));
 
       // O₂ llega desde los lados, CO₂ sube y se va
       o2.forEach((m, i) => {
         const s = Math.min(1, Math.max(0, (k - i * 0.11) / 0.3));
         m.visible = k < 0.99 && s < 0.99;
-        const ini = v3(X_PAR + (i % 2 ? 2.4 : -2.4) + (i % 3 - 1) * 0.25, PISO + 1.6 + (i % 3) * 0.75, 0.3);
+        const ini = v3(X_PAR + (i % 2 ? 1.95 : -2.4) + (i % 3 - 1) * 0.25, PISO + 1.6 + (i % 3) * 0.75, 0.3);
         m.position.copy(ini).lerp(llegada, s);
         m.rotation.z = i + t * 0.4;
       });
@@ -142,6 +143,7 @@ export function escenaAsado(app, grupo) {
         if (s >= 1) m.position.y += Math.sin(t * 1.2 + i) * 0.08;
         m.rotation.z = i * 0.7 + Math.sin(t + i) * 0.2;
       });
+      delO2.seguir(); delCO2.seguir();
 
       // columnas
       let y = poner(antes[0], PISO, a.carbon * esc); const yC = PISO + (a.carbon * esc) / 2;

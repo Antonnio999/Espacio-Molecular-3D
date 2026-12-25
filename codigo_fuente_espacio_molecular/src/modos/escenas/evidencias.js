@@ -5,6 +5,7 @@ import { h, seccion, reproductor, carrusel, ponerTexto, IC } from '../../ui.js';
 import { texto, liberarGrupo, crearClickeables, miniAtomos } from '../comun.js';
 import { taller, cierre, v3 } from './taller.js';
 import { montar, enTramo, vaso, fuego, nube, azar } from './reac_comun.js';
+import { mesa, torno, juntar, cajita, manga, cristales, geoClavo, burbujas as burbujasDe, velo, humo, termometro, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
 
 export const PISTAS = [['gas', 'Gas'], ['color', 'Cambio de color'], ['solido', 'Sólido nuevo'], ['calor', 'Calor o luz'], ['olor', 'Olor nuevo']];
 const PASOS = [{ t: 'Antes', dur: 2.5 }, { t: 'Algo ocurre', dur: 3.5 }, { t: 'Resultado', dur: 2.5 }];
@@ -44,145 +45,133 @@ export const CASOS = [
 ];
 
 /* ---------- el montaje de cada caso: dibujar(k de 0 a 1, reloj) ---------- */
+const VINAGRE = '#EAD9A0', AGUA = '#A9D3F0';
+// granos parados en el fondo redondo del vaso, sin salirse
+const enDisco = (i, r, k = 2) => { const a = azar(i, k) * 6.28, q = r * Math.sqrt(azar(i, k + 1)); return [Math.cos(a) * q, Math.sin(a) * q]; };
 const MONTAJES = {
   bicarbonato(tl) {
     const v = vaso(tl, 0, PISO, 1.5, 3.2);
     const cuchara = new THREE.Group(); tl.raiz.add(cuchara);
-    const metal = tl.mat({ color: '#AEB6C2', metalness: 0.7, roughness: 0.3 });
-    tl.caja(1.9, 0.1, 0.28, metal, 1.25, 0, 0, cuchara);
-    tl.cil(0.5, 0.18, metal, 0, 0, 0, cuchara);
+    const plato = torno([[0, -0.2], [0.26, -0.16], [0.44, -0.04], [0.5, 0.05], [0.47, 0.06], [0.41, -0.01], [0.24, -0.12], [0, -0.15]], 28);
+    tl.malla(tl.guardar(juntar([[plato, [0, 0, 0], [0, 0, 0], [1.15, 1, 0.9]], [manga([[0.5, 0.03, 0], [0.8, 0.12, 0], [1.3, 0.16, 0], [1.8, 0.12, 0]], 0.075, 8), [0, 0, 0], [0, 0, 0], [1, 0.7, 1.5]]])), tl.mat({ color: '#AEB6C2', metalness: 0.7, roughness: 0.3 }), 0, 0, 0, cuchara);
     const polvo = tl.mat({ color: '#FFFFFF', roughness: 0.95 });
-    const monton = tl.bola(0.4, polvo, 0, 0.14, 0, cuchara); monton.scale.y = 0.2;
-    const caen = nube(tl, 26, polvo), burbujas = nube(tl, 60, tl.mat({ color: '#FFFFFF', roughness: 0.2, transparent: true, opacity: 0.85 }));
+    const monton = tl.bola(0.4, polvo, 0, 0.0, 0, cuchara); monton.scale.y = 0.2;
+    const caen = nube(tl, 40, polvo), gas = burbujasDe(tl, { n: 70, radio: 1.2, r: 0.1, puntos: 16 }); // CO₂
+    const tubo = termometro(tl, { x: 0.75, y: PISO + 0.24, z: 0.2, r: 0.085, alto: 3.9 }); tubo.g.rotation.z = -0.15;
     tl.cartel('Vinagre', 0.42, -2.55, PISO + 0.8, 0.6);
     tl.cartel('Bicarbonato', 0.42, 3.4, 2.05, 0);
-    const grados = tl.cartel('Termómetro: 21 °C', 0.42, 3.1, PISO + 0.8, 0.6);
+    const grados = tl.cartel('Termómetro: 21 °C', 0.42, 3.4, PISO + 0.8, 0.6);
     return (k, t) => {
       const acerca = enTramo(k, 0, 0.25);
-      cuchara.position.set(2.6 - 2.3 * acerca, 1.55, 0); cuchara.rotation.z = -0.75 * enTramo(k, 0.2, 0.32);
+      cuchara.position.set(2.6 - 2.5 * acerca, 1.55, 0); cuchara.rotation.z = 0.5 * enTramo(k, 0.2, 0.32);
       monton.visible = k < 0.28;
       caen.poner((i) => {
         const q = (k - 0.24 - azar(i) * 0.1) / 0.1;
-        return q < 0 || q > 1 ? null : [0.1 + (azar(i, 2) - 0.5) * 0.7, 1.4 - 2.4 * q * q, (azar(i, 3) - 0.5) * 0.6, 0.07];
+        return q < 0 || q > 1 ? null : [-0.35 + (azar(i, 2) - 0.5) * 0.6, 1.4 - 2.4 * q * q, (azar(i, 3) - 0.5) * 0.6, 0.05];
       });
-      const sube = enTramo(k, 0.32, 0.6), fin = enTramo(k, 0.75, 1);
-      v.liquido(0.42 + 0.3 * sube * (1 - 0.6 * fin), '#E8D9A0', 0.45);
-      const tope = PISO + 3.2 * (0.42 + 0.3 * sube);
-      burbujas.poner((i) => {
-        if (k < 0.33 || (i / 60) > 1 - 0.75 * fin) return null;
-        const q = (t * (0.6 + azar(i)) + azar(i, 2)) % 1, a = azar(i, 3) * 6.28, r = Math.sqrt(azar(i, 4)) * 1.3;
-        return [Math.cos(a) * r, PISO + 0.2 + (tope - PISO) * q, Math.sin(a) * r, 0.07 + 0.1 * q * sube];
-      });
-      tl.escribir(grados, `Termómetro: ${Math.round(21 - 4 * enTramo(k, 0.35, 0.8))} °C`);
+      const sube = enTramo(k, 0.32, 0.6), fin = enTramo(k, 0.75, 1), nivel = 0.42 + 0.3 * sube * (1 - 0.6 * fin);
+      v.liquido(nivel, VINAGRE, 0.38);
+      gas.poner(t, PISO + 0.2, PISO + 3.2 * nivel, sube * (1 - 0.8 * fin));
+      const T = 21 - 4 * enTramo(k, 0.35, 0.8); tubo.poner((T + 10) / 120);
+      tl.escribir(grados, `Termómetro: ${Math.round(T)} °C`);
     };
   },
   cobre(tl) {
     const v = vaso(tl, 0, PISO, 1.6, 3.2);
-    const clavo = new THREE.Group(); tl.raiz.add(clavo);
-    const hierro = tl.mat({ color: '#8A93A6', metalness: 0.75, roughness: 0.35 });
-    const cobre = tl.mat({ color: '#B4602C', metalness: 0.6, roughness: 0.55, transparent: true, opacity: 0 });
-    tl.cil(0.16, 3, hierro, 0, 0, 0, clavo);
-    tl.cil(0.42, 0.14, hierro, 0, 1.55, 0, clavo);
-    tl.cil(0, 0.45, hierro, 0, -1.72, 0, clavo, { rb: 0.16 }).rotation.z = Math.PI;
-    const capa = tl.cil(0.21, 2.2, cobre, 0, -0.4, 0, clavo);
-    const granos = nube(tl, 44, cobre, clavo);
+    const clavo = new THREE.Group(); tl.raiz.add(clavo); clavo.rotation.z = -0.1;
+    const cobre = tl.mat({ color: '#B4602C', metalness: 0.45, roughness: 0.7, transparent: true, opacity: 0 });
+    tl.malla(tl.guardar(geoClavo()), tl.mat({ color: '#8A93A6', metalness: 0.7, roughness: 0.35 }), 0, 0, 0, clavo);
+    const capa = tl.cil(0.16, 2.2, cobre, 0, -0.3, 0, clavo); capa.renderOrder = 2.4;
+    const granos = cristales(tl, { tipo: 'grano', n: 200, material: tl.mat({ color: '#B4602C', metalness: 0.45, roughness: 0.7, flatShading: true }), enAgua: true, padre: clavo });
     tl.cartel('Sulfato de cobre', 0.42, -3.2, PISO + 1.1, 0.6);
     tl.cartel('Clavo de hierro', 0.42, 3, 1.7, 0);
+    const azul = new THREE.Color('#1F7BE0'), palido = new THREE.Color('#8FC9BE'), tono = new THREE.Color();
     return (k) => {
-      clavo.position.set(0.1, 2.3 - 2.3 * enTramo(k, 0.02, 0.3), 0);
+      clavo.position.set(0.1, 2.3 - 2.55 * enTramo(k, 0.02, 0.3), 0);
       const q = enTramo(k, 0.32, 0.95);
-      cobre.opacity = q; capa.visible = q > 0.02; capa.scale.x = capa.scale.z = 0.8 + 0.35 * q;
-      granos.poner((i) => (azar(i) > q ? null : [Math.cos(i * 2.4) * 0.22, -1.5 + 2.2 * azar(i, 2), Math.sin(i * 2.4) * 0.22, 0.06 + 0.07 * azar(i, 3) * q]));
-      v.liquido(0.72, new THREE.Color('#1F7BE0').lerp(new THREE.Color('#8FC9BE'), q), 0.55 - 0.15 * q);
+      cobre.opacity = q; capa.visible = q > 0.02;
+      granos.poner((i) => (azar(i) > q ? null : [Math.cos(i * 2.4) * 0.17, -1.5 + 2.3 * azar(i, 2), Math.sin(i * 2.4) * 0.17, 0.035 + 0.05 * azar(i, 3) * q]));
+      v.liquido(0.72, tono.copy(azul).lerp(palido, q), 0.4 - 0.06 * q);
     };
   },
   cal(tl) {
     const v = vaso(tl, 0, PISO, 1.6, 3.2);
-    const pajita = tl.mat({ color: '#E0571F', roughness: 0.6 });
-    tl.varilla(v3(0.3, PISO + 0.8, 0), v3(2.6, 2.3, 0), 0.11, pajita);
-    const burbujas = nube(tl, 30, tl.mat({ color: '#FFFFFF', transparent: true, opacity: 0.85 }));
-    const solido = nube(tl, 70, tl.mat({ color: '#FFFFFF', roughness: 0.9 }));
+    // la pajita es un tubo: se ve la boca por donde se sopla
+    tl.malla(tl.guardar(new THREE.LatheGeometry([[0.075, -1.92], [0.11, -1.92], [0.11, 1.92], [0.075, 1.92], [0.075, -1.92]].map(([x, y]) => new THREE.Vector2(x, y)), 16)), tl.mat({ color: '#D9824A', roughness: 0.6 }), 1.45, PISO + 2.7, 0).rotation.z = -0.64;
+    const aliento = burbujasDe(tl, { n: 34, radio: 0.28, r: 0.09, puntos: 6, x: 0.35 });
+    const solido = nube(tl, 150, tl.mat({ color: '#FFFFFF', roughness: 0.9 }));
     tl.cartel('Agua de cal', 0.42, -3, PISO + 1.1, 0.6);
-    tl.cartel('Pajita: aliento con CO₂', 0.42, 3.9, 2.6, 0);
+    tl.cartel('Pajita: aliento con CO₂', 0.42, 4.7, 1.55, 0);
+    const claro = new THREE.Color('#C3E0F3'), blanco = new THREE.Color('#FFFFFF'), tono = new THREE.Color();
     return (k, t) => {
       const q = enTramo(k, 0.3, 0.8);
-      v.liquido(0.7, new THREE.Color('#BFE0F5').lerp(new THREE.Color('#FFFFFF'), q), 0.25 + 0.5 * q);
-      burbujas.poner((i) => {
-        if (k < 0.1 || k > 0.82) return null;
-        const f = (t * 0.9 + i / 30) % 1;
-        return [0.3 + (azar(i) - 0.5) * 0.9 * f, PISO + 0.8 + 1.4 * f, (azar(i, 2) - 0.5) * 0.9 * f, 0.07 + 0.07 * f];
-      });
+      v.liquido(0.7, tono.copy(claro).lerp(blanco, q), 0.3 + 0.1 * q); // lo blanco son los granitos del precipitado
+      aliento.poner(t, PISO + 1.15, PISO + 3.2 * 0.7, k < 0.1 || k > 0.82 ? 0 : 1);
       const baja = enTramo(k, 0.55, 1);
       solido.poner((i) => {
         if (azar(i) > q) return null;
-        const a = azar(i, 2) * 6.28, r = Math.sqrt(azar(i, 3)) * 1.35;
-        return [Math.cos(a) * r, PISO + 0.14 + (0.2 + 1.9 * azar(i, 4)) * (1 - baja) + 0.14 * azar(i, 5), Math.sin(a) * r, 0.08];
+        const [x, z] = enDisco(i, 1.32);
+        return [x, PISO + 0.2 + (0.2 + 1.75 * azar(i, 4)) * (1 - baja) + 0.16 * azar(i, 5), z, 0.06];
       });
     };
   },
   papel(tl) {
-    const loza = tl.mat({ color: '#D9DEE7', roughness: 0.4 });
-    tl.cil(2.2, 0.16, loza, 0, PISO + 0.08, 0);
-    const hojaM = tl.mat({ color: '#FFFFFF', roughness: 0.9, side: THREE.DoubleSide });
-    const hoja = tl.caja(2.2, 2.6, 0.05, hojaM, 0, PISO + 1.5, 0);
+    tl.malla(tl.guardar(torno([[0, 0], [1.5, 0], [2.05, 0.14], [2.25, 0.3], [2.3, 0.31], [2.24, 0.34], [2.02, 0.2], [1.46, 0.07], [0, 0.07]])), tl.mat({ color: '#CDD4DF', roughness: 0.4 }), 0, PISO, 0);
+    // una hoja de verdad: delgada y apenas curvada
+    const forma = tl.guardar(new THREE.PlaneGeometry(2.2, 2.6, 14, 12)), P = forma.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setZ(i, 0.16 * Math.cos(P.getX(i) * 1.5) + 0.12 * Math.sin(P.getY(i) * 1.1 + 0.6));
+    forma.computeVertexNormals();
+    const hojaM = tl.mat({ color: '#FFFFFF', roughness: 0.9, side: THREE.DoubleSide }), hoja = tl.malla(forma, hojaM, 0, PISO + 1.5, 0);
     const llama = fuego(tl, ['#E8401C', '#FF8A1F', '#FFD34D'], 0.7, PISO + 0.3, 0.35, 1.1);
-    const humo = nube(tl, 30, tl.mat({ color: '#8A93A3', transparent: true, opacity: 0.45, roughness: 1, depthWrite: false }));
-    const ceniza = nube(tl, 40, tl.mat({ color: '#6E7480', roughness: 1 }));
+    const sale = humo(tl, { x: 0.3, y: PISO + 1.3, ancho: 1.1, alto: 3.3, r: 0.34 });
+    const ceniza = cristales(tl, { tipo: 'grano', n: 70, material: tl.mat({ color: '#6E7480', roughness: 1, flatShading: true }) });
     tl.cartel('Papel', 0.42, -2.6, PISO + 1.6, 0.4);
+    const blanco = new THREE.Color('#FFFFFF'), negro = new THREE.Color('#17181C');
     return (k, t) => {
       const q = enTramo(k, 0.25, 0.85);
-      hojaM.color.set('#FFFFFF').lerp(new THREE.Color('#17181C'), enTramo(k, 0.22, 0.6));
+      hojaM.color.copy(blanco).lerp(negro, enTramo(k, 0.22, 0.6));
       const alto = 2.6 * (1 - 0.88 * q);
-      hoja.scale.set(1 - 0.35 * q, alto / 2.6, 1); hoja.position.y = PISO + 0.2 + alto / 2;
+      hoja.scale.set(1 - 0.35 * q, alto / 2.6, 1 + q); hoja.position.y = PISO + 0.12 + alto / 2;
       llama.vivir(t, enTramo(k, 0.12, 0.3) * (1 - enTramo(k, 0.8, 0.95)));
       llama.g.position.y = PISO + 0.3 + 0.2 * alto;
-      humo.poner((i) => {
-        if (k < 0.3 || k > 0.95) return null;
-        const f = (t * 0.35 + azar(i)) % 1;
-        return [(azar(i, 2) - 0.5) * 2.2 * f + 0.4, PISO + 1.2 + 3 * f, (azar(i, 3) - 0.5), 0.1 + 0.28 * f];
-      });
-      ceniza.poner((i) => (azar(i) > q ? null : [(azar(i, 2) - 0.5) * 2.6, PISO + 0.24, (azar(i, 3) - 0.5) * 1.4, 0.08 + 0.09 * azar(i, 4)]));
+      sale.vivir(t, enTramo(k, 0.26, 0.4) * (1 - enTramo(k, 0.85, 0.97)));
+      ceniza.poner((i) => { if (azar(i) > q) return null; const [x, z] = enDisco(i, 1.35); return [x, PISO + 0.11 + 0.05 * azar(i, 6), z * 0.8, 0.07 + 0.08 * azar(i, 5)]; });
     };
   },
   hervir(tl) {
-    const placa = tl.mat({ color: '#3A4558', roughness: 0.6, emissive: new THREE.Color('#FF4D1F'), emissiveIntensity: 0 });
-    tl.cil(1.9, 0.35, placa, 0, PISO + 0.17, 0);
+    // la cocinilla: el disco se pone rojo solo cuando está encendida
+    tl.malla(tl.guardar(juntar([[torno([[0, 0], [1.8, 0], [1.95, 0.06], [1.95, 0.24], [1.86, 0.3], [0, 0.3]])], [new THREE.CylinderGeometry(0.16, 0.18, 0.1, 16), [1.3, 0.16, 1.42], [Math.PI / 2, 0, 0.74]]])), tl.mat({ color: '#7D8899', metalness: 0.4, roughness: 0.45 }), 0, PISO, 0);
+    const placa = tl.mat({ color: '#4A5568', roughness: 0.6, emissive: new THREE.Color('#E03A08'), emissiveIntensity: 0 }), FRIA = new THREE.Color('#4A5568'), ROJA = new THREE.Color('#C8431A');
+    tl.cil(1.5, 0.08, placa, 0, PISO + 0.33, 0);
     const v = vaso(tl, 0, PISO + 0.38, 1.4, 2.9);
-    const burbujas = nube(tl, 40, tl.mat({ color: '#FFFFFF', transparent: true, opacity: 0.85 }));
-    const vapor = nube(tl, 34, tl.mat({ color: '#E8EEF6', transparent: true, opacity: 0.55, depthWrite: false }));
+    const gas = burbujasDe(tl, { n: 60, radio: 1.1, r: 0.11, puntos: 12 }), vapor = velo(tl, { y: PISO + 3, ancho: 1.8, alto: 2, r: 0.5 });
+    const tubo = termometro(tl, { x: 0.7, y: PISO + 0.62, z: 0.2, r: 0.085, alto: 3.5 }); tubo.g.rotation.z = -0.13;
     tl.cartel('Agua', 0.42, -2.3, PISO + 1.4, 0.6);
     tl.cartel('Cocinilla', 0.42, 3, PISO + 0.25, 0.8);
     const grados = tl.cartel('Termómetro: 20 °C', 0.42, 3.4, PISO + 1.6, 0.4);
     return (k, t) => {
-      const q = enTramo(k, 0.05, 0.6);
-      placa.emissiveIntensity = 0.9 * enTramo(k, 0, 0.2);
-      v.liquido(0.65 - 0.16 * enTramo(k, 0.6, 1), '#4C9BE0', 0.45);
-      burbujas.poner((i) => {
-        if (i / 40 > enTramo(k, 0.3, 0.7)) return null;
-        const f = (t * (0.7 + azar(i)) + azar(i, 2)) % 1, a = azar(i, 3) * 6.28, r = Math.sqrt(azar(i, 4));
-        return [Math.cos(a) * r, PISO + 0.55 + 1.5 * f, Math.sin(a) * r, 0.05 + 0.13 * f];
-      });
-      vapor.poner((i) => {
-        if (k < 0.45) return null;
-        const f = (t * 0.3 + azar(i)) % 1;
-        return [(azar(i, 2) - 0.5) * (1.6 + 2 * f), PISO + 2.6 + 2.2 * f, (azar(i, 3) - 0.5), 0.1 + 0.3 * f];
-      });
-      tl.escribir(grados, `Termómetro: ${Math.round(20 + 80 * q)} °C`);
+      const T = 20 + 80 * enTramo(k, 0.05, 0.6), nivel = 0.65 - 0.16 * enTramo(k, 0.6, 1);
+      const rojo = enTramo(k, 0, 0.2); placa.emissiveIntensity = 0.8 * rojo; placa.color.copy(FRIA).lerp(ROJA, rojo);
+      v.liquido(nivel, AGUA, 0.38);
+      gas.poner(t, PISO + 0.6, PISO + 0.38 + 2.9 * nivel, enTramo(k, 0.44, 0.66)); // agua en estado gaseoso: aparecen cerca de los 100 °C
+      vapor.vivir(t, enTramo(k, 0.5, 0.7));
+      tubo.poner((T + 10) / 120);
+      tl.escribir(grados, `Termómetro: ${Math.round(T)} °C`);
     };
   },
   hielo(tl) {
     const v = vaso(tl, 0, PISO, 1.7, 3.2);
-    const m = tl.mat({ color: '#DDF2FF', transparent: true, opacity: 0.75, roughness: 0.08 });
+    const m = enLiquido(tl.mat({ color: '#D3EAFA', opacity: 0.72, roughness: 0.08 })), geo = tl.guardar(cajita(0.95, 0.95, 0.95, 0.14));
     const cubos = [[-0.6, 0, 0.2], [0.55, 0.05, -0.3], [0.05, 0.8, 0.25], [-0.15, 0.2, -0.75]].map(([x, y, z], i) => {
-      const c = tl.caja(0.95, 0.95, 0.95, m, x, PISO + 0.6 + y, z); c.rotation.set(0.3 * i, 0.7 * i, 0.15); c.userData.y = y;
+      const c = tl.malla(geo, m, x, PISO + 0.66 + y, z); c.rotation.set(0.3 * i, 0.7 * i, 0.15); c.userData.y = y; c.renderOrder = ORDEN_DENTRO;
       return c;
     });
     tl.cartel('Hielo', 0.42, -2.7, PISO + 1.3, 0.6);
     const grados = tl.cartel('Sala a 22 °C', 0.42, 3, PISO + 1.3, 0.6);
     return (k) => {
       const q = enTramo(k, 0.1, 0.92);
-      cubos.forEach((c) => { c.scale.setScalar(Math.max(0.001, 1 - q)); c.visible = q < 0.98; c.position.y = PISO + 0.6 + c.userData.y - 0.45 * q; });
-      v.liquido(0.45 * q, '#6FB4EC', 0.45);
+      cubos.forEach((c) => { c.scale.setScalar(Math.max(0.001, 1 - q)); c.visible = q < 0.98; c.position.y = PISO + 0.66 + c.userData.y - 0.2 * q; });
+      v.liquido(0.4 * q, AGUA, 0.38);
       tl.escribir(grados, 'Sala a 22 °C');
     };
   },
@@ -201,10 +190,12 @@ export function escenaEvidencias(app, grupo) {
   /* ---------- el panel de evidencias: cinco tarjetas que se marcan tocándolas ---------- */
   tl.cartel('Panel de evidencias: toque las pistas que observe', 0.46, 0, 3.75, 0);
   const TONOS = { libre: '#C9D1DE', marcada: '#1E6BFF', bien: '#1F8A4C', mal: '#C8323C', falto: '#C98A00' };
+  mesa(tl, { ancho: 9.4, fondo: 3.8, alto: 0.3, y: PISO, apoyos: [[0, 0, 1.8]] });
+  const placa = tl.guardar(cajita(2.85, 0.86, 0.16, 0.07));
   const tarjetas = PISTAS.map(([id, nombre], i) => {
     const g = new THREE.Group(); g.position.set((i - 2) * 3.05, 2.8, 0); tl.raiz.add(g);
     const m = tl.mat({ color: TONOS.libre, roughness: 0.6 });
-    tl.caja(2.85, 0.86, 0.14, m, 0, 0, -0.1, g);
+    tl.malla(placa, m, 0, 0, -0.1, g);
     const rot = tl.cartel(nombre, 0.46, 0, 0, 0.15, {}, g);
     clics.agregar(g, { nombre: `Marcar “${nombre}”`, punto: null, alClic: () => {
       const s = marcas[caso.id];

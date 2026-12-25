@@ -55,6 +55,11 @@ const LAB = [
   ['neutra-medio', 'cotidianas-neutralizacion', [{ vista: 1 }, { js: `const b = () => [...document.querySelectorAll('#barra button')].find((x) => /Gota de base/.test(x.textContent)); let n = 0; const f = () => { b().click(); if (++n < 5) setTimeout(f, 600); }; f();` }, { ms: 3300 }]],
   ['rendimiento-disuelve', 'estequiometria-rendimiento', [{ t: 4.1 }]], ['rendimiento-filtra', 'estequiometria-rendimiento', [{ t: 10.2 }]], ['rendimiento-seca', 'estequiometria-rendimiento', [{ t: 13.9 }]],
   ['termica', 'generacion-generador', [{ carrusel: 2 }, { ms: 900 }]],
+  ['conserva-medio', 'conservacion-abierto', [{ t: 4 }]],
+  ['oxida', 'cotidianas-oxidacion', []], ['oxida-fin', 'cotidianas-oxidacion', [{ t: 99 }]], ['protege-fin', 'cotidianas-oxidacion', [{ vista: 1 }, { t: 99 }]],
+  ['fermenta', 'cotidianas-fermentacion', []], ['fermenta-medio', 'cotidianas-fermentacion', [{ t: 7 }]], ['fermenta-fin', 'cotidianas-fermentacion', [{ t: 99 }]], ['pan', 'cotidianas-fermentacion', [{ vista: 1 }]], ['pan-horno', 'cotidianas-fermentacion', [{ vista: 1 }, { t: 9 }]],
+  ['evid-bicarbonato', 'cotidianas-evidencias', [{ t: 5 }]], ['evid-cobre', 'cotidianas-evidencias', [{ carrusel: 1 }, { t: 6 }]], ['evid-cal', 'cotidianas-evidencias', [{ carrusel: 2 }, { t: 5 }]], ['evid-hielo', 'cotidianas-evidencias', [{ carrusel: 5 }, { t: 3 }]],
+  ['motor-admision', 'cotidianas-combustion', [{ vista: 1 }, { t: 1.6 }]], ['motor-escape', 'cotidianas-combustion', [{ vista: 1 }, { t: 11 }]], ['calefactor-abierto', 'cotidianas-combustion', [{ vista: 2 }, 'Abrir la ventana', { t: 8 }]],
 ];
 const LISTA = arg('lista', '');
 const VISTAS = (LISTA === 'lab' ? LAB : LISTA === 'todo' ? [...DIORAMAS, ...LAB] : DIORAMAS).filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);
