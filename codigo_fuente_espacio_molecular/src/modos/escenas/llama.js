@@ -6,6 +6,7 @@ import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../g
 import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
 import { colorLuz, texturaSuave, suave } from './util.js';
 import { microtex } from '../../microtex.js';
+import { geoLlama, matLlama, mechero, BOCA_MECHERO } from '../../piezas.js';
 
 // color que se ve en la llama y líneas principales del espectro de emisión (nm, intensidad relativa)
 export const SALES = {
@@ -25,31 +26,6 @@ const colorSal = (s) => new THREE.Color('#F2F2EE').lerp(new THREE.Color(SALES[s]
 // montoncito de granos: posiciones (x, y, z, radio) fijas, así sale siempre igual
 const MONTON = [[0, 0.02, 0, 0.13], [0.1, -0.02, 0.05, 0.1], [-0.09, -0.02, 0.06, 0.1], [0.04, -0.02, -0.1, 0.1], [-0.07, -0.03, -0.07, 0.09], [0.13, -0.04, -0.04, 0.08], [0, 0.1, 0.01, 0.09], [-0.14, -0.04, 0.0, 0.08]];
 
-// Llama con transparencia suave en los bordes (se ve bien sobre fondo claro u oscuro, desde cualquier ángulo)
-function matLlama(color, opacidad) {
-  return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(color) }, uCore: { value: new THREE.Color('#FFF6D8') }, uOp: { value: opacidad }, uT: { value: 0 }, uMezcla: { value: 0.35 } },
-    vertexShader: `uniform float uT; varying float vY; varying vec3 vN; varying vec3 vV;
-      void main(){ vec3 p = position; float y = p.y;
-        p.x += (sin(uT*9.0 + y*7.0)*0.05 + sin(uT*15.0 + y*13.0)*0.025) * y;
-        p.z += sin(uT*7.0 + y*6.0)*0.04*y;
-        vY = y; vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform vec3 uColor; uniform vec3 uCore; uniform float uOp; uniform float uMezcla; varying float vY; varying vec3 vN; varying vec3 vV;
-      void main(){ float f = abs(dot(normalize(vN), normalize(vV)));
-        float a = pow(f, 1.3) * smoothstep(1.0, 0.45, vY) * smoothstep(0.0, 0.05, vY);
-        vec3 c = mix(uColor, uCore, pow(f, 4.0) * uMezcla);
-        gl_FragColor = vec4(c, a * uOp);
-        #include <colorspace_fragment>
-      }`,
-    transparent: true, depthWrite: false,
-  });
-}
-function geoLlama() {
-  const perfil = [[0, 0], [0.32, 0.05], [0.44, 0.18], [0.45, 0.34], [0.38, 0.52], [0.26, 0.7], [0.12, 0.88], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y));
-  return new THREE.LatheGeometry(perfil, 40);
-}
-
 export function escenaLlama(app, grupo) {
   const st = { el: null, carga: null, t: 0, enLlama: 0, fase: 0, fuegos: [], ondas: [], arrastre: null, auto: null };
   const raiz = new THREE.Group(); grupo.add(raiz);
@@ -62,12 +38,8 @@ export function escenaLlama(app, grupo) {
 
   // mechero
   const BX = -3;
-  const metal = mat({ color: '#8A93A3', metalness: 0.7, roughness: 0.3 });
-  const base = add(new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 0.3, 32), metal)); base.position.set(BX, MESA + 0.15, 0); des.push(base.geometry);
-  const tubo = add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 2.4, 24), metal)); tubo.position.set(BX, MESA + 1.5, 0); des.push(tubo.geometry);
-  const anillo = add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 24), mat({ color: '#C8803C', metalness: 0.6, roughness: 0.35 }))); anillo.position.set(BX, MESA + 0.75, 0); des.push(anillo.geometry);
-  const manguera = add(new THREE.Mesh(GEO.cil, mat({ color: '#E0571F', roughness: 0.6 }))); ponerCilindro(manguera, new THREE.Vector3(BX - 0.3, MESA + 0.35, 0), new THREE.Vector3(BX - 3, MESA + 0.08, -1.5), 0.08);
-  const Y_LLAMA = MESA + 2.7;
+  mechero({ raiz, guardar: (x) => { des.push(x); return x; } }, { x: BX, y: MESA });
+  const Y_LLAMA = MESA + BOCA_MECHERO - 0.02;
   const geoL = geoLlama(); des.push(geoL);
   const mExt = matLlama('#4F7BFF', 0.55), mCol = matLlama('#FFFFFF', 0), mInt = matLlama('#1F49E0', 0.85); des.push(mExt, mCol, mInt);
   mInt.uniforms.uMezcla.value = 0.7;

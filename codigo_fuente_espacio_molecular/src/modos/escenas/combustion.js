@@ -7,6 +7,7 @@ import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { enTramo, reordenar, molecula, fuego, nube, azar, PASOS_ENLACES, relatoEnlaces } from './reac_comun.js';
 import { ecuacion } from './reac_datos.js';
 import { vidrio } from './util.js';
+import { mechero as mecheroKit } from '../../piezas.js';
 
 const AIRE = {
   mucho: { eq: 'completa', t: 'Combustión completa', color: ['#2458E6', '#4F8CFF', '#A9D4FF'], alto: 1.1, hollin: 0,
@@ -24,11 +25,8 @@ function mechero(app, fin) {
   return (tl, zona) => {
     const PISO = -2.8, X = -4.6;
     const metal = tl.mat({ color: '#8A93A3', metalness: 0.7, roughness: 0.3 });
-    tl.cil(0.9, 0.3, metal, X, PISO + 0.15, 0);
-    tl.cil(0.26, 1.9, metal, X, PISO + 1.25, 0);
-    const collar = tl.cil(0.36, 0.34, tl.mat({ color: '#C8803C', metalness: 0.6, roughness: 0.35 }), X, PISO + 0.8, 0);
-    const hueco = tl.bola(0.15, tl.mat({ color: '#17202E' }), X, PISO + 0.8, 0.33);
-    const llama = fuego(tl, AIRE.mucho.color, X, PISO + 2.55, 0, 1.1);
+    const quemador = mecheroKit(tl, { x: X, y: PISO, escala: 0.82, manguera: [[-0.85, 0.48, 0], [-1.35, 0.42, -0.1], [-1.9, 0.12, -0.35], [-2.6, 0.09, -0.7], [-3.4, 0.09, -1.1]] });
+    const llama = fuego(tl, AIRE.mucho.color, X, quemador.boca + 0.06, 0, 1.1);
     // loza blanca y fría sobre la llama: junta gotas de agua y, si falta aire, hollín
     const loza = tl.mat({ color: '#F4F6FA', roughness: 0.35 });
     tl.cil(1.45, 0.16, loza, X, 1.75, 0);
@@ -54,8 +52,7 @@ function mechero(app, fin) {
       reac = reordenar(sub, a.eq, a.lugares, 0.72);
       tl.escribir(titulo, a.t); tl.escribir(ec, ecuacion(a.eq));
       tl.escribir(aireT, id === 'mucho' ? 'Entrada de aire abierta' : id === 'poco' ? 'Entrada de aire a medias' : 'Entrada de aire cerrada');
-      collar.rotation.y = id === 'mucho' ? 0 : id === 'poco' ? 0.7 : 1.6;
-      hueco.visible = id !== 'casi'; hueco.scale.setScalar(id === 'mucho' ? 0.15 : 0.08);
+      quemador.aire({ mucho: 1, poco: 0.72, casi: 0 }[id]);
       ponerTexto(que, a.que);
       rep.reiniciar(); listo = false;
       relato.partir(`<b>${a.t}.</b> Apriete <b>Reaccionar</b> y mire qué moléculas se forman.`);

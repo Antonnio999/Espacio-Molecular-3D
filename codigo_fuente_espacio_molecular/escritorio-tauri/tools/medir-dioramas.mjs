@@ -43,6 +43,12 @@ const LAB = [
   ['rendimiento', 'estequiometria-rendimiento', []], ['rendimiento-medio', 'estequiometria-rendimiento', [{ t: 6 }]], ['rendimiento-fin', 'estequiometria-rendimiento', [{ t: 99 }]],
   ['casa', 'nomenclatura-casa', []], ['zoom', 'sustancias-zoom', []], ['arbol', 'nomenclatura-formacion', []], ['arbol-fin', 'nomenclatura-formacion', [{ t: 99 }]],
   ['conserva', 'conservacion-abierto', []], ['conserva-fin', 'conservacion-abierto', [{ t: 99 }]], ['datos', 'conservacion-datos', []],
+  ['llama', 'experimentos-llama', []], ['llama-na', 'experimentos-llama', [{ js: `__em3d.ganchos.enLlama('Na')` }, { ms: 900 }]],
+  ['combustion', 'cotidianas-combustion', []], ['combustion-poco', 'cotidianas-combustion', ['Poco', { ms: 500 }]], ['combustion-casi', 'cotidianas-combustion', ['Muy poco', { ms: 500 }]],
+  ['motor', 'cotidianas-combustion', [{ vista: 1 }, { t: 7.2 }]], ['calefactor', 'cotidianas-combustion', [{ vista: 2 }, { t: 8 }]],
+  ['asado', 'conservacion-asado', []], ['asado-medio', 'conservacion-asado', [{ t: 3 }]], ['asado-fin', 'conservacion-asado', [{ t: 99 }]],
+  ['evid-papel', 'cotidianas-evidencias', [{ carrusel: 3 }, { t: 3.2 }]], ['evid-hervir', 'cotidianas-evidencias', [{ carrusel: 4 }, { t: 4.5 }]],
+  ['cadenas', 'vida-cadenas', [{ vista: 1 }, { t: 3.6 }]], ['formula', 'estequiometria-formula', [{ t: 1.2 }]], ['termica', 'generacion-generador', [{ carrusel: 2 }, { ms: 900 }]],
 ];
 const LISTA = arg('lista', '');
 const VISTAS = (LISTA === 'lab' ? LAB : LISTA === 'todo' ? [...DIORAMAS, ...LAB] : DIORAMAS).filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);

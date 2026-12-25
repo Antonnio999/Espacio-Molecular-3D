@@ -6,7 +6,7 @@ import { colorDe } from '../../quimica.js';
 import { especie, REACC, atomosDe } from './reac_datos.js';
 import { taller, v3 } from './taller.js';
 import { suave } from './util.js';
-import { vasoPrecipitado } from '../../piezas.js';
+import { vasoPrecipitado, fuegoEnCapas } from '../../piezas.js';
 
 // cada escena: sus mallas, tope de giro (son vistas con carteles) y encuadre en lo que dejan libre los recuadros
 export function montar(app, grupo, caja, dir = [0, 0.14, 1], grados = 65) {
@@ -181,25 +181,9 @@ export function vaso(tl, x, y, r, alto, padre = tl.raiz) {
   };
 }
 
-// lenguas de fuego; vivir(reloj, fuerza 0–1) las mueve
+// llama en capas (src/piezas.js); vivir(reloj, fuerza 0–1) la mueve
 export function fuego(tl, colores, x, y, z, escala = 1, padre = tl.raiz) {
-  const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
-  const mats = colores.map((c) => tl.mat({ color: c, emissive: new THREE.Color(c), emissiveIntensity: 0.75, transparent: true, opacity: 0.88, roughness: 0.6, depthWrite: false }));
-  const lenguas = [[0, 1, 0, 0], [1, 0.7, 0, 0.18], [2, 0.4, 0, 0.36], [0, 0.5, -0.45, -0.1], [1, 0.45, 0.45, -0.12]].map(([m, e, dx, dz]) => {
-    const l = new THREE.Group(); l.position.set(dx, dz > 0 ? 0.05 : dz, dz); g.add(l);
-    const b = new THREE.Mesh(GEO.esfera, mats[m % mats.length]); b.scale.setScalar(0.45 * e); l.add(b);
-    const p = new THREE.Mesh(GEO.cono, mats[m % mats.length]); p.scale.set(0.42 * e, 1.3 * e, 0.42 * e); p.position.y = 0.62 * e; l.add(p);
-    return l;
-  });
-  return {
-    g, mats,
-    color(nuevos) { mats.forEach((m, i) => { m.color.set(nuevos[i]); m.emissive.set(nuevos[i]); }); },
-    vivir(reloj, fuerza = 1) {
-      g.visible = fuerza > 0.02;
-      g.scale.setScalar(escala * Math.max(0.001, fuerza));
-      lenguas.forEach((l, i) => { l.scale.y = 1 + 0.14 * Math.sin(reloj * 9 + i * 2); l.rotation.z = 0.08 * Math.sin(reloj * 5 + i); });
-    },
-  };
+  return fuegoEnCapas(tl, colores, { x, y, z, escala, padre });
 }
 
 // n bolitas que se colocan con una función (burbujas, humo, vapor, gotas). poner(f): f(i) → [x, y, z, radio] o null

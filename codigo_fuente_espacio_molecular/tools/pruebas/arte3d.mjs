@@ -214,11 +214,13 @@ const PIEZAS = {
   botica: [(t) => L.envase(t, { forma: 'botica' }).g, 3600, 5, true], bidon: [(t) => L.envase(t, { forma: 'bidon', opaco: '#E9EDF3' }).g, 3600, 5, true],
   gota: [(t) => { const g = L.gota(t); g.poner(0.2, 3, 0); return g.malla; }, 400, 1, false], gotero: [(t) => L.gotero(t).g, 3000, 4, true], bureta: [(t) => L.bureta(t).g, 3500, 5, true],
   soporte: [(t) => L.soporte(t, 5, [[3, 1.5], [4, 1.5]]), 1300, 1, true], embudo: [(t) => L.embudo(t).g, 1500, 3, true],
+  mechero: [(t) => L.mechero(t).g, 2600, 4, true], tripode: [(t) => L.tripode(t).g, 1500, 2, true], tripodeSolo: [(t) => L.tripode(t, { rejilla: false }).g, 700, 1, true],
+  fuego: [(t) => L.fuegoEnCapas(t, ['#F08A24', '#F4C542', '#E0571F']).g, 1100, 3, false],
 };
 const revisarPiezas = () => { for (const [nombre, [hacer, tope, dibujos, apoyada]] of Object.entries(PIEZAS)) {
   const t = dueno(), o = hacer(t), n1 = triObj(o), c1 = cuantas(o), b = enCaja(o);
   ok(n1 > 0 && n1 <= tope && c1 <= dibujos, `${nombre}: ${n1} triángulos en ${c1} dibujos (topes ${tope} y ${dibujos})`);
-  let roto = 0; const hechas = new Set(); o.traverse((q) => { if (q.isMesh) { hechas.add(q.geometry); hechas.add(q.material); for (const k of ['position', 'normal']) if (!Array.from(q.geometry.attributes[k].array).every(Number.isFinite)) roto++; } });
+  let roto = 0; const hechas = new Set(); o.traverse((q) => { if (q.isMesh) { if (!q.geometry.isBufferGeometry || !q.material.isMaterial) roto++; hechas.add(q.geometry); hechas.add(q.material); for (const k of ['position', 'normal']) if (!Array.from(q.geometry.attributes[k].array).every(Number.isFinite)) roto++; } });
   ok(!roto, `${nombre}: sin números rotos`);
   if (apoyada) ok(Math.abs(b.min.y) < 0.03, `${nombre}: queda apoyado (${b.min.y.toFixed(3)})`);
   // la cara de atrás del vidrio cuelga de la de adelante: su material se suelta con ella (conFondo)
@@ -230,6 +232,13 @@ const revisarPiezas = () => { for (const [nombre, [hacer, tope, dibujos, apoyada
 } };
 revisarPiezas();
 ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en los instrumentos');
+{ // la llama: cada color en su capa (el más oscuro, por fuera), se lee y se cambia como un material y apagada no se dibuja
+  const f = L.fuegoEnCapas(dueno(), ['#F08A24', '#F4C542', '#5A1F0A'], { escala: 0.8 }), alto = (m) => { let h = 0; f.g.traverse((q) => { if (q.isMesh && q.material === m) h = q.scale.y; }); return h; };
+  ok(f.mats.length === 3 && f.mats[1].color.getHexString() === 'f4c542' && f.mats[1].emissive.getHexString() === 'f4c542', 'la llama entrega sus materiales con color y brillo');
+  ok(alto(f.mats[2]) > alto(f.mats[0]) && alto(f.mats[0]) > alto(f.mats[1]), 'el tono más oscuro va por fuera y el más claro es el cono de adentro');
+  f.color(['#2458E6', '#4F8CFF', '#A9D4FF']); ok(f.mats[0].color.getHexString() === '2458e6' && f.mats[0].uniforms.uColor.value.getHexString() === '2458e6', 'al cambiar el color cambia la llama');
+  f.vivir(1, 0); ok(!f.g.visible, 'apagada no se dibuja'); f.vivir(1, 0.5); ok(f.g.visible && Math.abs(f.g.scale.x - 0.4) < 1e-9, 'la fuerza le da el tamaño');
+}
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');
 }

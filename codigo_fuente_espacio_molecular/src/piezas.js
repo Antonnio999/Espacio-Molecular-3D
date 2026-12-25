@@ -446,3 +446,91 @@ export function embudo(tl, { x = 0, y = 0, z = 0, r = 0.8, alto = 0.75, vastago 
   pieza(tl.guardar(torno(perfilEmbudo(r, alto, vastago))), vidrioDe(tl), g, 0, 0, 0, 4);
   return { g, papel: filtro, boca: vastago + alto };
 }
+
+/* ---------- fuego: llama en capas, mechero y trípode ---------- */
+// Llama con los bordes transparentes (se ve bien sobre fondo claro u oscuro, desde cualquier ángulo) y la punta que ondea
+// uFilo: cuán suave es el borde y desde qué altura se desvanece la punta
+export function matLlama(color, opacidad) {
+  const uColor = { value: new THREE.Color(color) };
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor, uBrillo: { value: uColor.value }, uCore: { value: new THREE.Color('#FFF6D8') }, uOp: { value: opacidad }, uT: { value: 0 }, uMezcla: { value: 0.35 }, uFilo: { value: new THREE.Vector2(1.3, 0.45) } },
+    vertexShader: `uniform float uT; varying float vY; varying vec3 vN; varying vec3 vV;
+      void main(){ vec3 p = position; float y = p.y;
+        p.x += (sin(uT*9.0 + y*7.0)*0.05 + sin(uT*15.0 + y*13.0)*0.025) * y;
+        p.z += sin(uT*7.0 + y*6.0)*0.04*y;
+        vY = y; vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uColor; uniform vec3 uBrillo; uniform vec3 uCore; uniform float uOp; uniform float uMezcla; uniform vec2 uFilo; varying float vY; varying vec3 vN; varying vec3 vV;
+      void main(){ float f = abs(dot(normalize(vN), normalize(vV)));
+        float a = pow(f, uFilo.x) * smoothstep(1.0, uFilo.y, vY) * smoothstep(0.0, 0.05, vY);
+        vec3 c = mix(mix(uColor, uBrillo, 0.5), uCore, pow(f, 4.0) * uMezcla);
+        gl_FragColor = vec4(c, a * uOp);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false,
+  });
+  m.color = uColor.value; // el color de la capa se lee y se cambia como en cualquier material
+  return m;
+}
+export const geoLlama = (seg = SEG) => torno([[0, 0], [0.32, 0.05], [0.44, 0.18], [0.45, 0.34], [0.38, 0.52], [0.26, 0.7], [0.12, 0.88], [0, 1]], seg);
+const BLANCO = new THREE.Color('#FFFFFF');
+/** Llama de tres capas: envoltura (el color más oscuro), punta y cono interior (el más claro). La base va en el origen; a escala 1 mide
+ *  1,45 de alto. color([tres]) la cambia; vivir(reloj, fuerza 0–1) la mueve; apagada (fuerza 0) no se dibuja */
+export function fuegoEnCapas(tl, colores, { x = 0, y = 0, z = 0, escala = 1, padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), geo = comun(tl, 'llama', () => geoLlama(LIVIANO ? 16 : 24)), hsl = {};
+  const mats = colores.map((c) => { const m = tl.guardar(matLlama(c, 0.9)); m.emissive = new THREE.Color(c); m.uniforms.uBrillo.value = m.emissive; m.uniforms.uFilo.value.set(0.75, 0.78); return m; });
+  const claro = (c) => { new THREE.Color(c).getHSL(hsl); return hsl.l; };
+  // la capa de cada color sale de cuán claro es, no del orden en que viene
+  const orden = colores.map((c, i) => [claro(c), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  const CAPAS = [[1, 1.55, 0.78], [0.72, 1.12, 0.85], [0.42, 0.62, 0.95]]; // ancho, alto y opacidad
+  const capas = orden.map((i, k) => { const [w, h, op] = CAPAS[Math.min(k, 2)], o = pieza(geo, mats[i], g, 0, -0.1, 0, 5 + k); o.scale.set(w, h, w); mats[i].uniforms.uOp.value = op; mats[i].uniforms.uMezcla.value = 0.25 + 0.2 * k; return { o, h }; });
+  const fase = x * 3.1 + z * 1.7; // dos llamas vecinas no se mueven a la vez
+  return {
+    g, mats,
+    color(nuevos) { mats.forEach((m, i) => { m.color.set(nuevos[i]); m.emissive.set(nuevos[i]); }); },
+    vivir(reloj, fuerza = 1) {
+      g.visible = fuerza > 0.02;
+      g.scale.setScalar(escala * Math.max(0.001, fuerza));
+      mats.forEach((m) => { m.uniforms.uT.value = reloj + fase; m.uniforms.uCore.value.copy(m.color).lerp(BLANCO, 0.6); });
+      capas.forEach(({ o, h }, k) => { o.scale.y = h * (1 + 0.07 * Math.sin((reloj + fase) * 9 + k * 2)); });
+    },
+  };
+}
+// Mechero Bunsen. Medidas a escala 1: pie de 1,2 de radio y boca a 2,7. El collar tiene dos ventanas: por ahí entra el aire
+export const BOCA_MECHERO = 2.7;
+export const geoMechero = () => juntar([
+  [torno([[0, 0], [1.14, 0], [1.2, 0.06], [1.2, 0.16], [1.08, 0.26], [0.5, 0.36], [0.4, 0.46], [0.4, 0.58], [0.27, 0.64], [0.27, 2.56], [0.31, 2.6], [0.31, 2.68], [0.28, 2.7], [0.2, 2.7], [0.2, 2.2], [0, 2.2]], lados(0.3))],
+  [new THREE.CylinderGeometry(0.1, 0.12, 0.5, 12), [-0.6, 0.48, 0], [0, 0, Math.PI / 2]], // por donde llega el gas
+  [new THREE.CylinderGeometry(0.15, 0.15, 0.12, 12), [-0.52, 0.48, 0], [0, 0, Math.PI / 2]],
+]);
+const VENTANA = 0.95; // ancho de cada ventana del collar, en radianes
+export const geoCollar = () => { const p = [[0.28, 0], [0.36, 0.02], [0.38, 0.06], [0.38, 0.32], [0.36, 0.36], [0.28, 0.38]].map(([r, y]) => V2(r, y)), L = Math.PI - VENTANA; return juntar([0, Math.PI].map((a) => [new THREE.LatheGeometry(p, Math.ceil(SEG * 0.35), a + VENTANA / 2, L)])
+  .concat([[torno([[0.28, -0.06], [0.4, -0.06], [0.4, 0.02], [0.28, 0.02]], lados(0.3))], [torno([[0.28, 0.36], [0.4, 0.36], [0.4, 0.44], [0.28, 0.44]], lados(0.3))]])); };
+/** aire(k): 1, ventanas abiertas; 0, tapadas por el collar. manguera: puntos desde la entrada del gas (en las medidas del mechero) */
+export function mechero(tl, { x = 0, y = 0, z = 0, escala = 1, padre = tl.raiz, manguera = [[-0.85, 0.48, 0], [-1.35, 0.42, -0.1], [-1.85, 0.12, -0.45], [-2.5, 0.09, -0.75], [-3.3, 0.09, -1.35]] } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }); g.scale.setScalar(escala);
+  pieza(comun(tl, 'mechero', geoMechero), matMetal(tl), g);
+  // los dos hoyos del tubo, oscuros: se ven por las ventanas del collar
+  const hoyo = pieza(comun(tl, 'hoyoMechero', () => juntar([0, Math.PI].map((a) => [new THREE.CylinderGeometry(0.276, 0.276, 0.24, 8, 1, true, a - 0.42, 0.84)]))), comun(tl, 'hoyoOscuro', () => new THREE.MeshStandardMaterial({ color: '#1B1F28', roughness: 0.9 })), g, 0, 0.93, 0);
+  const collar = pieza(comun(tl, 'collar', geoCollar), matMetal(tl, 'metal', '#C8803C'), g, 0, 0.74, 0);
+  if (manguera) pieza(tl.guardar(manga(manguera, 0.11)), comun(tl, 'manguera', () => new THREE.MeshStandardMaterial({ color: '#B8673A', roughness: 0.75 })), g);
+  sinToque(g);
+  return { g, hoyo, boca: y + BOCA_MECHERO * escala, aire(k) { collar.rotation.y = (1 - k) * (Math.PI / 2); } };
+}
+// trípode: aro, tres patas que se abren y, encima, la rejilla de alambre con su disco de cerámica. alto: donde se apoya el vaso
+export function geoTripode(r, alto, { rejilla = true } = {}) {
+  const t = 0.055, ya = alto - (rejilla ? 0.06 : 0), piezas = [[new THREE.TorusGeometry(r, t, 8, LIVIANO ? 20 : 32), [0, ya - t, 0], [Math.PI / 2, 0, 0]]];
+  for (let i = 0; i < 3; i++) {
+    const a = Math.PI / 6 + (i * Math.PI * 2) / 3, abre = r * 0.28, L = Math.hypot(abre, ya - t), c = new THREE.CylinderGeometry(t * 0.95, t * 0.95, L, 10);
+    c.rotateZ(Math.atan2(abre, ya - t)); c.rotateY(-a); piezas.push([c, [Math.cos(a) * (r + abre / 2), (ya - t) / 2, Math.sin(a) * (r + abre / 2)]]);
+  }
+  if (rejilla) { const w = r * 2.3, n = 9; for (let i = 0; i < n; i++) { const q = -w / 2 + (w * i) / (n - 1); piezas.push([new THREE.BoxGeometry(w, 0.022, 0.022), [0, ya + 0.02, q]], [new THREE.BoxGeometry(0.022, 0.022, w), [q, ya + 0.03, 0]]); } }
+  return juntar(piezas);
+}
+export function tripode(tl, { x = 0, y = 0, z = 0, r = 1.1, alto = 3, rejilla = true, padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre });
+  pieza(tl.guardar(geoTripode(r, alto, { rejilla })), matMetal(tl, 'metal', '#717B8C'), g);
+  if (rejilla) pieza(tl.guardar(torno([[0, 0], [r * 0.72, 0], [r * 0.74, 0.02], [r * 0.72, 0.045], [0, 0.045]])), comun(tl, 'ceramica', () => new THREE.MeshStandardMaterial({ color: '#E9E6DF', roughness: 0.95 })), g, 0, alto - 0.04, 0);
+  sinToque(g);
+  return { g, arriba: y + alto };
+}
