@@ -141,7 +141,9 @@ export function conPartes(app, grupo, partes, { titulo = 'Experimento', antes = 
     act = partes.find(p => p[0] === id)[2](tl, zona);
     requestAnimationFrame(encuadrar);
   }
-  const selector = partes.length > 1 ? seccion(titulo, segmentado(partes.map(p => [p[0], p[1]]), inicial, poner)) : null;
+  const vistas = partes.length > 1 ? segmentado(partes.map(p => [p[0], p[1]]), inicial, poner) : null;
+  if (vistas) vistas.dataset.vistas = ''; // la barra lo deja a la vista (barra.js)
+  const selector = vistas ? seccion(titulo, vistas) : null;
   app.panel.append(...antes, ...(selector ? [selector] : []), zona, ...despues);
   poner(inicial);
   const reenviar = (n) => (...a) => (act && act[n] ? act[n](...a) : false);

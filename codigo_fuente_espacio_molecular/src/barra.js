@@ -84,6 +84,8 @@ export function barraEnUnaFila(app) {
     return barra.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - parseFloat(q.paddingLeft) - parseFloat(q.paddingRight) - 2;
   };
   const cabe = (d) => medida(d) <= lugarPara(d) + 0.5;
+  // lo que mide un selector puesto en una sola línea
+  const anchoDe = (d, e) => { d.classList.add('mide'); const w = e.getBoundingClientRect().width; d.classList.remove('mide'); return w; };
   const piezas = (d) => {
     // una pregunta con sus respuestas (data-junto) no se separa. Un deslizador va siempre con su nombre, su número y sus botones: es una sola pieza
     const entera = (e) => { const j = e.closest('[data-junto]'); if (j) return j; const g = e.closest('.term-barra, [data-dock]'); return g && d.contains(g) && g.querySelector('input[type="range"]') && !g.querySelector(EJEMPLO) ? g : e; };
@@ -94,19 +96,14 @@ export function barraEnUnaFila(app) {
     const foco = d.contains(document.activeElement) ? document.activeElement : null;
     const abierta = d.querySelector('.capas-caja:not([hidden])');
     if (abierta) cerrarVentanitas();
-    soltarHuecos(d); d.classList.remove('corta', 'solo-n');
-    const hay = () => !!d.querySelector('.capas');
-    const P = piezas(d), sueltos = P.filter((e) => e.matches('.interr')), otros = !!d.querySelector(EJEMPLO) || sueltos.length < P.length;
-    if (otros && (sueltos.length > 1 || (sueltos.length && hay()))) sueltos.forEach((e) => guardar(d, e));
-    // la primera pieza de una barra sin ejemplo ni acción principal es la que da sentido a la sección: se queda
-    // (salvo acostado y con la barra rápida al lado: ahí no queda lugar para las dos)
-    const rapida = ACOSTADO.matches && document.querySelector('#hotbar:not([hidden])');
-    const primera = d.querySelector(EJEMPLO) || (rapida && seVe(rapida)) ? null : piezas(d)[0];
-    const tomar = (sel) => piezas(d).filter((e) => e !== primera && e.matches(sel)).reverse().map((e) => () => guardar(d, e));
-    // en el celular la velocidad siempre va en «Capas»
-    if (app.compacto()) tomar('.rp-vel').forEach((f) => f());
-    const cola = [...tomar('.rp-vel'), ...tomar('.interr'), () => d.classList.add('corta'), ...tomar('.btn:not(.primario)'), ...tomar('.contador, .chips, select, input, .term-barra, [data-dock]:not([data-junto])'), ...tomar('.seg'), ...tomar('.rp-b:not(.rp-vel)'), () => d.classList.add('solo-n'), ...tomar('[data-junto]')];
-    for (const f of cola) { if (cabe(d)) break; f(); }
+    // el selector de las vistas de la sección («Invernadero · Lluvia ácida · Esmog») es lo último que se guarda: si se va, no se
+    // ve cómo volver a otra vista. Si no cabe con lo demás, en el celular vertical ocupa una fila propia; cuando ni así, se
+    // parte de nuevo y cada cosa se guarda en su turno
+    const vistas = d.querySelector('.seg[data-vistas]');
+    if (vistas) vistas.classList.remove('fila-propia');
+    achicar(d, vistas);
+    if (vistas && !cabe(d) && VERTICAL.matches && anchoDe(d, vistas) <= lugarPara(d)) { vistas.classList.add('fila-propia'); achicar(d, vistas); }
+    if (vistas && !cabe(d)) { vistas.classList.remove('fila-propia'); achicar(d, null); }
     // en el celular vertical, ↺ no ocupa una fila para él solo
     if (VERTICAL.matches) {
       const alto = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
@@ -119,6 +116,23 @@ export function barraEnUnaFila(app) {
     for (const g of d.children) g.classList.toggle('dk-vacio', !g.matches('.dk-sep, .capas') && !!g.querySelector('.dk-hueco') && ![...g.querySelectorAll('*')].some(seVe));
     ordenarSeparadores(d); juntarRotulos(d);
     if (foco && foco.isConnected && document.activeElement !== foco && seVe(foco)) foco.focus({ preventScroll: true });
+  }
+  // guarda en «Capas», de lo menos a lo más importante, hasta que el resto quepa. «fijo» no se guarda, y con él tampoco una
+  // pregunta con sus respuestas
+  function achicar(d, fijo) {
+    soltarHuecos(d); d.classList.remove('corta', 'solo-n');
+    const hay = () => !!d.querySelector('.capas');
+    const P = piezas(d), sueltos = P.filter((e) => e.matches('.interr')), otros = !!d.querySelector(EJEMPLO) || sueltos.length < P.length;
+    if (otros && (sueltos.length > 1 || (sueltos.length && hay()))) sueltos.forEach((e) => guardar(d, e));
+    // la primera pieza de una barra sin ejemplo ni acción principal es la que da sentido a la sección: se queda
+    // (salvo acostado y con la barra rápida al lado: ahí no queda lugar para las dos)
+    const rapida = ACOSTADO.matches && document.querySelector('#hotbar:not([hidden])');
+    const primera = d.querySelector(EJEMPLO) || (rapida && seVe(rapida)) ? null : piezas(d)[0];
+    const tomar = (sel) => piezas(d).filter((e) => e !== primera && e !== fijo && e.matches(sel)).reverse().map((e) => () => guardar(d, e));
+    // en el celular la velocidad siempre va en «Capas»
+    if (app.compacto()) tomar('.rp-vel').forEach((f) => f());
+    const cola = [...tomar('.rp-vel'), ...tomar('.interr'), () => d.classList.add('corta'), ...tomar('.btn:not(.primario)'), ...tomar('.contador, .chips, select, input, .term-barra, [data-dock]:not([data-junto])'), ...tomar('.seg'), ...tomar('.rp-b:not(.rp-vel)'), () => d.classList.add('solo-n'), ...(fijo ? [] : tomar('[data-junto]'))];
+    for (const f of cola) { if (cabe(d)) break; f(); }
   }
   // sin separadores al principio, al final ni dos seguidos
   function ordenarSeparadores(d) {
@@ -138,7 +152,7 @@ export function barraEnUnaFila(app) {
     for (const d of barra.querySelectorAll(':scope > .dock, :scope > .ecuacion')) {
       if (!seVe(d)) continue;
       const todos = [...d.querySelectorAll(PIEZAS)].filter((e) => !e.closest('.carrusel, .ec-fila') && !e.matches('.capas-b'));
-      const k = `${barra.clientWidth}|${app.raiz.className.replace(/girando|hoja-abierta|centro-abajo/g, '')}|${todos.map((e) => (e._id = e._id || ++nid) + (e.hidden || e.closest('[hidden]:not(.ventanita)') ? 'x' : '')).sort().join()}`;
+      const k = `${barra.clientWidth}|${app.raiz.className.replace(/girando|hoja-abierta|centro-abajo/g, '')}|${todos.map((e) => (e._id = e._id || ++nid) + (e.hidden || e.closest('[hidden]:not(.ventanita)') ? 'x' : '')).sort().join()}|${[...d.querySelectorAll('.rp-paso')].map((e) => e.textContent).join()}`; // otra vista puede tener otros pasos
       const v = vistos.get(d);
       // si nada cambió, solo se rehace cuando un texto creció y ya no cabe; con «Capas» abierta no se mueve nada
       if (v && v.k === k && (v.tope || cabe(d) || d.querySelector('.capas-caja:not([hidden])'))) continue;

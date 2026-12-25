@@ -1704,6 +1704,9 @@ img, a { -webkit-user-drag: none; }
   /* la pregunta con sus respuestas tiene su propia fila */
   .dock > [data-junto] { order: -1; flex: 1 1 100%; justify-content: center; flex-wrap: wrap; }
   .dock.mide > [data-junto] { position: absolute; }
+  .dock > .seg.fila-propia { flex: 1 1 100%; }
+  .dock.mide > .seg.fila-propia { position: absolute; }
+  .dock > .seg.fila-propia ~ .dk-sep { display: none; }
   #barra :is(.dock, .ec-acc) > .capas, .dock > [data-dock] > .capas { position: absolute; right: calc(8px + var(--sd)); bottom: calc(6px + var(--sb)); max-width: none; }
   #barra .capas > .capas-b { height: 46px; border: 1px solid var(--borde); border-radius: var(--r-full); background: var(--panel); box-shadow: var(--s-1); }
   #inferior:has(.capas) #pie { align-self: stretch; justify-content: flex-start; }

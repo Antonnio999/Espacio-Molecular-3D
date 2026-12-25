@@ -241,7 +241,11 @@ export function sincronizarControles(app) {
   const panel = app.panel;
   let d = app.barra.querySelector(':scope > .dock');
   // quitar los que ya no existen en el panel
-  for (const [marca, ctrl] of MOVIDOS) if (!marca.isConnected || !d || !d.contains(ctrl)) { if (!marca.isConnected) ctrl.remove(); MOVIDOS.delete(marca); }
+  // (con lo suyo que estaba guardado en «Capas»: ver barra.js)
+  for (const [marca, ctrl] of MOVIDOS) if (!marca.isConnected || !d || !d.contains(ctrl)) {
+    if (!marca.isConnected) { ctrl.querySelectorAll('.dk-hueco').forEach(m => m._de.remove()); ctrl.remove(); }
+    MOVIDOS.delete(marca);
+  }
   const nuevos = candidatos(panel);
   if (!nuevos.length && !MOVIDOS.size) return;
   for (const el of nuevos) {
@@ -273,7 +277,8 @@ export function sincronizarControles(app) {
     : m === '|' ? ahora[i].classList.contains('dk-sep') : ahora[i].classList.contains('dk-t') && ahora[i].textContent === m.slice(1)));
   if (!igual) {
     d.querySelectorAll('.auto').forEach(s => s.remove());
-    d.querySelectorAll('.dk-hueco').forEach(m => m.replaceWith(m._de));
+    // vuelven de «Capas» solo los que siguen ahí: uno de la vista anterior, ya quitado, no se vuelve a poner
+    d.querySelectorAll('.dk-hueco').forEach(m => (m._de.closest('.dk-guardado') ? m.replaceWith(m._de) : m.remove()));
     for (const m of meta) d.append(typeof m !== 'string' ? m : m === '|' ? h('span', { class: 'dk-sep auto', 'aria-hidden': 'true' }) : h('span', { class: 'dk-t auto' }, m.slice(1)));
   }
   // secciones del panel que quedaron vacías (solo con su título)
