@@ -27,13 +27,15 @@ const PUERTO = 9337;
 const TAMANOS = arg('tamanos', '1366x768,1920x1080').split(',').map((t) => t.split('x').map(Number));
 const CUADROS = Number(arg('cuadros', '240'));
 const SOLO = arg('solo', '').split(',').filter(Boolean);
-// [nombre, modo, parte, pasos de más en el carrusel]
+// [nombre, modo, parte, pasos de más en el carrusel, botón que se toca al entrar]
 const ESCENAS = [
   ['redes-nacl', 'enlace', 'redes', 0], ['redes-diamante', 'enlace', 'redes', 1], ['redes-grafito', 'enlace', 'redes', 2], ['redes-cobre', 'enlace', 'redes', 3],
   ['estados', 'materia', 'estados', 0], ['mezclas', 'materia', 'mezclas', 0], ['aire', 'entorno', 'aire', 0],
   ['puentes', 'fuerzas', 'puentes', 0], ['biomoleculas', 'entorno', 'bio', 0],
   // dioramas y laboratorio (1.4.1)
-  ['salar', 'entorno', 'litio', 0], ['carbono', 'vida', 'carbono', 0], ['atmosfera', 'cotidianas', 'atmosfera', 0], ['neutralizacion', 'cotidianas', 'neutralizacion', 0],
+  ['salar', 'entorno', 'litio', 0], ['planta', 'entorno', 'litio', 0, '2 · Planta'], ['bateria', 'entorno', 'litio', 0, '3 · Batería'],
+  ['atmosfera', 'cotidianas', 'atmosfera', 0], ['lluvia', 'cotidianas', 'atmosfera', 0, 'Lluvia ácida'], ['esmog', 'cotidianas', 'atmosfera', 0, 'Esmog'],
+  ['carbono', 'vida', 'carbono', 0], ['nitrogeno', 'vida', 'nitrogeno', 0], ['tierra', 'vida', 'tierra', 0], ['traza', 'vida', 'traza', 0], ['recursos', 'vida', 'recursos', 0], ['neutralizacion', 'cotidianas', 'neutralizacion', 0],
   ['rendimiento', 'estequiometria', 'rendimiento', 0], ['llama', 'experimentos', 'llama', 0], ['generador', 'generacion', 'generador', 0],
 ].filter(([n]) => !SOLO.length || SOLO.includes(n));
 
@@ -130,10 +132,11 @@ for (const [w, h] of TAMANOS) {
   res.gpu = await c.eval(`__em3d.gpu + (__em3d.sinTarjeta ? ' (SIN tarjeta de video)' : '')`);
   log(`— ${w}×${h} · ${res.gpu}`);
   const filas = res.tamanos[`${w}x${h}`] = {};
-  for (const [nombre, modo, parte, pasos] of ESCENAS) {
+  for (const [nombre, modo, parte, pasos, toca] of ESCENAS) {
     await c.eval(`(()=>{const a=__em3d; a.irModo('inicio','tarjetas'); __paso(5); window.__semilla(20261210); a.t=0; a.polvo.rotation.y=0; a.irModo(${JSON.stringify(modo)}, ${JSON.stringify(parte)}); a.calidad.poner('alta'); a.ajustar();})()`);
     await esperar(500); // los programas de dibujo se preparan en segundo plano
     if (pasos) { await c.eval(`(()=>{__paso(3); for(let i=0;i<${pasos};i++) __em3d.carrusel.paso(1);})()`); await esperar(300); }
+    if (toca) await c.eval(`(()=>{const b=[...document.querySelectorAll('#barra button, #panel button')].find((x)=>x.textContent.trim()===${JSON.stringify(toca)}); b.click(); __paso(3);})()`);
     await c.eval('__paso(360)');
     await esperar(400);
     await c.eval('__paso(2)');

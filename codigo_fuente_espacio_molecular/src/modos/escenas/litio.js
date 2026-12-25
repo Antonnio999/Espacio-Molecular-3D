@@ -2,11 +2,14 @@
 // 1) Piscinas de evaporación (se recorre con un deslizador de meses), 2) planta química, 3) batería de ion litio.
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
-import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
+import { GEO, matColor, matElemento, cambiarTexto } from '../../graficos.js';
+import { LIVIANO } from '../../dispositivo.js';
+import { enUna, copias, matAtomos } from './enjambre.js';
 import { texto, lista, letrero, encuadrar, encuadrarVisible, cajaVisible, rnd } from '../comun.js';
-import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave } from './util.js';
+import { suave, miniMolecula, vidrio, conFondo, agua, texturaSuave } from './util.js';
 import { crearPaisaje } from '../../paisaje.js';
 import { maquetaSalar, nivelSuelo, talud, PX, PW, PD, HONDO } from './salar.js';
+import { aparatoPlanta, aparatoBateria, caminoCable } from './litio_aparatos.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const CONC = [0.2, 0.6, 1.5, 3.0, 4.5, 6.0]; // % de litio al comenzar cada etapa (y al final)
@@ -43,14 +46,11 @@ export function escenaLitio(app, grupo) {
   const K = crearPaisaje(app);
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
-  const geoCaja = new THREE.BoxGeometry(1, 1, 1); des.push(geoCaja);
-  const caja = (m, sx, sy, sz, x, y, z, padre) => { const b = new THREE.Mesh(geoCaja, m); b.scale.set(sx, sy, sz); b.position.set(x, y, z); (padre || raiz).add(b); return b; };
 
   /* ===================== 1. salar y piscinas ===================== */
   const gS = new THREE.Group(); raiz.add(gS);
   const { piscinas, ponerSal, balancin, camion, elSol, liberar } = maquetaSalar(app, K, gS); // cómo se ve (salar.js)
   piscinas.forEach((p, i) => { const et = letrero(`Piscina ${i + 1}`, 0.6); et.position.set(p.x, 0.1, PD / 2 + 1.0); gS.add(et); });
-  const matTubo = mat({ color: '#4A5568', metalness: 0.4, roughness: 0.5 });
   const etPozo = letrero('Se bombea salmuera', 0.62); etPozo.position.set(-13.4, 3.8, 0); gS.add(etPozo);
   // camión que lleva la salmuera concentrada a la planta
   const CAMION_X = PX(4) - 1.9, VIAJE = 5; // termina dentro del cuadro, con su letrero
@@ -63,66 +63,57 @@ export function escenaLitio(app, grupo) {
   for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false })); des.push(s.material); s.raycast = () => {}; s.userData = { f: i / 6, x: ((i * 5) % 6 - 2.5) * 0.5, z: ((i * 2) % 5 - 2) * 0.45 }; gS.add(s); vapor.push(s); }
   const etMes = letrero('Mes 0', 1.05); etMes.position.set(PX(2), 6.1, -0.6); gS.add(etMes);
   const etConc = letrero('', 0.85, { color: '#1E5AA8', borde: '#9DB8E8' }); gS.add(etConc);
-  const etSal = letrero('Queda sal común (NaCl)', 0.6, { color: '#5B667A' }); etSal.visible = false; gS.add(etSal);
+  const etSal = letrero('Queda sal común (NaCl)', 0.6); etSal.visible = false; gS.add(etSal);
 
   /* ===================== 2. planta química ===================== */
   const gP = new THREE.Group(); gP.visible = false; raiz.add(gP);
   const matVid = vidrio(); des.push(matVid);
-  const matAgua = agua('#9FD2F0', 0.35); des.push(matAgua);
+  const matAgua = agua('#9FD2F0', 0.35); matAgua.vertexColors = true; des.push(matAgua);
+  const { paleta, saco } = aparatoPlanta(K, gP); // cómo se ven (litio_aparatos.js)
   const reactor = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 5, 48, 1, true), matVid); des.push(reactor.geometry); reactor.position.set(0, 0.5, 0); gP.add(conFondo(reactor));
-  const tapa = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.1, 8, 64), mat({ color: '#8A93A3', metalness: 0.6, roughness: 0.3 })); des.push(tapa.geometry); tapa.rotation.x = Math.PI / 2; tapa.position.y = 3; gP.add(tapa);
-  const liq = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.15, 4, 48), matAgua); des.push(liq.geometry); gP.add(liq);
-  const fondoR = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.1, 48), mat({ color: '#D5DBE5' })); des.push(fondoR.geometry); fondoR.position.y = -2.05; gP.add(fondoR);
+  // líquido: una sola pieza, con la superficie más clara y el borde que sube por el vidrio
+  const formaLiq = new THREE.LatheGeometry([[0, -2], [3.15, -2], [3.15, 2.1], [3.1, 2.03], [2.95, 2], [0, 2]].map(([r, y]) => new THREE.Vector2(r, y)), 48); des.push(formaLiq);
+  formaLiq.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: formaLiq.attributes.position.count }, (_, i) => (i % 6 > 2 ? 1.25 : 1)).flatMap((v) => [v, v, v]), 3));
+  gP.add(new THREE.Mesh(formaLiq, matAgua));
   const precip = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 1, 48), mat({ color: '#FFFFFF', roughness: 0.9 })); des.push(precip.geometry); precip.position.y = -1.95; precip.scale.y = 0.001; gP.add(precip);
-  const eje = new THREE.Mesh(GEO.cil, matTubo); eje.scale.set(0.08, 5, 0.08); eje.position.y = 1.2; gP.add(eje);
-  const paleta = caja(mat({ color: '#8A93A3', metalness: 0.6, roughness: 0.3 }), 2.4, 0.5, 0.08, 0, -1.2, 0, gP);
-  const motor = caja(matTubo, 1.0, 0.8, 1.0, 0, 3.9, 0, gP);
-  // estanques de entrada
-  const tanqueA = new THREE.Mesh(GEO.cil, mat({ color: '#E3C93F', roughness: 0.4, transparent: true, opacity: 0.9 })); tanqueA.scale.set(1.0, 2.2, 1.0); tanqueA.position.set(-6, 3.4, 0); gP.add(tanqueA);
-  const tanqueB = new THREE.Mesh(GEO.cil, mat({ color: '#F2F4F7', roughness: 0.4 })); tanqueB.scale.set(1.0, 2.2, 1.0); tanqueB.position.set(6, 3.4, 0); gP.add(tanqueB);
-  [[-6, -2.6], [6, 2.6]].forEach(([x0, x1]) => { const t = new THREE.Mesh(GEO.cil, matTubo); ponerCilindro(t, new THREE.Vector3(x0, 2.3, 0), new THREE.Vector3(x1, 3.2, 0), 0.1); gP.add(t); });
   const etA = letrero('Salmuera con LiCl', 0.5); etA.position.set(-6, 5.2, 0); gP.add(etA);
   const etB = letrero('Carbonato de sodio', 0.5); etB.position.set(6, 5.2, 0); gP.add(etB);
   const ionesP = [];
   const ion = (s, q, x, y) => {
-    const o = s === 'co3' ? miniMolecula('co3', 0.42) : bolita(s, s === 'Li' ? 0.26 : s === 'Na' ? 0.3 : 0.4);
-    const sg = letrero(({ Li: 'Li⁺', Na: 'Na⁺', Cl: 'Cl⁻', co3: 'CO₃²⁻' })[s], 0.34, { color: q > 0 ? '#C8323C' : '#1E5BC6', padding: 8 }); o.add(sg); sg.position.set(0, 0, 0.7 / o.scale.x); sg.scale.divideScalar(o.scale.x);
+    const o = new THREE.Group(); // lo que se ve va en una malla por sustancia; acá, su lugar y su letrero
+    const sg = letrero(({ Li: 'Li⁺', Na: 'Na⁺', Cl: 'Cl⁻', co3: 'CO₃²⁻' })[s], 0.34, { color: q > 0 ? '#C8323C' : '#1E5BC6', padding: 8 }); o.add(sg); sg.position.set(0, 0, 0.7);
     o.position.set(x, y, rnd(-1, 1)); gP.add(o);
     const p = { o, s, v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) }; ionesP.push(p); return p;
   };
   for (let i = 0; i < 8; i++) { ion('Li', 1, rnd(-2.5, -0.3), rnd(-1.5, 1.5)); ion('Cl', -1, rnd(-2.5, -0.3), rnd(-1.5, 1.5)); }
   for (let i = 0; i < 4; i++) ion('co3', -2, rnd(0.3, 2.5), rnd(-1.5, 1.5));
   for (let i = 0; i < 8; i++) ion('Na', 1, rnd(0.3, 2.5), rnd(-1.5, 1.5));
+  const guardar = (x) => { des.push(x); return x; };
+  const enjambres = [['Li', 0.26], ['Cl', 0.4], ['Na', 0.3], ['co3', 0]].map(([s, r]) => {
+    const lista = ionesP.filter((p) => p.s === s).map((p) => p.o), geo = r ? new THREE.SphereGeometry(r, LIVIANO ? 16 : 26, LIVIANO ? 12 : 18) : enUna(miniMolecula('co3', 0.42));
+    const cuerpo = copias(guardar, geo, r ? matElemento(s) : matAtomos(guardar), lista.length, gP);
+    return { seguir: () => cuerpo.seguir(lista) };
+  });
+  enjambres.forEach((e) => e.seguir());
   const eqP = letrero('2 LiCl + Na₂CO₃ → Li₂CO₃ (sólido) + 2 NaCl', 0.6); eqP.position.set(0, 6.0, 0); gP.add(eqP);
-  const saco = new THREE.Group(); saco.position.set(4.6, -1.6, 2.4); saco.visible = false; gP.add(saco);
-  const sacoM = new THREE.Mesh(GEO.esfera, mat({ color: '#F5F1E6', roughness: 0.95 })); sacoM.scale.set(0.9, 1.1, 0.7); saco.add(sacoM);
   const etSaco = letrero('Li₂CO₃: polvo blanco', 0.46); etSaco.position.y = 1.6; saco.add(etSaco);
 
   /* ===================== 3. batería y celular ===================== */
   const gB = new THREE.Group(); gB.visible = false; raiz.add(gB);
-  const carcasa = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 2.4), mat({ color: '#CFE3F5', transparent: true, opacity: 0.22, depthWrite: false })); des.push(carcasa.geometry); gB.add(carcasa);
-  const marco = new THREE.LineSegments(new THREE.EdgesGeometry(carcasa.geometry), new THREE.LineBasicMaterial({ color: '#7A8AA6' })); des.push(marco.geometry, marco.material); gB.add(marco);
-  const matGraf = mat({ color: '#3E4146', roughness: 0.6 }), matOx = mat({ color: '#5A6FA8', roughness: 0.5, metalness: 0.2 }), matO = matColor('#E5484D');
-  const capasA = [], capasC = [];
-  for (let i = 0; i < 6; i++) {
-    capasA.push(caja(matGraf, 2.2, 0.1, 2, -3.3, -2 + i * 0.8, 0, gB));
-    capasC.push(caja(matOx, 2.2, 0.12, 2, 3.3, -2 + i * 0.8, 0, gB));
-    for (let j = 0; j < 5; j++) { const o = new THREE.Mesh(GEO.esferaB, matO); o.scale.setScalar(0.09); o.position.set(2.5 + j * 0.4, -1.92 + i * 0.8, 0.9); gB.add(o); }
-  }
+  const camino = caminoCable(3.3, 3.4, 4.6, 0.95);
+  const { cel, cristal, cargador } = aparatoBateria(K, gB, camino); des.push(cristal); // cómo se ven (litio_aparatos.js)
+  const carcasa = new THREE.Mesh(new THREE.BoxGeometry(9.88, 4.88, 2.4), mat({ color: '#CFE3F5', transparent: true, opacity: 0.22, depthWrite: false })); des.push(carcasa.geometry); gB.add(carcasa); // electrolito
+  // átomos de oxígeno del óxido metálico
+  const oxigenos = new THREE.InstancedMesh(GEO.esferaB, matColor('#E5484D'), 30); gB.add(oxigenos);
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) oxigenos.setMatrixAt(i * 5 + j, new THREE.Matrix4().makeScale(0.09, 0.09, 0.09).setPosition(2.5 + j * 0.4, -1.92 + i * 0.8, 0.9));
   const sep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 4.6, 2.3), mat({ color: '#FFFFFF', transparent: true, opacity: 0.6 })); des.push(sep.geometry); gB.add(sep);
   const etSep = letrero('Separador', 0.38, { color: '#5B667A' }); etSep.position.set(0, -2.9, 1.3); gB.add(etSep);
   const etA2 = letrero('Grafito (−)', 0.5); etA2.position.set(-3.3, -3.1, 1.3); gB.add(etA2);
   const etC2 = letrero('Óxido metálico (+)', 0.5); etC2.position.set(3.3, -3.1, 1.3); gB.add(etC2);
-  [-3.3, 3.3].forEach(x => { const t = new THREE.Mesh(GEO.cil, mat({ color: '#9AA3B2', metalness: 0.8, roughness: 0.3 })); t.scale.set(0.25, 0.6, 0.25); t.position.set(x, 2.8, 0); gB.add(t); });
-  const matCable = matColor('#C8323C');
-  const camino = [new THREE.Vector3(-3.3, 3.1, 0), new THREE.Vector3(-3.3, 4.6, 0), new THREE.Vector3(-1.1, 4.6, 0), new THREE.Vector3(1.1, 4.6, 0), new THREE.Vector3(3.3, 4.6, 0), new THREE.Vector3(3.3, 3.1, 0)];
-  for (let i = 0; i < camino.length - 1; i++) { if (i === 2) continue; const c = new THREE.Mesh(GEO.cil, matCable); ponerCilindro(c, camino[i], camino[i + 1], 0.05); gB.add(c); }
-  // celular con pantalla que muestra la carga
-  const cel = new THREE.Group(); cel.position.set(0, 5.2, 0); gB.add(cel);
-  const cuerpoCel = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.0, 0.2), mat({ color: '#17202E', roughness: 0.3, metalness: 0.4 })); des.push(cuerpoCel.geometry); cel.add(cuerpoCel);
+  // la pantalla del celular muestra la carga
   const cvP = document.createElement('canvas'); cvP.width = 256; cvP.height = 480;
   const texP = new THREE.CanvasTexture(cvP); texP.colorSpace = THREE.SRGBColorSpace; des.push(texP);
-  const pantalla = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.7, 0.02), new THREE.MeshBasicMaterial({ map: texP })); des.push(pantalla.geometry, pantalla.material); pantalla.position.z = 0.11; cel.add(pantalla);
+  const pantalla = new THREE.Mesh(cristal, new THREE.MeshBasicMaterial({ map: texP })); des.push(pantalla.material); pantalla.position.z = 0.138; cel.add(pantalla);
   function dibujarPantalla() {
     const g = cvP.getContext('2d');
     const on = st.dir < 0 || st.carga > 0.02;
@@ -135,16 +126,15 @@ export function escenaLitio(app, grupo) {
     texP.needsUpdate = true;
     return on;
   }
-  const cargador = new THREE.Group(); cargador.position.set(0, 4.6, 0); gB.add(cargador);
-  caja(mat({ color: '#F4F6F9', roughness: 0.4 }), 1.4, 0.7, 0.7, 0, 0, 0, cargador);
   const etCargador = letrero('Cargador', 0.4); etCargador.position.set(0, 0.75, 0.4); cargador.add(etCargador);
   const etNivel = letrero('Carga: 15 %', 0.6); etNivel.position.set(6.8, 1.5, 0); gB.add(etNivel);
   const litios = [];
   for (let i = 0; i < 15; i++) {
-    const m = bolita('Li', 0.22); gB.add(m);
+    const m = new THREE.Object3D(); m.scale.setScalar(0.22);
     const capa = i % 5, col = Math.floor(i / 5);
     litios.push({ m, a: new THREE.Vector3(-4.0 + col * 0.7, -1.6 + capa * 0.8, rnd(-0.5, 0.5)), c: new THREE.Vector3(2.6 + col * 0.7, -1.6 + capa * 0.8, rnd(-0.5, 0.5)), d: i / 15 });
   }
+  const iones3 = copias(guardar, new THREE.SphereGeometry(1, LIVIANO ? 16 : 26, LIVIANO ? 12 : 18), matElemento('Li'), litios.length, gB);
   const elecB = new THREE.InstancedMesh(geoGota, matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.8 }), 16); elecB.count = 0; gB.add(elecB);
   const largo = []; let acum = 0; camino.forEach((p, i) => { if (i) acum += p.distanceTo(camino[i - 1]); largo.push(acum); });
   const enCamino = (u) => { const d = u * acum; let i = 1; while (i < camino.length - 1 && largo[i] < d) i++; return camino[i - 1].clone().lerp(camino[i], (d - largo[i - 1]) / ((largo[i] - largo[i - 1]) || 1)); };
@@ -300,6 +290,7 @@ export function escenaLitio(app, grupo) {
             }
           }
         });
+        enjambres.forEach((e) => e.seguir());
         const caidos = ionesP.filter(p => p.s === 'co3' && p.caido).length;
         precip.scale.y += ((caidos / 4) * 0.35 - precip.scale.y) * Math.min(1, dt * 2); precip.position.y = -1.99 + precip.scale.y / 2;
         if (caidos === 4 && st.mezclando) { st.mezclando = false; saco.visible = true; aviso('Se formó carbonato de litio (Li₂CO₃): el sólido blanco del fondo. Se filtra, se lava y se seca.', 'ok', 5000, { explica: true }); }
@@ -311,6 +302,7 @@ export function escenaLitio(app, grupo) {
           l.m.position.lerpVectors(l.c, l.a, k);
           l.m.position.y += Math.sin(k * Math.PI) * 0.6 * Math.sin(l.d * 20);
         });
+        iones3.seguir(litios.map((l) => l.m));
         cargador.visible = st.dir > 0; cel.visible = st.dir <= 0; cel.position.set(0, 5.6, 0);
         cambiarTexto(etNivel, `Carga: ${Math.round(st.carga * 100)} %`, OPT);
         const clave = Math.round(st.carga * 100) * 3 + st.dir + 1;
@@ -319,7 +311,7 @@ export function escenaLitio(app, grupo) {
         if (st.dir) { for (let i = 0; i < 16; i++) { let u = (i / 16 + st.t * 0.25) % 1; if (st.dir > 0) u = 1 - u; _m.compose(enCamino(u), _q, _s.setScalar(0.1)); elecB.setMatrixAt(i, _m); } elecB.instanceMatrix.needsUpdate = true; }
       }
     },
-    salir() { amb.soltar(); liberar(); K.dispose(); des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
+    salir() { amb.soltar(); liberar(); oxigenos.dispose(); K.dispose(); des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
     caja() { return gS.visible ? new THREE.Box3(new THREE.Vector3(...CAJA_SALAR[0]), new THREE.Vector3(...CAJA_SALAR[1])) : cajaVisible(gP.visible ? gP : gB); },
   };
 }
