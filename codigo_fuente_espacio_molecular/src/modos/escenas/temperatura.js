@@ -285,7 +285,6 @@ const VASOS = [
 function aislantes(app, fin) {
   return (tl, zona) => {
     const st = { T: [80, 80, 80], tapa: false, listo: false };
-    const vid = tl.guardar(vidrio());
     const vasos = VASOS.map((v, i) => {
       const x = -6.6 + i * 3.6;
       const m = tl.mat({ color: v.color, metalness: v.met, roughness: v.rug, side: THREE.DoubleSide });
@@ -298,7 +297,6 @@ function aislantes(app, fin) {
       tl.cartel(v.n, 0.38, x, -2.75, 0.8);
       return { ...v, x, liq, tapa, rot: tl.cartel('80,0 °C', 0.48, x, 1.05, 0.4) };
     });
-    vid.side = THREE.DoubleSide;
     const rep = reproductor({ pasos: [{ t: 'Dejar enfriar 30 minutos', dur: 9 }], accion: { texto: 'Dejar enfriar', icono: IC.play } });
     const reloj = relojGrafico(rep, () => 30);
     const g = graficoVivo(app, {

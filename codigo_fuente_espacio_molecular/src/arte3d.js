@@ -63,6 +63,41 @@ export const sinOrilla = (material) => { material.userData.orilla = 'no'; return
 // no se prepara ningún programa de dibujo de más (la app los guarda para siempre)
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function (sh) { orillar(sh, this); };
 
+/* ---------- vidrio ---------- */
+// Se ve por su orilla y por sus brillos, no por estar pintado: casi nada al centro (deja ver lo de adentro) y marcado donde la
+// pared se curva, con el tono de la orilla de la paleta. Va en dos pasadas, la pared de atrás antes que el líquido y la de
+// adelante después: three.js también las sabe hacer solo, pero para eso revisa el programa de dibujo dos veces por cuadro.
+// opacity sigue siendo la perilla de cada escena: 0,22 da 0,10 al centro y 0,75 en la orilla.
+const CUENTA_VIDRIO = `{
+  float ceja = pow(1.0 - min(1.0, abs(dot(normal, normalize(vViewPosition)))), 2.2);
+  vec3 luces = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
+  float luz = min(1.0, max(luces.r, max(luces.g, luces.b)));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, uOrilla, ceja * min(1.0, uOrillaF * 1.25));
+  gl_FragColor.a = min(1.0, opacity * mix(0.45, 3.4, ceja) + min(1.0, opacity * 4.5) * luz * luz * (1.0 - ceja));
+}
+#include <colorspace_fragment>`;
+function programaVidrio(sh) { orillar(sh, this); sh.fragmentShader = sh.fragmentShader.replace(CUENTA, CUENTA_VIDRIO); }
+const claveVidrio = () => 'vidrio';
+const ATRAS = new WeakMap(); // material de adelante → el de atrás
+export function vidrio({ tono = '#E6F1FB', opacidad = 0.22 } = {}) {
+  const hacer = (side, opacity) => Object.assign(new THREE.MeshStandardMaterial({ color: tono, transparent: true, opacity, roughness: 0.06, metalness: 0, depthWrite: false, envMapIntensity: 1.8, side }),
+    { onBeforeCompile: programaVidrio, customProgramCacheKey: claveVidrio });
+  const adelante = hacer(THREE.FrontSide, opacidad), atras = hacer(THREE.BackSide, opacidad);
+  ATRAS.set(adelante, atras);
+  adelante.addEventListener('dispose', () => atras.dispose()); // se sueltan juntos
+  return adelante;
+}
+// la pasada de atrás de una pieza de vidrio: una hija que la sigue en todo y no se toca
+export function conFondo(pieza) {
+  const m = pieza.material, atras = ATRAS.get(m);
+  if (!atras) return pieza;
+  const b = new THREE.Mesh(pieza.geometry, atras);
+  b.renderOrder = -1; b.raycast = () => {}; b.userData.derivado = true;
+  b.onBeforeRender = () => { atras.opacity = m.opacity * 0.7; };
+  pieza.add(b);
+  return pieza;
+}
+
 /* ---------- perfiles torneados (radio, altura) ---------- */
 // cada uno sube por fuera, da la vuelta en el borde y baja por dentro hasta el centro del fondo. r: radio, a: alto, g: grosor, f: fondo
 export const PERFILES = {

@@ -9,12 +9,13 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LIVIANO } from './dispositivo.js';
 import { microtex } from './microtex.js';
-import { PERFILES, acabado, orillar } from './arte3d.js';
+import { PERFILES, acabado, orillar, vidrio, conFondo } from './arte3d.js';
 
 /* ---------- estado común: calidad del vidrio y de las sombras ---------- */
-// transmisión (vidrio que deja ver y refracta lo de atrás): solo en equipos con tarjeta de video; las sombras de las
-// piezas solo se ven con el piso encendido (D8). Si el equipo anda a menos de 30 cuadros por segundo durante 3 s, ambas se apagan.
-const estado = { transmision: !LIVIANO, sombras: true, degradado: false, vigilar: true };
+// transmisión (vidrio que refracta lo de atrás): apagada desde la 1.4.1. Obligaba a dibujar la escena dos veces y se perdía en las
+// paletas oscuras; el vidrio de arte3d.js se ve en las 6. Se conserva por si se quiere forzar (la prueba visual lo hace).
+// Las sombras de las piezas solo se ven con el piso encendido (D8). Si el equipo anda a menos de 30 cuadros por segundo durante 3 s, ambas se apagan.
+const estado = { transmision: false, sombras: true, degradado: false, vigilar: true };
 const vivas = new Set(); // fábricas con piezas en pantalla
 let preparado = false;
 
@@ -62,15 +63,15 @@ export function crearPiezas(app) {
 
   /* ----- materiales ----- */
   const M = {
-    // vidrio: con transmisión (escritorio) o transparente simple (celular o si baja el rendimiento, D12)
+    // vidrio: el de dos pasadas (arte3d.js) o, si se fuerza, el de transmisión
     vidrio(opc = {}) {
-      const { color = '#E6F1FB', opacidad = 0.25 } = opc;
+      const { color = '#E6F1FB', opacidad = 0.22 } = opc;
       if (estado.transmision) {
         return guardar(new THREE.MeshPhysicalMaterial({ color, transmission: 0.9, roughness: 0.05, thickness: 0.2, ior: 1.5, envMapIntensity: 1, depthWrite: false, side: THREE.DoubleSide }));
       }
-      return guardar(new THREE.MeshStandardMaterial({ color, transparent: true, opacity: opacidad, roughness: 0.08, metalness: 0, depthWrite: false, envMapIntensity: 1, side: THREE.DoubleSide }));
+      return guardar(vidrio({ tono: color, opacidad }));
     },
-    agua: (color = '#4C9BE0') => mat('agua|' + color, () => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.46, roughness: 0.04, metalness: 0, depthWrite: false, envMapIntensity: 1 })),
+    agua: (color = '#4C9BE0') => mat('agua|' + color, () => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.4, roughness: 0.06, metalness: 0, depthWrite: false, envMapIntensity: 1 })),
     metal: (color) => mat('metal|' + color, () => new THREE.MeshStandardMaterial({ ...acabado('metal', color), map: microtex.grano() })),
     plastico: (color = '#2B5FD9') => mat('plastico|' + color, () => new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.55, envMapIntensity: 0.8 })),
     madera: (color) => mat('madera|' + color, () => new THREE.MeshStandardMaterial({ ...acabado('madera', color), map: microtex.vetas() })),
@@ -106,12 +107,12 @@ export function crearPiezas(app) {
       return new THREE.Mesh(g, material);
     },
     // vaso, matraz o probeta de vidrio torneado. radio y alto en cm; interior = por dónde puede subir el agua
-    recipiente({ tipo = 'vaso', radio = 3.5, alto = 9.5, grosor = 0.18, fondo = 0.35, vidrio } = {}) {
+    recipiente({ tipo = 'vaso', radio = 3.5, alto = 9.5, grosor = 0.18, fondo = 0.35, vidrio: propio } = {}) {
       const clave = `rec|${tipo}|${radio}|${alto}|${grosor}|${fondo}`;
       const g = geo(clave, () => new THREE.LatheGeometry(PERFILES[tipo](radio, alto, grosor, fondo).map(([x, y]) => V2(x, y)), seg));
-      const malla = new THREE.Mesh(g, vidrio || M.vidrio());
+      const malla = conFondo(new THREE.Mesh(g, propio || M.vidrio()));
       malla.renderOrder = 2;
-      vidrios.push({ malla, opc: vidrio ? null : {} });
+      vidrios.push({ malla, opc: propio ? null : {} });
       const grupo = new THREE.Group(); grupo.add(malla);
       grupo.userData.interior = { radio: tipo === 'vaso' ? radio - grosor - 0.02 : radio - grosor - 0.1, base: fondo, alto };
       return grupo;
@@ -179,9 +180,8 @@ export function crearPiezas(app) {
     simplificarVidrio() {
       for (const v of vidrios) {
         if (!v.malla.material.isMeshPhysicalMaterial) continue;
-        const color = '#E6F1FB';
-        const simple = guardar(new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.25, roughness: 0.08, metalness: 0, depthWrite: false, envMapIntensity: 1, side: THREE.DoubleSide }));
-        v.malla.material.dispose(); v.malla.material = simple;
+        v.malla.material.dispose(); v.malla.material = guardar(vidrio());
+        conFondo(v.malla);
       }
     },
     // libera todo lo de esta fábrica (geometrías, materiales): las micro-texturas son comunes y se quedan

@@ -35,7 +35,7 @@ export function bolita(s, r) {
 }
 
 // Materiales de laboratorio
-export const vidrio = () => new THREE.MeshStandardMaterial({ color: '#D8E8F5', transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
+export { vidrio, conFondo } from '../../arte3d.js';
 export const agua = (color = '#4C9BE0', op = 0.42) => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: op, roughness: 0.1, depthWrite: false });
 
 // Color aproximado de una longitud de onda visible (nm)

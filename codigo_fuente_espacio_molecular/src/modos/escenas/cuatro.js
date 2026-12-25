@@ -8,7 +8,7 @@ import { GEO, matColor, matElemento, cambiarTexto, spriteSimbolo, ponerCilindro 
 import { texto, lista, letrero, crearClickeables } from '../comun.js';
 import { definirHitos, hito, tieneHito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
-import { suave, miniMolecula, bolita, vidrio, agua } from './util.js';
+import { suave, miniMolecula, bolita, vidrio, conFondo, agua } from './util.js';
 
 const R = 4.2; // distancia del centro a cada elemento del cuadrado
 const ORDEN = ['fuego', 'aire', 'agua', 'tierra'];
@@ -181,10 +181,10 @@ export function escenaCuatro(app, grupo) {
   const matVidrio = propio(vidrio()), matBordeVidrio = mat({ color: '#AFC4DA', roughness: 0.15, metalness: 0.2 });
   function vaso() {
     const g = new THREE.Group();
-    const pared = new THREE.Mesh(geoVaso, matVidrio); g.add(pared);
+    const pared = conFondo(new THREE.Mesh(geoVaso, matVidrio)); g.add(pared);
     const borde = new THREE.Mesh(geoBorde, matBordeVidrio); borde.rotation.x = Math.PI / 2; borde.position.y = 0.95; g.add(borde);
     const base = borde.clone(); base.position.y = -0.95; g.add(base);
-    const fondo = new THREE.Mesh(geoFondo, matVidrio); fondo.rotation.x = -Math.PI / 2; fondo.position.y = -0.95; g.add(fondo);
+    const fondo = conFondo(new THREE.Mesh(geoFondo, matVidrio)); fondo.rotation.x = -Math.PI / 2; fondo.position.y = -0.95; g.add(fondo);
     return g;
   }
   // molécula de agua con forma conocida (el O al centro y los H hacia +x), para orientarla alrededor de los iones

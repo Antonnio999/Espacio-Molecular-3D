@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { h, seccion, segmentado, boton } from '../../ui.js';
 import { GEO, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { letrero, liberarGrupo } from '../comun.js';
+import { conFondo } from '../../arte3d.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
 
@@ -15,7 +16,7 @@ export function taller(grupo) {
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
   const guardar = (x) => { des.push(x); return x; };
-  const malla = (geo, m, x = 0, y = 0, z = 0, padre = raiz) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); padre.add(o); return o; };
+  const malla = (geo, m, x = 0, y = 0, z = 0, padre = raiz) => { const o = conFondo(new THREE.Mesh(geo, m)); o.position.set(x, y, z); padre.add(o); return o; }; // el vidrio va en dos pasadas
   return {
     raiz,
     guardar,

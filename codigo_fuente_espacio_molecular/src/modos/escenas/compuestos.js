@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h, seccion, boton, aviso, controlesPantalla } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
-import { suave, miniMolecula, bolita, vidrio, agua, texturaSuave, colorDe } from './util.js';
+import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave, colorDe } from './util.js';
 
 const SUST = {
   sal: { n: 'Sal de mesa', f: 'NaCl', enlace: 'iónico', color: '#F4F6F8', solido: true, iones: [['Na', '+', 0.28], ['Cl', '−', 0.42]], conduce: true, aguaColor: null,
@@ -32,7 +32,7 @@ export function escenaCompuestos(app, grupo) {
   /* vaso con agua, electrodos y ampolleta */
   const VX = -5.2;
   const matVidrio = vidrio(); des.push(matVidrio);
-  const vaso = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.25, 3, 40, 1, true), matVidrio); des.push(vaso.geometry); vaso.position.set(VX, Y0 + 1.5, 0); raiz.add(vaso);
+  const vaso = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.25, 3, 40, 1, true), matVidrio); des.push(vaso.geometry); vaso.position.set(VX, Y0 + 1.5, 0); raiz.add(conFondo(vaso));
   const matAgua = agua('#CFE6F7', 0.3); des.push(matAgua);
   const liquido = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.22, 2.2, 40), matAgua); des.push(liquido.geometry); liquido.position.set(VX, Y0 + 1.12, 0); raiz.add(liquido);
   const muestraVaso = new THREE.Group(); raiz.add(muestraVaso);
@@ -82,7 +82,7 @@ export function escenaCompuestos(app, grupo) {
   const geoFrasco = [[0.42, 1.1], [0.38, 0.6], [0.44, 0.16]].map(([r, alto]) => new THREE.CylinderGeometry(r, r, alto, 24)); des.push(...geoFrasco); // vidrio, contenido y tapa: iguales en los cuatro
   const frascos = Object.entries(SUST).map(([k, d], i) => {
     const g = new THREE.Group(); g.position.set(-1.0 + i * 1.25 + 2.4, Y0, 2.1); raiz.add(g);
-    const vidrioF = new THREE.Mesh(geoFrasco[0], matVidrio); vidrioF.position.y = 0.55; g.add(vidrioF);
+    const vidrioF = new THREE.Mesh(geoFrasco[0], matVidrio); vidrioF.position.y = 0.55; g.add(conFondo(vidrioF));
     const cont = new THREE.Mesh(geoFrasco[1], mat({ color: d.solido ? d.color : '#CFE6F7', roughness: d.solido ? 0.9 : 0.1, transparent: !d.solido, opacity: d.solido ? 1 : 0.6 })); cont.position.y = 0.32; g.add(cont);
     const tapaF = new THREE.Mesh(geoFrasco[2], mat({ color: '#2B3445', roughness: 0.5 })); tapaF.position.y = 1.15; g.add(tapaF);
     const et = letrero(d.f, 0.42); et.position.set(0, 1.65, 0.2); g.add(et);

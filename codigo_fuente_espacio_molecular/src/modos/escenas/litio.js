@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar, encuadrarVisible, rnd } from '../comun.js';
-import { suave, miniMolecula, bolita, vidrio, agua, texturaSuave } from './util.js';
+import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave } from './util.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const CONC = [0.2, 0.6, 1.5, 3.0, 4.5, 6.0]; // % de litio al comenzar cada etapa (y al final)
@@ -96,7 +96,7 @@ export function escenaLitio(app, grupo) {
   const gP = new THREE.Group(); gP.visible = false; raiz.add(gP);
   const matVid = vidrio(); des.push(matVid);
   const matAgua = agua('#9FD2F0', 0.35); des.push(matAgua);
-  const reactor = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 5, 48, 1, true), matVid); des.push(reactor.geometry); reactor.position.set(0, 0.5, 0); gP.add(reactor);
+  const reactor = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 5, 48, 1, true), matVid); des.push(reactor.geometry); reactor.position.set(0, 0.5, 0); gP.add(conFondo(reactor));
   const tapa = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.1, 8, 64), mat({ color: '#8A93A3', metalness: 0.6, roughness: 0.3 })); des.push(tapa.geometry); tapa.rotation.x = Math.PI / 2; tapa.position.y = 3; gP.add(tapa);
   const liq = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.15, 4, 48), matAgua); des.push(liq.geometry); gP.add(liq);
   const fondoR = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.1, 48), mat({ color: '#D5DBE5' })); des.push(fondoR.geometry); fondoR.position.y = -2.05; gP.add(fondoR);
