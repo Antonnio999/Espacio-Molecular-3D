@@ -8,25 +8,30 @@ import { montar, atomo, enTramo, azar } from './reac_comun.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { TRAZA, zona, salud } from './atomos_datos.js';
+import { crearPaisaje } from '../../paisaje.js';
+import { copias } from './enjambre.js';
 
 const ZONA = { poco: 'Falta', justo: 'Lo justo', mucho: 'De más' };
-// dónde actúa cada elemento, sobre la figura (que está en x = -3.9)
-const SITIO = { Fe: [-3.62, 0.6], I: [-3.9, 1.58], F: [-3.9, 2.1], Zn: [-2.93, -0.1] };
+// la figura: 5,6 de alto, de pie en y = -2,75. S: cuánto crece respecto de una persona de 1,8
+const FX = -3.7, PIES = -2.75, ALTO_FIGURA = 5.6, S = ALTO_FIGURA / 1.8;
+// dónde actúa cada elemento, sobre la figura: la sangre (en el pecho), la tiroides (en el cuello), los dientes y la piel del brazo
+const SITIO = { Fe: [FX + 0.22, 1.12], I: [FX, 2], F: [FX, 2.3], Zn: [FX + 0.73, 0.4] };
+const FRENTE = 0.56; // el aro va casi pegado a la figura: así marca el mismo lugar desde cualquier ángulo
 const VX = 1.9, VR = 2.55; // ventana de aumento
 
-function figura(tl) {
-  const g = new THREE.Group(); g.position.set(-3.9, 0, 0); tl.raiz.add(g);
-  const piel = tl.mat({ color: '#E9B997', roughness: 0.75 });
-  tl.bola(0.55, piel, 0, 2.3, 0, g);
-  tl.cil(0.18, 0.35, piel, 0, 1.65, 0, g);
-  const torso = tl.cil(0.62, 1.9, piel, 0, 0.55, 0, g, { rb: 0.45 }); torso.scale.z = 0.6;
-  [-1, 1].forEach((s) => {
-    tl.varilla(v3(s * 0.66, 1.3, 0), v3(s * 1.0, -0.55, 0), 0.17, piel, g);
-    tl.varilla(v3(s * 0.26, -0.4, 0), v3(s * 0.36, -2.75, 0), 0.21, piel, g);
-  });
-  const boca = tl.mat({ color: '#8A3B3B' });
-  tl.bola(1, boca, 0, 2.08, 0.5, g).scale.set(0.18, 0.06, 0.06);
+function figura(tl, K) {
+  const g = new THREE.Group(); g.position.set(FX, PIES, 0); tl.raiz.add(g);
+  const per = K.persona({ alto: ALTO_FIGURA, ropa: '#7E9BB5' }); per.brazoI.rotation.z = -0.1; per.brazoD.rotation.z = 0.1; g.add(per.g);
+  K.malla(new THREE.LatheGeometry([[0, 0], [1.02, 0], [1.08, -0.03], [1.1, -0.08], [1.1, -0.2], [1.06, -0.24]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 48), { padre: g, material: K.guardar(new THREE.MeshStandardMaterial({ color: '#C3C8D1', roughness: 0.9 })) });
+  tl.bola(1, tl.mat({ color: '#8A3B3B', roughness: 0.6 }), 0, 1.632 * S, 0.1 * S, g).scale.set(0.075, 0.022, 0.03); // la boca: ahí se busca el flúor
   return g;
+}
+// glóbulo rojo: un disco hundido al medio, más oscuro donde es más delgado
+function globulo() {
+  const P = [[0, 0.045], [0.07, 0.05], [0.14, 0.082], [0.21, 0.1], [0.27, 0.085], [0.305, 0.045], [0.312, 0]], perfil = [...P.map(([x, y]) => [x, -y]), ...P.slice(0, -1).reverse()];
+  const g = new THREE.LatheGeometry(perfil.map(([x, y]) => new THREE.Vector2(x, y)), 20).rotateX(Math.PI / 2), p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) { const k = 0.7 + 0.3 * Math.min(1, Math.hypot(p.getX(i), p.getY(i)) / 0.18); col.push(k, k, k); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
 }
 
 /* lo que se ve en la ventana: dibujar(tl, g) → poner(cantidad 0–100, reloj) */
@@ -34,14 +39,8 @@ const VENTANAS = {
   Fe(tl, g) {
     const tubo = tl.mat({ color: '#F6C9C9', transparent: true, opacity: 0.45, depthWrite: false });
     const t = tl.cil(1.25, 4.2, tubo, 0, 0, -0.5, g, { abierto: true }); t.rotation.z = Math.PI / 2;
-    const rojo = tl.mat({ color: '#C8323C', roughness: 0.45 });
-    const centro = tl.mat({ color: '#9F2730' });
-    const celulas = Array.from({ length: 22 }, (_, i) => {
-      const c = new THREE.Group(); g.add(c);
-      tl.toro(0.2, 0.11, rojo, 0, 0, 0, c); tl.bola(1, centro, 0, 0, 0, c).scale.set(0.17, 0.17, 0.06);
-      c.rotation.set(azar(i, 2) - 0.5, azar(i, 3) - 0.5, azar(i, 4) * 3);
-      return c;
-    });
+    const rojo = tl.mat({ color: '#C8323C', roughness: 0.45, vertexColors: true }), sangre = copias(tl.guardar, globulo(), rojo, 22, g);
+    const celulas = Array.from({ length: 22 }, (_, i) => { const c = new THREE.Object3D(); c.rotation.set(azar(i, 2) - 0.5, azar(i, 3) - 0.5, azar(i, 4) * 3); return c; });
     return (v, reloj) => {
       const n = v < 30 ? Math.round(6 + 14 * (v / 30)) : v > 70 ? 22 : 20;
       rojo.color.set(v < 30 ? '#E79AA0' : v > 70 ? '#8E1F2A' : '#C8323C');
@@ -50,6 +49,7 @@ const VENTANAS = {
         const x = ((azar(i, 6) * 4 + reloj * 0.5) % 4) - 2;
         c.position.set(x, (azar(i, 7) - 0.5) * 1.8, (azar(i, 9) - 0.5) * 0.6);
       });
+      sangre.seguir(celulas);
     };
   },
   I(tl, g) {
@@ -93,7 +93,7 @@ const VENTANAS = {
 };
 
 export function escenaTraza(app, grupo) {
-  const caja = cajaDe(-6.4, -3.75, 5.6, 3.8);
+  const caja = cajaDe(-5.2, -3.75, 4.9, 3.7), K = crearPaisaje(app);
   const tl = montar(app, grupo, caja, [0, 0.08, 1], 30);
   const fin = cierre(app, 'vida/traza', [
     { id: 'que', q: '¿Qué significa que el hierro sea un elemento traza?', op: ['El cuerpo lo necesita en muy poca cantidad, pero es indispensable', 'No sirve: está por contaminación', 'Es el elemento más abundante del cuerpo'], ok: 0,
@@ -102,14 +102,14 @@ export function escenaTraza(app, grupo) {
       si: 'Se agrega a un alimento que casi todos consumen, en pequeñas cantidades.', no: 'Elija yodo y deje la cantidad baja.' },
   ], { unaVez: true });
 
-  const cuerpo = figura(tl);
+  figura(tl, K);
   const mAnillo = tl.mat({ color: '#F59E0B', emissive: new THREE.Color('#7A4A00') });
-  const anillo = tl.toro(0.24, 0.05, mAnillo, 0, 0, 0.9);
+  const anillo = tl.toro(0.24, 0.05, mAnillo, 0, 0, FRENTE);
   const linea = tl.malla(tl.guardar(new THREE.CylinderGeometry(1, 1, 1, 8)), mAnillo);
   const marco = tl.toro(VR, 0.07, tl.mat({ color: '#8C9BB8' }), VX, -0.1, 0);
   const titulo = rotulo(tl, ' ', VX, 3.25, { prio: 3, extra: COLOR_FUERTE });
   const eZona = rotulo(tl, ' ', VX, -3.35, { prio: 3 });
-  rotulo(tl, 'Cuerpo humano', -3.9, -3.35, { prio: 2 });
+  rotulo(tl, 'Cuerpo humano', FX, -3.35, { prio: 2 });
 
   const graf = graficoVivo(app, { titulo: 'Cantidad y salud (esquema)', ejeX: 'cantidad que se consume', ejeY: 'salud', x: [0, 100], y: [0, 110], series: [{ nombre: 'salud', color: '#1E6BFF' }], unidad: '', decimales: 0, puedeExplorar: () => false });
   for (let v = 0; v <= 100; v += 2) graf.poner(v, [salud(v)]);
@@ -148,8 +148,8 @@ export function escenaTraza(app, grupo) {
     dibujo = VENTANAS[id](tls, tls.raiz);
     const at = atomo(id, 0.42); at.position.set(-2.35, 2.2, 0.4); sub.add(at);
     const [x, y] = SITIO[id];
-    anillo.position.set(x, y, 0.9);
-    const a = v3(x + 0.26, y, 0.9), b = v3(VX - VR, -0.1, 0), d = b.clone().sub(a);
+    anillo.position.set(x, y, FRENTE);
+    const a = v3(x + 0.26, y, FRENTE), b = v3(VX - VR, -0.1, 0), d = b.clone().sub(a);
     linea.position.copy(a).addScaledVector(d, 0.5); linea.scale.set(0.025, d.length(), 0.025);
     linea.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize());
     escribir(tl, titulo, `${actual.n}: ${actual.cuanto.split(',')[0]} en el cuerpo`);
@@ -174,6 +174,6 @@ export function escenaTraza(app, grupo) {
       if (espera > 1.2) { pidio = true; fin.preguntar(id); }
     },
     caja: () => caja,
-    salir() { if (sub) { liberarGrupo(app, sub); tls.salir(); } graf.quitar(); tl.salir(); fin.quitar(); },
+    salir() { if (sub) { liberarGrupo(app, sub); tls.salir(); } graf.quitar(); tl.salir(); K.dispose(); fin.quitar(); },
   };
 }

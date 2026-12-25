@@ -471,11 +471,11 @@ export function vaca(fino = FINO) {
 export function persona({ ropa = '#5B7F9E', pantalon = '#4B566B', piel = TONO.piel, pelo = '#4A382D', alto = 1.8, sentada = false } = {}, fino = FINO) {
   const s = alto / 1.8, n = fino ? 9 : 6, P = [], B = (r, k = n + 3) => new THREE.SphereGeometry(r, k, Math.ceil(k * 0.75));
   if (!sentada) for (const l of [-1, 1]) { // sentada: las piernas quedan escondidas en el asiento
-    P.push(pieza(tubo([[l * 0.08, 0.96, 0, 0.085], [l * 0.092, 0.72, 0.008, 0.084], [l * 0.1, 0.48, 0.012, 0.062], [l * 0.1, 0.3, 0, 0.06], [l * 0.1, 0.07, 0, 0.052]], n, fino ? 7 : 4), pantalon));
+    P.push(pieza(tubo([[l * 0.078, 0.96, 0.004, 0.093], [l * 0.09, 0.74, 0.008, 0.087], [l * 0.1, 0.48, 0.012, 0.062], [l * 0.1, 0.3, 0, 0.06], [l * 0.1, 0.07, 0, 0.052]], n, fino ? 7 : 4), pantalon));
     P.push(pieza(racimo([[l * 0.104, 0.05, 0, 0.066, 0.8], [l * 0.11, 0.045, 0.11, 0.06, 0.72]], { detalle: 1, base: 0.002, abolladura: 0 }), '#33363D'));
   }
   // tronco torneado y aplastado: cadera, cintura, pecho y hombros en una sola curva
-  P.push(pieza(torno([[0, 0.83], [0.1, 0.835], [0.165, 0.88], [0.17, 0.95]], n + 5), pantalon, { escala: [1, 1, 0.58] }));
+  P.push(pieza(torno([[0, 0.835], [0.06, 0.838], [0.13, 0.87], [0.165, 0.92], [0.17, 0.95]], n + 5), pantalon, { escala: [1, 1, 0.55] }));
   P.push(pieza(torno([[0.176, 0.92], [0.172, 1.0], [0.168, 1.1], [0.184, 1.25], [0.2, 1.38], [0.186, 1.46], [0.13, 1.515], [0.055, 1.54]], n + 5), ropa, { escala: [1.08, 1, 0.68] }));
   P.push(pieza(cilindro(0.046, 0.14, n, 0.054), piel, { en: [0, 1.56, 0] }), pieza(B(1), piel, { en: [0, 1.685, 0.005], escala: [0.092, 0.118, 0.103] }));
   P.push(pieza(new THREE.SphereGeometry(1, n + 5, n, 0, Math.PI * 2, 0, Math.PI * 0.56), pelo, { en: [0, 1.7, -0.008], escala: [0.104, 0.12, 0.116], giro: [-0.24, 0, 0] }));
