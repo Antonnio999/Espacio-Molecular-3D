@@ -6,6 +6,7 @@ import { bloqueCalculo, D, cociente, producto } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe } from './taller.js';
 import { montar, enTramo, vaso, nube, azar } from './reac_comun.js';
+import { mesa, balanzaDigital, embudo, erlenmeyer, soporte, cristales, gota, velo, torno, cajita, juntar } from '../../piezas.js';
 import { cifra, masaMolar, rendimiento } from './estequio_calc.js';
 import { ECS, SAL, cobreTeorico, cobrePesado } from './estequio_datos.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
@@ -32,25 +33,30 @@ export function escenaRendimiento(app, grupo) {
   const op = { filtrado: 'cuidado', seco: true };
   const teorico = cobreTeorico();
 
-  // mesón, balanza, vaso, embudo con filtro, matraz y plancha de secado
-  tl.caja(14.4, 0.2, 2.2, tl.mat({ color: '#B98B5E', roughness: 0.85 }), -0.1, PISO - 0.12, 0);
-  const metal = tl.mat({ color: '#8A93A3', metalness: 0.45, roughness: 0.4 });
-  tl.caja(1.9, 0.45, 1.1, tl.mat({ color: '#C9D1DE', roughness: 0.6 }), X_BAL, PISO + 0.22, 0);
-  tl.cil(0.8, 0.08, metal, X_BAL, PISO + 0.5, 0);
+  // mesón, balanza, vaso, embudo con papel filtro sobre el matraz y plancha de secado
+  mesa(tl, { ancho: 14.4, fondo: 2.6, alto: 0.26, x: -0.1, y: PISO, apoyos: [[X_BAL + 0.1, 0, 1.05, 0.85], [X_VASO + 0.1, 0, 1], [X_FILTRO + 0.1, 0, 0.8], [X_SECAR + 0.1, 0, 1, 0.75]] });
+  const bal = balanzaDigital(tl, { x: X_BAL, y: PISO, ancho: 1.9, alto: 0.5, hondo: 1.5, plato: 0.74 });
   const cuba = vaso(tl, X_VASO, PISO, 0.95, 2.2);
-  const vidrioMat = tl.mat({ color: '#D8E8F5', transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
-  const embudo = tl.cil(0.75, 0.95, vidrioMat, X_FILTRO, PISO + 1.9, 0, undefined, { rb: 0.09, abierto: true }); embudo.renderOrder = 4;
-  tl.cil(0.6, 0.75, tl.mat({ color: '#FFFFFF', roughness: 0.95, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }), X_FILTRO, PISO + 1.88, 0, undefined, { rb: 0.04, abierto: true });
-  const matraz = vaso(tl, X_FILTRO, PISO, 0.7, 1.35);
-  tl.caja(1.8, 0.3, 1.2, tl.mat({ color: '#5B667A', metalness: 0.3 }), X_SECAR, PISO + 0.15, 0);
-  const plancha = tl.mat({ color: '#3A4558', roughness: 0.6 });
-  tl.cil(0.8, 0.12, plancha, X_SECAR, PISO + 0.36, 0);
-  tl.cil(0.62, 0.1, tl.mat({ color: '#EAF0F8', roughness: 0.5 }), X_SECAR, PISO + 0.47, 0);
+  const recibe = erlenmeyer(tl, { x: X_FILTRO, y: PISO, escala: 0.5, color: '#B9D8EF', opacidad: 0.38, nivel: 0.2 });
+  const Y_EMB = PISO + 1.12, Y_PAPEL = Y_EMB + 0.58;
+  embudo(tl, { x: X_FILTRO, y: Y_EMB, r: 0.75, alto: 0.8, vastago: 0.55 });
+  soporte(tl, 2.16, [[2.04, 0.95, 0.38]], { x: X_FILTRO, y: PISO, z: -0.95, pie: [0.7, 1.1] }).rotation.y = Math.PI / 2;
+  // la plancha: caja con su placa y su perilla; el piloto se enciende al secar. El cobre se seca a fuego suave: la placa no llega al rojo
+  const YP = PISO + 0.42;
+  tl.malla(tl.guardar(juntar([[cajita(1.8, 0.36, 1.35, 0.07), [0, 0.18, 0]], [new THREE.CylinderGeometry(0.13, 0.15, 0.09, 18), [0.55, 0.18, 0.7], [Math.PI / 2, 0, 0]]])), tl.mat({ color: '#4A5568', roughness: 0.5, metalness: 0.3 }), X_SECAR, PISO, 0);
+  tl.malla(tl.guardar(torno([[0, 0], [0.72, 0], [0.74, 0.02], [0.72, 0.06], [0, 0.06]])), tl.mat({ color: '#D9DDE4', roughness: 0.55 }), X_SECAR, PISO + 0.36, 0);
+  const piloto = tl.mat({ color: '#5A3A30', emissive: '#FF7A1A', emissiveIntensity: 0, roughness: 0.4 });
+  tl.bola(0.06, piloto, X_SECAR - 0.55, PISO + 0.18, 0.69);
+  // dos cápsulas de porcelana iguales: en una se pesa y en la otra se seca
+  const geoPlato = tl.guardar(torno([[0, 0], [0.3, 0], [0.52, 0.07], [0.62, 0.17], [0.64, 0.18], [0.6, 0.19], [0.5, 0.11], [0.28, 0.04], [0, 0.04]])), loza = tl.mat({ color: '#F1F2F0', roughness: 0.4 });
+  const Y_PLATO = bal.arriba + 0.04, Y_SECA = YP + 0.04;
+  tl.malla(geoPlato, loza, X_BAL, bal.arriba, 0); tl.malla(geoPlato, loza, X_SECAR, YP, 0);
+  const vapor = velo(tl, { x: X_SECAR, y: YP + 0.3, ancho: 0.7, alto: 1.5, r: 0.24 }), filtrado = gota(tl, 0.07, { x: X_FILTRO, color: '#A9D2F0' });
 
-  // sal azul (cristales), zinc (trozos grises), cobre (granos rojizos) y gotas de agua
-  const sal = nube(tl, 26, tl.mat({ color: '#2F6FD0', roughness: 0.3 }));
-  const zinc = nube(tl, 9, tl.mat({ color: '#9AA3B4', metalness: 0.6, roughness: 0.35 }));
-  const cobre = nube(tl, N_CU, tl.mat({ color: '#B4552D', metalness: 0.55, roughness: 0.45 }));
+  // sulfato de cobre (prismas azules), zinc (trozos grises), cobre (granos rojizos) y gotas de agua. Se pintan después del líquido
+  const sal = cristales(tl, { tipo: 'prisma', n: 26, color: '#1F62CC', enAgua: true });
+  const zinc = cristales(tl, { tipo: 'trozo', n: 9, color: '#97A1B3', enAgua: true, semilla: 3 });
+  const cobre = cristales(tl, { tipo: 'grano', n: N_CU, enAgua: true, semilla: 5, material: tl.mat({ color: '#B4552D', metalness: 0.35, roughness: 0.6, flatShading: true }) });
   const gotas = nube(tl, 14, tl.mat({ color: '#6FB4EC', roughness: 0.1, transparent: true, opacity: 0.85 }));
 
   // columnas finales: teórico y pesado (1 g = 1 unidad de alto)
@@ -95,12 +101,13 @@ export function escenaRendimiento(app, grupo) {
     porcentaje: () => info().pct, estado: () => info().estado, liquido: () => estadoVisto.liquido, cobre: () => estadoVisto.cobre,
   };
 
-  const AZUL = new THREE.Color('#2E78D2'), AGUA = new THREE.Color('#BFD9F0'), mezcla = new THREE.Color();
+  const AZUL = new THREE.Color('#2E78D2'), AGUA = new THREE.Color('#B9D8EF'), mezcla = new THREE.Color();
   // dónde está cada grano de cobre según el sitio
   const enVaso = (i) => [X_VASO + (azar(i, 1) - 0.5) * 1.35, PISO + 0.12 + azar(i, 2) * 0.28, (azar(i, 3) - 0.5) * 0.8];
-  const enFiltro = (i) => [X_FILTRO + (azar(i, 4) - 0.5) * 0.5, PISO + 1.65 + azar(i, 5) * 0.28, (azar(i, 6) - 0.5) * 0.4];
-  const enPlato = (i) => [X_SECAR + (azar(i, 7) - 0.5) * 0.85, PISO + 0.57 + azar(i, 8) * 0.16, (azar(i, 9) - 0.5) * 0.55];
-  const enBalanza = (i) => [X_BAL + (azar(i, 7) - 0.5) * 0.85, PISO + 0.6 + azar(i, 8) * 0.18, (azar(i, 9) - 0.5) * 0.55];
+  const enFiltro = (i) => { const alto = 0.16 + azar(i, 5) * 0.3, R = alto * 0.62 * Math.sqrt(azar(i, 4)), a = azar(i, 6) * 6.28; return [X_FILTRO + Math.cos(a) * R, Y_PAPEL + alto, Math.sin(a) * R]; };
+  // un montoncito en la cápsula: más alto al centro
+  const monton = (i, x, y) => { const q = Math.sqrt(azar(i, 7)), a = azar(i, 9) * 6.28; return [x + Math.cos(a) * q * 0.42, y + 0.05 + 0.05 * q + azar(i, 8) * 0.24 * (1 - q * q), Math.sin(a) * q * 0.4]; };
+  const enPlato = (i) => monton(i, X_SECAR, Y_SECA), enBalanza = (i) => monton(i, X_BAL, Y_PLATO);
   const viaje = (a, b, k, alto = 1.6) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.sin(Math.PI * k) * alto, a[2] + (b[2] - a[2]) * k];
 
   return {
@@ -112,8 +119,8 @@ export function escenaRendimiento(app, grupo) {
 
       // sal: en la balanza, después cae al vaso y se disuelve
       sal.poner((i) => {
-        const a = [X_BAL + (azar(i, 11) - 0.5) * 0.9, PISO + 0.62 + azar(i, 12) * 0.25, (azar(i, 13) - 0.5) * 0.5];
-        const b = [X_VASO + (azar(i, 14) - 0.5) * 1.2, PISO + 0.2 + azar(i, 15) * 0.5, (azar(i, 16) - 0.5) * 0.7];
+        const a = monton(i, X_BAL, Y_PLATO + 0.05);
+        const b = [X_VASO + (azar(i, 14) - 0.5) * 1.2, PISO + 0.2 + azar(i, 15) * 0.3, (azar(i, 16) - 0.5) * 0.7];
         const k = enTramo(P[1], 0, 0.35);
         const r = 0.13 * (1 - enTramo(P[1], 0.35, 0.65));
         return r > 0.01 ? [...viaje(a, b, k), r] : null;
@@ -122,8 +129,9 @@ export function escenaRendimiento(app, grupo) {
       const azul = enTramo(P[1], 0.15, 0.5) * (1 - enTramo(P[2], 0.1, 0.95));
       mezcla.copy(AGUA).lerp(AZUL, azul);
       const drena = enTramo(P[3], 0.05, 0.6);
-      cuba.liquido(0.62 * (1 - drena) + 0.02, `#${mezcla.getHexString()}`, 0.32 + 0.38 * azul);
-      matraz.liquido(0.68 * drena, '#BFD9F0', 0.4);
+      cuba.liquido(0.62 * (1 - drena) + 0.02, `#${mezcla.getHexString()}`, 0.36 + 0.04 * azul); // nunca más opaco: adentro hay cristales y granos
+      recibe.liq.malla.visible = drena > 0.01; recibe.liq.nivel(0.15 + 1.1 * drena);
+      filtrado.poner(drena > 0 && drena < 1 ? (e.t * 1.7) % 1 : 0, Y_EMB, PISO + 0.1 + 0.55 * drena);
       // zinc: cae en el vaso y queda lo que sobra
       const caeZinc = enTramo(P[2], 0, 0.25);
       zinc.poner((i) => (P[2] <= 0 || i >= (P[2] > 0.6 ? 3 : 9) ? null : [X_VASO + (azar(i, 21) - 0.5) * 1.2, PISO + 0.16 + (1 - caeZinc) * (1.8 + azar(i, 22)), (azar(i, 23) - 0.5) * 0.6, 0.12]));
@@ -153,8 +161,9 @@ export function escenaRendimiento(app, grupo) {
         if (P[5] > 0) p = viaje(enPlato(i + 2), enBalanza(i + 2), enTramo(P[5], 0, 0.45), 2.4);
         return [p[0], p[1] + 0.14, p[2] + 0.1, 0.07];
       });
-      plancha.emissive.set(P[4] > 0 && P[4] < 1 ? '#C8321F' : '#000000');
-      plancha.emissiveIntensity = 0.8;
+      const calienta = P[4] > 0.3 && P[4] < 1;
+      piloto.emissiveIntensity = calienta ? 1.6 : 0;
+      vapor.vivir(e.t, calienta ? enTramo(P[4], 0.35, 0.5) * (1 - enTramo(P[4], 0.85, 1)) : 0); // el agua que se va del cobre
 
       // letreros
       const pesada = enTramo(P[5], 0.45, 0.7);

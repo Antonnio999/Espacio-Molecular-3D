@@ -11,9 +11,11 @@ import { copias } from '../../piezas.js'; // n copias de una forma en una sola m
 
 // para cuando son muchas y se ven chiquitas: las mismas formas con menos caras
 const CHICA = { esfera: new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), cil: new THREE.CylinderGeometry(1, 1, 1, LIVIANO ? 6 : 10, 1) };
+// la más liviana, para moléculas de muchos átomos
+export const ESFERA_MINI = new THREE.SphereGeometry(1, 10, 7);
 /** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material. sencilla: con menos caras */
-export function enUna(modelo, sencilla = false) {
-  const forma = (g) => (g === GEO.esfera ? (sencilla ? CHICA.esfera : GEO.esferaB) : sencilla && g === GEO.cil ? CHICA.cil : g);
+export function enUna(modelo, sencilla = false, esfera = CHICA.esfera) {
+  const forma = (g) => (g === GEO.esfera ? (sencilla ? esfera : GEO.esferaB) : sencilla && g === GEO.cil ? CHICA.cil : g);
   const piezas = []; modelo.updateMatrixWorld(true);
   modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ geo: forma(o.geometry).clone().applyMatrix4(o.matrixWorld), tono: `#${o.material.color.getHexString()}` }); });
   return unir(piezas);

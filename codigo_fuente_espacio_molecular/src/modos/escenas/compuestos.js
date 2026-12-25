@@ -1,9 +1,12 @@
 // Compuestos iónicos y covalentes en la práctica: disolver, probar si conducen la electricidad y calentar.
 import * as THREE from 'three';
 import { h, seccion, boton, aviso, controlesPantalla } from '../../ui.js';
-import { GEO, matColor, cambiarTexto, ponerCilindro, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
+import { GEO, cambiarTexto, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar, rnd, liberarGrupo } from '../comun.js';
-import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave, colorDe } from './util.js';
+import { suave, miniMolecula, bolita, texturaSuave, colorDe } from './util.js';
+import { mesa, vasoPrecipitado, ampolleta, mechero, tripode, fuegoEnCapas, velo, lupa as lupaKit, envase, zonaToque, CRISTAL, geoGota, cajita, manga, torno, juntar, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
+import { unir } from '../../paisaje.js';
+import { copias, enUna, matAtomos, ESFERA_MINI } from './enjambre.js';
 
 const SUST = {
   sal: { n: 'Sal de mesa', f: 'NaCl', enlace: 'iónico', color: '#F4F6F8', solido: true, iones: [['Na', '+', 0.28], ['Cl', '−', 0.42]], conduce: true, aguaColor: null,
@@ -24,71 +27,83 @@ export function escenaCompuestos(app, grupo) {
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
   const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
-  const geoCaja = new THREE.BoxGeometry(1, 1, 1); des.push(geoCaja);
+  const kit = { raiz, guardar: (x) => { des.push(x); return x; } }; // el kit de laboratorio (piezas.js) suelta sus cosas por aquí
+  const poner = (geo, m, x = 0, y = 0, z = 0, padre = raiz) => { const o = new THREE.Mesh(kit.guardar(geo), m); o.position.set(x, y, z); padre.add(o); return o; };
+  // lo que se toca: zonas que no se ven, más cómodas que la pieza
+  const tocables = [], toca = (o, que) => { o.userData.toca = que; tocables.push(o); return o; };
 
-  const mesa = new THREE.Mesh(new THREE.BoxGeometry(17, 0.35, 6), mat({ color: '#D9C2A0', roughness: 0.7 })); des.push(mesa.geometry); mesa.position.set(-1.2, -2.6, 0); raiz.add(mesa);
-  const Y0 = -2.42;
+  const Y0 = -2.42, VX = -5.2, CX = -0.6;
+  mesa(kit, { ancho: 17, fondo: 6, alto: 0.35, x: -1.2, y: Y0, apoyos: [[VX + 1.2, 0, 1.35], [CX + 1.2, 0, 1, 1], ...[0, 1, 2, 3].map((i) => [2.9 + i * 1.25, 2.1, 0.42])] });
 
   /* vaso con agua, electrodos y ampolleta */
-  const VX = -5.2;
-  const matVidrio = vidrio(); des.push(matVidrio);
-  const vaso = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.25, 3, 40, 1, true), matVidrio); des.push(vaso.geometry); vaso.position.set(VX, Y0 + 1.5, 0); raiz.add(conFondo(vaso));
-  const matAgua = agua('#CFE6F7', 0.3); des.push(matAgua);
-  const liquido = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.22, 2.2, 40), matAgua); des.push(liquido.geometry); liquido.position.set(VX, Y0 + 1.12, 0); raiz.add(liquido);
+  const vaso = vasoPrecipitado(kit, { r: 1.35, alto: 3, x: VX, y: Y0, opacidad: 0.36 });
+  const matAgua = vaso.liq.mat, AGUA = '#B9D8EF'; matAgua.color.set(AGUA); vaso.liq.malla.visible = true; vaso.liq.nivel(2.25);
   const muestraVaso = new THREE.Group(); raiz.add(muestraVaso);
   const etVaso = letrero('Vaso con agua', 0.45); etVaso.position.set(VX, Y0 - 0.55, 1.6); raiz.add(etVaso);
   const eqCon = new THREE.Group(); raiz.add(eqCon);
-  const matEl = mat({ color: '#5B667A', metalness: 0.7, roughness: 0.3 });
-  const electrodos = [-0.55, 0.55].map(dx => { const e = new THREE.Mesh(GEO.cil, matEl); e.scale.set(0.08, 2.6, 0.08); e.position.set(VX + dx, Y0 + 1.9, 0); eqCon.add(e); return e; });
-  const bulbo = new THREE.Mesh(GEO.esfera, mat({ color: '#FFFBEA', transparent: true, opacity: 0.55, emissive: new THREE.Color('#FFD34D'), emissiveIntensity: 0, roughness: 0.1 })); bulbo.scale.setScalar(0.5); bulbo.position.set(VX, Y0 + 5.3, 0); eqCon.add(bulbo);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFD34D', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); des.push(halo.material); halo.scale.setScalar(3); halo.position.copy(bulbo.position); eqCon.add(halo);
-  const pila = new THREE.Mesh(GEO.cil, mat({ color: '#1F7A3A' })); pila.scale.set(0.35, 1, 0.35); pila.rotation.z = Math.PI / 2; pila.position.set(VX + 2.0, Y0 + 4.4, 0); eqCon.add(pila);
-  const matCable = matColor('#C8323C');
-  [[[VX - 0.55, Y0 + 3.2], [VX - 0.55, Y0 + 4.4]], [[VX - 0.55, Y0 + 4.4], [VX - 0.3, Y0 + 4.9]], [[VX + 0.3, Y0 + 4.9], [VX + 0.55, Y0 + 4.4]], [[VX + 0.55, Y0 + 4.4], [VX + 1.5, Y0 + 4.4]], [[VX + 2.5, Y0 + 4.4], [VX + 2.9, Y0 + 4.4]], [[VX + 2.9, Y0 + 4.4], [VX + 2.9, Y0 + 3.4]], [[VX + 2.9, Y0 + 3.4], [VX + 0.55, Y0 + 3.4]]]
-    .forEach(([a, b]) => { const c = new THREE.Mesh(GEO.cil, matCable); ponerCilindro(c, new THREE.Vector3(a[0], a[1], 0), new THREE.Vector3(b[0], b[1], 0), 0.04); eqCon.add(c); });
+  const oscuro = mat({ color: '#4A5568', metalness: 0.4, roughness: 0.5 });
+  poner(juntar([-0.55, 0.55].map((dx) => [new THREE.CylinderGeometry(0.085, 0.085, 2.6, 16), [dx, 1.9, 0]])), oscuro, VX, Y0, 0, eqCon); // dos barras de grafito
+  poner(torno([[0, 0], [0.3, 0], [0.33, 0.04], [0.29, 0.2], [0.25, 0.22]]), oscuro, VX, Y0 + 4.4, 0, eqCon);
+  const foco = ampolleta(kit, { x: VX, y: Y0 + 4.52, escala: 0.85, padre: eqCon }); // apagada no brilla: se enciende solo con corriente
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFD34D', transparent: true, opacity: 0, depthWrite: false })); des.push(halo.material); halo.scale.setScalar(2.6); halo.position.set(VX, Y0 + 5.45, 0); halo.visible = false; eqCon.add(halo);
+  // pila: el borne + va hacia el electrodo de la derecha, como en la lupa
+  const acostado = [0, 0, -Math.PI / 2];
+  poner(unir([{ geo: new THREE.CylinderGeometry(0.34, 0.34, 0.6, 28), tono: '#33405A', en: [-0.18, 0, 0], giro: acostado }, { geo: new THREE.CylinderGeometry(0.34, 0.34, 0.32, 28), tono: '#D9A441', en: [0.28, 0, 0], giro: acostado }, { geo: new THREE.CylinderGeometry(0.12, 0.12, 0.1, 16), tono: '#B4BCC8', en: [0.48, 0, 0], giro: acostado }]),
+    mat({ vertexColors: true, metalness: 0.25, roughness: 0.4 }), VX + 2, Y0 + 4.4, 0, eqCon);
+  const cable = (...p) => [manga(p.map(([x, y]) => [x, y, 0]), 0.045, 8, p.length * 6)];
+  poner(juntar([
+    cable([-0.55, 3.15], [-0.55, 3.7], [-0.52, 4.15], [-0.42, 4.42], [-0.28, 4.48]),
+    cable([0.28, 4.48], [0.5, 4.42], [0.9, 4.4], [1.52, 4.4]),
+    cable([2.5, 4.4], [2.72, 4.4], [2.86, 4.33], [2.9, 4.2]),
+    cable([2.9, 3.6], [2.88, 3.48], [2.74, 3.4], [1.8, 3.38], [0.8, 3.38], [0.6, 3.32], [0.55, 3.15]),
+  ]), mat({ color: '#C2453B', roughness: 0.55 }), VX, Y0, 0, eqCon);
   // interruptor del circuito (se toca para cerrarlo)
   const inter = new THREE.Group(); inter.position.set(VX + 2.9, Y0 + 3.9, 0); eqCon.add(inter);
-  const baseInt = new THREE.Mesh(geoCaja, mat({ color: '#2B3445', roughness: 0.5 })); baseInt.scale.set(0.5, 0.7, 0.5); inter.add(baseInt);
+  poner(cajita(0.5, 0.7, 0.5, 0.07), oscuro, 0, 0, 0, inter); toca(zonaToque(kit, 1.1, 1.2, 0.9, inter), () => conducir());
   const palanca = new THREE.Mesh(GEO.cil, mat({ color: '#E0571F', roughness: 0.4 })); palanca.scale.set(0.07, 0.6, 0.07); palanca.position.set(0, 0, 0.3); palanca.rotation.x = 0.7; inter.add(palanca);
   const etInt = letrero('Interruptor', 0.38); etInt.position.set(VX + 2.9, Y0 + 3.15, 0.5); eqCon.add(etInt);
 
-  /* cápsula sobre el mechero */
-  const CX = -0.6;
-  const tripode = new THREE.Group(); raiz.add(tripode);
-  const matT = mat({ color: '#3A3F4A', metalness: 0.6, roughness: 0.4 });
-  [0, 1, 2].forEach(i => { const a = (i / 3) * Math.PI * 2; const p = new THREE.Mesh(GEO.cil, matT); ponerCilindro(p, new THREE.Vector3(CX + Math.cos(a) * 1.1, Y0, Math.sin(a) * 1.1), new THREE.Vector3(CX + Math.cos(a) * 0.9, Y0 + 2.2, Math.sin(a) * 0.9), 0.05); tripode.add(p); });
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 6, 40), matT); des.push(aro.geometry); aro.rotation.x = Math.PI / 2; aro.position.set(CX, Y0 + 2.2, 0); tripode.add(aro);
-  const geoCap = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); des.push(geoCap);
-  const capsula = new THREE.Mesh(geoCap, mat({ color: '#F2F0EA', roughness: 0.4, side: THREE.DoubleSide })); capsula.scale.set(1, 0.45, 1); capsula.position.set(CX, Y0 + 2.65, 0); raiz.add(capsula);
-  const mechero = new THREE.Mesh(GEO.cil, mat({ color: '#5B667A', metalness: 0.6, roughness: 0.4 })); mechero.scale.set(0.25, 0.9, 0.25); mechero.position.set(CX, Y0 + 0.45, 0); raiz.add(mechero);
-  const llama = new THREE.Mesh(GEO.cono, mat({ color: '#4C7DFF', emissive: new THREE.Color('#4C7DFF'), emissiveIntensity: 0.8, transparent: true, opacity: 0.8 })); llama.scale.set(0.22, 0.9, 0.22); llama.position.set(CX, Y0 + 1.4, 0); llama.visible = false; raiz.add(llama);
-  const muestraCap = new THREE.Mesh(GEO.esfera, mat({ color: '#FFFFFF', roughness: 0.8 })); raiz.add(muestraCap);
+  /* cápsula de porcelana sobre el trípode y el mechero */
+  const quemador = mechero(kit, { x: CX, y: Y0, escala: 0.5, manguera: [[-0.85, 0.48, 0], [-1.35, 0.42, -0.1], [-1.9, 0.12, -0.6], [-2.3, 0.1, -2], [-2.4, 0.1, -4], [-2.4, 0.1, -6]] });
+  quemador.aire(1);
+  tripode(kit, { x: CX, y: Y0, r: 1, alto: 2.2 });
+  const llama = fuegoEnCapas(kit, ['#2458E6', '#4F8CFF', '#A9D4FF'], { x: CX, y: quemador.boca + 0.04, escala: 0.5 });
+  const Y_CAP = Y0 + 2.22;
+  poner(torno([[0, 0], [0.3, 0], [0.66, 0.07], [0.9, 0.2], [0.97, 0.28], [1, 0.3], [0.94, 0.31], [0.86, 0.22], [0.64, 0.11], [0.28, 0.05], [0, 0.05]]), mat({ color: '#F2F0EA', roughness: 0.35 }), CX, Y_CAP, 0);
+  toca(zonaToque(kit, 2.1, 3, 2, raiz, CX, Y0 + 1.45, 0), () => calentar());
+  // la muestra: un montoncito de cristales con su forma (cubos la sal, granos el azúcar, prismas el sulfato) o un poco de líquido
+  const monton = (tipo, n, radio, alto, r) => juntar(Array.from({ length: n }, (_, i) => { const q = Math.sqrt((i + 0.5) / n), a = i * 2.39996; return [CRISTAL[tipo](), [Math.cos(a) * q * radio, r * 0.7 + alto * (1 - q * q), Math.sin(a) * q * radio], [i * 0.7, i * 1.3, i * 0.4], r]; }));
+  const FORMA = { sal: () => monton('cubo', 30, 0.4, 0.26, 0.085), glucosa: () => monton('grano', 44, 0.42, 0.26, 0.075), cuso4: () => monton('prisma', 20, 0.4, 0.24, 0.12), etanol: geoGota };
+  const muestras = Object.fromEntries(Object.entries(SUST).map(([k, d]) => [k, { geo: kit.guardar(FORMA[k]()), mat: enLiquido(mat({ color: d.color, roughness: d.solido ? 0.35 : 0.08, flatShading: d.solido, opacity: d.solido ? 1 : 0.6 })) }]));
+  const cap = new THREE.Mesh(muestras.sal.geo, mat({ color: '#FFFFFF', roughness: 0.4, flatShading: true })); cap.position.set(CX, Y_CAP + 0.05, 0); raiz.add(cap);
+  const charco = poner(torno([[0, 0], [0.5, 0.02], [0.92, 0.09], [1, 0.13], [0.94, 0.17], [0.6, 0.19], [0, 0.2]]), mat({ color: '#E9F3FB', roughness: 0.12, transparent: true, opacity: 0.6 }), CX, Y_CAP + 0.05, 0); // líquido o sustancia fundida
   const termo = letrero('20 °C', 0.55); termo.position.set(CX + 0.3, Y0 + 3.6, 0.6); raiz.add(termo);
-  const etCap = letrero('Cápsula sobre el mechero', 0.45); etCap.position.set(CX, Y0 - 0.55, 1.6); raiz.add(etCap);
-  const vapor = []; for (let i = 0; i < 10; i++) { const v = new THREE.Mesh(GEO.esferaB, mat({ color: '#FFFFFF', transparent: true, opacity: 0.5 })); v.visible = false; raiz.add(v); vapor.push({ m: v, f: Math.random() }); }
+  const etCap = letrero('Cápsula sobre el mechero', 0.45); etCap.position.set(CX - 0.35, Y0 - 0.55, 1.6); raiz.add(etCap);
+  const vapor = velo(kit, { x: CX, y: Y_CAP + 0.35, ancho: 0.9, alto: 1.9, r: 0.3 });
 
   /* lupa: lo que pasa con las partículas */
   const LX = 5.2, LY = 1.6, LR = 2.6;
   // gira entera alrededor de su centro para mirar siempre a la cámara
   const grupoL = new THREE.Group(); grupoL.position.set(LX, LY, 0); raiz.add(grupoL);
-  const fondoL = new THREE.Mesh(new THREE.CylinderGeometry(LR, LR, 0.14, 64), mat({ color: '#DCEBFA', roughness: 0.6 })); des.push(fondoL.geometry); fondoL.rotation.x = Math.PI / 2; fondoL.position.set(0, 0, -0.6); grupoL.add(fondoL);
-  const bordeL = new THREE.Mesh(new THREE.TorusGeometry(LR, 0.12, 10, 80), mat({ color: '#2B3445', metalness: 0.5, roughness: 0.35 })); des.push(bordeL.geometry); bordeL.position.set(0, 0, -0.5); grupoL.add(bordeL);
+  lupaKit(kit, { z: -0.5, r: LR, largo: 1.5, angulo: -0.75, disco: '#DCEBFA', padre: grupoL });
   const etL = letrero('Así se ven sus partículas', 0.5); etL.position.set(LX, LY + LR + 0.6, 0); raiz.add(etL);
   const polos = [letrero('−', 0.6, { color: '#1E5BC6' }), letrero('+', 0.6, { color: '#C8323C' })]; polos[0].position.set(-LR + 0.4, 0, 0.2); polos[1].position.set(LR - 0.4, 0, 0.2); polos.forEach(p => { p.visible = false; grupoL.add(p); });
   let parts = [];
+  // los cuerpos de las partículas: una sola malla por tipo de ion o de molécula; cada `o` de parts lleva el lugar y el signo
+  const matParticula = matAtomos(kit.guardar), cuerpos = {};
+  const cuerpoDe = (clave, hacer) => (cuerpos[clave] = cuerpos[clave] || copias(kit.guardar, enUna(hacer(), true, clave === 'glucosa' ? ESFERA_MINI : undefined), matParticula, 16, lupa));
+  const seguirCuerpos = () => { for (const [k, c] of Object.entries(cuerpos)) c.seguir(parts.filter((p) => p.tipo === k).map((p) => p.o)); };
   const lupa = new THREE.Group(); lupa.position.set(-LX, -LY, 0); grupoL.add(lupa); // las partículas siguen usando las medidas de la mesa
 
   /* frascos con las sustancias (se tocan para elegir) */
-  const geoFrasco = [[0.42, 1.1], [0.38, 0.6], [0.44, 0.16]].map(([r, alto]) => new THREE.CylinderGeometry(r, r, alto, 24)); des.push(...geoFrasco); // vidrio, contenido y tapa: iguales en los cuatro
   const frascos = Object.entries(SUST).map(([k, d], i) => {
-    const g = new THREE.Group(); g.position.set(-1.0 + i * 1.25 + 2.4, Y0, 2.1); raiz.add(g);
-    const vidrioF = new THREE.Mesh(geoFrasco[0], matVidrio); vidrioF.position.y = 0.55; g.add(conFondo(vidrioF));
-    const cont = new THREE.Mesh(geoFrasco[1], mat({ color: d.solido ? d.color : '#CFE6F7', roughness: d.solido ? 0.9 : 0.1, transparent: !d.solido, opacity: d.solido ? 1 : 0.6 })); cont.position.y = 0.32; g.add(cont);
-    const tapaF = new THREE.Mesh(geoFrasco[2], mat({ color: '#2B3445', roughness: 0.5 })); tapaF.position.y = 1.15; g.add(tapaF);
-    const et = letrero(d.f, 0.42); et.position.set(0, 1.65, 0.2); g.add(et);
-    [vidrioF, cont, tapaF].forEach(m => { m.userData.frasco = k; });
-    return { k, g, mallas: [vidrioF, cont, tapaF] };
+    const g = new THREE.Group(); g.position.set(1.7 + i * 1.25, Y0, 2.1); raiz.add(g);
+    envase(kit, { forma: d.solido ? 'frasco' : 'botella', r: 0.43, alto: d.solido ? 1.05 : 1.35, contenido: { color: d.solido ? d.color : '#CFE6F7', nivel: d.solido ? 0.55 : 0.5, solido: d.solido, opacidad: 0.4 }, tapa: '#4A5568', etiqueta: null, padre: g });
+    const et = letrero(d.f, 0.42); et.position.set(0, -0.55, -0.5); g.add(et);
+    toca(zonaToque(kit, 1.1, 1.7, 1, g, 0, 0.75, 0), () => elegir(k));
+    return { k, g };
   });
+  const elegido = poner(new THREE.TorusGeometry(0.56, 0.05, 8, 36), mat({ color: '#2563D9', roughness: 0.5 }), 0, Y0 + 0.05, 2.1); elegido.rotation.x = Math.PI / 2; // marca el frasco en uso
   const pista = letrero('', 0.5, { color: '#1E5AA8', borde: '#9DB8E8' }); raiz.add(pista);
   function ponerPista() {
     pintarBotones();
@@ -97,7 +112,7 @@ export function escenaCompuestos(app, grupo) {
     else if (!st.res[st.sel].con) { t = 'Toque el interruptor'; p = new THREE.Vector3(VX + 3.6, Y0 + 5.0, 0); }
     else if (!st.res[st.sel].cal && !st.calentando) { t = 'Toque el mechero para calentar'; p = new THREE.Vector3(CX, Y0 + 4.8, 0); }
     else if (!PRUEBAS.every(([q]) => st.res[st.sel][q])) t = '';
-    else { t = 'Toque otro frasco para probar otra sustancia'; p = new THREE.Vector3(3.3, Y0 - 0.85, 2.6); }
+    else { t = 'Toque otro frasco para probar otra sustancia'; p = new THREE.Vector3(3.3, Y0 - 1.2, 2.6); }
     st.conPista = !!t; if (t) { cambiarTexto(pista, t, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); pista.position.copy(p); }
   }
 
@@ -138,6 +153,8 @@ export function escenaCompuestos(app, grupo) {
     if (PRUEBAS.every(([q]) => st.res[st.sel][q])) aviso(`Con las tres pruebas: ${d.n.charAt(0).toLowerCase() + d.n.slice(1)} es un compuesto ${d.enlace}.`, 'ok', 4500, { explica: true });
   }
 
+  const zonaMuestra = zonaToque(kit, 1.2, 0.9, 1.2, raiz); raiz.remove(zonaMuestra); zonaMuestra.position.set(0, 0.2, 0);
+  zonaMuestra.userData.toca = () => disolver();
   function limpiarLupa() {
     parts.forEach(p => liberarGrupo(app, p.o)); parts = [];
     while (muestraVaso.children.length) muestraVaso.remove(muestraVaso.children[0]);
@@ -149,37 +166,37 @@ export function escenaCompuestos(app, grupo) {
     if (d.iones) {
       for (let i = 0; i < 16; i++) {
         const [s, q, r] = d.iones[(i + Math.floor(i / 4)) % 2];
-        const o = s === 'so4' ? miniMolecula('so4', 0.32) : bolita(s, r);
+        const o = new THREE.Object3D(); if (s === 'so4') cuerpoDe(s, () => miniMolecula('so4', 0.32)); else { cuerpoDe(s, () => bolita(s, 1)); o.scale.setScalar(r); }
         // la carga va pegada a la cara del ion que se ve (como los símbolos de los átomos): no choca con las de sus vecinos
         const grande = s === 'so4', sg = alFrente(spriteTexto(q, grande ? 0.42 : q.length > 1 ? 1.15 : 1.35, estiloSimbolo(colorDe(grande ? 'S' : s))), grande ? 0.6 : 1.06);
         sg.userData.minPx = 13; o.add(sg);
         const base = new THREE.Vector3(LX - 1.0 + (i % 4) * 0.68, LY - 1.0 + Math.floor(i / 4) * 0.68, 0);
         o.position.copy(base); lupa.add(o);
-        parts.push({ o, base, libre: base.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0)), v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: q.includes('+') ? 1 : -1 });
+        parts.push({ o, tipo: s, base, libre: base.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0)), v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: q.includes('+') ? 1 : -1 });
       }
     } else {
       for (let i = 0; i < 6; i++) {
-        const o = miniMolecula(d.mol, d.mol === 'glucosa' ? 0.26 : 0.34);
+        const o = new THREE.Object3D(); cuerpoDe(d.mol, () => miniMolecula(d.mol, d.mol === 'glucosa' ? 0.26 : 0.34));
         const base = d.solido ? new THREE.Vector3(LX - 0.75 + (i % 3) * 0.75, LY - 0.5 + Math.floor(i / 3) * 0.95, 0) : new THREE.Vector3(LX + rnd(-1.6, 1.6), LY + rnd(-1.6, 1.6), 0);
         o.position.copy(base); o.rotation.set(rnd(0, 3), rnd(0, 3), 0); lupa.add(o);
-        parts.push({ o, base, v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: 0 });
+        parts.push({ o, tipo: d.mol, base, v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: 0 });
       }
     }
-    // la muestra entera en el vaso (antes de disolver)
-    const mv = d.solido ? new THREE.Mesh(geoCaja, mat({ color: d.color, roughness: 0.6 })) : new THREE.Mesh(GEO.esfera, mat({ color: d.color, transparent: true, opacity: 0.6 }));
-    mv.scale.set(0.9, d.solido ? 0.45 : 0.4, 0.9); mv.position.set(VX, Y0 + 3.6, 0); muestraVaso.add(mv); st.mv = mv;
+    // la muestra entera, sobre el vaso (antes de disolver)
+    const mv = new THREE.Mesh(muestras[st.sel].geo, muestras[st.sel].mat); mv.renderOrder = ORDEN_DENTRO; st.talla = d.solido ? 1 : 0.32;
+    mv.scale.setScalar(st.talla); mv.position.set(VX, Y0 + 3.5, 0); muestraVaso.add(mv); st.mv = mv;
+    st.zona = zonaMuestra; mv.add(zonaMuestra); zonaMuestra.scale.setScalar(1 / st.talla);
   }
 
   function elegir(k) {
     st.sel = k; st.disuelto = 0; st.disolviendo = false; st.conduciendo = false; st.calentando = false; st.temp = 20; st.k = 0;
     const d = SUST[k];
-    matAgua.color.set('#CFE6F7'); matAgua.opacity = 0.3; polos.forEach(p => { p.visible = false; }); llama.visible = false;
-    muestraCap.material.color.set(d.color); muestraCap.material.transparent = !d.solido; muestraCap.material.opacity = d.solido ? 1 : 0.6;
-    muestraCap.scale.set(0.6, d.solido ? 0.22 : 0.08, 0.6); muestraCap.position.set(CX, Y0 + 2.42, 0); muestraCap.visible = true;
-    vapor.forEach(v => { v.m.visible = false; });
+    matAgua.color.set(AGUA); matAgua.opacity = 0.36; polos.forEach(p => { p.visible = false; }); llama.vivir(0, 0); vapor.vivir(0, 0);
+    cap.geometry = muestras[k].geo; cap.material.color.set(d.color); cap.scale.setScalar(0.85); cap.visible = d.solido;
+    charco.material.color.set('#E9F3FB'); charco.material.opacity = 0.6; charco.scale.setScalar(0.8); charco.visible = !d.solido;
     cambiarTexto(termo, '20 °C', OPT);
     armarLupa(); notaEl.innerHTML = '';
-    frascos.forEach(f => { f.g.position.y = Y0 + (f.k === k ? 0.25 : 0); });
+    elegido.position.x = frascos.find((f) => f.k === k).g.position.x;
     palanca.rotation.x = 0.7; ponerPista();
   }
   function disolver() {
@@ -196,7 +213,7 @@ export function escenaCompuestos(app, grupo) {
       anotar('con', d.conduce ? 'la ampolleta se enciende: sus <b>iones</b>, con carga, se mueven hacia los electrodos.' : 'la ampolleta no enciende: sus <b>moléculas</b> no tienen carga.');
     }
   }
-  function calentar() { if (st.calentando) return; st.calentando = true; st.k = 0; st.temp = 20; llama.visible = true; muestraCap.visible = true; ponerPista(); }
+  function calentar() { if (st.calentando) return; st.calentando = true; st.k = 0; st.temp = 20; ponerPista(); }
 
   elegir('sal'); pintarTabla();
   encuadrar(app, [-9.7, -3.2, -3], [7.9, 5, 3], [0, 0.22, 1]);
@@ -204,9 +221,7 @@ export function escenaCompuestos(app, grupo) {
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const _p = new THREE.Vector3();
   const objetivo = (ray) => {
-    const mallas = [...frascos.flatMap(f => f.mallas), baseInt, palanca, mechero, capsula, muestraCap];
-    if (st.mv && st.mv.visible) mallas.push(st.mv);
-    const hit = ray.intersectObjects(mallas, false)[0];
+    const hit = ray.intersectObjects(st.mv && st.mv.visible ? [...tocables, zonaMuestra] : tocables, false)[0];
     return hit ? hit.object : null;
   };
   const enMarcha = () => st.disolviendo || st.calentando;
@@ -228,7 +243,7 @@ export function escenaCompuestos(app, grupo) {
     alPasar(ray) { return !!objetivo(ray); },
     alPresionar(ray) {
       const o = objetivo(ray);
-      if (!o || o !== st.mv || st.disolviendo || !ray.ray.intersectPlane(PLANO, _p)) return false;
+      if (!o || o !== zonaMuestra || st.disolviendo || !ray.ray.intersectPlane(PLANO, _p)) return false;
       st.arrastre = { off: st.mv.position.clone().sub(_p), meta: st.mv.position.clone() };
       return true;
     },
@@ -239,11 +254,7 @@ export function escenaCompuestos(app, grupo) {
     },
     alTocar(ray) {
       const o = objetivo(ray);
-      if (!o) return;
-      if (o.userData.frasco) elegir(o.userData.frasco);
-      else if (o === baseInt || o === palanca) conducir();
-      else if (o === mechero || o === capsula || o === muestraCap) calentar();
-      else if (o === st.mv) disolver();
+      if (o) o.userData.toca();
     },
     actualizar(dt, t) {
       grupoL.quaternion.copy(app.camera.quaternion);
@@ -256,10 +267,10 @@ export function escenaCompuestos(app, grupo) {
         const mv = st.mv;
         if (mv) {
           const cae = Math.min(1, st.k / 0.6);
-          mv.position.y = st.y0 + (Y0 + 1.2 - st.y0) * suave(cae); mv.position.x = st.x0 + (VX - st.x0) * suave(cae);
+          mv.position.y = st.y0 + (Y0 + (d.solido ? vaso.fondo + 0.02 : 1.3) - st.y0) * suave(cae); mv.position.x = st.x0 + (VX - st.x0) * suave(cae);
           if (cae >= 1) { st.disuelto = Math.min(1, st.disuelto + dt / 2.2); mv.scale.multiplyScalar(1 - dt * 1.2); }
         }
-        if (d.aguaColor) { matAgua.color.set('#CFE6F7').lerp(new THREE.Color(d.aguaColor), st.disuelto); matAgua.opacity = 0.3 + 0.35 * st.disuelto; }
+        if (d.aguaColor) { matAgua.color.set(AGUA).lerp(new THREE.Color(d.aguaColor), st.disuelto); matAgua.opacity = 0.36 + 0.04 * st.disuelto; } // nunca más opaca: adentro hay cristales
         if (st.disuelto >= 1) {
           st.disolviendo = false; if (mv) mv.visible = false;
           anotar('dis', d.iones ? 'se disuelve: el agua separa los <b>iones</b> de la red y quedan sueltos.' : d.solido ? 'se disuelve: el agua separa las <b>moléculas</b>, pero cada molécula queda entera.' : 'se mezcla con el agua: sus <b>moléculas</b> quedan repartidas entre las del agua.');
@@ -284,24 +295,26 @@ export function escenaCompuestos(app, grupo) {
         } else p.o.position.copy(p.base).add(new THREE.Vector3(Math.sin(t * 6 + p.base.x * 5) * 0.03, Math.cos(t * 7 + p.base.y * 5) * 0.03, 0));
         p.o.rotation.z += dt * 0.6;
       });
+      seguirCuerpos();
       // conductividad
       const enc = st.conduciendo && st.disuelto >= 1 && d.conduce ? Math.min(1, st.k * 2) : 0;
-      bulbo.material.emissiveIntensity = 2.2 * enc; halo.material.opacity = 0.85 * enc;
+      if (enc !== st.enc) { st.enc = enc; foco.encender(enc); halo.visible = enc > 0; halo.material.opacity = 0.6 * enc; }
       // calentar
       if (st.calentando) {
         const antes = st.temp;
         st.temp = Math.min(d.tMax, st.temp + dt * 70);
         cambiarTexto(termo, `${Math.round(st.temp)} °C`, OPT);
-        llama.scale.y = 0.9 * (1 + 0.1 * Math.sin(t * 14));
-        const c = muestraCap.material.color;
-        if (d.cambio === 'carameliza' && st.temp > 146) { const f = Math.min(1, (st.temp - 146) / 40); c.set(d.color).lerp(new THREE.Color('#8A4B12'), f); muestraCap.scale.set(0.6 + f * 0.1, 0.22 - f * 0.12, 0.6 + f * 0.1); }
-        if (d.cambio === 'evapora' && st.temp > 60) { const f = Math.min(1, (st.temp - 60) / 25); muestraCap.scale.set(0.6 * (1 - f * 0.9), 0.08 * (1 - f * 0.9), 0.6 * (1 - f * 0.9)); vapor.forEach((v, i) => { v.m.visible = f < 1; v.f = (v.f + dt * 0.5) % 1; v.m.position.set(CX + Math.sin(i * 2 + t) * 0.4, Y0 + 2.6 + v.f * 2, Math.cos(i * 2) * 0.3); v.m.scale.setScalar(0.15 + v.f * 0.25); v.m.material.opacity = 0.5 * (1 - v.f); }); }
-        if (d.cambio === 'blanquea' && st.temp > 110) { const f = Math.min(1, (st.temp - 110) / 120); c.set(d.color).lerp(new THREE.Color('#F2F4F2'), f); }
-        if (antes < d.tMax && st.temp >= d.tMax) { st.calentando = false; llama.visible = false; vapor.forEach(v => { v.m.visible = false; }); anotar('cal', d.calor); }
+        llama.vivir(st.t, 1);
+        const c = cap.material.color; let sale = 0;
+        if (d.cambio === 'carameliza' && st.temp > 146) { const f = Math.min(1, (st.temp - 146) / 40); c.set(d.color).lerp(new THREE.Color('#8A4B12'), f); const g = suave(f * 1.6); cap.scale.setScalar(Math.max(0.001, 0.85 * (1 - g))); cap.visible = g < 0.98; charco.visible = true; charco.scale.setScalar(0.35 + 0.45 * g); charco.material.color.copy(c); charco.material.opacity = 0.92; }
+        if (d.cambio === 'evapora' && st.temp > 60) { const f = Math.min(1, (st.temp - 60) / 25); charco.scale.setScalar(0.8 * (1 - f * 0.9)); sale = f < 1 ? 1 : 0; }
+        if (d.cambio === 'blanquea' && st.temp > 110) { const f = Math.min(1, (st.temp - 110) / 120); c.set(d.color).lerp(new THREE.Color('#F2F4F2'), f); sale = 0.7 * Math.sin(Math.PI * f); } // el agua de sus cristales se va como vapor
+        vapor.vivir(st.t, sale);
+        if (antes < d.tMax && st.temp >= d.tMax) { st.calentando = false; llama.vivir(0, 0); vapor.vivir(0, 0); anotar('cal', d.calor); }
       }
     },
     salir() { limpiarLupa(); des.forEach(x => x.dispose()); },
-    caja() { return new THREE.Box3().setFromObject(raiz); },
+    caja: () => new THREE.Box3(new THREE.Vector3(-9.7, -3.2, -3), new THREE.Vector3(7.9, 5, 3)),
   };
   return escena;
 }

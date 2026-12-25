@@ -50,6 +50,10 @@ const LAB = [
   ['evid-papel', 'cotidianas-evidencias', [{ carrusel: 3 }, { t: 3.2 }]], ['evid-hervir', 'cotidianas-evidencias', [{ carrusel: 4 }, { t: 4.5 }]],
   ['cadenas', 'vida-cadenas', [{ vista: 1 }, { t: 3.6 }]], ['formula', 'estequiometria-formula', [{ t: 1.2 }]], ['circuito', 'circuitos-circuito', []], ['circuito-paralelo', 'circuitos-circuito', ['Paralelo', { ms: 500 }]], ['panel', 'generacion-panel', [{ t: 6 }]], ['hidro', 'generacion-generador', [{ t: 3 }]],
   ['leyes', 'modelos-leyes', []], ['leyes-medio', 'modelos-leyes', [{ t: 5 }]], ['proust', 'modelos-leyes', [{ vista: 1 }]], ['molar', 'estequiometria-molar', []], ['reacciones', 'cotidianas-tipos', []], ['dalton', 'modelos-dalton', [{ vista: 1 }]],
+  ['prop', 'enlace-propiedades', []], ['prop-sal', 'enlace-propiedades', [{ js: '__em3d.ganchos.momento(2)' }, { ms: 1300 }]], ['prop-conduce', 'enlace-propiedades', [{ js: '__em3d.ganchos.momento(3)' }, { ms: 900 }]],
+  ['prop-cobre', 'enlace-propiedades', [{ toca: [5.15, -1.7, 2.1] }, { toca: [-5.2, 1.3, 0] }, { ms: 1100 }]], ['prop-calor', 'enlace-propiedades', [{ toca: [2.65, -1.7, 2.1] }, { toca: [-0.6, -1.6, 0] }, { ms: 2300 }]], ['prop-hierve', 'enlace-propiedades', [{ toca: [3.9, -1.7, 2.1] }, { toca: [-0.6, -1.6, 0] }, { ms: 800 }]],
+  ['neutra-medio', 'cotidianas-neutralizacion', [{ vista: 1 }, { js: `const b = () => [...document.querySelectorAll('#barra button')].find((x) => /Gota de base/.test(x.textContent)); let n = 0; const f = () => { b().click(); if (++n < 5) setTimeout(f, 600); }; f();` }, { ms: 3300 }]],
+  ['rendimiento-disuelve', 'estequiometria-rendimiento', [{ t: 4.1 }]], ['rendimiento-filtra', 'estequiometria-rendimiento', [{ t: 10.2 }]], ['rendimiento-seca', 'estequiometria-rendimiento', [{ t: 13.9 }]],
   ['termica', 'generacion-generador', [{ carrusel: 2 }, { ms: 900 }]],
 ];
 const LISTA = arg('lista', '');
@@ -68,6 +72,11 @@ async function paso(p) {
   if (p.t !== undefined) { await esperar(500); return c.eval(`document.querySelector('.reproductor').fijar(${p.t})`); }
   if (p.vista !== undefined) return c.eval(`(()=>{const g=document.querySelector('#barra [data-vistas]')||document.querySelector('#barra .seg, #barra .chips, #panel .seg'); if(!g||!g.children[${p.vista}]) throw new Error('no hay vista ${p.vista}'); g.children[${p.vista}].click();})()`);
   if (p.js) return c.eval(`(()=>{${p.js}})()`);
+  if (p.toca) { // un toque de verdad en ese punto de la escena
+    const [x, y] = await c.eval(`(()=>{const a=__em3d, v=new (a.camera.position.constructor)(${p.toca}).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return [r.left+(v.x+1)/2*r.width, r.top+(1-v.y)/2*r.height];})()`);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await c.enviar('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+    return esperar(200);
+  }
   if (p.carrusel) return c.eval(`__em3d.carrusel.paso(${p.carrusel})`);
   return esperar(p.ms);
 }

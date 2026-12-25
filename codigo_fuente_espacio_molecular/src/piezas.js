@@ -215,6 +215,8 @@ function comun(tl, clave, hacer) {
 }
 const enGrupo = (tl, { x = 0, y = 0, z = 0, padre = tl.raiz } = {}) => { const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g); return g; };
 const pieza = (geo, m, padre, x = 0, y = 0, z = 0, orden = 0) => { const o = conFondo(new THREE.Mesh(geo, m)); o.position.set(x, y, z); o.renderOrder = orden; padre.add(o); return o; };
+// zona que se toca aunque no se vea ni se dibuje: para lo que en el celular queda más chico que un dedo
+export const zonaToque = (tl, w, a, d, padre, x = 0, y = 0, z = 0) => pieza(tl.guardar(new THREE.BoxGeometry(w, a, d)), comun(tl, 'zona', () => new THREE.MeshBasicMaterial({ visible: false })), padre, x, y, z);
 export const sinToque = (o) => { o.traverse((q) => { q.raycast = () => {}; }); return o; };
 
 /* ---------- varias formas en una sola malla ---------- */
@@ -558,6 +560,17 @@ export function balanzaDigital(tl, { x = 0, y = 0, z = 0, ancho = 3.6, alto = 0.
   return { g, plato, arriba: y + alto + (cuadrado ? 0.03 + cuadrado[1] : 0.12) };
 }
 // Termómetro de vidrio: bulbo abajo, tubo delgado y columna de alcohol teñido. El origen queda en la punta del bulbo; rayas sin números
+// balanza de brazos: viga más gruesa al centro, platillo con reborde y sus tres hilos (cuelgan de y = alto; el platillo, en y = 0)
+export function geoViga(largo, alto, fondo) {
+  const X = largo / 2, a = alto / 2, s = new THREE.Shape([[-X, -a * 0.45], [0, -a], [X, -a * 0.45], [X, a * 0.45], [0, a], [-X, a * 0.45]].map(([x, y]) => V2(x, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: fondo, bevelEnabled: false }); g.translate(0, 0, -fondo / 2); return g;
+}
+export const geoPlatillo = (r) => torno([[0, 0], [r * 0.5, 0.01], [r * 0.86, r * 0.05], [r, r * 0.12], [r * 1.03, r * 0.135], [r * 0.98, r * 0.15], [r * 0.83, r * 0.085], [r * 0.48, r * 0.045], [0, r * 0.035]]);
+export const geoHilos = (r, alto, grueso = 0.022) => juntar([0, 1, 2].map((i) => {
+  const a = Math.PI / 2 + (i / 3) * Math.PI * 2, A = new THREE.Vector3(Math.cos(a) * r, r * 0.13, Math.sin(a) * r), d = new THREE.Vector3(0, alto, 0).sub(A), c = new THREE.CylinderGeometry(grueso, grueso, d.length(), 6);
+  c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); return [c, A.addScaledVector(d, 0.5).toArray()];
+}));
+
 export const geoTermometro = (r, alto) => torno([...arcoTubo(r * 1.5, r), [r, alto - r * 0.8], [r * 0.7, alto - r * 0.25], [0, alto]], LIVIANO ? 14 : 20);
 const arcoTubo = (R, r) => Array.from({ length: 8 }, (_, i) => { const t = (i / 7) * (Math.PI - Math.asin(Math.min(1, r / R))); return [i ? R * Math.sin(t) : 0, R * (1 - Math.cos(t))]; });
 /** poner(k): columna de 0 (en el bulbo) a 1 (arriba) */
@@ -675,6 +688,10 @@ export function cristales(tl, { tipo = 'cubo', n = 30, color = '#F5F7FA', materi
   return { malla: c.malla, mat: m, poner: (f) => c.poner(f, 1, (i) => giros[i]) };
 }
 
+/* ---------- clavo de hierro ---------- */
+// De una pieza: punta, vástago y cabeza. Mide 3,2 de alto con el origen a 1,75 de la punta
+export const geoClavo = () => torno([[0, -1.75], [0.14, -1.33], [0.14, 1.31], [0.2, 1.34], [0.35, 1.36], [0.37, 1.39], [0.37, 1.43], [0.34, 1.46], [0, 1.47]], LIVIANO ? 14 : 20);
+
 /* ---------- burbujas, vapor y humo ---------- */
 // Burbujas de un gas: nacen siempre en los mismos puntos, crecen al subir y se rompen en la superficie. Solo se ven con fuerza > 0:
 // las pide la escena cuando hay un gas que se produce o un líquido que hierve; disolver no hace burbujas.
@@ -736,7 +753,7 @@ export function sombras(tl, y, lugares, padre = tl.raiz) {
   o.userData.decorado = true; return sinToque(o);
 }
 /** Mesón con cantos redondeados: la cubierta queda en y. tono: madera (por defecto) o { liso: '#color' } · apoyos: como en sombras() */
-export function mesa(tl, { ancho = 10, fondo = 3, alto = 0.3, x = 0, y = 0, z = 0, tono = undefined, liso = null, apoyos = [], padre = tl.raiz } = {}) {
+export function mesa(tl, { ancho = 10, fondo = 3, alto = 0.3, x = 0, y = 0, z = 0, tono = '#CDB08A', liso = null, apoyos = [], padre = tl.raiz } = {}) {
   const g = enGrupo(tl, { x, y, z, padre }), geo = cajita(ancho, alto, fondo, Math.min(0.12, alto * 0.4));
   if (!liso) { const U = geo.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * Math.max(1, ancho / 5), U.getY(i)); }
   const tabla = pieza(tl.guardar(geo), liso ? comun(tl, 'mesa|' + liso, () => new THREE.MeshStandardMaterial({ color: liso, roughness: 0.6 })) : matMadera(tl, tono), g, 0, -alto / 2, 0);
