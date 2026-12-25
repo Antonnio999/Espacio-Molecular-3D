@@ -213,8 +213,10 @@ export async function correr(h) {
   /* ---------- 5. la clase de ejemplo del plan, con clics de verdad ---------- */
   async function clase() {
     log(`\n== Clase de ejemplo ${T} ==`);
-    await docente(false); await ir('inicio-tarjetas', 900);
+    await docente(false); await ir('inicio-tarjetas', 900); await js('__em3d.reiniciarTicket()'); // en la misma sección el ticket conserva lo ya mostrado: cada tamaño parte con uno nuevo
     let n = 0; const toca = async (sel, txt = '', pausa = 700) => { n++; await clic(sel, txt, { pausa }); };
+    // cuántas opciones se VEN verdes en cada pregunta (el fondo pintado, no solo la clase)
+    const marcadas = () => js(`(()=>{const p=document.createElement('i');p.style.background='var(--ok-suave)';document.getElementById('app').append(p);const v=getComputedStyle(p).backgroundColor;p.remove();return [...document.querySelectorAll('#ticket .tk-preg')].map(f=>[...f.querySelectorAll('.tk-op')].filter(b=>getComputedStyle(b).backgroundColor===v).length).join();})()`);
     const avPag = async (pausa = 700) => { n++; await tecla('PageDown', pausa); };
     const fin = async () => { for (let i = 0; i < 12 && await js('__em3d.momentos.animando()'); i++) { await js('__em3d.momentos.completar()'); await esperar(100); } };
     await toca('.pt-docente'); comprobar(await ve('.ec-lista'), 'la portada abre «Elegir la clase»');
@@ -230,7 +232,7 @@ export async function correr(h) {
     await toca('#docMas'); await toca('#docMasCaja .cl-op', 'Ticket de salida', 800);
     comprobar(await js(`!!document.querySelector('#ticket .proyectado')`) && await ve('#ticket .mostrar-resp'), 'el ticket abre ya proyectado y con «Mostrar respuesta»');
     await toca('#ticket .mostrar-resp', '', 400); await toca('#ticket .mostrar-resp', '', 400);
-    comprobar((await js(`document.querySelectorAll('#ticket .preg-res').length`)) === 2, 'las dos respuestas'); await captura(`clase-4-ticket_${T}`);
+    comprobar((await js(`document.querySelectorAll('#ticket .preg-res').length`)) === 2, 'las dos respuestas'); comprobar(await marcadas() === '1,1', 'cada pregunta deja una sola opción pintada de verde'); await captura(`clase-4-ticket_${T}`);
     await toca('#ticket .dlg-x', '', 400);
     (med.clase ||= {})[T] = n; guardar();
     comprobar(n <= 20 && await enModo(), `la clase completa toma ${n} clics (meta: 20 o menos; en la 1.3.0, 31)`);

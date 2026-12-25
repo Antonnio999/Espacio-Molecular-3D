@@ -89,8 +89,8 @@ html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--tin
 button, input, select { font-family: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
-/* apagado, igual para todos. Los contadores en su tope llevan aria-disabled: siguen recibiendo el foco y el clic para explicar por qué no se puede */
-#app :is(.btn, .segb, .cb, .cnt-b, .pq-nav, .baccion, .vbtn, .rp-b, .cr-f):is(:disabled, [aria-disabled="true"]) { background: var(--gris); color: var(--suave); border: 1px dashed var(--borde-control); box-shadow: none; cursor: default; }
+/* apagado, igual para todos (menos las opciones del ticket: al bloquearse muestran cuál era la buena, en verde, y la mala, en rojo). Los contadores en su tope llevan aria-disabled: siguen recibiendo el foco y el clic para explicar por qué no se puede */
+#app :is(.btn, .segb, .cb, .cnt-b, .pq-nav, .baccion, .vbtn, .rp-b, .cr-f):is(:disabled, [aria-disabled="true"]):where(:not(.tk-op)) { background: var(--gris); color: var(--suave); border: 1px dashed var(--borde-control); box-shadow: none; cursor: default; }
 svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 sub, sup { font-size: 0.72em; line-height: 0; }
 svg.diag, svg.moller, svg.den { stroke: none; }
@@ -1233,7 +1233,7 @@ img, a { -webkit-user-drag: none; }
 .tk-op[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
 .tk-op.buena { border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok); background: var(--ok-suave); }
 .tk-op.mala { border-color: var(--alerta); box-shadow: inset 0 0 0 2px var(--alerta); }
-.tk-op:disabled { opacity: 1; }
+.tk-op:disabled { cursor: default; }
 .tk-semaforo { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .tk-semaforo .btn[aria-pressed="true"] { border-color: var(--vivo); box-shadow: inset 0 0 0 2px var(--vivo); }
 .tk-cuenta { align-self: flex-end; margin-top: -6px; color: var(--suave); font-weight: 700; }
