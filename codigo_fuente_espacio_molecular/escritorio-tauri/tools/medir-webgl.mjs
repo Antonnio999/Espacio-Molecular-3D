@@ -37,6 +37,10 @@ const ESCENAS = [
   ['atmosfera', 'cotidianas', 'atmosfera', 0], ['lluvia', 'cotidianas', 'atmosfera', 0, 'Lluvia ácida'], ['esmog', 'cotidianas', 'atmosfera', 0, 'Esmog'],
   ['carbono', 'vida', 'carbono', 0], ['nitrogeno', 'vida', 'nitrogeno', 0], ['tierra', 'vida', 'tierra', 0], ['traza', 'vida', 'traza', 0], ['recursos', 'vida', 'recursos', 0], ['neutralizacion', 'cotidianas', 'neutralizacion', 0],
   ['rendimiento', 'estequiometria', 'rendimiento', 0], ['llama', 'experimentos', 'llama', 0], ['generador', 'generacion', 'generador', 0],
+  // centrales en marcha, panel, pila y experimentos históricos (1.4.1)
+  ...['agua', 'viento', 'vapor', 'nuclear', 'geotermica'].map((n, i) => ['gen-' + n, 'generacion', 'generador', i, 'Hacer girar']),
+  ['panel', 'generacion', 'panel', 0, 'Pasar el día'], ['pila', 'generacion', 'pila', 0, 'Conectar la pila'], ['limones', 'generacion', 'pila', 2, 'Conectar la pila'],
+  ['fotosintesis', 'estequiometria', 'fotosintesis', 0, 'Hacer fotosíntesis'], ['thomson', 'modelos', 'thomson', 0], ['millikan', 'modelos', 'millikan', 0], ['chadwick', 'modelos', 'chadwick', 0, 'Lanzar'],
 ].filter(([n]) => !SOLO.length || SOLO.includes(n));
 
 // Los números solo sirven con el PC libre: si otro programa usa la tarjeta de video, no se mide (--forzar para saltarlo).

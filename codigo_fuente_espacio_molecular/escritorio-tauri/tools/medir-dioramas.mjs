@@ -6,6 +6,7 @@
 //   --lista=lab                  las escenas de laboratorio (sin esto, los dioramas); --lista=todo, ambas
 //   --vistas=salar,planta        solo esas (por su nombre o el de su sección)
 //   --tamanos=1366x768,390x844   --temas=claro,noche   --tactil=si (celular de verdad: formas livianas)
+//   --panel=cerrado              con «Leer» cerrado: se ve la escena entera
 //   --limpia=si                  sin interfaz ni letreros (para mirar las siluetas)
 //   --docente=si                 el primer momento del Modo docente de cada sección, ya terminado; --docente=entrada, lo que se ve al entrar
 //   --archivo=dist/antes.html    otra compilación, para comparar
@@ -77,10 +78,18 @@ const LAB = [
   ['pila-fin', 'generacion-pila', [{ t: 99 }]], ['limon', 'generacion-pila', [{ carrusel: 1 }, { t: 99 }]], ['limones', 'generacion-pila', [{ carrusel: 2 }, { t: 99 }]],
   ['foto', 'estequiometria-fotosintesis', []], ['foto-medio', 'estequiometria-fotosintesis', [{ t: 4 }]], ['foto-fin', 'estequiometria-fotosintesis', [{ t: 99 }]],
   ['thomson', 'modelos-thomson', []], ['millikan', 'modelos-millikan', []], ['chadwick', 'modelos-chadwick', []],
+  ['foto-6mol', 'estequiometria-fotosintesis', ['6 mol', { t: 99 }]], ['foto-6mol-antes', 'estequiometria-fotosintesis', ['6 mol']],
+  ['thomson-placas', 'modelos-thomson', ['Encender placas con carga', { ms: 1800 }]], ['thomson-canales', 'modelos-thomson', ['Rayos canales de Goldstein', { ms: 1200 }]], ['thomson-modelo', 'modelos-thomson', ['Modelo']],
+  ['millikan-flota', 'modelos-millikan', [{ js: '__em3d.ganchos.momento(2)' }]], ['millikan-notas', 'modelos-millikan', [{ js: '__em3d.ganchos.momento(3)' }]],
+  ['chadwick-anda', 'modelos-chadwick', [{ t: 6 }]], ['chadwick-placas', 'modelos-chadwick', ['Placas cargadas', { t: 6 }]], ['chadwick-sin', 'modelos-chadwick', ['Bloque de parafina', { t: 6 }]],
   ['pan-molde', 'estequiometria-limitante', []], ['sandwich', 'estequiometria-limitante', [{ t: 99 }]], ['limitante-g', 'estequiometria-limitante', [{ vista: 2 }, { t: 3 }]],
 ];
+// las 50 secciones que no se rehicieron en las Oleadas 2 a 4, tal como se ven al entrar: para mirarlas de una vez (--lista=catalogo)
+const CATALOGO = `circuitos-casa circuitos-circuito cargas-riesgos cargas-electroscopio generacion-matriz experimentos-electrica cotidianas-rapidez materia-mezclas sustancias-zoom modelos-cuatro tabla-historia estequiometria-formula estequiometria-proporciones
+  libre desafios atomo-particulas tabla-tabla3d fuerzas-geometria entorno-aire experimentos-globo nomenclatura-clasificar nomenclatura-fabrica nomenclatura-estados enlace-metalico cotidianas-tipos modelos-democrito
+  entorno-universo entorno-cuerpo entorno-corteza entorno-chon entorno-bio vida-cadenas modelos-rutherford modelos-bohr modelos-cuantico atomo-armar atomo-isotopos sustancias-clasificar sustancias-alotropos enlace-formacion enlace-octeto enlace-prediccion enlace-covalente enlace-ionico enlace-redes fuerzas-polaridad fuerzas-puentes fuerzas-dipolo nomenclatura-formacion nomenclatura-nombres`.split(/\s+/).map((s) => [s, s, []]);
 const LISTA = arg('lista', '');
-const VISTAS = (LISTA === 'lab' ? LAB : LISTA === 'todo' ? [...DIORAMAS, ...LAB] : DIORAMAS).filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);
+const VISTAS = (LISTA === 'catalogo' ? CATALOGO : LISTA === 'lab' ? LAB : LISTA === 'todo' ? [...DIORAMAS, ...LAB] : DIORAMAS).filter(([n, s]) => (!QUE.length ? LISTA === 'catalogo' || !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);
 
 fs.mkdirSync(SALIDA, { recursive: true });
 const nav = await abrirEdge({ aqui: AQUI, pagina: path.resolve(AQUI, '..', arg('archivo', 'dist/Espacio_Molecular_3D.html')), puerto: Number(arg('puerto', '9339')), prefijo: 'dioramas', tactil: TACTIL });
@@ -126,6 +135,7 @@ for (const tema of TEMAS) {
       await ir('inicio-tarjetas', 60);
       await ir(seccion, 350);
       if (DOCENTE && !ENTRADA) { await c.eval('__em3d.momentos.ir(0)'); await esperar(200); await c.eval('__em3d.momentos.completar()'); }
+      if (arg('panel', '') === 'cerrado') { await c.eval(`(()=>{ if (__em3d.panelTamano() !== 'cerrado') document.getElementById('btnOcultar').click(); })()`); await esperar(500); }
       for (const p of pasos) { await paso(p); await esperar(150); }
       if (LIMPIA) await c.eval(`(()=>{__em3d.letreros.poner('ninguno'); if(!document.getElementById('app').classList.contains('sin-ui')) document.getElementById('btnEsconder').click(); let e=document.getElementById('solo3d'); if(!e){e=document.createElement('style'); e.id='solo3d'; e.textContent='#app > *:not(#lienzo){visibility:hidden !important}'; document.head.append(e);} __em3d.reencuadrar();})()`);
       await quieta(2500, 500);

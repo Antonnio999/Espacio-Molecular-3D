@@ -9,6 +9,7 @@ import { escenaCuatro } from './escenas/cuatro.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
 import { escenaMillikan, escenaChadwick } from './escenas/carga_neutron.js';
+import { tuboRayos } from './escenas/tubo_rayos.js';
 
 // escenas nuevas que se manejan solas (actualizar, salir)
 const ESCENAS = { cuatro: escenaCuatro, leyes: escenaLeyes, millikan: escenaMillikan, chadwick: escenaChadwick };
@@ -57,12 +58,14 @@ function electron(r = 0.14) {
 // dibujar(app, v) arma la escena en est.g · extra(caja, v) pone lo propio de esa vista en el panel
 function conPar(app, { dibujar, extra, antes = [], despues = [] }) {
   const caja = h('div', { class: 'par-extra' });
-  const poner = (v) => { liberarGrupo(app, est.g); app.ficha.ocultar(); app.limitarGiro(null); app.soltarEncuadre(); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
+  const poner = (v) => { soltarPiezas(); liberarGrupo(app, est.g); app.ficha.ocultar(); app.limitarGiro(null); app.soltarEncuadre(); dibujar(app, v); caja.innerHTML = ''; extra(caja, v); };
   const seg = segmentado([['experimento', 'Experimento'], ['modelo', 'Modelo']], 'experimento', poner, 'par-vista');
   seg.setAttribute('aria-label', 'Experimento o modelo');
   app.panel.append(...antes, seccion('Vista', seg), caja, ...despues);
   poner('experimento');
 }
+// lo que una vista armó con las piezas del laboratorio se suelta antes de cambiar de vista y al salir
+function soltarPiezas() { if (est.des) { est.des.forEach((x) => x.dispose()); est.des = null; } }
 function lienzo(datos) {
   est = datos;
   const g = new THREE.Group(); grupo.add(g); est.g = g;
@@ -374,29 +377,26 @@ function dalton(app) {
 function thomsonEscena(app, vistaT) {
   const g = lienzo({ vista: vistaT, placas: false, haz: [] });
   if (vistaT === 'experimento') {
-    const tubo = propia(new THREE.CylinderGeometry(1.7, 1.7, 15, 48, 1, true), new THREE.MeshStandardMaterial({ color: '#BFD7EA', transparent: true, opacity: 0.16, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
-    tubo.rotation.z = Math.PI / 2; g.add(tubo);
-    const catodo = new THREE.Mesh(GEO.cil, matColor('#3A3F4A')); catodo.scale.set(1.1, 0.25, 1.1); catodo.rotation.z = Math.PI / 2; catodo.position.x = -7.2; g.add(catodo);
-    const anodo = propia(new THREE.TorusGeometry(0.9, 0.12, 12, 40), matColor('#C8803C')); anodo.rotation.y = Math.PI / 2; anodo.position.x = -4.8; g.add(anodo);
-    const pantalla = propia(new THREE.CircleGeometry(1.65, 48), new THREE.MeshStandardMaterial({ color: '#D9F7D0', emissive: '#7BE07B', emissiveIntensity: 0.25, side: THREE.DoubleSide }));
-    pantalla.rotation.y = -Math.PI / 2; pantalla.position.x = 7.4; g.add(pantalla);
-    const pmas = new THREE.Mesh(new THREE.BoxGeometry(4, 0.12, 2), matColor('#E5484D')); pmas.position.set(0, 1.2, 0); pmas.userData.propio = true;
-    const pmen = new THREE.Mesh(new THREE.BoxGeometry(4, 0.12, 2), matColor('#2B6FE0')); pmen.position.set(0, -1.2, 0); pmen.userData.propio = true;
-    g.add(pmas, pmen);
-    est.plMas = pmas; est.plMen = pmen;
-    [['Cátodo (−)', -7.2, -2.6], ['Ánodo (+)', -4.8, 2.6], ['Placa +', 0, 2.3], ['Placa −', 0, -2.3], ['Pantalla', 7.4, 2.6]].forEach(([t, x, y]) => { const s = etq(t, 0.42); s.position.set(x, y, 0); g.add(s); });
+    est.des = [];
+    tuboRayos(g, (x) => { est.des.push(x); return x; });
+    const pantalla = propia(new THREE.CylinderGeometry(1.62, 1.62, 0.07, 48).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#D9F7D0', emissive: '#7BE07B', emissiveIntensity: 0.25 }));
+    pantalla.position.x = 7.4; g.add(pantalla);
+    [['Cátodo (−)', -7.3, -2.4], ['Ánodo (+)', -4.8, 2.6], ['Placa +', 0, 2.6], ['Placa −', 0, -2.4], ['Pantalla', 7.4, 2.6]].forEach(([t, x, y]) => { const s = etq(t, 0.42); s.position.set(x, y, 0); g.add(s); });
     est.punto = new THREE.Mesh(GEO.esfera, new THREE.MeshBasicMaterial({ color: '#4CE04C' }));
     est.punto.userData.soloMat = true; est.punto.scale.setScalar(0.22); est.punto.position.set(7.35, 0, 0); g.add(est.punto);
-    const inst = new THREE.InstancedMesh(GEO.esferaB, matColor(col.electron, { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.8 }), 140);
+    const bolita = () => new THREE.SphereGeometry(1, 10, 7); // son muchas y muy chicas
+    const inst = new THREE.InstancedMesh(bolita(), matColor(col.electron, { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.8 }), 140);
+    inst.userData.soloGeo = true;
     g.add(inst); est.inst = inst;
     for (let i = 0; i < 140; i++) est.haz.push({ x: -7 + (i / 140) * 14, y: rnd(-0.05, 0.05), z: rnd(-0.05, 0.05), vy: 0 });
     // rayos canales (Goldstein): partículas positivas que van hacia el cátodo y lo atraviesan por sus perforaciones
-    const instC = new THREE.InstancedMesh(GEO.esferaB, matColor(col.proton, { emissive: new THREE.Color('#E5484D'), emissiveIntensity: 0.7 }), 70);
+    const instC = new THREE.InstancedMesh(bolita(), matColor(col.proton, { emissive: new THREE.Color('#E5484D'), emissiveIntensity: 0.7 }), 70);
+    instC.userData.soloGeo = true;
     instC.visible = false; g.add(instC); est.instC = instC; est.canal = [];
     for (let i = 0; i < 70; i++) est.canal.push({ x: rnd(-7.5, 4), y: rnd(-0.6, 0.6), z: rnd(-0.6, 0.6), vy: 0 });
     const brilloC = propia(new THREE.CircleGeometry(1.6, 40), new THREE.MeshStandardMaterial({ color: '#FFD0D0', emissive: '#FF5A5A', emissiveIntensity: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
     brilloC.rotation.y = Math.PI / 2; brilloC.position.x = -7.48; brilloC.visible = false; g.add(brilloC); est.brilloC = brilloC;
-    const etC = etq('← Rayos canales (+)', 0.42, { color: '#B4232C', borde: '#F2C1C4' }); etC.position.set(-4.3, -3.2, 0); etC.visible = false; g.add(etC); est.etC = etC;
+    const etC = etq('← Rayos canales (+)', 0.42, { color: '#B4232C', borde: '#F2C1C4' }); etC.position.set(-3.4, -2.4, 0); etC.visible = false; g.add(etC); est.etC = etC;
     // los rayos canales aparecen después: el encuadre también les deja sitio
     etC.visible = true; encuadrarVisible(app, g, [0.05, 0.3, 1]); etC.visible = false;
   } else {
@@ -1057,7 +1057,7 @@ export const modelos = {
   salir(app) {
     if (tablero) { tablero.quitar(); tablero = null; }
     if (est.esc && est.esc.salir) est.esc.salir();
-    liberarGrupo(app, grupo); grupo = null; est = {}; dibBohr = null;
+    soltarPiezas(); liberarGrupo(app, grupo); grupo = null; est = {}; dibBohr = null;
   },
   actualizar(app, dt, t) {
     if (!grupo) return;

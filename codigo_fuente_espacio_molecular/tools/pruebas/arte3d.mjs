@@ -12,7 +12,7 @@
 //   - una pieza del laboratorio (src/piezas.js) pasa su tope de triángulos o de dibujos, tiene un número roto, no queda apoyada, o al
 //     salir de la escena deja algo sin soltar; o un líquido se sale de su envase, no hace menisco o marca otra altura,
 //   - en una central del generador algo se mueve, corre o brilla con el imán quieto; la turbina no calza con la correa; o al cambiar de
-//     central queda algo sin soltar,
+//     central queda algo sin soltar; o el tubo de Thomson pasa su tope, se lleva los toques o no se suelta entero,
 //   - el velo de aire se puede tocar o aleja la cámara, o las copias de una malla no siguen a sus objetos.
 import './sin-navegador.mjs'; // el paisaje pregunta al cargarse si está en un celular
 import * as THREE from 'three';
@@ -22,6 +22,7 @@ import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
+import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
 import * as L from '../../src/piezas.js';
 import { nube as bolitasNube } from '../../src/modos/escenas/reac_comun.js';
 import { DE as CENTRAL, POLEA, generador } from '../../src/modos/escenas/centrales.js';
@@ -225,6 +226,7 @@ const PIEZAS = {
   granos: [(t) => { const c = L.cristales(t, { tipo: 'grano', n: 60 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1300, 1, false], trozos: [(t) => { const c = L.cristales(t, { tipo: 'trozo', n: 12 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1000, 1, false],
   burbujas: [(t) => { const b = L.burbujas(t); b.poner(2, 0, 2); return b.malla; }, 8000, 1, false], velo: [(t) => { const v = L.velo(t); v.vivir(2, 1); return v.malla; }, 60, 1, false], humo: [(t) => { const v = L.humo(t); v.vivir(2, 1); return v.malla; }, 60, 1, false],
   mesa: [(t) => L.mesa(t, { ancho: 12, fondo: 3, apoyos: [[0, 0, 1], [3, 0, 1]] }).g, 400, 2, false],
+  poste: [(t) => new THREE.Mesh(t.guardar(L.geoPoste(3)), t.guardar(new THREE.MeshStandardMaterial())), 700, 1, false],
   alambre: [(t) => { const g = new THREE.Group(); g.add(new THREE.Mesh(t.guardar(L.geoAlambre(L.codos([[0, 0, 0], [0, 2, 0], [3, 2, 0], [3, 0, 0]], 0.4))), t.guardar(new THREE.MeshStandardMaterial()))); return g; }, 1100, 1, false],
   pinza: [(t) => new THREE.Mesh(t.guardar(L.geoPinza()), t.guardar(new THREE.MeshStandardMaterial())), 450, 1, false], medidor: [(t) => L.medidorAguja(t).g, 1700, 4, false],
   fila: [(t) => { const f = L.fila(t, L.codos([[0, 0, 0], [0, 2, 0], [3, 2, 0]]), 12, t.guardar(new THREE.MeshStandardMaterial())); f.poner(0.3); return f.malla; }, 3400, 1, false],
@@ -275,6 +277,14 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
   ok(a.length() < 1e-9 && b.distanceTo(new THREE.Vector3(3, 0, 0)) < 1e-9 && c.getSpacedPoints(60).every((p) => p.x > -1e-6 && p.x < 3 + 1e-6 && p.y > -1e-6 && p.y < 2 + 1e-6), 'el cable con codos une sus dos puntas sin salirse');
   let bien = f.malla.count === 6; for (let i = 0; i < 6; i++) { f.malla.getMatrixAt(i, M); const [x, y] = [M.elements[12], M.elements[13]]; bien = bien && x > -1e-6 && x < 3.001 && y > -1e-6 && y < 2.001; } ok(bien, 'las bolitas corren por el cable, y solo las que se piden');
   const m = L.medidorAguja(t); ok(m.aguja.rotation.z > 0.9, 'el medidor parte en cero'); m.poner(1); ok(m.aguja.rotation.z < -0.9, 'y la aguja llega al otro lado');
+}
+{ // los experimentos históricos: el tubo de Thomson se suelta entero y deja paso al haz
+  const g = new THREE.Group(), des = []; let soltados = 0; tuboRayos(g, (x) => { des.push(x); return x; });
+  let tris = 0, dibujos = 0; g.traverse((o) => { if (o.isMesh) { dibujos++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } });
+  ok(dibujos <= 16 && tris < 18000, `el tubo de rayos catódicos: ${dibujos} dibujos y ${Math.round(tris)} triángulos`);
+  const ray = new THREE.Raycaster(); g.updateMatrixWorld(true); let toca = 0; g.traverse((o) => { if (o.isMesh) toca += ray.intersectObject(o, false).length; }); ok(toca === 0, 'el tubo no se lleva los toques');
+  const suyos = new Set(des); let sueltos = 0; g.traverse((o) => { if (o.isMesh && (!suyos.has(o.geometry) || !(suyos.has(o.material) || o.userData.derivado))) sueltos++; }); ok(sueltos === 0, 'todo lo del tubo queda anotado para soltarse');
+  des.forEach((x) => { x.addEventListener('dispose', () => soltados++); x.dispose(); }); ok(soltados >= des.length, 'y se suelta entero');
 }
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');

@@ -5,7 +5,14 @@ import { h, seccion, boton, interruptor, reproductor, aviso, IC } from '../../ui
 import { flecha, ponerFlecha } from '../../graficos.js';
 import { texto, ecuacionFija } from '../comun.js';
 import { texturaSuave } from './util.js';
-import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
+import { cierre, conPartes, cajaDe, v3, dec } from './taller.js';
+import { torno, juntar, cajita, copias, codos, geoAlambre, geoPoste, mesa, matMetal, matMadera, sinToque } from '../../piezas.js';
+import { vidrio } from '../../arte3d.js';
+import { LIVIANO } from '../../dispositivo.js';
+
+const acostar = (geo) => geo.rotateZ(-Math.PI / 2); // lo torneado hacia arriba queda mirando a la derecha
+const bolita = () => new THREE.SphereGeometry(1, LIVIANO ? 10 : 16, LIVIANO ? 7 : 11);
+const fijo = (tl, piezas, mat, padre) => sinToque(tl.malla(tl.guardar(juntar(piezas)), mat, 0, 0, 0, padre)); // lo que no se mueve ni se toca, en una malla
 
 /* ---------- Millikan ---------- */
 // gota de 3,3 × 10⁻¹⁵ kg entre placas separadas 5 mm: flota cuando q · V / d = m · g
@@ -14,36 +21,63 @@ const E = 1.6;
 const vFlota = (n) => MGD / (E * n);
 const VMAX = 1100;
 
+const MESON_M = -3.8;
+// placa de esquinas redondas, de 7 × 3; con hoyo, por donde entran las gotas
+function geoPlacaM(hoyo) {
+  const [x, y, r] = [3.5, 1.5, 0.9], s = new THREE.Shape();
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+  if (hoyo) { const h = new THREE.Path(); h.absarc(0, 0, 0.17, 0, Math.PI * 2, true); s.holes.push(h); }
+  const b = 0.04; // el canto matado queda dentro de la medida
+  return new THREE.ExtrudeGeometry(s, { depth: 0.3 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: LIVIANO ? 6 : 10 }).translate(0, 0, -0.15 + b).rotateX(-Math.PI / 2);
+}
+// el aparato: cámara de placas, rociador, microscopio y fuente de voltaje, todo apoyado en el mesón
+function aparatoMillikan(tl, { metal, oscuro, aceite, RY0, RY1 }) {
+  const H = MESON_M, laton = matMetal(tl, 'metal', '#B9A06A'), cil = (r, h, x, y, z = 0, giro) => [new THREE.CylinderGeometry(r, r, h, 16), [x, y, z], giro];
+  mesa(tl, { ancho: 13.2, fondo: 3.8, alto: 0.3, x: -0.1, y: H, apoyos: [[0, 0, 3.2, 1.3], [-4.05, -0.75, 0.45, 0.35], [5, -0.35, 1.1, 0.7]] });
+  tl.malla(tl.guardar(geoPlacaM(true)), metal, 0, 2.75, 0); tl.malla(tl.guardar(geoPlacaM(false)), metal, 0, -2.75, 0);
+  // aisladores de loza entre las placas y patas cortas
+  fijo(tl, [-3.0, 3.0].flatMap((x) => [cil(0.11, 5.2, x, 0, -1.0), ...[-2.4, -1.2, 0, 1.2, 2.4].map((y) => [torno([[0.1, -0.12], [0.19, -0.05], [0.2, 0], [0.19, 0.05], [0.1, 0.12]], 16), [x, y, -1.0]])]), tl.mat({ color: '#E6DFD0', roughness: 0.35 }));
+  fijo(tl, [-2.9, 2.9].flatMap((x) => [-0.9, 0.9].map((z) => [torno([[0, 0], [0.3, 0], [0.3, 0.1], [0.17, 0.2], [0.15, 0.9], [0, 0.9]], 16), [x, H, z]])), oscuro);
+  // rociador: boquilla sobre el hoyo, frasco con aceite y pera de goma
+  fijo(tl, [[torno([[0.17, 2.9], [0.3, 2.9], [0.31, 2.98], [0.18, 3.06], [0.12, 3.2], [0.12, 3.44], [0.2, 3.5], [0.2, 3.58], [0, 3.58]], 20)], [torno([[0, 4.42], [0.25, 4.42], [0.27, 4.46], [0.27, 4.62], [0.22, 4.68], [0, 4.68]], 20)], cil(0.05, 1.0, -0.6, 4.55, 0, [0, 0, Math.PI / 2])], laton);
+  sinToque(tl.malla(tl.guardar(torno([[0, 3.6], [0.26, 3.61], [0.41, 3.76], [0.445, 3.96], [0.44, 4.02], [0, 4.02]])), aceite)).renderOrder = 2;
+  sinToque(tl.malla(tl.guardar(torno([[0.15, 3.54], [0.3, 3.56], [0.46, 3.74], [0.5, 3.98], [0.43, 4.22], [0.26, 4.38], [0.22, 4.46]])), tl.guardar(vidrio({ opacidad: 0.3 })))).renderOrder = 3;
+  fijo(tl, [[torno([[0, -0.62], [0.12, -0.61], [0.3, -0.5], [0.4, -0.25], [0.41, 0.02], [0.32, 0.3], [0.15, 0.48], [0.1, 0.62], [0, 0.62]]).rotateZ(-Math.PI / 2), [-1.62, 4.55, 0]]], tl.mat({ color: '#8E4B40', roughness: 0.75 }));
+  // microscopio acostado, con sus anillos y las perillas de enfoque
+  const pie = geoPoste(-0.5 - H, { r: 0.11, pie: 0.42 }); // la columna va junto a la cámara: bajo el microscopio quedan las cargas anotadas
+  fijo(tl, [[acostar(torno([[0, -6.4], [0.3, -6.4], [0.35, -6.34], [0.35, -6.08], [0.27, -6.02], [0.27, -5.86], [0.42, -5.8], [0.43, -5.74], [0.43, -4.8], [0.42, -4.74], [0.33, -4.7], [0.33, -4.46], [0.24, -4.4], [0.19, -4.12], [0, -4.12]]))], [pie, [-4.05, H, -0.75]], [cajita(1.75, 0.16, 0.24, 0.05), [-4.75, -0.56, -0.55]], [cajita(0.24, 0.2, 0.75, 0.05), [-4.05, -0.56, -0.7]], [cajita(0.5, 0.34, 0.6, 0.06), [-5.2, -0.45, -0.1]], [new THREE.CylinderGeometry(0.17, 0.17, 1.0, 18).rotateX(Math.PI / 2), [-4.98, -0.5, 0]]], oscuro);
+  fijo(tl, [...[-5.82, -4.76].map((s) => [acostar(torno([[0.4, -0.05], [0.46, -0.04], [0.46, 0.04], [0.4, 0.05]])), [s, 0, 0]]), [new THREE.CylinderGeometry(0.2, 0.2, 0.1, 18).rotateX(Math.PI / 2), [-4.98, -0.5, 0.5]]], laton);
+  // fuente de voltaje: caja, frente claro con su ranura y rayas cada 100 V
+  fijo(tl, [[cajita(1.7, 6.0, 0.5, 0.12), [5, -0.02, -0.45]], [cajita(2.1, 0.82, 1.2, 0.12), [5, H + 0.41, -0.35]], cil(0.09, RY1 - RY0 + 0.1, 5, 0, -0.08)], tl.mat({ color: '#4C586C', roughness: 0.5 }));
+  fijo(tl, [[cajita(1.34, 5.3, 0.06, 0.02), [5, 0, -0.18]]], tl.mat({ color: '#E9ECF1', roughness: 0.6 }));
+  fijo(tl, Array.from({ length: 12 }, (_, i) => [new THREE.BoxGeometry(i % 5 ? 0.13 : 0.24, 0.035, 0.012), [5 + 0.6 - (i % 5 ? 0.065 : 0.12), RY0 + (RY1 - RY0) * i / 11, -0.144]]), tl.mat({ color: '#33405A', roughness: 0.7 }));
+  const cable = (y, tono) => fijo(tl, [[geoAlambre(codos([[4.25, y * 0.8, -0.5], [3.88, y * 0.8, -0.5], [3.88, y, -0.5], [3.4, y, -0.5]], 0.2), 0.055)], cil(0.11, 0.14, 4.13, y * 0.8, -0.5, [0, 0, Math.PI / 2])], tl.mat({ color: tono, roughness: 0.5 }));
+  cable(2.75, '#B23A3A'); cable(-2.75, '#3A66B0');
+}
+
 function millikan(app, fin) {
   return (tl, zona) => {
     const st = { V: 0, n: 0, y: 0, medidas: [], arrastra: false, gota: 0 };
     const metal = tl.mat({ color: '#8C96A8', metalness: 0.7, roughness: 0.35 });
     const aceite = tl.mat({ color: '#E8A33B', roughness: 0.15, transparent: true, opacity: 0.95 });
     const oscuro = tl.mat({ color: '#2A3242', roughness: 0.5 });
-    tl.caja(7, 0.3, 3, metal, 0, 2.75, 0); tl.caja(7, 0.3, 3, metal, 0, -2.75, 0);
+    const RY0 = -2.2, RY1 = 2.2; // recorrido de la palanca del voltaje
+    aparatoMillikan(tl, { metal, oscuro, aceite, RY0, RY1 });
     tl.cartel('Placa positiva (+)', 0.42, -2.6, 3.35, 0, { color: '#C8323C' });
-    tl.cartel('Placa negativa (−)', 0.42, -2.6, -3.35, 0, { color: '#2B5FC8' });
-    // rociador y microscopio
-    tl.bola(0.55, oscuro, 0, 4.2, 0); tl.cil(0.16, 0.8, oscuro, 0, 3.45, 0);
-    tl.cartel('Rociador de aceite', 0.38, 2.4, 4.2, 0);
-    const tubo = tl.cil(0.42, 2.2, oscuro, -5.2, 0, 0); tubo.rotation.z = Math.PI / 2;
-    tl.cil(0.55, 0.3, metal, -4.0, 0, 0).rotation.z = Math.PI / 2;
-    tl.cartel('Microscopio', 0.38, -5.2, 0.95, 0);
+    tl.cartel('Placa negativa (−)', 0.42, 0, -3.42, 1.4, { color: '#2B5FC8' });
+        tl.cartel('Rociador de aceite', 0.38, 2.4, 4.2, 0);
+        tl.cartel('Microscopio', 0.38, -5.2, 0.95, 0);
     // gotas de fondo, cayendo
-    const fondo = [];
-    const tenue = tl.mat({ color: '#E8A33B', transparent: true, opacity: 0.3 });
-    for (let i = 0; i < 9; i++) fondo.push(tl.bola(0.08, tenue, -2.8 + (i * 1.37) % 5.6, 0, -0.9));
+    const fondo = copias(tl.guardar, bolita(), tl.mat({ color: '#E8A33B', transparent: true, opacity: 0.4 }), 9, tl.raiz);
     const gota = tl.bola(0.32, aceite, 0, 0, 0);
     const rotGota = tl.cartel('Gota con carga −', 0.4, 1.9, 0, 0.4);
     const fPeso = flecha('#5B667A', 0.06), fElec = flecha('#E0571F', 0.06);
     tl.raiz.add(fPeso, fElec);
     // palanca del voltaje (se arrastra)
-    const RY0 = -2.2, RY1 = 2.2;
-    tl.cil(0.09, RY1 - RY0, oscuro, 5, 0, 0);
-    const perilla = tl.bola(0.42, tl.mat({ color: '#1E6BFF', roughness: 0.3 }), 5, RY0, 0);
+    const perilla = tl.malla(tl.guardar(juntar([[torno([[0, -0.1], [0.38, -0.1], [0.42, -0.05], [0.42, 0.1], [0.36, 0.17], [0, 0.19]]).rotateX(Math.PI / 2), [0, 0, 0.1]], [cajita(0.6, 0.11, 0.16, 0.04), [0, 0, 0.32]]])), tl.mat({ color: '#1E6BFF', roughness: 0.35 }), 5, RY0, 0);
     const toque = tl.caja(1.6, RY1 - RY0 + 1, 1.2, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), 5, 0, 0);
-    const rotV = tl.cartel('Voltaje: 0 V', 0.48, 5, 3.1, 0);
-    const estado = tl.cartel('Suba el voltaje', 0.46, 0, -4.3, 0);
+    const rotV = tl.cartel('Voltaje: 0 V', 0.48, 5, 3.4, 0);
+    const estado = tl.cartel('Suba el voltaje', 0.46, 0, -5.0, 0);
 
     const desliza = h('input', { type: 'range', min: '0', max: String(VMAX), step: '1', value: '0', 'aria-label': 'Voltaje entre las placas', style: { width: '190px', accentColor: 'var(--vivo)' } });
     const lectura = h('b', { class: 'dk-v' }, '0 V');
@@ -102,7 +136,7 @@ function millikan(app, fin) {
     const enPalanca = (ray) => ray.intersectObject(toque, false).length > 0;
     const arrastrar = (ray) => { if (ray.ray.intersectPlane(P, p)) ponerV((p.y - RY0) / (RY1 - RY0) * VMAX); };
     return {
-      caja: () => cajaDe(-6.6, -4.8, 6.4, 4.9),
+      caja: () => cajaDe(-6.7, -5.3, 6.5, 4.9),
       alPasar: (ray) => enPalanca(ray),
       alPresionar(ray) { if (!enPalanca(ray)) return false; st.arrastra = true; arrastrar(ray); return true; },
       alArrastrar(ray) { if (st.arrastra) arrastrar(ray); },
@@ -119,7 +153,7 @@ function millikan(app, fin) {
         fElec.visible = largo > 0.08;
         if (fElec.visible) ponerFlecha(fElec, v3(0.22, st.y + 0.34, 0.3), v3(0.22, st.y + 0.34 + largo, 0.3));
         tl.escribir(estado, quieta ? '¡Flota! Las dos fuerzas son iguales' : vy < 0 ? (st.y <= -2.25 ? 'Llegó abajo: suba el voltaje' : 'Cae: gana el peso') : st.y >= 2.25 ? 'Llegó arriba: baje el voltaje' : 'Sube: gana la fuerza eléctrica');
-        fondo.forEach((g, i) => { g.position.y = 2.5 - ((t * (0.35 + (i % 3) * 0.12) + i * 0.9) % 5); });
+        fondo.poner((i) => [-2.8 + (i * 1.37) % 5.6, 2.5 - ((t * (0.35 + (i % 3) * 0.12) + i * 0.9) % 5), -0.6, 0.08]);
       },
     };
   };
@@ -139,6 +173,27 @@ const PASOS_EC = [
   { marcas: [6], nota: 'El neutrón sigue su camino hasta el detector' },
 ];
 
+const MESON_C = -4.3;
+// el banco: cada aparato sobre su columna, a la altura del haz
+function bancoChadwick(tl, { plomo, be }) {
+  const H = MESON_C, hierro = matMetal(tl), poste = (x, arriba, z = 0) => [geoPoste(arriba - H, { r: 0.1, pie: 0.52 }), [x, H, z]], XD = X.detector + 0.7;
+  mesa(tl, { ancho: 16.2, fondo: 2.9, alto: 0.3, x: 0.15, y: H, z: -0.1, apoyos: [[X.fuente, 0, 0.55, 0.5], [X.berilio, 0, 0.55, 0.5], [X.parafina - 0.15, -1.0, 0.55, 0.4], [XD - 0.15, 0, 0.55, 0.5], [5.05, -0.1, 1.1, 0.7]] });
+  fijo(tl, [poste(X.fuente, -0.75), poste(X.berilio, -1.16), poste(XD, -0.6), poste(X.parafina, -1.3, -1.05),
+    [cajita(0.66, 0.24, 1.0, 0.05), [X.berilio, -1.06, 0]], [cajita(1.7, 0.1, 2.0, 0.04), [X.parafina, -1.21, -0.28]], [cajita(0.8, 0.16, 0.9, 0.05), [XD, -0.62, 0]]], hierro);
+  // castillo de plomo abierto por delante: adentro se ve el disco de polonio y el canal por donde salen las alfa
+  const xf = X.fuente;
+  fijo(tl, [[cajita(1.3, 0.54, 1.3, 0.06), [xf, 0.48, 0]], [cajita(1.3, 0.54, 1.3, 0.06), [xf, -0.48, 0]], [cajita(0.4, 0.5, 1.28, 0.03), [xf - 0.45, 0, 0]], [cajita(1.28, 0.5, 0.4, 0.03), [xf, 0, -0.44]]], plomo);
+  fijo(tl, [[new THREE.CylinderGeometry(0.17, 0.17, 0.1, 20).rotateZ(Math.PI / 2), [xf - 0.2, 0, 0.1]]], tl.mat({ color: '#E0B23A', emissive: '#8A6A10', emissiveIntensity: 0.5, metalness: 0.4, roughness: 0.4 }));
+  sinToque(tl.malla(tl.guardar(cajita(0.36, 2.1, 1.4, 0.06)), be, X.berilio, 0.08, 0));
+  // detector: cámara con su ventana hacia el haz; un cable lleva la señal al contador
+  fijo(tl, [[acostar(torno([[0, 0], [0.52, 0], [0.54, 0.05], [0.72, 0.06], [0.74, 0.1], [0.74, 0.24], [0.7, 0.29], [0.62, 0.32], [0.62, 1.35], [0.58, 1.46], [0.4, 1.54], [0.36, 1.6], [0.36, 1.78], [0.3, 1.84], [0, 1.84]])), [X.detector - 0.2, 0, 0]], [cajita(1.9, 1.1, 1.1, 0.1), [5.05, H + 0.55, -0.1]]], tl.mat({ color: '#3F4B60', metalness: 0.35, roughness: 0.42 }));
+  fijo(tl, [[acostar(torno([[0.6, -0.05], [0.66, -0.04], [0.66, 0.04], [0.6, 0.05]])), [X.detector + 1.05, 0, 0]], ...[-0.5, 0.5].map((d) => [new THREE.CylinderGeometry(0.13, 0.15, 0.12, 18).rotateX(Math.PI / 2), [5.05 + d, H + 0.27, 0.5]])], matMetal(tl, 'metal', '#B9A06A'));
+  fijo(tl, [[cajita(1.5, 0.46, 0.05, 0.02), [5.05, H + 0.74, 0.46]]], tl.mat({ color: '#DDEFE3', roughness: 0.5 }));
+  fijo(tl, [[geoAlambre(codos([[X.detector + 1.2, -0.5, -0.2], [X.detector + 1.2, H + 0.35, -0.55], [5.9, H + 0.35, -0.45]], 0.5), 0.055)]], tl.mat({ color: '#66789A', roughness: 0.5 }));
+  // dónde queda el bloque cuando se saca
+  fijo(tl, [[cajita(1.7, 0.05, 1.7, 0.02), [REPISA.x, H + 0.025, 0.05]]], matMadera(tl, '#A9805A'));
+}
+
 function chadwick(app, fin) {
   return (tl, zona) => {
     const st = { dentro: true, placas: false, arrastra: false, meta: v3(X.parafina, 0, 0), conteo: -1, cerrado: false, preguntoNeutro: false };
@@ -148,31 +203,25 @@ function chadwick(app, fin) {
     const alfa = tl.mat({ color: '#E0B23A', emissive: '#8A6A10', emissiveIntensity: 0.4 });
     const neutro = tl.mat({ color: '#9AA3B2', transparent: true, opacity: 0.6 });
     const proton = tl.mat({ color: '#E5484D', emissive: '#801C20', emissiveIntensity: 0.35 });
-    tl.caja(1.3, 1.5, 1.3, plomo, X.fuente, 0, 0);
-    tl.caja(0.55, 2.2, 1.4, be, X.berilio, 0, 0);
-    const det = tl.cil(0.65, 1.8, tl.mat({ color: '#3A4558', metalness: 0.4, roughness: 0.4 }), X.detector + 0.7, 0, 0); det.rotation.z = Math.PI / 2;
+    bancoChadwick(tl, { plomo, be });
     tl.cartel('Polonio: lanza alfa', 0.4, X.fuente, 1.35, 0);
     tl.cartel('Berilio', 0.42, X.berilio, 1.65, 0);
     tl.cartel('Detector', 0.42, X.detector + 0.6, 1.4, 0);
-    const bloque = tl.caja(1.2, 2.3, 1.5, cera, X.parafina, 0, 0);
+    const bloque = tl.malla(tl.guardar(cajita(1.2, 2.3, 1.5, 0.1)), cera, X.parafina, 0, 0);
     const rotBloque = tl.cartel('Parafina (mucho hidrógeno)', 0.4, X.parafina, 1.65, 0);
-    const repisa = tl.caja(2.4, 0.16, 1.8, tl.mat({ color: '#C9A27A', roughness: 0.8 }), REPISA.x, REPISA.y - 1.3, 0);
-    repisa.visible = true;
-    const contador = tl.cartel('Señales: 0', 0.55, X.detector, -1.7, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
+    const contador = tl.cartel('Señales: 0', 0.55, 5.05, -2.65, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
     const placas = new THREE.Group(); tl.raiz.add(placas);
-    tl.caja(2.4, 0.16, 1.4, tl.mat({ color: '#C8323C', metalness: 0.4, roughness: 0.4 }), -0.4, 1.15, 0, placas);
-    tl.caja(2.4, 0.16, 1.4, tl.mat({ color: '#2B6FE0', metalness: 0.4, roughness: 0.4 }), -0.4, -1.15, 0, placas);
-    tl.cartel('+', 0.5, -1.9, 1.15, 0, {}, placas); tl.cartel('−', 0.5, -1.9, -1.15, 0, {}, placas);
+    for (const [s, color] of [[1, '#C8323C'], [-1, '#2B6FE0']]) fijo(tl, [[cajita(2.4, 0.16, 1.4, 0.05), [-0.4, s * 1.15, 0]], [new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10).rotateZ(Math.PI / 2), [-1.65, s * 1.15, -0.6]]], tl.mat({ color, metalness: 0.25, roughness: 0.4 }), placas);
+    fijo(tl, [[geoPoste(1.35 - MESON_C, { r: 0.1, pie: 0.45 }), [-1.62, MESON_C, -0.6]]], matMetal(tl), placas);
+    tl.cartel('+', 0.5, -2.1, 1.15, 0, {}, placas); tl.cartel('−', 0.5, -2.1, -1.15, 0, {}, placas);
     // camino que seguiría una partícula positiva
     const curva = new THREE.QuadraticBezierCurve3(v3(-1.6, 0, 0.4), v3(0, 0, 0.4), v3(1.3, -0.95, 0.4));
-    const puntos = [];
-    for (let i = 0; i <= 12; i++) puntos.push(tl.bola(0.05, proton, ...curva.getPoint(i / 12).toArray(), placas));
-    tl.cartel('Una carga + se desviaría así', 0.34, -0.4, -1.75, 0, {}, placas);
+    fijo(tl, Array.from({ length: 13 }, (_, i) => [new THREE.SphereGeometry(0.05, 10, 7), curva.getPoint(i / 12).toArray()]), proton, placas);
+    tl.cartel('Una carga + se desviaría así', 0.34, 0.05, -1.75, 0, {}, placas);
     const ecuacion = ecuacionFija(app, REACCION, 'Reacción nuclear del experimento');
 
     const N = 14;
-    const hacer = (m, r) => Array.from({ length: N }, () => tl.bola(r, m, 0, 0, 0));
-    const alfas = hacer(alfa, 0.24), neutrones = hacer(neutro, 0.2), protones = hacer(proton, 0.2);
+    const [alfas, neutrones, protones] = [alfa, neutro, proton].map((m) => copias(tl.guardar, bolita(), m, N, tl.raiz));
     const brillo = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFD33D', transparent: true, depthWrite: false })));
     tl.raiz.add(brillo);
 
@@ -209,20 +258,19 @@ function chadwick(app, fin) {
         const paso = e.nuevo ? -1 : e.fin ? 2 : e.paso;
         if (paso !== st.paso) { st.paso = paso; const p = PASOS_EC[paso]; ecuacion.marcar(p ? p.marcas : [], p ? p.nota : 'La reacción que descubre el neutrón'); }
         bloque.position.lerp(st.meta, Math.min(1, dt * 12));
-        rotBloque.position.set(bloque.position.x, bloque.position.y + 1.65, 0);
+        // al bajar o subir pasa por delante de su plataforma, sin atravesarla
+        const baja = Math.min(1, Math.max(0, -bloque.position.y / 3.1)); bloque.position.z = Math.abs(bloque.position.x - X.parafina) < 1.6 ? 1.5 * Math.sin(Math.PI * baja) : 0;
+        rotBloque.position.set(bloque.position.x, bloque.position.y + 1.65 - 0.2 * baja, 0);
         placas.visible = st.placas;
         const t1 = (X.berilio - X.fuente) / V1, t2 = (X.parafina - X.berilio) / V2, t3 = (X.detector - X.parafina) / V3;
         const puesto = st.dentro && !st.arrastra;
         let senales = 0, destello = 0;
+        const desde = (i) => e.t - i * CADA, hasta = puesto ? t1 + t2 : t1 + (X.detector + 0.2 - X.berilio) / V2; // desde: tiempo desde que salió esa alfa
+        alfas.poner((i) => { const u = desde(i); return u > 0 && u < t1 ? [X.fuente + 0.7 + u * V1 * 0.82, Math.sin(i * 2.1) * 0.12, 0, 0.24] : null; });
+        neutrones.poner((i) => { const u = desde(i); return u >= t1 && u < hasta ? [X.berilio + (u - t1) * V2, Math.sin(i * 1.3) * 0.25, 0, 0.2] : null; });
+        protones.poner((i) => { const u = desde(i); return puesto && u >= t1 + t2 && u < t1 + t2 + t3 ? [X.parafina + (u - t1 - t2) * V3, Math.sin(i * 3.7) * 0.3, 0, 0.2] : null; });
         for (let i = 0; i < N; i++) {
-          const u = e.t - i * CADA; // tiempo desde que salió esta alfa
-          alfas[i].visible = u > 0 && u < t1;
-          if (alfas[i].visible) alfas[i].position.set(X.fuente + 0.7 + u * V1 * 0.82, Math.sin(i * 2.1) * 0.12, 0);
-          const hasta = puesto ? t1 + t2 : t1 + (X.detector + 0.2 - X.berilio) / V2;
-          neutrones[i].visible = u >= t1 && u < hasta;
-          if (neutrones[i].visible) neutrones[i].position.set(X.berilio + (u - t1) * V2, Math.sin(i * 1.3) * 0.25, 0);
-          protones[i].visible = puesto && u >= t1 + t2 && u < t1 + t2 + t3;
-          if (protones[i].visible) protones[i].position.set(X.parafina + (u - t1 - t2) * V3, Math.sin(i * 3.7) * 0.3, 0);
+          const u = desde(i);
           // sin parafina casi nada marca: los neutrones atraviesan el detector
           const llega = puesto ? t1 + t2 + t3 : hasta;
           if (u >= llega && (puesto || i % 7 === 3)) { senales++; if (u - llega < 0.18) destello = 1 - (u - llega) / 0.18; }
