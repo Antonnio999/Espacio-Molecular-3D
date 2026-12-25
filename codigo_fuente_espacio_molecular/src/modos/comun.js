@@ -1,7 +1,7 @@
 // Ayudas comunes para los modos
 import * as THREE from 'three';
 import { h, limpiarAvisos, quitarPanelDer, olvidarControles, cerrarVentanitas, pestanasTeclado, menosMovimiento } from '../ui.js';
-import { GEO, matColor, spriteTexto } from '../graficos.js';
+import { GEO, matColor, spriteTexto, esComun } from '../graficos.js';
 import { colorDe } from '../quimica.js';
 
 // dibujo chico de una sustancia (un círculo por átomo) para el carrusel
@@ -25,13 +25,17 @@ export function reiniciarUI(app) {
   app.ponerSecciones(null);
 }
 
+// Suelta de la tarjeta de video lo que es de esta escena. Se marca con userData: propio (forma y material), soloGeo (forma propia
+// con material compartido) o soloMat (al revés).
 export function liberarGrupo(app, g) {
   if (!g) return;
   if (g.parent) g.parent.remove(g); // puede colgar de la escena o de otro grupo
   g.traverse(o => {
     if (o.isSprite) o.material.dispose();
-    if (o.userData && o.userData.soloGeo) o.geometry.dispose();
-    if (o.userData && o.userData.propio) { o.geometry && o.geometry.dispose(); o.material && o.material.dispose && o.material.dispose(); }
+    if (o.isInstancedMesh) o.dispose(); // sus lugares y colores ocupan memoria aunque la forma y el material sean compartidos
+    const { propio, soloGeo, soloMat } = o.userData;
+    if ((propio || soloGeo) && o.geometry) o.geometry.dispose();
+    if ((propio || soloMat) && o.material && o.material.dispose && !esComun(o.material)) o.material.dispose();
   });
 }
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, aviso, controlesPantalla } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
-import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, rnd, liberarGrupo } from '../comun.js';
 import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave, colorDe } from './util.js';
 
 const SUST = {
@@ -139,7 +139,7 @@ export function escenaCompuestos(app, grupo) {
   }
 
   function limpiarLupa() {
-    parts.forEach(p => lupa.remove(p.o)); parts = [];
+    parts.forEach(p => liberarGrupo(app, p.o)); parts = [];
     while (muestraVaso.children.length) muestraVaso.remove(muestraVaso.children[0]);
   }
   function armarLupa() {

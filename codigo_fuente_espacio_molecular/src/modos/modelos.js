@@ -383,7 +383,7 @@ function thomsonEscena(app, vistaT) {
     est.plMas = pmas; est.plMen = pmen;
     [['Cátodo (−)', -7.2, -2.6], ['Ánodo (+)', -4.8, 2.6], ['Placa +', 0, 2.3], ['Placa −', 0, -2.3], ['Pantalla', 7.4, 2.6]].forEach(([t, x, y]) => { const s = etq(t, 0.42); s.position.set(x, y, 0); g.add(s); });
     est.punto = new THREE.Mesh(GEO.esfera, new THREE.MeshBasicMaterial({ color: '#4CE04C' }));
-    est.punto.material.userData = {}; est.punto.scale.setScalar(0.22); est.punto.position.set(7.35, 0, 0); g.add(est.punto);
+    est.punto.userData.soloMat = true; est.punto.scale.setScalar(0.22); est.punto.position.set(7.35, 0, 0); g.add(est.punto);
     const inst = new THREE.InstancedMesh(GEO.esferaB, matColor(col.electron, { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.8 }), 140);
     g.add(inst); est.inst = inst;
     for (let i = 0; i < 140; i++) est.haz.push({ x: -7 + (i / 140) * 14, y: rnd(-0.05, 0.05), z: rnd(-0.05, 0.05), vy: 0 });
@@ -587,7 +587,7 @@ function resaltar(p) {
 function destello(p) {
   const m = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: '#5BE06A', transparent: true, opacity: 1 }));
   m.scale.setScalar(0.18); m.position.copy(p);
-  est.g.add(m);
+  m.userData.soloMat = true; est.g.add(m);
   est.destellos.push({ m, t: 0 });
 }
 
@@ -638,7 +638,7 @@ function espectro(app) {
   const prisma = propia(new THREE.CylinderGeometry(1.7, 1.7, 1.6, 3), new THREE.MeshStandardMaterial({ color: '#8FB8E0', transparent: true, opacity: 0.5, roughness: 0.1, metalness: 0.1, depthWrite: false }));
   prisma.rotation.x = -Math.PI / 2; prisma.position.x = -1.6; g.add(prisma);
   const luz = new THREE.Group(); g.add(luz); est.luz = luz;
-  const rayo = (a, b, color, grosor) => { const m = new THREE.Mesh(GEO.cil, new THREE.MeshBasicMaterial({ color })); ponerCilindro(m, a, b, grosor); luz.add(m); };
+  const rayo = (a, b, color, grosor) => { const m = new THREE.Mesh(GEO.cil, new THREE.MeshBasicMaterial({ color })); m.userData.soloMat = true; ponerCilindro(m, a, b, grosor); luz.add(m); };
   rayo(new THREE.Vector3(-8.5, 0, 0), new THREE.Vector3(-1.9, 0, 0), '#F7A8C8', 0.09);
   const placa = propia(new THREE.BoxGeometry(2.8, 7.6, 0.2), matColor('#1B2233')); placa.position.set(5.6, -0.4, -0.15); g.add(placa);
   const alturas = [1.9, -0.2, -1.55, -2.9];
@@ -800,8 +800,7 @@ function actSalto(dt) {
   }
   if (q.t >= T_FOTON + T_PAUSA + T_SALTO) {
     e.n = q.a; e.r = radioOrbita(q.a); e.m.scale.setScalar(R_ELECTRON);
-    q.rotulo.material.dispose();
-    est.g.remove(q.foton, q.rotulo);
+    liberarGrupo(null, q.foton); liberarGrupo(null, q.rotulo);
     est.seq = null;
     est.nivel = q.a; // recién ahora se marca el nivel nuevo (aro y diagrama)
     if (q.alLlegar) q.alLlegar();
@@ -815,7 +814,7 @@ function fotonMalla(c) {
   l.userData.propio = true;
   const g = new THREE.Group();
   const brillo = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.75 }));
-  brillo.scale.setScalar(0.22);
+  brillo.scale.setScalar(0.22); brillo.userData.soloMat = true;
   g.add(l, brillo);
   return g;
 }

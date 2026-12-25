@@ -15,17 +15,24 @@ export const GEO = {
   toro: new THREE.TorusGeometry(1, 0.012, 8, 128),
 };
 
+// los materiales de estas dos cachés los usan muchas piezas a la vez: ninguna escena los suelta al salir (liberarGrupo)
+const comunes = new WeakSet();
+export const esComun = (material) => comunes.has(material);
 const cacheMat = new Map();
 export function matElemento(s) {
   if (!cacheMat.has(s)) {
     cacheMat.set(s, deAtomo(new THREE.MeshStandardMaterial({ color: new THREE.Color(colorDe(s)), roughness: 0.32, metalness: 0.02, envMapIntensity: 0.9 })));
+    comunes.add(cacheMat.get(s));
   }
   return cacheMat.get(s);
 }
 const cacheColor = new Map();
 export function matColor(hex, extra = {}) {
   const k = hex + JSON.stringify(extra);
-  if (!cacheColor.has(k)) cacheColor.set(k, deAtomo(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.35, metalness: 0.02, envMapIntensity: 0.9, ...extra })));
+  if (!cacheColor.has(k)) {
+    cacheColor.set(k, deAtomo(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex), roughness: 0.35, metalness: 0.02, envMapIntensity: 0.9, ...extra })));
+    comunes.add(cacheColor.get(k));
+  }
   return cacheColor.get(k);
 }
 export const MAT = {
