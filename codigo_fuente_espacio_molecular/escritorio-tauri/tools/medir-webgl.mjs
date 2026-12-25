@@ -4,6 +4,10 @@
 //
 //   node tools/medir-webgl.mjs --salida=fase3-v2/antes        (antes: node ../tools/build.mjs)
 //   node tools/medir-webgl.mjs --salida=fase3-v2/despues
+//   node tools/medir-webgl.mjs --solo=salar,carbono        (solo algunas escenas, por su nombre de la lista)
+//
+// En reposo se mira dos veces: a los 10 s sin tocar nada (las escenas quietas) y a los 45 s (las que tienen movimiento de
+// adorno, como Litio: ese movimiento tiene que descansar solo).
 //
 // Capturas, medidas.json e informe.txt en verificacion\<salida>\ (fuera de git).
 import { spawn, execFileSync } from 'node:child_process';
@@ -22,12 +26,16 @@ const SUELTO = path.resolve(FUENTE, arg('archivo', 'dist/Espacio_Molecular_3D.ht
 const PUERTO = 9337;
 const TAMANOS = arg('tamanos', '1366x768,1920x1080').split(',').map((t) => t.split('x').map(Number));
 const CUADROS = Number(arg('cuadros', '240'));
+const SOLO = arg('solo', '').split(',').filter(Boolean);
 // [nombre, modo, parte, pasos de más en el carrusel]
 const ESCENAS = [
   ['redes-nacl', 'enlace', 'redes', 0], ['redes-diamante', 'enlace', 'redes', 1], ['redes-grafito', 'enlace', 'redes', 2], ['redes-cobre', 'enlace', 'redes', 3],
   ['estados', 'materia', 'estados', 0], ['mezclas', 'materia', 'mezclas', 0], ['aire', 'entorno', 'aire', 0],
   ['puentes', 'fuerzas', 'puentes', 0], ['biomoleculas', 'entorno', 'bio', 0],
-];
+  // dioramas y laboratorio (1.4.1)
+  ['salar', 'entorno', 'litio', 0], ['carbono', 'vida', 'carbono', 0], ['atmosfera', 'cotidianas', 'atmosfera', 0], ['neutralizacion', 'cotidianas', 'neutralizacion', 0],
+  ['rendimiento', 'estequiometria', 'rendimiento', 0], ['llama', 'experimentos', 'llama', 0], ['generador', 'generacion', 'generador', 0],
+].filter(([n]) => !SOLO.length || SOLO.includes(n));
 
 // Los números solo sirven con el PC libre: si otro programa usa la tarjeta de video, no se mide (--forzar para saltarlo).
 function gpuDeOtros() {
@@ -139,8 +147,11 @@ for (const [w, h] of TAMANOS) {
       return {mediana:q(.5), p95:q(.95), media:+(ms.reduce((s,x)=>s+x,0)/ms.length).toFixed(2)};})()`);
     // reposo: sin tocar nada, ¿cuántos de 180 cuadros (3 s) se dibujan?
     const reposo = await c.eval(`(()=>{const a=__em3d; __paso(240); const r=a.renderer.info.render, f0=r.frame; __paso(180); return a.renderer.info.render.frame-f0;})()`);
-    filas[nombre] = { ...info, distintoSinInstanciar: distinto, ms: t.mediana, msMedia: t.media, msP95: t.p95, dibujadosEnReposo: reposo };
-    log(`${nombre.padEnd(15)} llamadas ${String(info.llamadas).padStart(4)} · triángulos ${String(info.triangulos).padStart(7)} · ${t.mediana.toFixed(2)} ms (p95 ${t.p95.toFixed(2)}) · en reposo dibuja ${reposo}/180${distinto === null ? '' : ` · distinto de sin instanciar: ${distinto} % de píxeles`}`);
+    // y a los 45 s sin tocar nada (de a partes, para no trabar la página)
+    let reposo45 = reposo;
+    if (reposo) { for (let i = 0; i < 6; i++) await c.eval('__paso(300)'); reposo45 = await c.eval(`(()=>{const r=__em3d.renderer.info.render, f0=r.frame; __paso(180); return __em3d.renderer.info.render.frame-f0;})()`); }
+    filas[nombre] = { ...info, distintoSinInstanciar: distinto, ms: t.mediana, msMedia: t.media, msP95: t.p95, dibujadosEnReposo: reposo, dibujadosA45s: reposo45 };
+    log(`${nombre.padEnd(15)} llamadas ${String(info.llamadas).padStart(4)} · triángulos ${String(info.triangulos).padStart(7)} · ${t.mediana.toFixed(2)} ms (p95 ${t.p95.toFixed(2)}) · en reposo dibuja ${reposo}/180 (a los 45 s, ${reposo45})${distinto === null ? '' : ` · distinto de sin instanciar: ${distinto} % de píxeles`}`);
   }
 }
 log(`errores de consola: ${errores.length}`);
