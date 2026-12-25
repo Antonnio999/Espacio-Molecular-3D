@@ -152,6 +152,7 @@ export const JS_ESPACIO = `(()=>{
 
 /**
  * Abre Edge sin ventana con la página de prueba cargada.
+ * El ambiente (vapor, corrientes, autos al fondo) parte congelado, para que todo se repita igual; con --ambiente=vivo se deja correr.
  * Con tactil: true, los tamaños de celular se prueban como con el dedo (la página se recarga al pasar de uno a otro).
  * Devuelve { c, errores, donde(d), tam([w, h]), ir(seccion), terminar(codigo) }.
  */
@@ -215,7 +216,10 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   const lista = async () => {
     for (let i = 0; i < 150; i++) {
       await esperar(100);
-      if (await c.eval(`!!window.__em3d && !document.getElementById('carga')`).catch(() => false)) return true;
+      if (await c.eval(`!!window.__em3d && !document.getElementById('carga')`).catch(() => false)) {
+        if (!process.argv.includes('--ambiente=vivo')) await c.eval('__em3d.ambiente && __em3d.ambiente.congelar()');
+        return true;
+      }
     }
     return false;
   };

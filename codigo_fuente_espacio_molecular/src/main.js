@@ -23,6 +23,7 @@ import { iniciarComoApp } from './comoapp.js';
 import { buscarNovedades } from './novedad.js';
 import { prepararLotes } from './lotes.js';
 import { crearReposo } from './reposo.js';
+import { crearAmbiente } from './ambiente.js';
 import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plataforma.js';
 import { rotularAtajos } from './atajos.js';
 import { iniciarGestos } from './gestos.js';
@@ -127,6 +128,7 @@ const app = {
 app.ajustes = cargarAjustes();
 app.gpu = NOMBRE_GPU;
 app.sinTarjeta = SIN_TARJETA;
+app.ambiente = crearAmbiente(app);
 app.reposo = crearReposo(app);
 app.despertar = (ms) => app.reposo.despertar(ms);
 
@@ -838,6 +840,7 @@ function cuadro() {
   if (app.giro && app.giro.estricto) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
   controls.update();
   if (app.libreCfg && app.libreCfg.llegando && !anim) Object.assign(app.libreCfg, { llegando: false, pos: camera.position.clone(), mira: controls.target.clone() });
+  app.ambiente.actualizar(dt);
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));

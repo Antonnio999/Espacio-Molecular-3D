@@ -34,6 +34,8 @@ function colorConc(c, out) {
 }
 
 export function escenaLitio(app, grupo) {
+  const amb = app.ambiente; amb.usar();
+  let gotasAntes = null;
   const st = { paso: 'salar', t: 0, mes: 0, play: false, mezcla: 0, mezclando: false, carga: 0.15, dir: 0, pausa: false, vel: 1 };
   const raiz = new THREE.Group(); grupo.add(raiz);
   const des = [];
@@ -251,7 +253,7 @@ export function escenaLitio(app, grupo) {
       // pausa congela la planta y la batería; la velocidad acelera o frena toda la animación
       const dt = st.pausa ? 0 : dtReal * st.vel;
       st.t += dt;
-      const t = st.t;
+      const t = amb.t; // el balancín, el agua que corre, el velo de evaporación y la paleta en espera
       if (gS.visible) {
         if (st.play) { st.mes = Math.min(MESES, st.mes + dt * 1.2); if (st.mes >= MESES) st.play = false; const v = String(Math.round(st.mes * 10) / 10); if (deslizador.value !== v) deslizador.value = v; }
         const m = st.mes, etapa = Math.min(5, Math.floor(m / 3)), f = Math.min(1, (m - etapa * 3) / 3);
@@ -277,7 +279,7 @@ export function escenaLitio(app, grupo) {
           if (i === etapa && f < 0.12 && i > 0) {
             for (let k = 0; k < 14 && nFlujo < 40; k++) {
               const u = (k / 14 + t * 1.5) % 1;
-              _m.compose(new THREE.Vector3(PX(i - 1) + PW / 2 - 0.2 + u * 1.3, 0.05 + Math.sin(u * Math.PI) * 0.15, rnd(-0.15, 0.15)), _q, _s.setScalar(0.13));
+              _m.compose(new THREE.Vector3(PX(i - 1) + PW / 2 - 0.2 + u * 1.3, 0.05 + Math.sin(u * Math.PI) * 0.15, 0.15 * Math.sin(k * 2.4)), _q, _s.setScalar(0.13));
               flujo.setMatrixAt(nFlujo++, _m);
             }
           }
@@ -285,14 +287,17 @@ export function escenaLitio(app, grupo) {
         if (etapa === 0 && f < 0.12) { // bombeo desde el pozo
           for (let k = 0; k < 14 && nFlujo < 40; k++) { const u = (k / 14 + t * 1.2) % 1; _m.compose(new THREE.Vector3(-12.8 + u * (PX(0) - PW / 2 + 12.5), 0.1, 0), _q, _s.setScalar(0.14)); flujo.setMatrixAt(nFlujo++, _m); }
         }
-        flujo.count = nFlujo; flujo.instanceMatrix.needsUpdate = true;
+        flujo.count = nFlujo;
+        // solo si las gotas se movieron: marcarlas en cada cuadro no dejaría descansar a la app
+        const gotas = nFlujo ? `${etapa} ${t}` : '';
+        if (gotas !== gotasAntes) { flujo.instanceMatrix.needsUpdate = true; gotasAntes = gotas; }
         if (nFlujo) flujo.material.color.copy(colorConc(conc, _c));
         // vapor sobre la piscina activa
         const act = piscinas[Math.min(etapa, 4)];
         vapor.forEach(s => {
-          const u = s.userData; u.f = (u.f + dt * 0.35) % 1;
-          s.position.set(act.x + u.x, 0.6 + u.f * 3.4, u.z);
-          s.scale.setScalar(0.6 + u.f * 1.4); s.material.opacity = etapa < 5 && f > 0.12 ? 0.55 * Math.sin(u.f * Math.PI) : 0;
+          const u = s.userData, sube = (u.f + t * 0.35) % 1;
+          s.position.set(act.x + u.x, 0.6 + sube * 3.4, u.z);
+          s.scale.setScalar(0.6 + sube * 1.4); s.material.opacity = etapa < 5 && f > 0.12 ? 0.55 * Math.sin(sube * Math.PI) : 0;
         });
         etConc.visible = etapa < 5;
         if (etapa < 5) { cambiarTexto(etConc, `Litio: ${num(conc)} %`, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); etConc.position.set(act.x, 3.9, 0); }
@@ -306,11 +311,13 @@ export function escenaLitio(app, grupo) {
       }
       if (gP.visible) {
         if (st.mezclando) st.mezcla = Math.min(1, st.mezcla + dt / 4);
-        paleta.rotation.y += dt * (st.mezclando ? 4 : 0.5);
+        // mientras se mezcla, todo corre con el reloj de la escena; en espera, solo con el del ambiente
+        const dq = st.pausa ? 0 : st.mezclando ? dt : amb.dt;
+        paleta.rotation.y += dq * (st.mezclando ? 4 : 0.5);
         ionesP.forEach(p => {
           if (p.caido) return;
-          p.v.x += (Math.random() - 0.5) * dt * 4; p.v.y += (Math.random() - 0.5) * dt * 4; p.v.z += (Math.random() - 0.5) * dt * 4; p.v.multiplyScalar(0.97);
-          const pos = p.o.position; pos.addScaledVector(p.v, dt);
+          if (dq) { p.v.x += (Math.random() - 0.5) * dq * 4; p.v.y += (Math.random() - 0.5) * dq * 4; p.v.z += (Math.random() - 0.5) * dq * 4; p.v.multiplyScalar(0.97); }
+          const pos = p.o.position; pos.addScaledVector(p.v, dq);
           const separados = st.mezcla === 0;
           const minX = separados && (p.s === 'Na' || p.s === 'co3') ? 0.3 : -2.7, maxX = separados && (p.s === 'Li' || p.s === 'Cl') ? -0.3 : 2.7;
           pos.x = THREE.MathUtils.clamp(pos.x, minX, maxX); pos.y = THREE.MathUtils.clamp(pos.y, -1.7, 1.7); pos.z = THREE.MathUtils.clamp(pos.z, -1.4, 1.4);
@@ -338,10 +345,10 @@ export function escenaLitio(app, grupo) {
         const clave = Math.round(st.carga * 100) * 3 + st.dir + 1;
         if (clave !== ultimaPantalla) { ultimaPantalla = clave; dibujarPantalla(); }
         elecB.count = st.dir ? 16 : 0;
-        if (st.dir) { for (let i = 0; i < 16; i++) { let u = (i / 16 + t * 0.25) % 1; if (st.dir > 0) u = 1 - u; _m.compose(enCamino(u), _q, _s.setScalar(0.1)); elecB.setMatrixAt(i, _m); } elecB.instanceMatrix.needsUpdate = true; }
+        if (st.dir) { for (let i = 0; i < 16; i++) { let u = (i / 16 + st.t * 0.25) % 1; if (st.dir > 0) u = 1 - u; _m.compose(enCamino(u), _q, _s.setScalar(0.1)); elecB.setMatrixAt(i, _m); } elecB.instanceMatrix.needsUpdate = true; }
       }
     },
-    salir() { des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
+    salir() { amb.soltar(); des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
     caja() { return gS.visible ? new THREE.Box3(new THREE.Vector3(...CAJA_SALAR[0]), new THREE.Vector3(...CAJA_SALAR[1])) : cajaVisible(gP.visible ? gP : gB); },
   };
 }

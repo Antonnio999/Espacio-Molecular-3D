@@ -73,6 +73,7 @@ export function crearReposo(app) {
       };
       ver(scene);
       n(polvo.visible ? 1 : 0);
+      if (app.ambiente.enUso) n(app.ambiente.t); // lo que se mueve dentro de un material no se nota mirando los objetos
       this.nuevo = h;
       return !this.activo || performance.now() < this.hasta || h !== this.ultimo;
     },
@@ -80,7 +81,7 @@ export function crearReposo(app) {
     get quieto() { return performance.now() - this.ultimoDibujo > CALMA; },
   };
 
-  const gesto = () => reposo.despertar();
+  const gesto = () => { reposo.despertar(); app.ambiente.tocar(); };
   const opc = { capture: true, passive: true };
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change', 'touchstart', 'touchmove', 'resize', 'focus', 'hashchange']) window.addEventListener(ev, gesto, opc);
   for (const ev of ['visibilitychange', 'fullscreenchange']) document.addEventListener(ev, gesto, opc);

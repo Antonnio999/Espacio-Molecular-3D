@@ -35,7 +35,7 @@ function invernadero(app, fin) {
     tl.cartel('☀ Luz del Sol (entra)', 0.45, -3.6, 3.5, 0.4, { color: '#8A5A00', fondo: '#FFF3CC', borde: '#E8C35A' });
     tl.cartel('Calor que sale del suelo ↑', 0.45, 4.6, 3.5, 0.4, { color: '#9A1C22', fondo: '#FFE5E6', borde: '#F0A3A7' });
     const temp = tl.cartel(' ', 0.62, -3.2, PISO - 1.35, 0.9);
-    let id = 'hoy', t = 0;
+    let id = 'hoy';
     const probados = new Set([id]);
     const dato = h('p', { class: 'nota-estado', role: 'status' });
     const poner = (v) => {
@@ -56,9 +56,8 @@ function invernadero(app, fin) {
     app.extra.vida = { parte: 'invernadero', aire: () => id, gases: () => gases.filter((m) => m.visible).length };
     return {
       caja: () => cajaDe(-8.4, PISO - 1.9, 8.4, 3.9, 1.3),
-      actualizar(dt) {
-        t += Math.min(dt, 1 / 20);
-        const a = AIRES[id];
+      actualizar() {
+        const a = AIRES[id], t = app.ambiente.t;
         gases.forEach((m) => { m.visible = false; });
         orden.slice(0, a.n).forEach((i) => { gases[i].visible = true; gases[i].rotation.z = 0.25 * Math.sin(t * 2 + i); });
         luz.poner((i) => {
@@ -107,7 +106,7 @@ function lluvia(app, fin) {
     const gotas = nube(tl, 46, tl.mat({ color: '#B7C23A', roughness: 0.1, transparent: true, opacity: 0.9 }));
     const gotasM = gotas.bolas[0].material;
     const verde = new THREE.Color('#2E7D32'), seco = new THREE.Color('#9A8A3C');
-    let conFiltro = false, t = 0, listo = false;
+    let conFiltro = false, listo = false;
     const rep = reproductor({ pasos: [{ t: 'Salen los gases', dur: 3 }, { t: 'Reaccionan en las nubes', dur: 3.5 }, { t: 'Llueve', dur: 4 }], accion: { texto: 'Echar a andar', icono: IC.play } });
     const estado = h('p', { class: 'nota-estado', role: 'status' });
     zona.append(
@@ -120,8 +119,7 @@ function lluvia(app, fin) {
     return {
       caja: () => cajaDe(-8.8, PISO - 1.5, 8.8, 4, 1.4),
       actualizar(dt) {
-        dt = Math.min(dt, 1 / 20); t += dt;
-        const e = rep.actualizar(dt);
+        const e = rep.actualizar(Math.min(dt, 1 / 20)), t = e.t; // los gases y las gotas van con el reproductor: en pausa se detienen
         filtro.visible = filtroT.visible = conFiltro;
         const sale = enTramo(e.t, 0, 3), mezcla = enTramo(e.t, 3, 6.5), llueve = enTramo(e.t, 6.5, 10.5);
         gases.forEach((m, i) => {
@@ -192,7 +190,7 @@ function smog(app, fin) {
     const o3 = Array.from({ length: 7 }, () => { const m = molecula('o3', 0.52, true); tl.raiz.add(m); return m; });
     const titulo = tl.cartel(' ', 0.54, 1.2, 3.45, 0);
     const ec = tl.cartel('NO₂ + luz → NO + O\nO + O₂ → O₃', 0.8, -4.3, 2.3, 0.6);
-    let id = 'invierno', t = 0, nivel = 0;
+    let id = 'invierno', nivel = 0;
     const vistos = new Set([id]);
     const que = h('p', { class: 'ptxt' });
     const poner = (v) => {
@@ -212,8 +210,8 @@ function smog(app, fin) {
     return {
       caja: () => cajaDe(-8.8, PISO - 0.6, 8.8, 4, 1.4),
       actualizar(dt) {
-        dt = Math.min(dt, 1 / 20); t += dt; nivel = Math.min(1, nivel + dt * 0.35);
-        const a = AMBIENTES[id];
+        dt = Math.min(dt, 1 / 20); nivel = Math.min(1, nivel + dt * 0.35);
+        const a = AMBIENTES[id], t = app.ambiente.t;
         tapa.visible = capaT.visible = a.capa;
         sol.visible = id !== 'invierno';
         sol.scale.setScalar(id === 'verano' ? 0.8 : 0.55);
@@ -243,6 +241,7 @@ function smog(app, fin) {
 
 export function escenaAtmosfera(app, grupo) {
   app.limitarGiro(v3(0, 0.12, 1), 45);
+  app.ambiente.usar();
   const fin = cierre(app, 'cotidianas/atmosfera', [
     { id: 'inver', q: '¿Qué hace el CO₂ en el efecto invernadero?', op: ['Absorbe parte del calor que sale del suelo y devuelve una parte', 'Tapa la luz del Sol', 'Produce calor por sí solo'], ok: 0,
       si: 'Deja entrar la luz y reenvía el calor en todas direcciones: una parte vuelve al suelo.', no: 'Compare qué pasa con los puntos rojos al agregar CO₂.' },
@@ -252,5 +251,5 @@ export function escenaAtmosfera(app, grupo) {
       si: 'El aire frío queda atrapado abajo con todo lo que se emite.', no: 'Mire la capa naranja del invierno.' },
   ]);
   const esc = conPartes(app, grupo, [['invernadero', 'Invernadero', invernadero(app, fin)], ['lluvia', 'Lluvia ácida', lluvia(app, fin)], ['smog', 'Esmog', smog(app, fin)]], { titulo: 'La atmósfera' });
-  return { ...esc, salir() { esc.salir(); fin.quitar(); } };
+  return { ...esc, salir() { app.ambiente.soltar(); esc.salir(); fin.quitar(); } };
 }
