@@ -17,6 +17,7 @@ import { azar, PERFILES, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOr
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
+import { GEO } from '../../src/graficos.js';
 
 let n = 0; const fallas = [];
 const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
@@ -173,6 +174,10 @@ ok(!/e5484d/i.test(readFileSync(new URL('paisaje.js', RAIZ), 'utf8')), 'el rojo 
   const mol = new THREE.Group(); [0, 3].forEach((x, i) => { const a = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: i ? '#ff0000' : '#00ff00' })); a.position.x = x; a.visible = i === 1; mol.add(a); });
   const una = enUna(mol); una.computeBoundingBox();
   ok(una.boundingBox.min.x === 2.5 && F.triangulos(una) === 12 && una.attributes.color.getX(0) === 1, 'el modelo fundido conserva lugar y color, y no incluye lo escondido');
+  // la versión sencilla (45 CO₂ chicos en una caja de aire) mide lo mismo con la mitad de las caras o menos
+  const bola = new THREE.Group(); bola.add(new THREE.Mesh(GEO.esfera, new THREE.MeshBasicMaterial({ color: '#00ff00' })));
+  const [fina, simple] = [enUna(bola), enUna(bola, true)]; fina.computeBoundingBox(); simple.computeBoundingBox();
+  ok(F.triangulos(simple) <= F.triangulos(fina) / 2 && Math.abs(simple.boundingBox.max.y - fina.boundingBox.max.y) < 1e-6, 'el modelo sencillo conserva el tamaño con la mitad de las caras');
 }
 
 console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);

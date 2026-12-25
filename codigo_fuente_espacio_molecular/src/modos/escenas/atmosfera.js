@@ -13,17 +13,17 @@ const PISO = -3, MIRA = v3(0, 0.2, 1);
 // cada vista tiene su paisaje, que se suelta al cambiar a otra
 const paisajeDe = (app, tl) => { const K = crearPaisaje(app); tl.guardar(K); return K; };
 const f1 = ruido(8);
-// campo con lomas al fondo y un lago hundido. lago: [x, z, medio ancho, medio fondo]
-function campo(K, tl, { lago, lomas = 0.6, pasto = TONO.pasto, oscuro = TONO.pastoOscuro }) {
+// campo con lomas al fondo y un lago hundido. lago: [x, z, medio ancho, medio fondo]; con: otras piezas quietas en la misma malla
+function campo(K, tl, { lago, lomas = 0.6, pasto = TONO.pasto, oscuro = TONO.pastoOscuro, con = [] }) {
   const [lx, lz, la, lb] = lago, enLago = (x, z) => Math.hypot((x - lx) / la, (z - lz) / lb), CZ = -1;
   const claro = new THREE.Color(pasto), hondo = new THREE.Color(oscuro), arena = new THREE.Color(TONO.arena), fondo = new THREE.Color(TONO.tierra), m = new THREE.Color();
-  const suelo = K.malla(terreno({
+  const tierra = terreno({
     ancho: 17.4, fondo: 4.8, radio: 0.8, xs: [-1.18, -1, -0.8, 0.8, 1, 1.18].map((k) => lx + k * la), zs: [-1.18, -1, -0.8, 0.8, 1, 1.18].map((k) => lz + k * lb - CZ), semilla: 6,
     relieve: (x, z) => { const w = z + CZ, d = enLago(x, w); return PISO + (d < 1.2 ? -0.4 * suave((1.2 - d) / 0.45) : 0) + suave((-1 - w) / 1.7) * lomas * (1 + 0.55 * f1(x * 0.42, 2)) + 0.03 * f1(x * 0.9, w * 0.9) * Math.min(1, Math.max(0, d - 1.1)); },
     tono: (x, z) => { const w = z + CZ, d = enLago(x, w); m.copy(claro).lerp(hondo, Math.min(1, Math.max(0, 0.35 + 0.5 * f1(x * 0.5, w * 0.8) + suave((-1 - w) / 1.7) * 0.4))); if (d < 1.3) m.lerp(d < 0.9 ? fondo : arena, suave((1.3 - d) / 0.2)); return [m.r, m.g, m.b]; },
     capas: [[PISO - 0.42, TONO.tierra], [PISO - 0.85, TONO.roca]],
-  }), { en: [0, 0, CZ], material: K.suelo(), padre: tl.raiz });
-  suelo.raycast = () => {};
+  });
+  K.malla(unir([{ geo: tierra, en: [0, 0, CZ] }, ...con]), { material: K.suelo(), padre: tl.raiz }).raycast = () => {};
   K.agua({ en: [lx, PISO - 0.1, lz], forma: { contorno: (a) => 1.04 / Math.hypot(Math.cos(a) / la, Math.sin(a) / lb) }, padre: tl.raiz }).raycast = () => {};
 }
 const bosque = (lista, parte) => unir(lista.map(([x, z, e, semilla = 1, y = 0]) => ({ geo: arbol({ semilla, parte }), en: [x, PISO + y, z], escala: e })));
@@ -39,8 +39,7 @@ export const AIRES = {
 function invernadero(app, fin) {
   return (tl, zona) => {
     const K = paisajeDe(app, tl);
-    campo(K, tl, { lago: [4.4, 0.1, 2.5, 1] });
-    decorado(K.malla(bosque([[-7.5, -1.9, 0.44, 1, 0.3], [-6.5, -2.4, 0.36, 5, 0.45], [-0.4, -2.2, 0.42, 9, 0.4], [0.7, -1.7, 0.34, 3, 0.2], [7.7, -2, 0.42, 7, 0.35]]), { padre: tl.raiz }));
+    campo(K, tl, { lago: [4.4, 0.1, 2.5, 1], con: [{ geo: bosque([[-7.5, -1.9, 0.44, 1, 0.3], [-6.5, -2.4, 0.36, 5, 0.45], [-0.4, -2.2, 0.42, 9, 0.4], [0.7, -1.7, 0.34, 3, 0.2], [7.7, -2, 0.42, 7, 0.35]]) }] });
     K.velo({ ancho: 17, alto: 5.4, en: [0, PISO + 0.4, -3], opacidad: 0.24, padre: tl.raiz }); // una franja fina de aire, al fondo
     K.malla(sol({ r: 0.7 }), { en: [-7.2, 3.05, 0], padre: tl.raiz, material: K.guardar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#FFC23A', emissiveIntensity: 0.25 })) });
     tl.cartel('Sol', 0.48, -7.2, 1.7, 0.6);

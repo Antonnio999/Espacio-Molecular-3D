@@ -218,7 +218,7 @@ function aireCambia(app, fin) {
     const borde = new THREE.LineSegments(tl.guardar(new THREE.EdgesGeometry(tl.guardar(new THREE.BoxGeometry(9.4, 5.2, 1)))), tl.guardar(new THREE.LineBasicMaterial({ color: '#8C9BB8' })));
     borde.raycast = () => {}; tl.raiz.add(borde);
     const orden = Array.from({ length: 45 }, (_, i) => i).sort((a, b) => azar(a, 5) - azar(b, 5));
-    const aire = moleculas(tl, 'co2', 45, 0.3, false), mols = aire.lista;
+    const aire = moleculas(tl, 'co2', 45, 0.3, false, true), mols = aire.lista;
     orden.forEach((c, i) => { mols[i].position.set(-4.1 + (c % 9) * 1.025, -1.95 + Math.floor(c / 9) * 0.975, 0); mols[i].rotation.z = azar(i, 7) * 6.28; });
     const titulo = rotulo(tl, ' ', 0, 3.2, { prio: 3, extra: COLOR_FUERTE });
     rotulo(tl, 'cada molécula dibujada = 10 ppm de CO₂', 0, -3.2, { prio: 3 });

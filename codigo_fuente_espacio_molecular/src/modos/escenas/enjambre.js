@@ -8,10 +8,13 @@ import { unir } from '../../paisaje.js';
 import { molecula } from './reac_comun.js';
 import { texturaSuave } from './util.js';
 
-/** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material */
-export function enUna(modelo) {
+// para cuando son muchas y se ven chiquitas: las mismas formas con menos caras
+const CHICA = { esfera: new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), cil: new THREE.CylinderGeometry(1, 1, 1, LIVIANO ? 6 : 10, 1) };
+/** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material. sencilla: con menos caras */
+export function enUna(modelo, sencilla = false) {
+  const forma = (g) => (g === GEO.esfera ? (sencilla ? CHICA.esfera : GEO.esferaB) : sencilla && g === GEO.cil ? CHICA.cil : g);
   const piezas = []; modelo.updateMatrixWorld(true);
-  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ geo: (o.geometry === GEO.esfera ? GEO.esferaB : o.geometry).clone().applyMatrix4(o.matrixWorld), tono: `#${o.material.color.getHexString()}` }); });
+  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ geo: forma(o.geometry).clone().applyMatrix4(o.matrixWorld), tono: `#${o.material.color.getHexString()}` }); });
   return unir(piezas);
 }
 // el acabado de los átomos, para una forma que ya trae sus colores
@@ -51,14 +54,15 @@ export function bocanadas(tl, app, n, { tono = '#6A7080', opacidad = 0.5 } = {},
   return { poner: (f) => c.poner(f, 1, app.camera.quaternion) };
 }
 
-/** n moléculas iguales: lista de objetos que se mueven, giran y se esconden como siempre, cada uno con sus símbolos. seguir() al final */
-export function moleculas(tl, clave, n, escala, conSimbolos = true) {
+/** n moléculas iguales: lista de objetos que se mueven, giran y se esconden como siempre, cada uno con sus símbolos. seguir() al final.
+    sencilla: con menos caras, para cuando son muchas y chicas */
+export function moleculas(tl, clave, n, escala, conSimbolos = true, sencilla = false) {
   const modelo = molecula(clave, escala, false);
   const lista = Array.from({ length: n }, () => {
     const g = new THREE.Group();
     if (conSimbolos) molecula(clave, escala, true).children.filter((o) => o.geometry === GEO.esfera).forEach((e) => { const a = new THREE.Object3D(); a.position.copy(e.position); a.scale.copy(e.scale); a.add(...e.children); g.add(a); });
     tl.raiz.add(g); return g;
   });
-  const cuerpo = copias(tl.guardar, enUna(modelo), matAtomos(tl.guardar), n, tl.raiz);
+  const cuerpo = copias(tl.guardar, enUna(modelo, sencilla), matAtomos(tl.guardar), n, tl.raiz);
   return { lista, seguir: () => cuerpo.seguir(lista) };
 }

@@ -562,7 +562,7 @@ export function crearPaisaje(app) {
         for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i; idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); }
       });
       const g = desde(pos, idx, pos.map((_, i) => (i % 3 === 2 ? 1 : 0))); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-      const o = new THREE.Mesh(guardar(g), guardar(new THREE.MeshBasicMaterial({ color: tono, vertexColors: true, transparent: true, opacity: opacidad, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+      const o = new THREE.Mesh(guardar(g), guardar(new THREE.MeshBasicMaterial({ color: tono, vertexColors: true, transparent: true, opacity: opacidad, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false })));
       o.position.set(...en); o.raycast = () => {}; o.userData.decorado = true;
       if (padre) padre.add(o);
       return o;
