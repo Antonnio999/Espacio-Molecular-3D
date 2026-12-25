@@ -2,7 +2,7 @@
 // recorre todas las secciones y la pantalla de inicio, anota todo error de consola, revisa que los controles no se
 // solapen con el panel abierto, plegado y oculto ni en el Modo docente, y saca capturas. También busca botones cortados o fuera
 // de la vista, contenido que no se alcanza deslizando y cajas aplastadas (en las secciones y en las ventanas), y mide
-// cuánto espacio recibe el modelo.
+// cuánto espacio recibe el modelo. Un letrero apagado por lejano al entrar a una sección también es una falla.
 //
 // Termina mal (código 1) si hay errores de consola o cualquier falla que no esté en tools/fallas-conocidas.json.
 //
@@ -157,9 +157,9 @@ for (const t of TAMANOS) {
     const inicio = s.startsWith('inicio');
     if (!inicio) {
       m[s] = await c.eval(JS_ESPACIO);
-      // en la vista con que se entra a cada sección no debería haber letreros apagados por lejanos: se anota si los hay
+      // en la vista con que se entra a cada sección no puede haber letreros apagados por lejanos: cuenta como falla (1.4.1)
       const lejanos = await c.eval('__em3d.letreros.lejanos || 0');
-      if (lejanos) log(`letreros lejanos ${s}: ${lejanos}`);
+      if (lejanos) anotar(s, 'entrada', [{ tipo: 'letreros-lejanos', que: 'apagados al entrar', det: String(lejanos) }]);
     }
     if (REPOSO) await revisarReposo(s);
     await captura(`${s}_${t[0]}x${t[1]}${SUFIJO}`);

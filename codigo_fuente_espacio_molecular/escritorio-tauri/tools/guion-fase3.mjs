@@ -75,7 +75,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   await mouse('mouseMoved', ...vacio);
   await esperar(900);
   // zoom con la rueda e inercia al girar (sin la ficha, que tapa el lado derecho)
-  await js(`__em3d.ficha.ocultar()`);
+  await js(`__em3d.ficha.ocultar()`); for (let i = 0; i < 40 && (i < 3 || await js('!!__em3d.viajando')); i++) await esperar(100); // la vista se vuelve a encuadrar: mientras viaja no atiende la rueda
   const dist = () => js('__em3d.camera.position.distanceTo(__em3d.controls.target)');
   const d0 = await dist();
   antes = await js('__em3d.renderer.info.render.frame');
