@@ -26,6 +26,8 @@ const ESPERA_HUECO = 0.25;
 // (el Modo docente pide letras más grandes: ver legible())
 // y si ni así llega a 12 píxeles, ya no se puede leer: se apaga
 const ALTO_MIN = 12, ALTO_ENTERO = 13;
+// un lienzo de menos de este ancho (px) es el de un celular vertical
+const ANGOSTA = 500;
 const suave = THREE.MathUtils.smoothstep;
 // a esta distancia del puntero (px) aparece el letrero que no cupo
 const CERCA_PUNTERO = 28;
@@ -199,7 +201,10 @@ export function crearLetreros(app) {
       const natural = r.h / k; // alto que tendría sin agrandarlo
       const minimo = s.userData.minPx ? s.userData.minPx * cuerpo * altoLegible / ALTO_LEGIBLE : altoLegible * lineas;
       // entre el mínimo legible y los 64 px por línea (antes solo se agrandaba: con la cámara cerca llegaban a medir cientos de px)
-      lt.kMeta = factorAlto(natural, { minPx: minimo, maxPx: MAX_PX * cuerpo * altoLegible / ALTO_LEGIBLE * lineas, agranda: topeAgranda(natural / cuerpo / lineas, altoLibre, agranda) / cuerpo });
+      // un celular vertical es alto pero angosto: sus letreros se pueden agrandar lo mismo que en uno acostado (los símbolos de los
+      // átomos y los números de la tabla no: se saldrían de su esfera o de su casilla)
+      const altoTope = s.userData.letrero && W < ANGOSTA ? 0 : altoLibre;
+      lt.kMeta = factorAlto(natural, { minPx: minimo, maxPx: MAX_PX * cuerpo * altoLegible / ALTO_LEGIBLE * lineas, agranda: topeAgranda(natural / cuerpo / lineas, altoTope, agranda) / cuerpo });
       if (!s.userData.letrero) continue; // solo se agranda: no se apaga ni se corre
       r = agrandado(r, lt.centro, lt.kMeta / k); // así queda: con eso se calculan los choques
       const prio = s.userData.prio || 0;

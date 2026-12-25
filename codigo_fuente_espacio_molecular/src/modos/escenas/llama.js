@@ -19,6 +19,7 @@ export const SALES = {
 };
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false, orden: 20 };
 const MESA = -3;
+const SIN_CALENTAR = 'Sin calentar:\nestado fundamental';
 // color con el que se ve cada sal en el pocillo: blanquecino con un toque del color que da a la llama
 const colorSal = (s) => new THREE.Color('#F2F2EE').lerp(new THREE.Color(SALES[s].color), 0.42);
 // montoncito de granos: posiciones (x, y, z, radio) fijas, así sale siempre igual
@@ -127,12 +128,13 @@ export function escenaLlama(app, grupo) {
   radios.forEach((r, i) => {
     const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 120), new THREE.MeshBasicMaterial({ color: '#AEB9CE' }));
     o.userData.propio = true; bohr.add(o);
-    // cada número, abajo de su órbita: uno bajo el otro no se pisan
-    const s = spriteTexto(`n = ${i + 1}`, 0.6, { color: '#3F4A5E', tam: 46, peso: 800, contorno: '#FFFFFF' }); s.position.set(0, -r, 0.05); bohr.add(s);
+    // cada número en su órbita, uno arriba y el siguiente abajo: así no se pisan ni en un celular
+    const s = spriteTexto(`n = ${i + 1}`, 0.6, { color: '#3F4A5E', tam: 46, peso: 800, contorno: '#FFFFFF' }); s.position.set(0, i % 2 ? -r : r, 0.05); bohr.add(s);
   });
   const elec = new THREE.Mesh(GEO.esferaB, matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.6 })); elec.scale.setScalar(0.16); bohr.add(elec);
-  const tBohr = add(letrero('Lo que pasa en cada átomo', 0.6)); tBohr.position.set(8.6, 5.2, 0);
-  const tEstado = add(letrero('Sin calentar: estado fundamental', 0.52)); tEstado.position.set(8.6, -0.85, 0);
+  const tBohr = add(letrero('Lo que pasa\nen cada átomo', 1.06)); tBohr.position.set(8.6, 5.55, 0); // en dos líneas: no alcanza al espectroscopio
+  const tEstado = add(letrero(SIN_CALENTAR, 0.92)); tEstado.position.set(8.6, -1, 0);
+  const decirEstado = (t, opt = OPT) => { tEstado.userData.alto = t.includes('\n') ? 0.92 : 0.52; cambiarTexto(tEstado, t, opt); }; // misma letra en una o dos líneas
 
   // espectroscopio: una caja con su pantalla, que se ve desde cualquier ángulo
   const espec = new THREE.Group(); espec.position.set(1.7, 5.9, -0.4); add(espec);
@@ -143,7 +145,8 @@ export function escenaLlama(app, grupo) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(7.6 / 50 + 0.005, 0.12, 0.02), new THREE.MeshBasicMaterial({ color: colorLuz(nm + 4), transparent: true, opacity: 0.45 }));
     b.position.set(ESC_X(nm + 4), -0.62, 0.32); b.userData.propio = true; espec.add(b);
   }
-  [400, 500, 600, 700].forEach(nm => { const s = spriteTexto(`${nm} nm`, 0.26, { color: '#5B667A', tam: 36, peso: 800 }); s.position.set(ESC_X(nm), 0.62, 0.34); espec.add(s); });
+  // la escala: solo los números, con la unidad una vez al final (en un celular se agrandan y con «nm» en cada uno se pisaban)
+  [[400, '400'], [500, '500'], [600, '600'], [700, '700'], [770, 'nm']].forEach(([nm, t]) => { const s = spriteTexto(t, 0.3, { color: '#5B667A', tam: 36, peso: 800 }); s.userData.letrero = true; s.position.set(ESC_X(nm), 0.62, 0.34); espec.add(s); });
   const lineas = new THREE.Group(); lineas.position.z = 0.33; espec.add(lineas);
   const tEsp = add(letrero('Espectroscopio: colores que emite el elemento', 0.58)); tEsp.position.set(1.7, 7.35, -0.4);
 
@@ -199,7 +202,7 @@ export function escenaLlama(app, grupo) {
     while (lineas.children.length) { const c = lineas.children.pop(); c.geometry.dispose(); c.material.dispose(); }
     if (!s) {
       info.innerHTML = '<p class="ptxt">Sin muestra, la llama del mechero es azul: es el gas que se quema.</p>';
-      cambiarTexto(tEstado, 'Sin calentar: estado fundamental', OPT);
+      decirEstado(SIN_CALENTAR);
       return;
     }
     const d = SALES[s];
@@ -287,7 +290,7 @@ export function escenaLlama(app, grupo) {
         const fase = ciclo < 0.25 ? 'absorbe' : ciclo < 0.55 ? 'excitado' : 'emite';
         if (fase !== st.fase) {
           st.fase = fase;
-          cambiarTexto(tEstado, { absorbe: 'Absorbe calor: el electrón sube de nivel', excitado: 'Estado excitado', emite: 'Vuelve a su nivel y emite luz' }[fase], { ...OPT, color: fase === 'emite' ? '#7A3E9D' : '#B23A1E' });
+          decirEstado({ absorbe: 'Absorbe calor:\nel electrón sube de nivel', excitado: 'Estado excitado', emite: 'Vuelve a su nivel\ny emite luz' }[fase], { ...OPT, color: fase === 'emite' ? '#7A3E9D' : '#B23A1E' });
           if (fase === 'emite') {
             const pts = []; for (let i = 0; i <= 60; i++) pts.push(new THREE.Vector3(i * 0.05, Math.sin(i * 0.55) * 0.14, 0));
             const onda = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: SALES[st.el].color, transparent: true }));
@@ -297,7 +300,7 @@ export function escenaLlama(app, grupo) {
             bohr.add(onda); st.ondas.push({ onda });
           }
         }
-      } else if (st.fase) { st.fase = 0; cambiarTexto(tEstado, st.el ? 'Calentándose…' : 'Sin calentar: estado fundamental', OPT); }
+      } else if (st.fase) { st.fase = 0; decirEstado(st.el ? 'Calentándose…' : SIN_CALENTAR); }
       const a = st.t * 1.6;
       elec.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
       st.ondas = st.ondas.filter(f => {

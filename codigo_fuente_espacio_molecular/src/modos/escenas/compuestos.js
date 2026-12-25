@@ -1,9 +1,9 @@
 // Compuestos iónicos y covalentes en la práctica: disolver, probar si conducen la electricidad y calentar.
 import * as THREE from 'three';
 import { h, seccion, boton, aviso, controlesPantalla } from '../../ui.js';
-import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
+import { GEO, matColor, cambiarTexto, ponerCilindro, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
-import { suave, miniMolecula, bolita, vidrio, agua, texturaSuave } from './util.js';
+import { suave, miniMolecula, bolita, vidrio, agua, texturaSuave, colorDe } from './util.js';
 
 const SUST = {
   sal: { n: 'Sal de mesa', f: 'NaCl', enlace: 'iónico', color: '#F4F6F8', solido: true, iones: [['Na', '+', 0.28], ['Cl', '−', 0.42]], conduce: true, aguaColor: null,
@@ -150,7 +150,9 @@ export function escenaCompuestos(app, grupo) {
       for (let i = 0; i < 16; i++) {
         const [s, q, r] = d.iones[(i + Math.floor(i / 4)) % 2];
         const o = s === 'so4' ? miniMolecula('so4', 0.32) : bolita(s, r);
-        const sg = letrero(q, 0.32, { color: q.includes('+') ? '#C8323C' : '#1E5BC6', padding: 8 }); o.add(sg); sg.scale.divideScalar(o.scale.x); sg.position.set(0, 0, 0.7 / o.scale.x);
+        // la carga va pegada a la cara del ion que se ve (como los símbolos de los átomos): no choca con las de sus vecinos
+        const grande = s === 'so4', sg = alFrente(spriteTexto(q, grande ? 0.42 : q.length > 1 ? 1.15 : 1.35, estiloSimbolo(colorDe(grande ? 'S' : s))), grande ? 0.6 : 1.06);
+        sg.userData.minPx = 13; o.add(sg);
         const base = new THREE.Vector3(LX - 1.0 + (i % 4) * 0.68, LY - 1.0 + Math.floor(i / 4) * 0.68, 0);
         o.position.copy(base); lupa.add(o);
         parts.push({ o, base, libre: base.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0)), v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: q.includes('+') ? 1 : -1 });

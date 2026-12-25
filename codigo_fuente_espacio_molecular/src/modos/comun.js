@@ -56,9 +56,9 @@ export function vista(app, centro, dist, dir) {
 }
 
 // Encuadra en la parte de la pantalla que no tapan los paneles (app.encuadrarLibre):
-// lo que queda entre las esquinas “a” y “b” del escenario…
-export function encuadrar(app, a, b, dir, margen = 1.05) {
-  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)), new THREE.Vector3(...dir), margen);
+// lo que queda entre las esquinas “a” y “b” del escenario (angosta: la dirección para un celular vertical)…
+export function encuadrar(app, a, b, dir, margen = 1.05, angosta = null) {
+  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)), new THREE.Vector3(...dir), margen, { angosta: angosta && new THREE.Vector3(...angosta) });
 }
 // agranda la caja hasta un ancho y un alto mínimos, sin correr su centro: una molécula chica no debe llenar la pantalla
 export function cajaMinima(caja, ancho, alto) {

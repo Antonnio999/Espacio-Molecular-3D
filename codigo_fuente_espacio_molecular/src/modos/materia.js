@@ -9,7 +9,7 @@ import { radioCov } from '../quimica.js';
 import { crearLotes, molde } from '../lotes.js';
 import { crearMacroMezcla } from '../macro_mezcla.js';
 import { ponerAvisoModelo } from '../avisos_modelo.js';
-import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, vista, encuadrar, letrero } from './comun.js';
+import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, letrero } from './comun.js';
 
 let grupo = null, sub = null, est = {}, lotes = null;
 const rk = (s) => 0.16 + 0.42 * radioCov(s);
@@ -119,7 +119,7 @@ function estados(app) {
   ponerT(25);
   actMacro(0);
   for (let i = 0; i < 180; i++) actEstados(1 / 60); // empieza ya asentado
-  vista(app, new THREE.Vector3(0, 0.2, 0), 27, new THREE.Vector3(0.18, 0.24, 1));
+  encuadrar(app, [-SEP - CAJA.x - 1.6, -CAJA.y - 0.7, -CAJA.z], [SEP + CAJA.x, CAJA.y + 2.7, CAJA.z], [0.18, 0.24, 1], 1.02);
 }
 /* ---------- el agua como se ve: hielo, agua líquida, burbujas, vapor y termómetro ---------- */
 const HL = 3.5; // altura del agua líquida en el recipiente

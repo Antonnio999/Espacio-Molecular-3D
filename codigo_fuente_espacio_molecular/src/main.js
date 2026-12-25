@@ -429,7 +429,7 @@ function irModo(id, sub) {
   raiz.classList.toggle('en-portada', def.id === 'inicio');
   marco.entrada();
   // las secciones que encuadran en la zona libre lo hacen de nuevo cuando la barra ya está a la vista
-  if (app.libreCfg) requestAnimationFrame(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); });
+  if (app.libreCfg) requestAnimationFrame(() => app.reencuadrar());
   const enPortada = def.id === 'inicio';
   if (!enPortada) visitar(claveProgreso(def.id, sub));
   else verInterfaz(true);
@@ -711,9 +711,12 @@ app.areaLibre = ({ cartel = true } = {}) => {
   if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }); else if (cartel) pon($('fraseCaja').querySelector('.relato'));
   return mayorLibre({ W: A.width, H: A.height, tapas, prop: app.libreCfg ? app.libreCfg.prop : 0 });
 };
-// Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre
-app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false } = {}) => {
-  app.libreCfg = { caja: cajaMundo.clone(), dir: dir || new THREE.Vector3(0, 0.08, 1), margen };
+// Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre.
+// angosta: desde dónde mirar en un celular vertical (una escena ancha se mira en diagonal: su largo corre hacia el fondo)
+const esAngosta = () => raiz.clientWidth < 500 && raiz.clientWidth < raiz.clientHeight;
+app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = null } = {}) => {
+  const ancha = dir || new THREE.Vector3(0, 0.08, 1);
+  app.libreCfg = { caja: cajaMundo.clone(), dir: angosta && esAngosta() ? angosta : ancha, margen, ancha, angosta };
   // distancia justa para que las 8 esquinas de la caja, miradas desde “dir”, queden dentro de la zona libre
   const n = app.libreCfg.dir.clone().normalize();
   // un cristal que gira solo cabe igual desde cualquier lado: la distancia no depende de hacia dónde mira la cámara
@@ -783,19 +786,27 @@ function ajustar(suave = false) {
   if (raiz.classList.contains('en-portada')) encajarPortada(app);
 }
 app.ajustar = () => ajustar();
-new ResizeObserver(() => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); else ajustar(); }).observe(raiz);
+// el mismo encuadre otra vez: con la pantalla de ahora se elige de nuevo entre la vista ancha y la angosta, salvo que la escena
+// o la persona ya la hayan girado
+const rehacerEncuadre = (suave = false) => {
+  const c = app.libreCfg;
+  if (!c) return;
+  const propia = c.dir !== c.ancha && c.dir !== c.angosta;
+  app.encuadrarLibre(c.caja, propia ? c.dir : c.ancha, c.margen, { suave, angosta: propia ? null : c.angosta });
+};
+new ResizeObserver(() => { if (app.libreCfg) rehacerEncuadre(); else ajustar(); }).observe(raiz);
 // la barra de abajo cambia de alto (preguntas, pestañas plegadas) o la guía de arriba aparece o se va: se recalculan el
 // centro y también la distancia, salvo que la persona haya movido la cámara o que el cambio casi no se note
 app.zonaCambio = () => {
   if (!app.libreCfg) { ajustar(true); return; }
   if (!encuadreIntacto()) { ajustar(true); return; }
   const a = app.areaLibre(), c = app.libreCfg, cambia = (x, y) => Math.abs(x - y) > 0.03 * y;
-  if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) app.encuadrarLibre(c.caja, c.dir, c.margen, { suave: true });
+  if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) rehacerEncuadre(true);
   else ajustar(true);
 };
 { const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); ojo.observe(fichaEl); app.alCambiarTamano = (el) => ojo.observe(el); }
 // vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
-app.reencuadrar = () => { if (app.libreCfg) app.encuadrarLibre(app.libreCfg.caja, app.libreCfg.dir, app.libreCfg.margen); };
+app.reencuadrar = () => rehacerEncuadre();
 ajustar();
 
 const reloj = new THREE.Clock();

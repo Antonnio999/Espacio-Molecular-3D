@@ -43,14 +43,14 @@ export function escenaLitio(app, grupo) {
   /* ===================== 1. salar y piscinas ===================== */
   const gS = new THREE.Group(); raiz.add(gS);
   const matSuelo = mat({ color: '#E2D4B6', roughness: 1 });
-  caja(matSuelo, 44, 0.6, 20, 0, -0.9, -2, gS);
+  caja(matSuelo, 32, 0.6, 16.6, -0.5, -0.9, -2, gS);
   const matCerro = mat({ color: '#9C7B63', roughness: 1, flatShading: true }), matNieve = mat({ color: '#FFFFFF', roughness: 0.8 });
-  [[-14, 4, 3], [-5, 3.4, 2.4], [5, 5.5, 4.2], [14, 3.8, 2.8]].forEach(([x, r, alto]) => {
-    const c = new THREE.Mesh(GEO.cono, matCerro); c.scale.set(r, alto, r * 0.5); c.position.set(x, -0.6 + alto / 2, -11.8); gS.add(c);
-    const n = new THREE.Mesh(GEO.cono, matNieve); n.scale.set(r * 0.2, alto * 0.2, r * 0.1); n.position.set(x, -0.6 + alto * 0.9, -11.8); gS.add(n);
+  [[-12, 3.6, 3], [-4.6, 3.2, 2.4], [4, 4.6, 4], [11.6, 3.4, 2.8]].forEach(([x, r, alto]) => {
+    const c = new THREE.Mesh(GEO.cono, matCerro); c.scale.set(r, alto, r * 0.5); c.position.set(x, -0.6 + alto / 2, -8); gS.add(c);
+    const n = new THREE.Mesh(GEO.cono, matNieve); n.scale.set(r * 0.2, alto * 0.2, r * 0.1); n.position.set(x, -0.6 + alto * 0.9, -8); gS.add(n);
   });
   const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFC93A', transparent: true, depthWrite: false })); des.push(sol.material);
-  sol.scale.setScalar(3.4); sol.position.set(12.5, 6.8, -12); gS.add(sol);
+  sol.scale.setScalar(3.4); sol.position.set(11.4, 5, -8.4); gS.add(sol);
   const nucleoSol = new THREE.Mesh(GEO.esfera, mat({ color: '#FFD84D', emissive: new THREE.Color('#FFB800'), emissiveIntensity: 0.6 })); nucleoSol.scale.setScalar(0.9); nucleoSol.position.copy(sol.position); gS.add(nucleoSol);
   // piscinas
   const matBorde = mat({ color: '#D6C9AE', roughness: 1 });
@@ -77,7 +77,8 @@ export function escenaLitio(app, grupo) {
   const tuboP = new THREE.Mesh(GEO.cil, matTubo); ponerCilindro(tuboP, new THREE.Vector3(-12.8, 0.1, 0), new THREE.Vector3(PX(0) - PW / 2 - 0.3, 0.1, 0), 0.12); gS.add(tuboP);
   const etPozo = letrero('Se bombea salmuera', 0.62); etPozo.position.set(-13.4, 3.8, 0); gS.add(etPozo);
   // camión que lleva la salmuera concentrada a la planta
-  const camion = new THREE.Group(); camion.position.set(PX(4) + 0.6, -0.6, 4.8); gS.add(camion);
+  const CAMION_X = PX(4) - 1.9, VIAJE = 5; // termina dentro del cuadro, con su letrero
+  const camion = new THREE.Group(); camion.position.set(CAMION_X, -0.6, 4.8); gS.add(camion);
   caja(mat({ color: '#2B6FE0', roughness: 0.4 }), 1.3, 1.1, 1.3, 1.6, 0.85, 0, camion);
   const tanque = new THREE.Mesh(GEO.cil, mat({ color: '#D5DBE5', metalness: 0.6, roughness: 0.3 })); tanque.scale.set(0.65, 2.6, 0.65); tanque.rotation.z = Math.PI / 2; tanque.position.set(-0.4, 0.95, 0); camion.add(tanque);
   [-1.2, 0.2, 1.6].forEach(x => [-0.6, 0.6].forEach(z => { const r = new THREE.Mesh(GEO.cil, matTubo); r.scale.set(0.32, 0.2, 0.32); r.rotation.x = Math.PI / 2; r.position.set(x, 0.32, z); camion.add(r); }));
@@ -87,7 +88,7 @@ export function escenaLitio(app, grupo) {
   const flujo = new THREE.InstancedMesh(geoGota, mat({ color: '#3F9BE0', roughness: 0.2 }), 40); flujo.count = 0; gS.add(flujo);
   const vapor = [];
   for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#C3D1E2', transparent: true, opacity: 0, depthWrite: false })); des.push(s.material); s.userData = { f: Math.random(), x: rnd(-1.4, 1.4), z: rnd(-1.2, 1.2) }; gS.add(s); vapor.push(s); }
-  const etMes = letrero('Mes 0', 1.05); etMes.position.set(0, 6.4, -2); gS.add(etMes);
+  const etMes = letrero('Mes 0', 1.05); etMes.position.set(PX(2), 5.2, -0.6); gS.add(etMes);
   const etConc = letrero('', 0.85, { color: '#1E5AA8', borde: '#9DB8E8' }); gS.add(etConc);
   const etSal = letrero('Queda sal común (NaCl)', 0.6, { color: '#5B667A' }); etSal.visible = false; gS.add(etSal);
 
@@ -227,7 +228,8 @@ export function escenaLitio(app, grupo) {
     st.paso = p; st.pausa = false; st.play = false; seg.poner(p);
     gS.visible = p === 'salar'; gP.visible = p === 'planta'; gB.visible = p === 'bateria';
     ponerCuerpo();
-    if (p === 'salar') encuadrar(app, [-22, -3.4, -14.6], [22, 8.5, 8], [0, 0.75, 1]);
+    // en un celular vertical las piscinas se miran en diagonal: su largo corre hacia el fondo y todo se ve más grande
+    if (p === 'salar') encuadrar(app, [-15.5, -1.5, -9], [14.5, 6, 6.5], [0, 0.75, 1], 1.05, [1, 0.8, 0.55]);
     else encuadrarVisible(app, p === 'planta' ? gP : gB, [0, 0.12, 1]);
   }
   poner('salar');
@@ -294,7 +296,7 @@ export function escenaLitio(app, grupo) {
         etSal.visible = etapa >= 1; etSal.position.set(PX(0), 2.0, 0);
         // camión: en el mes 15 se carga y luego parte a la planta
         const fc = etapa >= 5 ? f : 0;
-        camion.position.x = PX(4) + 0.6 + suave(Math.max(0, fc - 0.45) / 0.55) * 9;
+        camion.position.x = CAMION_X + suave(Math.max(0, fc - 0.45) / 0.55) * VIAJE;
         etCamion.visible = etapa >= 5;
         if (etapa >= 5) { cambiarTexto(etCamion, 'Salmuera con 6 % de litio → planta química', { ...OPT, color: '#1F7A3A' }); etCamion.position.copy(camion.position).add(new THREE.Vector3(0, 3.2, 0)); }
         nucleoSol.scale.setScalar(0.9 + Math.sin(t * 2) * 0.04);

@@ -103,11 +103,13 @@ function construir(app) {
   const rotulo = (t, alto, x, z, color = '#586378', tam = 44) => {
     const s = spriteTexto(t, alto, { color, tam, peso: color === '#586378' ? 800 : 900 });
     s.userData.minPx = 13; s.position.set(x, 0.15, z); grupo.add(s);
+    return s;
   };
   for (let g = 1; g <= 18; g++) rotulo(String(g), 0.34, (g - 9.5) * PASO, -3 * PASO - 0.2);
   for (let p = 1; p <= 7; p++) rotulo(String(p), 0.34, -9.5 * PASO - 0.2, (p - 4) * PASO);
-  rotulo('Lantánidos', 0.3, -7.6 * PASO, 5 * PASO + 0.55, '#586378', 40);
-  rotulo('Actínidos', 0.3, -7.6 * PASO, 6 * PASO + 0.55, '#586378', 40);
+  // terminan justo antes de La y Ac: si en un celular la letra crece, crece hacia la izquierda y no tapa las casillas
+  rotulo('Lantánidos', 0.3, -7.12 * PASO, 5 * PASO + 0.55, '#586378', 40).center.set(1, 0.5);
+  rotulo('Actínidos', 0.3, -7.12 * PASO, 6 * PASO + 0.55, '#586378', 40).center.set(1, 0.5);
   rotulo('Grupo', 0.5, 0, -3.9 * PASO, '#17202E');
   rotulo('Período', 0.5, -10.8 * PASO, 0, '#17202E');
   flechas = { g: flecha('#E0571F', 0.07), p: flecha('#E0571F', 0.07), tg: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }), tp: spriteTexto('aumenta', 0.4, { color: '#E0571F', tam: 46, peso: 900, contorno: '#FFFFFF' }) };

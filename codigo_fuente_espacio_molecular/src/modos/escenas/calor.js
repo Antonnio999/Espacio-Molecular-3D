@@ -110,10 +110,13 @@ export function escenaCalor(app, grupo, zona = app.panel) {
     o.g = g; o.partes = partes; o.mant = mant; o.lenteja = lenteja; o.ancho = ancho; o.hit = hit;
     raiz.add(g);
   }
+  const PISO_ET = [0, 1, 0, 3, 2, 1, 0]; // en qué piso de la escalera va cada nombre
   OBJETOS.forEach((o, i) => {
     construir(o);
     o.rack = new THREE.Vector3(RX0 + i * RDX, MESA + 0.08, 0);
-    o.et = letrero(o.corto, 0.44); o.et.userData.desfase = i % 2 ? 0.6 : 0; raiz.add(o.et);
+    // los nombres largos van en escalera, cada uno parte sobre su objeto y una línea fina baja hasta él: así no se pisan
+    o.et = letrero(o.corto, 0.44); o.et.userData.piso = PISO_ET[i]; if (i > 2) o.et.center.x = i < 6 ? 0.1 : 0.2;
+    o.et.userData.ancla = new THREE.Vector3(); raiz.add(o.et);
   });
 
   // puntos que muestran el calor subiendo por el objeto
@@ -312,7 +315,8 @@ export function escenaCalor(app, grupo, zona = app.panel) {
         if (len.estado !== 'pegada') { o.mant.scale.x = Math.max(0.14, o.mant.scale.x - dt * 0.06); o.mant.scale.y = Math.max(0.05, o.mant.scale.y - dt * 0.05); o.mant.material.opacity = Math.max(0.55, o.mant.material.opacity - dt * 0.2); }
         // etiquetas: el nombre sobre el objeto
         _w.set(0, LEN + 0.45, 0).applyMatrix4(o.g.matrixWorld);
-        o.et.position.copy(_w).add(new THREE.Vector3(0, o.et.userData.desfase, 0)); o.et.visible = !o.enTaza || !!(st.arrastre && st.arrastre.o === o);
+        o.et.userData.ancla.copy(_w).y -= 0.35;
+        o.et.position.copy(_w).y += o.et.userData.piso * Math.max(0.6, o.et.scale.y * 1.06); // en un celular la letra es más alta: el piso también o.et.visible = !o.enTaza || !!(st.arrastre && st.arrastre.o === o);
         // puntos de calor subiendo desde el agua
         if (si > 0) {
           const n = Math.min(12, Math.round((fr - si) * 30));
