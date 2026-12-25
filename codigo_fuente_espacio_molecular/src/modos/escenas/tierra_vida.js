@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { h, segmentado } from '../../ui.js';
 import { texto } from '../comun.js';
 import { crearPiezas } from '../../piezas.js';
+import { crearPaisaje, nube, rocas } from '../../paisaje.js';
 import { cierre, cajaDe } from './taller.js';
 import { montar, atomo, enTramo } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
@@ -36,71 +37,21 @@ export function cifraQueSobra(a, b, separacion) {
   return a.y <= b.y ? 'izq' : 'der';
 }
 
-/* ---------- persona: proporciones de un adulto de 1,8 m (se reusa en Riesgos) ----------
-   P = crearPiezas(app) de quien la usa (la libera con P.dispose()). Devuelve { g, brazoI, brazoD, alto }: los brazos son grupos
-   que giran en el hombro (rotation.x / rotation.z) y g queda apoyado en y = 0, mirando a +z. */
-export function persona(P, { ropa = '#2F6B9A', pantalon = '#3D4A63', piel = '#E2B48C', pelo = '#3B2A20', alto = 1.8, sombra = true } = {}) {
-  const s = alto / 1.8, g = new THREE.Group();
-  const mp = (c) => P.mat.plastico(c);
-  const capsula = (r, largo, mat, seg = 8) => new THREE.Mesh(P.guardar(new THREE.CapsuleGeometry(r * s, largo * s, 4, seg)), mat);
-  const bola = (r, mat) => { const m = new THREE.Mesh(P.guardar(new THREE.SphereGeometry(1, 20, 14)), mat); m.scale.setScalar(r * s); return m; };
-  const poner = (o, x, y, z, padre = g) => { o.position.set(x * s, y * s, z * s); padre.add(o); return o; };
-  // piernas: muslo y pierna con rodilla, y el pie apoyado
-  for (const lado of [-1, 1]) {
-    const x = lado * 0.105;
-    poner(capsula(0.078, 0.30, mp(pantalon)), x, 0.70, 0);    // muslo (centro a 0,70)
-    poner(capsula(0.06, 0.30, mp(pantalon)), x, 0.30, 0);     // pierna
-    const pie = P.caja(0.11 * s, 0.07 * s, 0.26 * s, 0.03 * s, mp('#26262B'));
-    poner(pie, x, 0.035, 0.05);
-  }
-  // cadera y torso (caja redondeada), cuello y cabeza
-  poner(P.caja(0.34 * s, 0.16 * s, 0.2 * s, 0.07 * s, mp(pantalon)), 0, 0.93, 0);
-  poner(P.caja(0.42 * s, 0.56 * s, 0.22 * s, 0.1 * s, mp(ropa)), 0, 1.25, 0);
-  poner(capsula(0.04, 0.05, mp(piel)), 0, 1.57, 0);
-  const cabeza = poner(bola(0.115, mp(piel)), 0, 1.69, 0); cabeza.scale.set(0.108 * s, 0.125 * s, 0.115 * s);
-  const cabello = poner(bola(0.12, mp(pelo)), 0, 1.72, -0.012); cabello.scale.set(0.115 * s, 0.115 * s, 0.118 * s);
-  // brazos: hombro → brazo → antebrazo → mano, colgando con el codo apenas doblado
-  const brazos = [-1, 1].map((lado) => {
-    const hombro = new THREE.Group(); hombro.position.set(lado * 0.27 * s, 1.45 * s, 0); g.add(hombro);
-    poner(bola(0.062, mp(ropa)), 0, 0, 0, hombro);
-    poner(capsula(0.05, 0.22, mp(ropa)), 0, -0.19, 0, hombro);
-    const codo = new THREE.Group(); codo.position.set(0, -0.36 * s, 0); codo.rotation.x = -0.12; hombro.add(codo);
-    poner(capsula(0.042, 0.2, mp(piel)), 0, -0.16, 0, codo);
-    poner(bola(0.048, mp(piel)), 0, -0.33, 0, codo);
-    return hombro;
-  });
-  if (sombra) { const c = P.contacto(0.34 * s, 0.22 * s); g.add(c); }
-  return { g, brazoI: brazos[0], brazoD: brazos[1], alto };
-}
-
 /* ---------- iconos de contexto: roca, gota de océano, nube ---------- */
-function iconoLugar(P, v) {
+function iconoLugar(P, K, v) {
   const g = new THREE.Group();
-  if (v === 'corteza') {
-    const roca = (r, x, y, z, c) => {
-      const geo = P.guardar(new THREE.IcosahedronGeometry(r, 1)), p = geo.attributes.position;
-      for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.28 * Math.abs(Math.sin(i * 12.9898)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.82, p.getZ(i) * k); }
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, P.guardar(new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true })));
-      m.position.set(x, y + r * 0.7, z); g.add(m);
-    };
-    roca(0.62, 0, 0, 0, '#8E8579'); roca(0.38, 0.72, 0, 0.1, '#A3978A'); roca(0.28, -0.6, 0, 0.3, '#7A7168');
-  } else if (v === 'oceano') {
-    const perfil = [[0, 0], [0.12, 0.02], [0.4, 0.16], [0.62, 0.42], [0.55, 0.78], [0.28, 1.12], [0.08, 1.36], [0, 1.42]].map(([x, y]) => new THREE.Vector2(x, y));
-    const gota = new THREE.Mesh(P.guardar(new THREE.LatheGeometry(perfil, 28)), P.mat.agua('#1F5FB0'));
+  if (v === 'corteza') K.malla(rocas(), { padre: g });
+  else if (v === 'oceano') {
+    const perfil = [[0, 0], [0.2, 0.02], [0.42, 0.13], [0.58, 0.34], [0.61, 0.56], [0.52, 0.8], [0.34, 1.04], [0.17, 1.26], [0.06, 1.42], [0, 1.5]].map(([x, y]) => new THREE.Vector2(x, y));
+    const gota = new THREE.Mesh(P.guardar(new THREE.LatheGeometry(perfil, 36)), P.mat.agua('#1F5FB0'));
     gota.material.opacity = 0.85; g.add(gota);
-  } else {
-    const nube = P.mat.plastico('#DCE6EE');
-    [[0, 0.35, 0, 0.42], [0.45, 0.28, 0.05, 0.34], [-0.42, 0.26, 0.05, 0.32], [0.1, 0.62, 0, 0.3]].forEach(([x, y, z, r]) => {
-      const m = new THREE.Mesh(P.guardar(new THREE.SphereGeometry(r, 20, 14)), nube); m.position.set(x, y, z); g.add(m);
-    });
-  }
+  } else K.malla(nube(), { en: [-0.02, 0.12, 0], escala: 0.42, padre: g });
   return g;
 }
 
 export function escenaTierra(app, grupo) {
   const tl = montar(app, grupo, cajaDe(-11.4, -4.7, 11.4, 4.8), [0, 0.06, 1], 35);
-  const P = crearPiezas(app);
+  const P = crearPiezas(app), K = crearPaisaje(app);
   const fin = cierre(app, 'vida/tierra', [
     { id: 'oxigeno', q: '¿Qué elemento es muy abundante en la corteza y también en el ser humano?', op: ['El oxígeno', 'El carbono', 'El silicio'], ok: 0,
       si: 'Está en el agua, en las rocas y en casi todas las moléculas de los seres vivos.', no: 'Compare las dos barras de cada elemento: ¿cuál es alta en las dos?' },
@@ -137,8 +88,8 @@ export function escenaTierra(app, grupo) {
 
   // iconos de contexto en las esquinas de arriba: el lugar (roca, gota o nube) a la izquierda y una persona a la derecha
   const iconos = {};
-  for (const [v] of LUGARES) { const ic = iconoLugar(P, v); ic.position.set(-9.4, 2.2, 0); ic.scale.setScalar(1.05); ic.visible = false; tl.raiz.add(ic); iconos[v] = ic; }
-  const per = persona(P, { alto: 1.9 });
+  for (const [v] of LUGARES) { const ic = iconoLugar(P, K, v); ic.position.set(-9.4, 2.2, 0); ic.scale.setScalar(1.05); ic.visible = false; tl.raiz.add(ic); iconos[v] = ic; }
+  const per = K.persona({ alto: 1.9, sombra: false });
   per.g.position.set(9.5, 2.0, 0); tl.raiz.add(per.g);
   // peanas: ni el icono ni la persona quedan flotando
   [-9.4, 9.5].forEach((x) => { const p = P.caja(2.3, 0.14, 1.5, 0.06, P.mat.plastico('#C9D1DE')); p.position.set(x, 1.93, 0); tl.raiz.add(p); });
@@ -201,6 +152,6 @@ export function escenaTierra(app, grupo) {
       return true;
     },
     caja: () => cajaDe(-11.4, -4.7, 11.4, 4.8),
-    salir() { tl.salir(); P.dispose(); fin.quitar(); },
+    salir() { tl.salir(); P.dispose(); K.dispose(); fin.quitar(); },
   };
 }

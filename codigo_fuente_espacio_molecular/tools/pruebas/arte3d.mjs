@@ -6,11 +6,15 @@
 //   - en alguna de las 6 paletas un material no se distingue del fondo (cuerpo u orilla bajo 3 a 1; la sal y los cristales van
 //     siempre sobre una base: se les pide que se distingan de la madera y de la tierra),
 //   - la luz de una paleta no separa los tonos de una caja (techo, frente y costado), o quema el blanco de un techo,
-//   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más.
+//   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más,
+//   - una figura del paisaje (src/paisaje.js) pasa su tope de triángulos, no queda apoyada, sale distinta cada vez o lleva un color
+//     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados.
+import './sin-navegador.mjs'; // el paisaje pregunta al cargarse si está en un celular
 import * as THREE from 'three';
 import { readFileSync, readdirSync } from 'node:fs';
 import { azar, PERFILES, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
 import { TEMA3D, TEMAS } from '../../src/temas.js';
+import * as F from '../../src/paisaje.js';
 
 let n = 0; const fallas = [];
 const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
@@ -98,8 +102,57 @@ ok(new Set([obj, ato, nada, fis].map((m) => m.customProgramCacheKey())).size ===
 ok(armar(ato.clone()).uniforms.uOrillaF === sA.uniforms.uOrillaF, 'la copia de un átomo sigue siendo de átomo');
 // familias con programa propio: 8 como máximo en toda la app (se guardan para siempre)
 const RAIZ = new URL('../../src/', import.meta.url), propias = new Set();
-for (const f of readdirSync(RAIZ, { recursive: true })) if (String(f).endsWith('.js')) for (const m of readFileSync(new URL(String(f).replaceAll('\\', '/'), RAIZ), 'utf8').matchAll(/customProgramCacheKey = \(\) => ([^;]+);/g)) propias.add(m[1]);
-ok(propias.size <= 7, `familias de material con programa propio: ${propias.size + 1} (tope 8)`);
+for (const f of readdirSync(RAIZ, { recursive: true })) if (String(f).endsWith('.js')) for (const m of readFileSync(new URL(String(f).replaceAll('\\', '/'), RAIZ), 'utf8').matchAll(/(?:customProgramCacheKey|const clave\w*) = \(\) => ('[^']+');/g)) propias.add(m[1]);
+ok(propias.size >= 3 && propias.size <= 8, `familias de material con programa propio: ${propias.size} (tope 8)`);
+
+/* ---------- 5. el paisaje compartido ---------- */
+// [figura, tope en computador, tope en celular, ¿se apoya en y = 0?]
+const FIGURAS = {
+  arbol: [(f) => F.arbol({}, f), 1300, 600, true], pino: [(f) => F.arbol({ tipo: 'pino' }, f), 700, 350, true],
+  planta: [(f) => F.planta({}, f), 800, 450, true], hongos: [(f) => F.hongos({}, f), 1300, 800, true], rocas: [(f) => F.rocas({}, f), 900, 400, false],
+  nube: [(f) => F.nube({}, f), 1300, 750, true], fabrica: [(f) => F.fabrica({}, f), 900, 700, true], edificio: [() => F.edificio(), 600, 600, true],
+  auto: [(f) => F.auto({}, f), 2400, 1400, true], camion: [(f) => F.camion({}, f), 2600, 1600, true], vaca: [(f) => F.vaca(f), 2500, 1500, true],
+  terreno: [(f) => F.terreno({ ancho: 30, fondo: 16, relieve: (x, z) => 0.2 * Math.sin(x) * Math.cos(z), trama: () => true }, f), 5800, 1900, false],
+  cordillera: [(f) => F.cordillera({}, f), 3100, 1200, false],
+};
+const datos = (g) => ['position', 'normal', 'color'].map((k) => Array.from(g.attributes[k].array));
+const hsl = {}, col = new THREE.Color();
+// la más viva de un color de vértice (los casi blancos no cuentan: ahí la cuenta de la saturación no dice nada)
+const viveza = (C) => { let m = 0; for (let i = 0; i < C.length; i += 3) { col.setRGB(C[i], C[i + 1], C[i + 2]).getHSL(hsl, THREE.SRGBColorSpace); if (hsl.l < 0.9 && hsl.l > 0.12) m = Math.max(m, hsl.s); } return m; };
+for (const [nombre, [hacer, pc, cel, apoyada]] of Object.entries(FIGURAS)) {
+  const [g, chica, otra] = [hacer(true), hacer(false), hacer(true)], [P, N, C] = datos(g);
+  ok(F.triangulos(g) <= pc && F.triangulos(chica) <= cel, `${nombre}: ${F.triangulos(g)} triángulos y ${F.triangulos(chica)} en celular (topes ${pc} y ${cel})`);
+  ok([...P, ...N, ...C].every(Number.isFinite), `${nombre}: sin números rotos`);
+  let larga = 0; for (let i = 0; i < N.length; i += 3) larga = Math.max(larga, Math.abs(Math.hypot(N[i], N[i + 1], N[i + 2]) - 1));
+  ok(larga < 0.02, `${nombre}: cada punto sabe hacia dónde mira`);
+  ok(Math.max(...(g.index ? g.index.array : [0])) < P.length / 3, `${nombre}: los triángulos usan puntos que existen`);
+  ok(datos(otra).every((a, i) => a.join() === [P, N, C][i].join()), `${nombre}: sale siempre igual`);
+  if (apoyada) for (const f of [g, chica]) { f.computeBoundingBox(); ok(Math.abs(f.boundingBox.min.y) <= 0.03, `${nombre}: queda apoyada (${f.boundingBox.min.y.toFixed(3)})`); }
+  ok(viveza(C) <= 0.46, `${nombre}: color apagado de decorado (${Math.round(viveza(C) * 100)} %, tope 45)`);
+}
+ok(datos(F.rocas({ semilla: 1 }))[0].join() !== datos(F.rocas({ semilla: 2 }))[0].join(), 'otra semilla, otras rocas');
+// el terreno es un sólido cerrado: cada arista la comparten justo dos triángulos
+for (const op of [{ ancho: 30, fondo: 16, xs: [-3, 2.5], zs: [1.2], relieve: (x, z) => 0.3 * Math.sin(x * 0.7 + z) }, { ancho: 8, fondo: 4, radio: 0.5, capas: [[-0.5, F.TONO.tierra], [-1, F.TONO.roca], [-1.6, F.TONO.roca]] }]) for (const fino of [true, false]) {
+  const g = F.terreno(op, fino), P = g.attributes.position, id = new Map(), lados = new Map(), de = (i) => { const k = [P.getX(i), P.getY(i), P.getZ(i)].map((x) => Math.round(x * 2000)).join(); if (!id.has(k)) id.set(k, id.size); return id.get(k); };
+  for (let t = 0; t < g.index.count; t += 3) { const v = [0, 1, 2].map((k) => de(g.index.getX(t + k))); if (new Set(v).size < 3) continue; v.forEach((a, k) => { const b = v[(k + 1) % 3], s = `${a}>${b}`; lados.set(s, (lados.get(s) || 0) + 1); }); }
+  const sueltos = [...lados].filter(([k, n]) => n !== 1 || !lados.has(k.split('>').reverse().join('>'))).length;
+  ok(sueltos === 0, `terreno de ${op.ancho}×${op.fondo}: cerrado y con todas las caras hacia afuera (${sueltos} aristas sueltas)`);
+}
+// el agua: 1 en la orilla y 0 adentro, y siempre horizontal
+for (const forma of [{ ancho: 4, fondo: 3 }, { contorno: (a) => 2 + 0.3 * Math.sin(3 * a) }]) {
+  const g = F.superficieAgua(forma, true), o = Array.from(g.attributes.aOrilla.array), b = g.attributes.position;
+  ok(o.includes(1) && o.includes(0) && o.every((x) => x === 0 || x === 1), 'el agua sabe dónde está su orilla');
+  ok(Array.from({ length: b.count }, (_, i) => b.getY(i)).every((y) => y === 0) && F.triangulos(g) <= 1000, `agua plana, con ${F.triangulos(g)} triángulos`);
+}
+// personas: las usan dos escenas; los brazos nacen en el hombro
+for (const f of [true, false]) {
+  const p = F.persona({ alto: 1.8 }, f), t = F.triangulos(p.cuerpo) + F.triangulos(p.brazoI) + F.triangulos(p.brazoD); p.cuerpo.computeBoundingBox(); p.brazoD.computeBoundingBox();
+  ok(t <= (f ? 2100 : 1350), `persona: ${t} triángulos`);
+  ok(Math.abs(p.cuerpo.boundingBox.min.y) < 0.01 && Math.abs(p.cuerpo.boundingBox.max.y - 1.8) < 0.05, `persona de 1,8: va de ${p.cuerpo.boundingBox.min.y.toFixed(2)} a ${p.cuerpo.boundingBox.max.y.toFixed(2)}`);
+  ok(p.brazoD.boundingBox.max.y < 0.12 && p.brazoD.boundingBox.min.y < -0.6, 'el brazo cuelga del hombro');
+}
+ok(F.triangulos(F.sol({}, true)) <= 1200 && F.triangulos(F.sol({}, false)) <= 600, 'el Sol no pasa su tope');
+ok(!/e5484d/i.test(readFileSync(new URL('paisaje.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en el decorado');
 
 console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);
 process.exit(fallas.length ? 1 : 0);

@@ -1,0 +1,97 @@
+// Los dioramas de la Oleada 2 (1.4.1), vista por vista, SIN abrir ventanas (Edge sin pantalla): captura y medidas de cada uno.
+//   - cuánto de la zona libre ocupa el contenido (sin contar el decorado ni los letreros): meta, 60 % del ancho o del alto
+//   - llamadas de dibujo y triángulos: hasta 100 y 60.000 en escritorio, 60 y 30.000 en celular
+//
+//   node tools/medir-dioramas.mjs --salida=pv-o2-ocupa                     (antes: node ../tools/build.mjs)
+//   --vistas=salar,planta        solo esas (por su nombre o el de su sección)
+//   --tamanos=1366x768,390x844   --temas=claro,noche   --tactil=si (celular de verdad: formas livianas)
+//   --limpia=si                  sin interfaz ni letreros (para mirar las siluetas)
+//   --docente=si                 el primer momento del Modo docente de cada sección
+//   --archivo=dist/antes.html    otra compilación, para comparar
+// Capturas e informe en verificacion\<salida>\ (fuera de git). Sale con código 1 si algo pasa su tope o hay errores de consola.
+import fs from 'node:fs';
+import path from 'node:path';
+import { esperar } from './cdp.mjs';
+import { abrirEdge } from './edge.mjs';
+
+const AQUI = path.resolve(import.meta.dirname, '..');
+const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
+const si = (n) => arg(n, '') === 'si';
+const SALIDA = path.join(AQUI, 'verificacion', arg('salida', 'dioramas'));
+const TAMANOS = arg('tamanos', '1366x768,1920x1080,844x390,390x844').split(',').map((t) => t.split('x').map(Number));
+const TEMAS = arg('temas', 'claro').split(','), QUE = arg('vistas', '').split(',').filter(Boolean);
+const LIMPIA = si('limpia'), DOCENTE = si('docente'), TACTIL = si('tactil');
+
+// [nombre, sección, pasos]: un texto aprieta ese botón, { mes } mueve el deslizador, { t } deja el reproductor en ese segundo y { ms } espera
+const VISTAS = [
+  ['salar', 'entorno-litio', []], ['salar-mes7', 'entorno-litio', [{ mes: 7 }]], ['salar-mes17', 'entorno-litio', [{ mes: 17 }]],
+  ['planta', 'entorno-litio', ['2 · Planta']], ['bateria', 'entorno-litio', ['3 · Batería']],
+  ['invernadero', 'cotidianas-atmosfera', []], ['lluvia', 'cotidianas-atmosfera', ['Lluvia ácida', { t: 9 }]], ['lluvia-fin', 'cotidianas-atmosfera', ['Lluvia ácida', { t: 10.5 }]],
+  ['esmog', 'cotidianas-atmosfera', ['Esmog', { ms: 2600 }]], ['esmog-verano', 'cotidianas-atmosfera', ['Esmog', 'Verano', { ms: 2600 }]],
+  ['carbono', 'vida-carbono', []], ['carbono-quema', 'vida-carbono', [{ t: 19.5 }]], ['nitrogeno', 'vida-nitrogeno', []], ['nitrogeno-mitad', 'vida-nitrogeno', [{ t: 6 }]],
+  ['tierra', 'vida-tierra', []], ['tierra-oceano', 'vida-tierra', ['Océano']], ['tierra-aire', 'vida-tierra', ['Aire']],
+  ['traza', 'vida-traza', []], ['recursos', 'vida-recursos', []],
+  ['riesgos-rayo', 'cargas-riesgos', []], ['riesgos-auto', 'cargas-riesgos', [{ carrusel: 1 }]], ['riesgos-bencina', 'cargas-riesgos', [{ carrusel: 2 }]],
+].filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);
+
+fs.mkdirSync(SALIDA, { recursive: true });
+const nav = await abrirEdge({ aqui: AQUI, pagina: path.resolve(AQUI, '..', arg('archivo', 'dist/Espacio_Molecular_3D.html')), puerto: Number(arg('puerto', '9339')), prefijo: 'dioramas', tactil: TACTIL });
+const { c, tam, ir, quieta } = nav;
+const informe = [], medidas = [];
+const log = (s) => { console.log(s); informe.push(s); };
+let fallas = 0;
+
+async function paso(p) {
+  if (typeof p === 'string') return c.eval(`(()=>{const t=${JSON.stringify(p)}; const b=[...document.querySelectorAll('#panel button, #barra button, #arribaCentro button')].find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t); if(!b) throw new Error('no está '+t); b.click();})()`);
+  if (p.mes !== undefined) return c.eval(`(()=>{const e=document.querySelector('input[aria-label=Mes]'); e.value=${p.mes}; e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  if (p.t !== undefined) { await esperar(500); return c.eval(`document.querySelector('.reproductor').fijar(${p.t})`); }
+  if (p.carrusel) return c.eval(`__em3d.carrusel.paso(${p.carrusel})`);
+  return esperar(p.ms);
+}
+// lo que se ve del contenido (mallas; ni letreros ni decorado), proyectado en la pantalla y comparado con la zona libre
+const JS_OCUPA = `(()=>{
+  const a=__em3d, A=a.areaLibre(), V=a.camera.position.constructor, v=new V(); a.camera.updateMatrixWorld();
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  const ver=(o)=>{ if(!o.visible||o===a.polvo||o===a.piso||o.userData.decorado) return;
+    if(o.isMesh&&o.material.visible!==false&&(o.material.opacity===undefined||o.material.opacity>0.03)&&o.layers.mask){ let g; if(o.isInstancedMesh){o.computeBoundingBox(); g=o.boundingBox;} else { if(!o.geometry.boundingBox)o.geometry.computeBoundingBox(); g=o.geometry.boundingBox; }
+      if(g&&g.max.x>=g.min.x&&(!o.isInstancedMesh||o.count)) for(let i=0;i<8;i++){ v.set(i&1?g.max.x:g.min.x,i&2?g.max.y:g.min.y,i&4?g.max.z:g.min.z).applyMatrix4(o.matrixWorld).project(a.camera); const x=(v.x+1)/2*A.W,y=(1-v.y)/2*A.H; x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);} }
+    o.children.forEach(ver); };
+  a.scene.updateMatrixWorld(); a.scene.children.forEach(ver);
+  const r=a.renderer.info.render, w=Math.min(x1,A.x1)-Math.max(x0,A.x0), h=Math.min(y1,A.y1)-Math.max(y0,A.y0);
+  return { ancho: Math.round(100*w/(A.x1-A.x0)), alto: Math.round(100*h/(A.y1-A.y0)), llamadas: r.calls, triangulos: r.triangles };
+})()`;
+
+for (const tema of TEMAS) {
+  if (tema !== 'claro' || DOCENTE) { await c.eval(`localStorage.setItem('em3d-ajustes', JSON.stringify({ v: 2, tema: '${tema}'${DOCENTE ? ', docente: true' : ''} }))`); await nav.abrirPagina(); }
+  for (const t of TAMANOS) {
+    await tam(t);
+    const T = `${t[0]}x${t[1]}`, cel = Math.min(...t) <= 520;
+    log(`— ${T} · ${tema}${DOCENTE ? ' · Modo docente' : ''}${TACTIL && cel ? ' · con el dedo' : ''}`);
+    for (const [nombre, seccion, pasos] of VISTAS) {
+      await ir('inicio-tarjetas', 60);
+      await ir(seccion, 350);
+      if (DOCENTE) { await c.eval('__em3d.momentos.ir(0)'); await esperar(200); await c.eval('__em3d.momentos.completar()'); }
+      for (const p of pasos) { await paso(p); await esperar(150); }
+      if (LIMPIA) await c.eval(`(()=>{__em3d.letreros.poner('ninguno'); if(!document.getElementById('app').classList.contains('sin-ui')) document.getElementById('btnEsconder').click(); let e=document.getElementById('solo3d'); if(!e){e=document.createElement('style'); e.id='solo3d'; e.textContent='#app > *:not(#lienzo){visibility:hidden !important}'; document.head.append(e);} __em3d.reencuadrar();})()`);
+      await quieta(2500, 500);
+      await c.eval('new Promise((ok)=>{__em3d.despertar(300); requestAnimationFrame(()=>requestAnimationFrame(ok));})');
+      const m = await c.eval(JS_OCUPA);
+      await c.captura(path.join(SALIDA, `${nombre}_${T}${tema === 'claro' ? '' : `_${tema}`}${DOCENTE ? '_docente' : ''}${LIMPIA ? '_limpia' : ''}.png`));
+      medidas.push({ nombre, seccion, tam: T, tema, ...m });
+      const liviano = TACTIL && cel, mal = [];
+      if (!LIMPIA && Math.max(m.ancho, m.alto) < 60) mal.push('ocupa menos de 60 %');
+      if (m.llamadas > (liviano ? 60 : 100)) mal.push('llamadas'); if (m.triangulos > (liviano ? 30000 : 60000)) mal.push('triángulos');
+      fallas += mal.length ? 1 : 0;
+      log(`${mal.length ? 'FALLA' : 'ok   '} ${nombre.padEnd(16)} ancho ${String(m.ancho).padStart(3)} % · alto ${String(m.alto).padStart(3)} % · llamadas ${String(m.llamadas).padStart(3)} · triángulos ${String(m.triangulos).padStart(6)}${mal.length ? ` · ${mal.join(', ')}` : ''}`);
+      if (LIMPIA) await c.eval(`(()=>{document.getElementById('solo3d').remove(); if(document.getElementById('app').classList.contains('sin-ui')) __em3d.verInterfaz(true); __em3d.letreros.poner('todos');})()`);
+    }
+  }
+}
+log(`\nVistas con algo fuera de su tope: ${fallas} · errores de consola: ${nav.errores.length}`);
+nav.errores.slice(0, 20).forEach(log);
+const F = path.join(SALIDA, 'medidas.json'); // se van sumando entre pasadas
+const previas = fs.existsSync(F) ? JSON.parse(fs.readFileSync(F, 'utf8')) : [], clave = (m) => `${m.nombre}|${m.tam}|${m.tema}|${TACTIL}`;
+const nuevas = medidas.map((m) => ({ ...m, tactil: TACTIL, docente: DOCENTE, limpia: LIMPIA }));
+fs.writeFileSync(F, JSON.stringify([...previas.filter((p) => !nuevas.some((n) => clave(n) === clave(p) && p.tactil === n.tactil && p.docente === n.docente && p.limpia === n.limpia)), ...nuevas], null, 1));
+fs.appendFileSync(path.join(SALIDA, 'informe.txt'), informe.join('\n') + '\n');
+nav.terminar(fallas || nav.errores.length ? 1 : 0);

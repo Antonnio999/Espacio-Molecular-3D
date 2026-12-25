@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { h, reproductor, ponerTexto, IC, menosMovimiento } from '../../ui.js';
 import { crearPiezas } from '../../piezas.js';
+import { crearPaisaje, arbol, vaca, hongos, fabrica } from '../../paisaje.js';
 import { texto, crearClickeables } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { montar, atomo, molecula, enTramo, nube, azar } from './reac_comun.js';
@@ -11,56 +12,18 @@ import { rotulo, escribir, flecha, COLOR_FUERTE, COLOR_ROJO } from './estequio_c
 import { graficoVivo } from './grafico_vivo.js';
 import { co2En } from './atomos_datos.js';
 
-/* ---------- piezas del paisaje (Fase 10B: modelos hechos con piezas.js y microtex.js; P = crearPiezas(app) de la escena) ---------- */
+/* ---------- piezas del paisaje (P = crearPiezas(app) y K = crearPaisaje(app) de la escena) ---------- */
+// una figura del kit en su propio grupo, con su sombra: el grupo es lo que se toca
+function figura(tl, K, geo, x, y, [rx, rz], extra = {}) {
+  const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
+  K.malla(geo, { padre: g, ...extra }); K.sombras([[0, 0.02, 0, rx, rz]], g);
+  return g;
+}
 const suelo = (tl, arriba, ancho = 14, x0 = 0) => {
   const alto = arriba + 3.75;
   tl.caja(ancho, alto, 1.4, tl.mat({ color: '#B8946A', roughness: 0.95 }), x0, arriba - alto / 2, -0.9);
   tl.caja(ancho, 0.16, 1.45, tl.mat({ color: '#5FA860', roughness: 0.9 }), x0, arriba, -0.9);
 };
-// árbol: tronco con vetas de madera, dos ramas y cuatro copas de distinto tamaño y verde
-function arbol(tl, P, x, y) {
-  const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
-  const madera = P.mat.madera('#8A5A33');
-  tl.cil(0.17, 1.55, madera, 0, 0.77, 0, g, { rb: 0.3 });
-  tl.varilla(v3(0, 1.0, 0), v3(-0.55, 1.5, 0.05), 0.07, madera, g);
-  tl.varilla(v3(0, 1.15, 0), v3(0.5, 1.65, -0.05), 0.065, madera, g);
-  const verdes = ['#3E9B4F', '#2F8745', '#4FAE5C'].map((c) => tl.mat({ color: c, roughness: 0.85 }));
-  [[0, 2.05, 0, 0.95, 0], [-0.78, 1.7, 0.1, 0.62, 1], [0.8, 1.78, -0.05, 0.68, 2], [0.1, 2.75, 0.05, 0.58, 1]].forEach(([a, b, z, r, k]) => tl.bola(r, verdes[k], a, b, z, g));
-  g.add(P.contacto(0.95, 0.6));
-  return g;
-}
-// animal (vaca): cuerpo y cabeza redondeados, hocico, ojos con brillo, orejas, cuernitos y cuatro patas apoyadas
-function animal(tl, P, x, y) {
-  const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
-  const piel = P.mat.plastico('#F4F1EA'), mancha = P.mat.plastico('#4A3F38'), rosado = P.mat.plastico('#E8A9A0'), negro = P.mat.plastico('#15151A'), blanco = P.mat.plastico('#FFFFFF');
-  const poner = (m, px, py, pz) => { m.position.set(px, py, pz); g.add(m); return m; };
-  poner(P.caja(1.5, 0.82, 0.74, 0.3, piel), 0, 0.98, 0);
-  [-1, 1].forEach((lado) => {
-    tl.bola(1, mancha, -0.2, 1.12, lado * 0.33, g).scale.set(0.3, 0.2, 0.1);
-    tl.bola(1, mancha, 0.35, 0.86, lado * 0.34, g).scale.set(0.2, 0.15, 0.08);
-  });
-  poner(P.caja(0.52, 0.5, 0.48, 0.16, piel), 0.98, 1.2, 0);
-  poner(P.caja(0.3, 0.26, 0.4, 0.1, rosado), 1.27, 1.04, 0);
-  [-1, 1].forEach((lado) => {
-    tl.bola(0.035, negro, 1.43, 1.07, lado * 0.1, g);
-    tl.bola(0.075, blanco, 1.14, 1.32, lado * 0.19, g); tl.bola(0.042, negro, 1.19, 1.32, lado * 0.2, g);
-    tl.bola(1, rosado, 0.9, 1.5, lado * 0.3, g).scale.set(0.2, 0.08, 0.12);
-    tl.cil(0.03, 0.2, blanco, 1.0, 1.52, lado * 0.15, g);
-  });
-  [-0.55, 0.55].forEach((px) => [-0.22, 0.22].forEach((pz) => { tl.cil(0.09, 0.62, piel, px, 0.31, pz, g); tl.cil(0.095, 0.09, negro, px, 0.045, pz, g); }));
-  tl.varilla(v3(-0.75, 1.25, 0), v3(-0.88, 0.62, 0), 0.03, mancha, g);
-  g.add(P.contacto(1.1, 0.5));
-  return g;
-}
-function hongos(tl, x, y) {
-  const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
-  const tallo = tl.mat({ color: '#EFE3D0' }), somb = tl.mat({ color: '#C4623F' });
-  [[-0.45, 0.45], [0.05, 0.62], [0.5, 0.36]].forEach(([dx, a]) => {
-    tl.cil(0.08, a, tallo, dx, a / 2, 0, g);
-    const s = tl.bola(1, somb, dx, a, 0, g); s.scale.set(0.3, 0.17, 0.3);
-  });
-  return g;
-}
 // pozo de petróleo: una bolsa de crudo brillante dentro de una capa de roca cortada y, arriba, una bomba con su tubo
 function pozo(tl, P, x, ySuelo) {
   const g = new THREE.Group(); g.position.set(x, 0, 0); tl.raiz.add(g);
@@ -76,23 +39,6 @@ function pozo(tl, P, x, ySuelo) {
   tl.bola(0.11, metal, 0.7, -0.02, 0, viga);
   g.add(P.contacto(1.6, 0.6, ySuelo + 0.03));
   g.userData.viga = viga;
-  return g;
-}
-// fábrica: galpón con techo, ventanas, puerta y chimenea; devuelve dónde sale el humo
-function fabrica(tl, P, x, y) {
-  const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
-  const muro = P.mat.plastico('#8A93A3'), techo = P.mat.plastico('#5B667A');
-  const poner = (m, px, py, pz) => { m.position.set(px, py, pz); g.add(m); return m; };
-  poner(P.caja(2.0, 1.0, 0.9, 0.05, muro), 0, 0.5, 0);
-  poner(P.caja(2.1, 0.14, 1.0, 0.04, techo), 0, 1.07, 0);
-  poner(P.caja(0.55, 0.28, 0.9, 0.04, techo), -0.6, 1.28, 0);
-  const vidrio = tl.mat({ color: '#CFE3F3', emissive: new THREE.Color('#CFE3F3'), emissiveIntensity: 0.18, roughness: 0.3 });
-  [-0.6, 0, 0.6].forEach((px) => tl.caja(0.32, 0.26, 0.04, vidrio, px, 0.62, 0.46, g));
-  tl.caja(0.4, 0.5, 0.04, tl.mat({ color: '#3A4458' }), -0.6, 0.25, 0.46, g);
-  tl.cil(0.17, 1.5, muro, 0.62, 1.88, 0, g, { rb: 0.23 });
-  tl.cil(0.22, 0.12, techo, 0.62, 2.65, 0, g);
-  g.add(P.contacto(1.3, 0.7));
-  g.userData.boca = v3(x + 0.62, y + 2.75, 0.1);
   return g;
 }
 // el mar apoyado en su lecho de arena (no flota): agua translúcida sobre un lecho más bajo que la tierra
@@ -144,7 +90,7 @@ function companeros(k, escala) {
 
 function paisajeCarbono(app, fin) {
   return (tl, zona) => {
-    const P = crearPiezas(app);
+    const P = crearPiezas(app), K = crearPaisaje(app);
     const rep = reproductor({ pasos: PASOS_C.map((p) => ({ t: p.t, dur: 3.5 })), accion: { texto: 'Seguir un átomo', icono: IC.play } });
     const estado = h('p', { class: 'nota-estado', role: 'status' });
     // lista de pasos: cada uno lleva al inicio de ese paso (en pausa) y se marca en cuál va
@@ -159,12 +105,13 @@ function paisajeCarbono(app, fin) {
     suelo(tl, Y, 16, -1);   // la tierra llega de x = -9 a 7; más allá está el mar
     const clics = crearClickeables(app);
     const tocar = (obj, id, punto) => clics.agregar(obj, { nombre: FICHAS_C[id][0], alClic: () => app.ficha.mostrar({ titulo: FICHAS_C[id][0], html: `<p>${FICHAS_C[id][1]}</p>` }), punto, tam: 0.45 });
-    tocar(arbol(tl, P, X(-4.6), Y), 'plantas', [0.7, 2.5, 1]);
-    tocar(animal(tl, P, X(-2.0), Y), 'animales', [0.3, 1.75, 0.8]);
-    tocar(hongos(tl, X(0.9), Y), 'suelo', [0.55, 0.85, 0.5]);
+    tocar(figura(tl, K, arbol(), X(-4.6), Y, [1, 0.6]), 'plantas', [0.7, 2.5, 1]);
+    tocar(figura(tl, K, vaca(), X(-2.0), Y, [1.2, 0.5], { brillo: true }), 'animales', [0.3, 1.75, 0.8]);
+    tocar(figura(tl, K, hongos(), X(0.9), Y, [0.8, 0.4]), 'suelo', [0.55, 0.85, 0.5]);
     const fosil = pozo(tl, P, X(2.6), Y);
     tocar(fosil, 'fosil', [0.9, -2.2, 0.9]);
-    const fab = fabrica(tl, P, X(3.9), Y);
+    const fabG = fabrica(), boca = fabG.userData.boca.clone().add(v3(X(3.9), Y, 0));
+    const fab = figura(tl, K, fabG, X(3.9), Y, [1.5, 0.8]);
     tocar(fab, 'industria', [-0.6, 1.25, 0.6]);
     tocar(mar(tl, P, 8.45, Y), 'mar', [0.3, -1.2, 1]);
     const humo = nube(tl, 16, tl.mat({ color: '#9AA3B4', transparent: true, opacity: 0.7 }));
@@ -209,7 +156,7 @@ function paisajeCarbono(app, fin) {
         const quema = !e.nuevo && e.paso === 5, mover = !menosMovimiento();
         // el humo corre solo mientras algo se mueve; en pausa y con «Movimiento reducido» queda quieto
         const reloj = mover && (e.andando || quema) ? e.t : 0;
-        const nHumo = quema ? 16 : 9, boca = fab.userData.boca;
+        const nHumo = quema ? 16 : 9;
         humo.poner((i) => {
           if (i >= nHumo) return null;
           const q = mover ? (reloj * 0.45 + i / nHumo) % 1 : i / nHumo;
@@ -233,7 +180,7 @@ function paisajeCarbono(app, fin) {
       },
       alTocar: (ray) => clics.alTocar(ray),
       alPasar: (ray) => clics.alPasar(ray),
-      salir() { clics.limpiar(); app.ficha.ocultar(); P.dispose(); },
+      salir() { clics.limpiar(); app.ficha.ocultar(); P.dispose(); K.dispose(); },
     };
   };
 }
@@ -331,9 +278,9 @@ export function escenaNitrogeno(app, grupo) {
   const nodo = tl.mat({ color: '#F2A7B5' });
   [[[0, 0], [-0.5, -0.8]], [[0, 0], [0.4, -0.95]], [[0, -0.2], [0, -1.3]]].forEach(([a, b]) => tl.varilla(v3(a[0], a[1], 0.1), v3(b[0], b[1], 0.1), 0.035, raiz, planta));
   [[-0.3, -0.48], [-0.48, -0.78], [0.25, -0.6], [0.4, -0.95], [0, -0.9]].forEach(([x, y]) => tl.bola(0.12, nodo, x, y, 0.15, planta));
-  const P = crearPiezas(app);
-  animal(tl, P, -0.2, Y);
-  hongos(tl, 3.0, Y);
+  const K = crearPaisaje(app);
+  figura(tl, K, vaca(), -0.2, Y, [1.2, 0.5], { brillo: true });
+  figura(tl, K, hongos(), 3.0, Y, [0.8, 0.4]);
   const bact = tl.mat({ color: '#8E6BBF', transparent: true, opacity: 0.85 });
   const bacterias = [[-0.9, -2.9], [0.2, -2.75], [1.1, -3.0], [4.6, -2.8], [5.3, -2.5], [4.2, -3.15]].map(([x, y], i) => { const b = tl.bola(1, bact, x, y, 0.2, tl.raiz); b.scale.set(0.3, 0.13, 0.13); b.rotation.z = azar(i, 2) * 3; return b; });
   [[-3.3, 2.3], [-0.4, 2.45], [1.4, 2.2], [3.9, 2.4]].forEach(([x, y], i) => { const m = molecula('n2', 0.5, false); m.position.set(x, y, 0); m.rotation.z = azar(i, 4) - 0.5; tl.raiz.add(m); });
@@ -377,6 +324,6 @@ export function escenaNitrogeno(app, grupo) {
       } else if (listo) { listo = false; fin.ocultar(); }
     },
     caja: () => caja,
-    salir() { tl.salir(); P.dispose(); fin.quitar(); },
+    salir() { tl.salir(); K.dispose(); fin.quitar(); },
   };
 }
