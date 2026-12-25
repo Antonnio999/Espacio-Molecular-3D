@@ -5,6 +5,7 @@ import { h, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
 import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, fuego, azar } from './reac_comun.js';
+import { ampolleta } from '../../piezas.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { CENTRALES, F_MAX, voltaje, amplitud } from './energia_calc.js';
@@ -110,9 +111,7 @@ export function escenaGenerador(app, grupo) {
   const aguja = new THREE.Group(); aguja.position.set(4.4, 0.8, 0.3); tl.raiz.add(aguja);
   tl.varilla(v3(0, 0, 0), v3(0, 1.0, 0), 0.045, tl.mat({ color: '#C8323C' }), aguja);
   tl.bola(0.1, marca, 0, 0, 0, aguja);
-  const luz = tl.mat({ color: '#D8D2B8', emissive: new THREE.Color('#000000'), roughness: 0.2 });
-  tl.bola(0.48, luz, 4.4, -1.35, 0.15);
-  tl.cil(0.24, 0.35, eje, 4.4, -1.92, 0.15);
+  const foco = ampolleta(tl, { x: 4.4, y: -2.05, z: 0.15, escala: 0.78 });
   rotulo(tl, 'imán que gira', -0.3, -2.0, { prio: 3 });
   rotulo(tl, 'bobinas de cobre', -0.3, 2.1, { prio: 2 });
   const eV = rotulo(tl, ' ', 4.4, 2.75, { prio: 3, extra: COLOR_FUERTE });
@@ -159,7 +158,7 @@ export function escenaGenerador(app, grupo) {
       obj.mover(f > 0 ? reloj * f * 0.7 : 0, andando);
       aguja.rotation.z = -V / 100 * 0.9;
       const b = Math.abs(V) / 100;
-      luz.color.set(b > 0.05 ? '#FFE9A0' : '#D8D2B8'); luz.emissive.set('#000000').lerp(new THREE.Color('#F2B400'), b);
+      foco.encender(b);
       const r = Math.round(V / 5) * 5 || 0;
       if (r !== vPrevio) { vPrevio = r; escribir(tl, eV, `voltaje: ${r} %`); }
       eQuieto.visible = f === 0;

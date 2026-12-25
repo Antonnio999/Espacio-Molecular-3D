@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, boton, aviso, menosMovimiento, enTope } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, ponerAviso, D, cociente } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
-import { texturaSuave, vidrio } from './util.js';
+import { texturaSuave } from './util.js';
 import { taller, cierre, cajaDe, v3, dec } from './taller.js';
 import { resolver, R_AMPOLLETA } from './circuito_calc.js';
+import { ampolleta, torno } from '../../piezas.js';
 
 const MAX = 4, Y = 2.6; // ampolletas como máximo · alto del cable de arriba (y bajo, −Y)
 const num = (x, d = 2) => (Number.isFinite(x) ? dec(x, d) : '∞');
@@ -24,7 +25,6 @@ export function escenaCircuito(app, grupo) {
 
   const cobre = tl.mat({ color: '#C8754A', metalness: 0.6, roughness: 0.35 });
   const metal = tl.mat({ color: '#9BA4B0', metalness: 0.75, roughness: 0.3 });
-  const vid = tl.guardar(vidrio());
   // pila
   const pila = new THREE.Group(); pila.position.set(-6.4, 0, 0); tl.raiz.add(pila);
   tl.cil(0.75, 2.4, tl.mat({ color: '#2A3242', roughness: 0.4 }), 0, -0.1, 0, pila);
@@ -44,8 +44,7 @@ export function escenaCircuito(app, grupo) {
   // caja de repuestos: desde aquí se arrastra una ampolleta nueva
   const caja = new THREE.Group(); caja.position.set(6.9, -2.9, 0.4); tl.raiz.add(caja);
   tl.caja(1.6, 0.7, 1.2, tl.mat({ color: '#C9A27A', roughness: 0.8 }), 0, -0.4, 0, caja);
-  const repuesto = tl.bola(0.45, vid, 0, 0.35, 0, caja);
-  tl.cil(0.2, 0.3, metal, 0, -0.1, 0, caja);
+  const repuesto = ampolleta(tl, { y: -0.16, escala: 0.72, padre: caja }).vidrio;
   tl.cartel('Repuesto', 0.62, 0, -1.2, 0.7, {}, caja).userData.prio = 1;
   // multímetro
   const medidor = tl.cartel('Multímetro: —', 0.62, 0, 5.55, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
@@ -58,20 +57,19 @@ export function escenaCircuito(app, grupo) {
   const cruz = tl.cartel('✕', 0.62, 0, 0, 0.7, { color: '#C8323C', fondo: null, borde: null, contorno: '#FFFFFF' });
 
   // ampolletas (se crean las 4 y se muestran las que haga falta)
+  const portalamparas = tl.guardar(torno([[0.32, 0.14], [0.36, 0.14], [0.42, 0.08], [0.46, -0.06], [0.46, -0.12], [0, -0.12]])), matPorta = tl.mat({ color: '#3A4558', roughness: 0.5 });
+  const pieza3 = (geo, m, padre) => tl.malla(geo, m, 0, 0, 0, padre);
   const amps = Array.from({ length: MAX }, (_, i) => {
     const g = new THREE.Group(); tl.raiz.add(g);
     const cuerpo = new THREE.Group(); g.add(cuerpo);
-    const luz = tl.mat({ color: '#FFF3C4', emissive: '#FFC21A', emissiveIntensity: 0, transparent: true, opacity: 0.55, roughness: 0.1, depthWrite: false });
-    const globo = tl.bola(0.62, luz, 0, 0.95, 0, cuerpo); globo.renderOrder = 3;
-    tl.toro(0.2, 0.035, tl.mat({ color: '#B8860B', metalness: 0.6 }), 0, 0.95, 0, cuerpo);
-    tl.cil(0.29, 0.5, metal, 0, 0.3, 0, cuerpo);
-    tl.cil(0.42, 0.22, tl.mat({ color: '#3A4558' }), 0, 0, 0, g);
+    const { encender } = ampolleta(tl, { padre: cuerpo });
+    pieza3(portalamparas, matPorta, g);
     const halo = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFC93C', transparent: true, depthWrite: false })));
-    halo.position.y = 0.95; cuerpo.add(halo);
+    halo.position.y = 1.05; cuerpo.add(halo);
     const toque = tl.caja(1.5, 2, 1.3, tl.basico({ transparent: true, opacity: 0, depthWrite: false }), 0, 0.8, 0, g);
     toque.userData.i = i;
     tl.cartel(`A${i + 1}`, 0.34, 0, -0.45, 0.6, {}, g);
-    return { g, cuerpo, luz, halo, toque };
+    return { g, cuerpo, encender, halo, toque };
   });
 
   // vista previa de 0,6 s al tocar un componente: se ilumina y un pulso recorre el camino que va a cambiar; después se aplica lo mismo que haría su botón
@@ -294,7 +292,7 @@ export function escenaCircuito(app, grupo) {
       amps.forEach((a, i) => {
         if (!a.g.visible) return;
         const b = Math.sqrt(Math.min(1, r.amp[i].P / 12)); // 12 W = brillo máximo
-        a.luz.emissiveIntensity = b * 1.6; a.luz.opacity = 0.45 + b * 0.45;
+        a.encender(b);
         a.halo.visible = b > 0.02; a.halo.scale.setScalar(1 + b * 2.6); a.halo.material.opacity = Math.min(1, b * 1.1);
         a.cuerpo.position.y += ((st.puestas[i] ? 0 : 0.75) - a.cuerpo.position.y) * Math.min(1, dt * 10);
         a.cuerpo.rotation.y = a.cuerpo.position.y * 6;

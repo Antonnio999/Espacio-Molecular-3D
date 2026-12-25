@@ -534,3 +534,72 @@ export function tripode(tl, { x = 0, y = 0, z = 0, r = 1.1, alto = 3, rejilla = 
   sinToque(g);
   return { g, arriba: y + alto };
 }
+
+/* ---------- medir y mirar: balanza, termómetro, ampolleta y lupa ---------- */
+// Balanza electrónica. El plato queda siempre en y = alto + 0,12 (se apoya ahí lo que se pesa); el reborde va por fuera de su radio
+export const geoCuerpoBalanza = (ancho, alto, hondo) => juntar([[new RoundedBoxGeometry(ancho, alto - 0.08, hondo, 2, Math.min(0.12, alto * 0.18)), [0, 0.08 + (alto - 0.08) / 2, 0]]]);
+export function geoAjustesBalanza(ancho, alto, hondo) { // patas regulables, marco del visor y los dos botones
+  const zf = hondo / 2, v = Math.min(ancho * 0.7, ancho - 1.1), h = (alto - 0.08) * 0.72, y = 0.08 + (alto - 0.08) / 2, r = Math.min(0.12, alto * 0.16), piezas = [];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) piezas.push([new THREE.CylinderGeometry(0.13, 0.16, 0.1, 12), [sx * (ancho / 2 - 0.3), 0.05, sz * (hondo / 2 - 0.3)]]);
+  for (const sy of [-1, 1]) piezas.push([new THREE.BoxGeometry(v, 0.045, 0.05), [0, y + (sy * h) / 2, zf + 0.015]]);
+  for (const sx of [-1, 1]) piezas.push([new THREE.BoxGeometry(0.045, h, 0.05), [(sx * v) / 2, y, zf + 0.015]], [new THREE.CylinderGeometry(r * 0.85, r, 0.08, 16), [sx * (v / 2 + (ancho / 2 - v / 2) * 0.5), y, zf + 0.03], [Math.PI / 2, 0, 0]]);
+  return juntar(piezas);
+}
+export const geoPlato = (r, y, cuadrado = null) => (cuadrado
+  ? juntar([[new THREE.CylinderGeometry(0.4, 0.55, 0.1, 20), [0, y + 0.01, 0]], [cajita(...cuadrado, 0.05), [0, y + 0.03 + cuadrado[1] / 2, 0]]])
+  : juntar([[new THREE.CylinderGeometry(r * 0.35, r * 0.42, 0.12, 20), [0, y, 0]], [torno([[0, y + 0.03], [r * 0.96, y + 0.03], [r + 0.05, y + 0.06], [r + 0.08, y + 0.13], [r + 0.06, y + 0.16], [r + 0.02, y + 0.14], [r, y + 0.12], [0, y + 0.12]])]]));
+/** tono: el del cuerpo · cuadrado: [ancho, alto, hondo] para un plato rectangular. Devuelve el material del plato: la escena lo enciende o lo tiñe */
+export function balanzaDigital(tl, { x = 0, y = 0, z = 0, ancho = 3.6, alto = 0.7, hondo = 2.2, plato: rp = 1.45, cuadrado = null, tono = '#3A4558', padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), medida = `${ancho}|${alto}|${hondo}`;
+  pieza(comun(tl, 'cuerpoBalanza|' + medida, () => geoCuerpoBalanza(ancho, alto, hondo)), comun(tl, 'cuerpoBalanza|' + tono, () => new THREE.MeshStandardMaterial({ color: tono, roughness: 0.5 })), g);
+  pieza(comun(tl, 'ajustesBalanza|' + medida, () => geoAjustesBalanza(ancho, alto, hondo)), comun(tl, 'ajustesBalanza', () => new THREE.MeshStandardMaterial({ color: '#8C99AE', roughness: 0.5 })), g);
+  const plato = tl.guardar(new THREE.MeshStandardMaterial({ ...acabado('metal', '#D5D9DE'), metalness: 0.7, roughness: 0.3 }));
+  pieza(comun(tl, `plato|${rp}|${alto}|${cuadrado}`, () => geoPlato(rp, alto, cuadrado)), plato, g);
+  return { g, plato, arriba: y + alto + (cuadrado ? 0.03 + cuadrado[1] : 0.12) };
+}
+// Termómetro de vidrio: bulbo abajo, tubo delgado y columna de alcohol teñido. El origen queda en la punta del bulbo; rayas sin números
+export const geoTermometro = (r, alto) => torno([...arcoTubo(r * 1.5, r), [r, alto - r * 0.8], [r * 0.7, alto - r * 0.25], [0, alto]], LIVIANO ? 14 : 20);
+const arcoTubo = (R, r) => Array.from({ length: 8 }, (_, i) => { const t = (i / 7) * (Math.PI - Math.asin(Math.min(1, r / R))); return [i ? R * Math.sin(t) : 0, R * (1 - Math.cos(t))]; });
+/** poner(k): columna de 0 (en el bulbo) a 1 (arriba) */
+export function termometro(tl, { x = 0, y = 0, z = 0, r = 0.13, alto = 3, color = '#C23B34', padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), base = r * 2.6, largo = alto - base - r * 2.2;
+  const m = comun(tl, 'alcohol|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
+  pieza(comun(tl, 'bulbo|' + r, () => torno([[0, r * 0.25], [r * 0.8, r * 0.5], [r * 1.22, r * 1.1], [r * 1.22, r * 1.8], [r * 0.8, r * 2.4], [r * 0.42, r * 2.7], [0, r * 2.7]], 16)), m, g);
+  const columna = pieza(comun(tl, 'columna|' + r, () => { const c = new THREE.CylinderGeometry(r * 0.42, r * 0.42, 1, 10); c.translate(0, 0.5, 0); return c; }), m, g, 0, base, 0);
+  const vid = new THREE.Mesh(comun(tl, `termometro|${r}|${alto}`, () => geoTermometro(r, alto)), vidrioDe(tl)); vid.renderOrder = 4; g.add(vid);
+  sinToque(pieza(comun(tl, `rayasTermometro|${r}|${alto}`, () => geoRayas(r * 1.05, Array.from({ length: 16 }, (_, i) => base + (largo * (i + 1)) / 17), { desde: 0.25, grueso: Math.max(0.012, r * 0.09), largo: 0.75 })), matRaya(tl), g, 0, 0, 0, 4.5));
+  const poner = (k) => { columna.scale.y = Math.max(0.01, largo * Math.min(1, Math.max(0, k))); };
+  poner(0.3);
+  return { g, poner, mat: m };
+}
+// Ampolleta de filamento: rosca, vidrio en forma de pera y el alambre. Mide 1,57 de alto a escala 1. Solo brilla cuando se lo piden
+export const geoAmpolleta = () => torno([[0.21, 0.46], [0.22, 0.56], [0.3, 0.68], [0.45, 0.82], [0.56, 0.96], [0.6, 1.1], [0.57, 1.27], [0.46, 1.43], [0.27, 1.54], [0, 1.57]], LIVIANO ? 18 : 28);
+export const geoRosca = () => { const p = [[0, -0.02], [0.1, -0.02], [0.13, 0.04], [0.23, 0.08]]; for (let i = 0; i < 5; i++) p.push([0.24, 0.1 + i * 0.075], [0.275, 0.125 + i * 0.075], [0.24, 0.155 + i * 0.075]); return torno([...p, [0.25, 0.52], [0.2, 0.52]], LIVIANO ? 14 : 20); };
+export const geoFilamento = () => { const espiral = []; for (let i = 0; i <= 28; i++) { const t = i / 28; espiral.push([-0.2 + 0.4 * t, 1.08 + 0.05 * Math.sin(t * Math.PI * 14), 0.05 * Math.cos(t * Math.PI * 14)]); } return juntar([[manga(espiral, 0.018, 5, 84)], ...[-1, 1].map((s) => [manga([[s * 0.06, 0.48, 0], [s * 0.09, 0.75, 0], [s * 0.2, 1.08, 0.05]], 0.016, 5, 8)])]); };
+const APAGADA = { vidrio: new THREE.Color('#DCE6F2'), alambre: new THREE.Color('#6A7486') }, PRENDIDA = { vidrio: new THREE.Color('#FFEFB0'), alambre: new THREE.Color('#FFF3C8') };
+/** encender(k): 0, apagada y sin reflejo de color; 1, a plena luz. luz: material del vidrio */
+export function ampolleta(tl, { x = 0, y = 0, z = 0, escala = 1, padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }); g.scale.setScalar(escala);
+  const luz = tl.guardar(new THREE.MeshStandardMaterial({ color: '#DCE6F2', emissive: '#FFC21A', emissiveIntensity: 0, transparent: true, opacity: 0.32, roughness: 0.08, depthWrite: false }));
+  const alambre = tl.guardar(new THREE.MeshStandardMaterial({ color: '#6A7486', emissive: '#FFB000', emissiveIntensity: 0, roughness: 0.5 }));
+  pieza(comun(tl, 'rosca', geoRosca), matMetal(tl, 'metal', '#A9B1BE'), g);
+  pieza(comun(tl, 'filamento', geoFilamento), alambre, g);
+  const vid = pieza(comun(tl, 'ampolleta', geoAmpolleta), luz, g, 0, 0, 0, 3);
+  return { g, luz, vidrio: vid, alambre, encender(k) {
+    k = Math.min(1, Math.max(0, k)); luz.emissiveIntensity = 1.3 * k; luz.opacity = 0.32 + 0.5 * k; luz.color.copy(APAGADA.vidrio).lerp(PRENDIDA.vidrio, k);
+    alambre.emissiveIntensity = 2.4 * k; alambre.color.copy(APAGADA.alambre).lerp(PRENDIDA.alambre, k);
+  } };
+}
+// Lupa de mano, mirando hacia +z: aro con bisel, casquillo y mango. angulo: hacia dónde sale el mango (en radianes, desde la derecha)
+export const geoAroLupa = (r) => { const t = r * 0.09, g = torno([[r - t * 0.2, -t], [r + t * 0.9, -t], [r + t * 1.2, -t * 0.5], [r + t * 1.2, t * 0.5], [r + t * 0.9, t], [r - t * 0.2, t], [r - t * 0.2, -t]]); g.rotateX(Math.PI / 2); return g; };
+export const geoMangoLupa = (r, largo) => torno([[0, 0], [r * 0.09, 0], [r * 0.13, largo * 0.08], [r * 0.12, largo * 0.5], [r * 0.16, largo * 0.85], [r * 0.13, largo * 0.97], [0, largo]], 16);
+export function lupa(tl, { x = 0, y = 0, z = 0, r = 1, largo = r * 1.5, angulo = -Math.PI / 4, tono = '#3A4558', disco = null, padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), metal = matMetal(tl, 'metal', '#8A93A3');
+  pieza(tl.guardar(geoAroLupa(r)), metal, g);
+  const c = new THREE.Group(); c.rotation.z = angulo - Math.PI / 2; g.add(c);
+  const cas = tl.guardar(new THREE.CylinderGeometry(r * 0.1, r * 0.1, r * 0.3, 14)); pieza(cas, metal, c, 0, r * 1.2, 0);
+  pieza(tl.guardar(geoMangoLupa(r, largo)), comun(tl, 'mango|' + tono, () => new THREE.MeshStandardMaterial({ color: tono, roughness: 0.55 })), c, 0, r * 1.3, 0);
+  // el vidrio, o un fondo opaco donde la escena dibuja lo que se ve ampliado
+  const d = pieza(tl.guardar(new THREE.CircleGeometry(r, LIVIANO ? 28 : 48)), tl.guardar(disco ? new THREE.MeshStandardMaterial({ color: disco, roughness: 0.7 }) : new THREE.MeshStandardMaterial({ color: '#DDEBF8', roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false })), g, 0, 0, disco ? -r * 0.06 : 0, disco ? 0 : 4);
+  return { g, disco: d };
+}

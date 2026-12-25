@@ -5,6 +5,7 @@ import { suave, texturaSuave, vidrio } from './util.js';
 import { PANTALLA } from './cons_comun.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 import * as THREE from 'three';
+import { balanzaDigital, lupa } from '../../piezas.js';
 
 const PREGUNTAS = [
   { id: 'lavoisier', q: 'Con el matraz cerrado, ¿cambió la masa total?', op: ['No, se conservó', 'Sí, aumentó', 'Sí, disminuyó'], ok: 0,
@@ -23,9 +24,8 @@ function lavoisier(app, fin) {
     const rojo = tl.mat({ color: '#E5484D', roughness: 0.35 });
 
     // balanza
-    tl.caja(6, 1.1, 3.4, tl.mat({ color: '#3A4558', roughness: 0.5 }), 0, -3.55, 0);
-    tl.cil(2.1, 0.16, tl.mat({ color: '#D5D9DE', metalness: 0.8, roughness: 0.25 }), 0, -2.92, 0);
-    const pantalla = tl.cartel('250,0 g', 0.62, 0, -3.55, 2.1, PANTALLA);
+    balanzaDigital(tl, { y: -4.08, ancho: 6, alto: 1.1, hondo: 3.4, plato: 2.1 });
+    const pantalla = tl.cartel('250,0 g', 0.62, 0, -3.49, 1.8, PANTALLA);
 
     // matraz: bola de vidrio con cuello
     const vid = tl.guardar(vidrio());
@@ -56,8 +56,7 @@ function lavoisier(app, fin) {
     for (let i = 0; i < N_O2; i++) { dentro.push(molecula()); nuevas.push(molecula()); }
 
     // lupa que concentra la luz del Sol (así calentaba Lavoisier)
-    const lupa = tl.toro(0.75, 0.09, tl.mat({ color: '#B08A3E', metalness: 0.7, roughness: 0.3 }), -4.2, 1.4, 0);
-    lupa.rotation.y = Math.PI / 2.6;
+    lupa(tl, { x: -4.2, y: 1.4, r: 0.75, largo: 1, angulo: -Math.PI / 2, tono: '#6B4A2E' }).g.rotation.set(0, Math.PI / 5, -Math.PI / 5);
     const haz = tl.varilla(v3(-4.2, 1.4, 0), v3(-0.3, -2.1, 0), 0.09, tl.basico({ color: '#FFD33D', transparent: true, opacity: 0.55 }));
     const brillo = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFB020', transparent: true, depthWrite: false })));
     brillo.position.set(-0.2, -2.15, 0.3); tl.raiz.add(brillo);

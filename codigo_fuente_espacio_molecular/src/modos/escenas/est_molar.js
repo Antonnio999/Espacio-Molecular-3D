@@ -8,6 +8,7 @@ import { ELEMENTOS } from '../../data/elementos.js';
 import { cierre, cajaDe, v3 } from './taller.js';
 import { montar } from './reac_comun.js';
 import { ficha, liberarFicha, suave } from './util.js';
+import { balanzaDigital } from '../../piezas.js';
 import { cifra, masaMolar, desglose, leerFormula, txFormula } from './estequio_calc.js';
 import { OBJETIVOS, TABLA_CHICA } from './estequio_datos.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
@@ -41,9 +42,7 @@ export function escenaMolar(app, grupo) {
   rotulo(tl, 'Tabla chica · g/mol', -4.2, 3.25);
 
   // balanza con la columna de bloques
-  const metal = tl.mat({ color: '#5B667A', metalness: 0.4, roughness: 0.35 });
-  tl.caja(2.6, 0.18, 1.2, metal, X_COL, BASE_Y - 0.1, 0);
-  tl.caja(1.2, 0.3, 0.8, tl.mat({ color: '#8A93A3', metalness: 0.3 }), X_COL, BASE_Y - 0.33, 0);
+  balanzaDigital(tl, { x: X_COL, y: BASE_Y - 0.67, ancho: 2.6, alto: 0.5, hondo: 1.5, cuadrado: [2.3, 0.14, 1.35] });
   const titulo = rotulo(tl, ' ', X_COL, 3.35, { prio: 2, extra: COLOR_FUERTE });
   const suma = rotulo(tl, ' ', X_COL + 0.9, -3.35, { prio: 2 });
 

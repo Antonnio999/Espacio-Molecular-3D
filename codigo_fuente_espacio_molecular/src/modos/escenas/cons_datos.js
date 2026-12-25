@@ -34,7 +34,7 @@ export function escenaDatos(app, grupo) {
     platos.push(bal.plato);
     const mz = matraz(tl, XS[i], bal.arriba, { escala: ESC, montaje: g.recipiente === 'tapon' && g.id === 'D' ? 'flojo' : g.recipiente, liquido: '#E6D48A' });
     if (g.id === 'C') mz.poner('globo', 1);
-    pantallas.push(rotulo(tl, `${dos(g.antes)} g`, XS[i], Y_BAL + 0.34, { z: 1.2, prio: 3, extra: PANTALLA }));
+    pantallas.push(rotulo(tl, `${dos(g.antes)} g`, XS[i], Y_BAL + 0.39, { z: 1.2, prio: 3, extra: PANTALLA }));
     if (bajo) rotulo(tl, `Grupo ${g.id}`, XS[i], Y_BAL - 0.45, { prio: 2 });
     else rotulo(tl, `Grupo ${g.id}\n${g.montaje}`, XS[i], Y_BAL - 0.7, { prio: 2, alto: 0.96 });
     clics.agregar(bal.g, { nombre: `Grupo ${g.id}`, punto: null, alClic: () => elegir(i) });

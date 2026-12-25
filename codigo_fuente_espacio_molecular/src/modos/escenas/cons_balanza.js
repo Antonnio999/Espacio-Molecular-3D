@@ -44,7 +44,7 @@ export function escenaBalanza(app, grupo) {
 
   /* ---------- montaje ---------- */
   const bal = balanza(tl, 0, Y_BAL);
-  const pantalla = rotulo(tl, ' ', 0, Y_BAL + 0.34, { z: 1.2, prio: 3, extra: PANTALLA });
+  const pantalla = rotulo(tl, ' ', 0, Y_BAL + 0.39, { z: 1.2, prio: 3, extra: PANTALLA });
   const antes = rotulo(tl, ' ', -3.75, Y_BAL + 0.35, { prio: 2, alto: 0.96 });
   const titulo = rotulo(tl, ' ', 0, 3.2, { prio: 3, extra: COLOR_FUERTE });
   const menos = rotulo(tl, ' ', 0, 3.2, { prio: 3, extra: COLOR_ROJO });

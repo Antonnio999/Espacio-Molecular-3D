@@ -215,6 +215,8 @@ const PIEZAS = {
   gota: [(t) => { const g = L.gota(t); g.poner(0.2, 3, 0); return g.malla; }, 400, 1, false], gotero: [(t) => L.gotero(t).g, 3000, 4, true], bureta: [(t) => L.bureta(t).g, 3500, 5, true],
   soporte: [(t) => L.soporte(t, 5, [[3, 1.5], [4, 1.5]]), 1300, 1, true], embudo: [(t) => L.embudo(t).g, 1500, 3, true],
   mechero: [(t) => L.mechero(t).g, 2600, 4, true], tripode: [(t) => L.tripode(t).g, 1500, 2, true], tripodeSolo: [(t) => L.tripode(t, { rejilla: false }).g, 700, 1, true],
+  balanza: [(t) => L.balanzaDigital(t).g, 1500, 3, true], balanzaChica: [(t) => L.balanzaDigital(t, { ancho: 2.6, alto: 0.5, hondo: 1.5, cuadrado: [2.3, 0.14, 1.35] }).g, 1500, 3, true],
+  termometro: [(t) => L.termometro(t).g, 1500, 4, true], ampolleta: [(t) => L.ampolleta(t).g, 3400, 3, true], lupa: [(t) => L.lupa(t).g, 1600, 4, false],
   fuego: [(t) => L.fuegoEnCapas(t, ['#F08A24', '#F4C542', '#E0571F']).g, 1100, 3, false],
 };
 const revisarPiezas = () => { for (const [nombre, [hacer, tope, dibujos, apoyada]] of Object.entries(PIEZAS)) {
@@ -238,6 +240,12 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
   ok(alto(f.mats[2]) > alto(f.mats[0]) && alto(f.mats[0]) > alto(f.mats[1]), 'el tono más oscuro va por fuera y el más claro es el cono de adentro');
   f.color(['#2458E6', '#4F8CFF', '#A9D4FF']); ok(f.mats[0].color.getHexString() === '2458e6' && f.mats[0].uniforms.uColor.value.getHexString() === '2458e6', 'al cambiar el color cambia la llama');
   f.vivir(1, 0); ok(!f.g.visible, 'apagada no se dibuja'); f.vivir(1, 0.5); ok(f.g.visible && Math.abs(f.g.scale.x - 0.4) < 1e-9, 'la fuerza le da el tamaño');
+}
+{ // la balanza conserva la altura de su plato (0,82), el termómetro sube con su valor y la ampolleta solo brilla si se lo piden
+  const t = dueno(), b = L.balanzaDigital(t, { y: 1 }), P = new THREE.Raycaster(new THREE.Vector3(0.4, 9, 0.2), new THREE.Vector3(0, -1, 0)); b.g.updateMatrixWorld(true);
+  ok(Math.abs(b.arriba - 1.82) < 1e-9 && Math.abs(P.intersectObject(b.g, true)[0].point.y - 1.82) < 1e-6 && b.plato.isMeshStandardMaterial, 'el plato de la balanza queda a la misma altura de siempre');
+  const m = L.termometro(t), alto = () => { let h = 0; m.g.traverse((q) => { if (q.isMesh && q.material === m.mat) h = Math.max(h, enCaja(q).max.y); }); return h; }; m.poner(0.2); const h1 = alto(); m.poner(1); ok(alto() > h1 + 1 && alto() < 2.9, 'la columna del termómetro sube y no se sale del tubo');
+  const a = L.ampolleta(t); ok(a.luz.emissiveIntensity === 0 && a.alambre.emissiveIntensity === 0, 'la ampolleta parte apagada, sin brillo'); a.encender(1); ok(a.luz.emissiveIntensity > 1 && a.alambre.emissiveIntensity > 1, 'y se enciende cuando se lo piden'); a.encender(0); ok(a.luz.emissiveIntensity === 0 && a.luz.color.getHexString() === 'dce6f2', 'al apagarla queda como al principio');
 }
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');

@@ -48,7 +48,9 @@ const LAB = [
   ['motor', 'cotidianas-combustion', [{ vista: 1 }, { t: 7.2 }]], ['calefactor', 'cotidianas-combustion', [{ vista: 2 }, { t: 8 }]],
   ['asado', 'conservacion-asado', []], ['asado-medio', 'conservacion-asado', [{ t: 3 }]], ['asado-fin', 'conservacion-asado', [{ t: 99 }]],
   ['evid-papel', 'cotidianas-evidencias', [{ carrusel: 3 }, { t: 3.2 }]], ['evid-hervir', 'cotidianas-evidencias', [{ carrusel: 4 }, { t: 4.5 }]],
-  ['cadenas', 'vida-cadenas', [{ vista: 1 }, { t: 3.6 }]], ['formula', 'estequiometria-formula', [{ t: 1.2 }]], ['termica', 'generacion-generador', [{ carrusel: 2 }, { ms: 900 }]],
+  ['cadenas', 'vida-cadenas', [{ vista: 1 }, { t: 3.6 }]], ['formula', 'estequiometria-formula', [{ t: 1.2 }]], ['circuito', 'circuitos-circuito', []], ['circuito-paralelo', 'circuitos-circuito', ['Paralelo', { ms: 500 }]], ['panel', 'generacion-panel', [{ t: 6 }]], ['hidro', 'generacion-generador', [{ t: 3 }]],
+  ['leyes', 'modelos-leyes', []], ['leyes-medio', 'modelos-leyes', [{ t: 5 }]], ['proust', 'modelos-leyes', [{ vista: 1 }]], ['molar', 'estequiometria-molar', []], ['reacciones', 'cotidianas-tipos', []], ['dalton', 'modelos-dalton', [{ vista: 1 }]],
+  ['termica', 'generacion-generador', [{ carrusel: 2 }, { ms: 900 }]],
 ];
 const LISTA = arg('lista', '');
 const VISTAS = (LISTA === 'lab' ? LAB : LISTA === 'todo' ? [...DIORAMAS, ...LAB] : DIORAMAS).filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);

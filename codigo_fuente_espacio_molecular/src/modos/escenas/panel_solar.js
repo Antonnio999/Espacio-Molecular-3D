@@ -5,6 +5,7 @@ import { h, reproductor, interruptor, IC } from '../../ui.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe, dec, v3 } from './taller.js';
 import { montar, azar } from './reac_comun.js';
+import { ampolleta } from '../../piezas.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { SALE, SE_PONE, P_PANEL, potencia, irradiancia, energiaHasta, txHora } from './energia_calc.js';
@@ -56,9 +57,7 @@ export function escenaPanel(app, grupo) {
   const cable = tl.mat({ color: '#5B667A' });
   const ruta = [[X + 1.5, 0.4, 0.55], [X + 1.5, 1.6, 0.55], [X + 2.9, 1.6, 0.55], [X + 2.9, -2.3, 0.55], [X + 1.5, -2.3, 0.55], [X + 1.5, -1.75, 0.55]];
   for (let i = 0; i < ruta.length - 1; i++) tl.varilla(v3(...ruta[i]), v3(...ruta[i + 1]), 0.06, cable);
-  const luz = tl.mat({ color: '#D8D2B8', emissive: new THREE.Color('#000000'), roughness: 0.2 });
-  tl.bola(0.45, luz, X + 2.9, -0.35, 0.55);
-  tl.cil(0.22, 0.35, metal, X + 2.9, -0.88, 0.55);
+  const foco = ampolleta(tl, { x: X + 2.9, y: -1.05, z: 0.55, escala: 0.76 });
   const foton = tl.mat({ color: '#FFC928', emissive: new THREE.Color('#FFB000'), emissiveIntensity: 1 });
   const fotones = Array.from({ length: 9 }, () => { const g = new THREE.Group(); tl.raiz.add(g); tl.bola(0.11, foton, 0, 0, 0, g); tl.varilla(v3(0, 0, 0), v3(-0.14, 0.34, 0), 0.035, foton, g); return g; });
   const matE = tl.mat({ color: '#2B6FE0', emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.6 });
@@ -105,7 +104,7 @@ export function escenaPanel(app, grupo) {
       const ne = Math.round(12 * P / P_PANEL);
       electrones.forEach((m, i) => { m.visible = i < ne; if (m.visible) m.position.copy(enRuta((reloj * 0.18 * (0.3 + P / P_PANEL) + i / 12) % 1, tmp)).add(v3(0, 0, 0.1)); });
       const b = P / P_PANEL;
-      luz.color.set(b > 0.02 ? '#FFE9A0' : '#D8D2B8'); luz.emissive.set('#000000').lerp(new THREE.Color('#F2B400'), b);
+      foco.encender(b);
       const h10 = Math.round(hora * 20);
       if (horaAntes !== h10) {
         horaAntes = h10;
