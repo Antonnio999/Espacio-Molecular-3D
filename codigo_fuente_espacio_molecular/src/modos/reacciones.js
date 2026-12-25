@@ -8,6 +8,7 @@ import { GEO, ponerCilindro, spriteTexto, cambiarTexto, flecha, ponerFlecha } fr
 import { Mundo } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { texto, letrero, liberarGrupo, propia, ecuacionFija } from './comun.js';
+import { torno, geoViga, geoPlatillo, geoHilos } from '../piezas.js';
 
 export const REACCIONES = [
   { id: 'agua', n: 'Formación de agua', r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]], estados: { r: ['g', 'g'], p: ['l'] }, t: 'El hidrógeno arde en presencia de oxígeno y forma agua. Se usa como combustible limpio en algunos cohetes y buses.' },
@@ -143,13 +144,13 @@ const OPT_BAL = (color) => ({ color, fondo: 'rgba(255,255,255,0.95)', borde: '#D
 function crearBalanza(app) {
   const g = new THREE.Group();
   const mat = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25 });
-  const pie = propia(new THREE.ConeGeometry(0.45, 0.9, 4), mat('#5B667A')); pie.position.y = -0.5;
-  const viga = propia(new THREE.BoxGeometry(1, 0.13, 0.4), mat('#8A93A3'));
+  const pie = propia(torno([[0, -0.98], [0.62, -0.98], [0.65, -0.93], [0.6, -0.86], [0.2, -0.74], [0.12, -0.6], [0.1, -0.24], [0.17, -0.14], [0.17, 0.1], [0.08, 0.17], [0, 0.18]]), mat('#5B667A'));
+  const viga = propia(geoViga(1, 0.24, 0.22), mat('#8A93A3'));
   g.add(pie, viga);
   const platos = ['#1E5AA8', '#2E8B57'].map((color) => {
     const p = new THREE.Group();
-    const disco = propia(new THREE.CylinderGeometry(1.15, 1.0, 0.14, 40), mat(color)); disco.position.y = -0.85;
-    const hilo = propia(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 8), mat('#8A93A3')); hilo.position.y = -0.42;
+    const disco = propia(geoPlatillo(1.15), mat(color)); disco.position.y = -0.95;
+    const hilo = propia(geoHilos(1.15, 0.95), mat('#8A93A3')); hilo.position.y = -0.95;
     const t = spriteTexto('0 u', 0.5, OPT_BAL(color)); t.position.y = -1.62; // bajo el plato, sin pisarlo
     p.add(disco, hilo, t); g.add(p);
     return { p, t, color };

@@ -4,6 +4,7 @@ import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasTeclado
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena, guardaRespuesta } from './comun.js';
+import { torno, cajita, geoViga } from '../piezas.js';
 import { escenaCuatro } from './escenas/cuatro.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
@@ -289,9 +290,11 @@ function daltonModelo(app) {
 // balanza de platillos: el mismo carbono en cada lado y el oxígeno que se le une
 function balanza(app) {
   const g = lienzo({ extra: 0, ang: -0.16 });
-  const pieza = (color, x, y, ancho, alto, fondo) => { const m = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, fondo), matColor(color)); m.userData.soloGeo = true; m.position.set(x, y, 0); return m; };
-  g.add(pieza('#5B667A', 0, -1.2, 0.5, 5.4, 0.5), pieza('#3A3F4A', 0, -4, 4.2, 0.35, 2));
-  est.brazo = pieza('#8C9BB8', 0, 1.5, 11.6, 0.3, 0.4); g.add(est.brazo);
+  const pieza = (color, x, y, ancho, alto, fondo) => { return con(cajita(ancho, alto, fondo, Math.min(0.12, alto * 0.3)), color, x, y); };
+  const con = (geo, color, x = 0, y = 0) => { const m = new THREE.Mesh(geo, matColor(color)); m.userData.soloGeo = true; m.position.set(x, y, 0); return m; };
+  // pie torneado con su columna, y la viga más gruesa al centro
+  g.add(con(torno([[0, -4.17], [1.7, -4.17], [1.76, -4.08], [1.68, -3.96], [0.7, -3.82], [0.3, -3.6], [0.2, -3.2], [0.17, 1], [0.3, 1.2], [0.32, 1.75], [0.16, 1.92], [0, 1.95]]), '#5B667A'));
+  est.brazo = con(geoViga(11.6, 0.52, 0.34), '#8C9BB8', 0, 1.5); g.add(est.brazo);
   const bloque = (color, rotulo) => {
     const b = new THREE.Group();
     b.add(pieza(color, 0, 0, 1.55, 1.05, 1.2));

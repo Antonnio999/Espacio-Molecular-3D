@@ -19,7 +19,9 @@ const MENSAJE = {
 };
 
 export function escenaDatos(app, grupo) {
-  const caja = cajaDe(-7.3, -4.2, 7.3, 2.9);
+  // celular vertical: los nombres van en tres líneas y más abajo, para que no rocen la pantalla de la balanza ni al vecino
+  const angosto = matchMedia('(max-width: 520px)').matches;
+  const caja = cajaDe(-7.3, angosto ? -6 : -4.2, 7.3, 2.9);
   const tl = montar(app, grupo, caja, [0, 0.12, 1], 40);
   const clics = crearClickeables(app);
   definirHitos('conservacion/datos', GRUPOS.length);
@@ -36,12 +38,13 @@ export function escenaDatos(app, grupo) {
     if (g.id === 'C') mz.poner('globo', 1);
     pantallas.push(rotulo(tl, `${dos(g.antes)} g`, XS[i], Y_BAL + 0.39, { z: 1.2, prio: 3, extra: PANTALLA }));
     if (bajo) rotulo(tl, `Grupo ${g.id}`, XS[i], Y_BAL - 0.45, { prio: 2 });
+    else if (angosto) rotulo(tl, `Grupo ${g.id}\n${g.montaje.replace(/ (\S+)$/, '\n$1')}`, XS[i], Y_BAL - 1.2, { prio: 2, alto: 1.44 });
     else rotulo(tl, `Grupo ${g.id}\n${g.montaje}`, XS[i], Y_BAL - 0.7, { prio: 2, alto: 0.96 });
     clics.agregar(bal.g, { nombre: `Grupo ${g.id}`, punto: null, alClic: () => elegir(i) });
     clics.agregar(mz.g, { nombre: `Grupo ${g.id}: ${g.montaje}`, punto: null, alClic: () => elegir(i) });
   });
   const titulo = rotulo(tl, 'Vinagre + 1,50 g de bicarbonato', 0, 2.6, { prio: 2, extra: COLOR_FUERTE });
-  const relato = rotulo(tl, ' ', 0, -4.45, { prio: 3, extra: COLOR_OK });
+  const relato = rotulo(tl, ' ', 0, angosto ? -5.7 : -4.45, { prio: 3, extra: COLOR_OK });
   // lo que pasó en cada uno: se ve cuando ya se respondió
   const fuera = GRUPOS.map(() => { const g = new THREE.Group(); tl.raiz.add(g); g.visible = false; return g; });
   const gasB = [0, 1, 2].map((i) => { const m = molecula('co2', 0.35, false); m.position.set(XS[1] + (i - 1) * 0.8, 0.45 + (i % 2) * 0.6, 0.3); m.rotation.z = i - 1; fuera[1].add(m); return m; });

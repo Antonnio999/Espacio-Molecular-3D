@@ -5,7 +5,8 @@ import { suave, texturaSuave, vidrio } from './util.js';
 import { PANTALLA } from './cons_comun.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 import * as THREE from 'three';
-import { balanzaDigital, lupa } from '../../piezas.js';
+import { colorDe } from '../../quimica.js';
+import { balanzaDigital, lupa, torno, corcho, cristales } from '../../piezas.js';
 
 const PREGUNTAS = [
   { id: 'lavoisier', q: 'Con el matraz cerrado, ¿cambió la masa total?', op: ['No, se conservó', 'Sí, aumentó', 'Sí, disminuyó'], ok: 0,
@@ -21,17 +22,17 @@ function lavoisier(app, fin) {
     let abierto = false;
     const metal = tl.mat({ color: '#9BA4B0', metalness: 0.75, roughness: 0.3 });
     const oxido = tl.mat({ color: '#F2F0E8', metalness: 0.05, roughness: 0.85 });
-    const rojo = tl.mat({ color: '#E5484D', roughness: 0.35 });
+    const rojo = tl.mat({ color: colorDe('O'), roughness: 0.35 });
 
     // balanza
     balanzaDigital(tl, { y: -4.08, ancho: 6, alto: 1.1, hondo: 3.4, plato: 2.1 });
     const pantalla = tl.cartel('250,0 g', 0.62, 0, -3.49, 1.8, PANTALLA);
 
-    // matraz: bola de vidrio con cuello
+    // matraz de fondo redondo, soplado de una pieza
     const vid = tl.guardar(vidrio());
-    tl.bola(2, vid, 0, -0.85, 0).renderOrder = 4;
-    tl.cil(0.55, 1.6, vid, 0, 1.75, 0, undefined, { abierto: true });
-    const corcho = tl.cil(0.6, 0.5, tl.mat({ color: '#B98A55', roughness: 0.9 }), 0, 2.65, 0);
+    const arco = Array.from({ length: 25 }, (_, i) => { const a = -Math.PI / 2 + (i / 24) * (Math.PI / 2 + 1.28); return [Math.max(0, 2 * Math.cos(a)), 2 * Math.sin(a)]; });
+    tl.malla(tl.guardar(torno([...arco, [0.55, 2.12], [0.55, 3.28], [0.66, 3.34], [0.66, 3.4], [0.5, 3.4], [0.48, 3.3]])), vid, 0, -0.85, 0).renderOrder = 4;
+    const tapon = corcho(tl, 0.5, tl.raiz); tapon.position.set(0, 2.55, 0);
     const etCierre = tl.cartel('Matraz cerrado', 0.46, 2.6, 2.6, 0);
 
     // estaño: un montoncito de átomos
@@ -76,7 +77,7 @@ function lavoisier(app, fin) {
       actualizar(dt, t) {
         const e = rep.actualizar(dt);
         const k = e.paso === 0 ? 0 : e.paso === 1 ? e.k : 1;
-        corcho.visible = !abierto; tl.escribir(etCierre, abierto ? 'Matraz abierto' : 'Matraz cerrado');
+        tapon.visible = !abierto; tl.escribir(etCierre, abierto ? 'Matraz abierto' : 'Matraz cerrado');
         const calentando = e.paso === 1 && !e.fin;
         haz.visible = calentando;
         brillo.visible = calentando; brillo.scale.setScalar(1.1 + Math.sin(t * 9) * 0.15);
@@ -114,13 +115,13 @@ function proust(app, fin) {
     const verde = tl.mat({ color: '#2E9E7A', roughness: 0.75, flatShading: true });
     const mats = PARTE.map(p => tl.mat({ color: p[2], roughness: 0.5 }));
     const piezas = MUESTRAS.map((s) => {
-      tl.cil(2.2, 0.2, tl.mat({ color: '#D9C2A0', roughness: 0.7 }), s.x, -3.1, 0);
+      tl.malla(tl.guardar(torno([[0, -0.1], [1.2, -0.1], [2.02, 0.02], [2.2, 0.16], [2.24, 0.17], [2.18, 0.2], [1.98, 0.08], [1.1, 0], [0, 0]])), tl.mat({ color: '#D9DDE4', roughness: 0.4 }), s.x, -3.1, 0);
       const polvo = new THREE.Group(); tl.raiz.add(polvo); polvo.position.set(s.x, -3, 0);
       const n = s.m === 10 ? 22 : 55;
-      for (let i = 0; i < n; i++) {
+      cristales(tl, { tipo: 'trozo', n, material: verde, padre: polvo }).poner((i) => {
         const a = i * 2.39996, r = Math.sqrt(i / n) * (s.m === 10 ? 0.85 : 1.35);
-        tl.bola(0.25, verde, Math.cos(a) * r, 0.22 + (1 - i / n) * (s.m === 10 ? 0.5 : 0.85), Math.sin(a) * r * 0.7, polvo);
-      }
+        return [Math.cos(a) * r, 0.22 + (1 - i / n) * (s.m === 10 ? 0.5 : 0.85), Math.sin(a) * r * 0.7, 0.29];
+      });
       tl.cartel(`${s.n}: ${s.m},0 g`, 0.44, s.x, -3.9, 0);
       // barra de porcentajes: los tres elementos apilados
       const barra = PARTE.map((p, i) => {

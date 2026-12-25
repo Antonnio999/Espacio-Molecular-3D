@@ -6,7 +6,8 @@ import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../g
 import { texto, lista, letrero, rnd, crearClickeables } from '../comun.js';
 import { colorLuz, texturaSuave, suave } from './util.js';
 import { microtex } from '../../microtex.js';
-import { geoLlama, matLlama, mechero, BOCA_MECHERO } from '../../piezas.js';
+import { geoLlama, matLlama, mechero, BOCA_MECHERO, mesa, CRISTAL, juntar, cajita, torno } from '../../piezas.js';
+import { unir } from '../../paisaje.js';
 
 // color que se ve en la llama y líneas principales del espectro de emisión (nm, intensidad relativa)
 export const SALES = {
@@ -21,10 +22,11 @@ export const SALES = {
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false, orden: 20 };
 const MESA = -3;
 const SIN_CALENTAR = 'Sin calentar:\nestado fundamental';
-// color con el que se ve cada sal en el pocillo: blanquecino con un toque del color que da a la llama
-const colorSal = (s) => new THREE.Color('#F2F2EE').lerp(new THREE.Color(SALES[s].color), 0.42);
-// montoncito de granos: posiciones (x, y, z, radio) fijas, así sale siempre igual
-const MONTON = [[0, 0.02, 0, 0.13], [0.1, -0.02, 0.05, 0.1], [-0.09, -0.02, 0.06, 0.1], [0.04, -0.02, -0.1, 0.1], [-0.07, -0.03, -0.07, 0.09], [0.13, -0.04, -0.04, 0.08], [0, 0.1, 0.01, 0.09], [-0.14, -0.04, 0.0, 0.08]];
+// las sales, con su color de verdad: estos cloruros son blancos y solo el de cobre(II) es verde azulado. El color de la llama
+// no se adelanta en el pocillo: sale únicamente de SALES, cuando la sal está en la llama
+const colorSal = (s) => new THREE.Color(s === 'Cu' ? '#3FA79A' : '#F7F7F3');
+// montoncito de cristales, siempre igual: cubos (NaCl y KCl) o granos irregulares
+const geoMonton = (tipo, n, radio, alto, r) => juntar(Array.from({ length: n }, (_, i) => { const q = Math.sqrt((i + 0.5) / n), a = i * 2.39996; return [CRISTAL[tipo](), [Math.cos(a) * q * radio, r * 0.6 + alto * (1 - q * q), Math.sin(a) * q * radio], [i * 0.7, i * 1.3, i * 0.4], r * (0.85 + 0.3 * ((i * 0.618) % 1))]; }));
 
 export function escenaLlama(app, grupo) {
   const st = { el: null, carga: null, t: 0, enLlama: 0, fase: 0, fuegos: [], ondas: [], arrastre: null, auto: null };
@@ -34,11 +36,12 @@ export function escenaLlama(app, grupo) {
   const add = (o) => { raiz.add(o); return o; };
 
   // mesón de laboratorio
-  const meson = add(new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 5.5), mat({ color: '#E6EAF0', roughness: 0.55 }))); des.push(meson.geometry); meson.position.set(0, MESA - 0.2, 0);
+  const BX = -3, kit = { raiz, guardar: (x) => { des.push(x); return x; } };
+  // de tono medio: sobre él se distinguen las sales blancas en los seis temas
+  mesa(kit, { ancho: 22, fondo: 5.5, alto: 0.4, y: MESA, liso: '#8391A8', apoyos: [[BX, 0, 1.1], [-8.2, 0, 0.7], ...Object.keys(SALES).map((_, i) => [0.4 + i * 1.36, 1.4, 0.55])] });
 
   // mechero
-  const BX = -3;
-  mechero({ raiz, guardar: (x) => { des.push(x); return x; } }, { x: BX, y: MESA });
+  mechero(kit, { x: BX, y: MESA });
   const Y_LLAMA = MESA + BOCA_MECHERO - 0.02;
   const geoL = geoLlama(); des.push(geoL);
   const mExt = matLlama('#4F7BFF', 0.55), mCol = matLlama('#FFFFFF', 0), mInt = matLlama('#1F49E0', 0.85); des.push(mExt, mCol, mInt);
@@ -52,19 +55,19 @@ export function escenaLlama(app, grupo) {
 
   // vidrios de reloj con las sales
   const VX0 = 0.4, VDX = 1.36, VZ = 1.4;
-  const geoVidrio = new THREE.SphereGeometry(0.42, 24, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38); des.push(geoVidrio);
-  const matVid = new THREE.MeshStandardMaterial({ color: '#DDEAF5', transparent: true, opacity: 0.55, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }); des.push(matVid);
+  const geoVidrio = kit.guardar(torno([[0, -0.32], [0.16, -0.31], [0.32, -0.25], [0.42, -0.15], [0.445, -0.14], [0.42, -0.125], [0.3, -0.22], [0.15, -0.28], [0, -0.29]], 28));
+  const matVid = mat({ color: '#DDEAF5', transparent: true, opacity: 0.5, roughness: 0.05, depthWrite: false });
+  const geoSal = { cubo: kit.guardar(geoMonton('cubo', 34, 0.26, 0.17, 0.052)), grano: kit.guardar(geoMonton('grano', 40, 0.27, 0.17, 0.058)) };
+  const matBlanca = mat({ color: colorSal('Na'), roughness: 0.45, flatShading: true });
   const vidrios = Object.entries(SALES).map(([s, d], i) => {
     const g = new THREE.Group(); g.position.set(VX0 + i * VDX, MESA + 0.42, VZ); add(g);
     const v = new THREE.Mesh(geoVidrio, matVid); g.add(v);
-    // la sal: un montoncito de granos opacos (material estándar, grano de microtextura); el vidrio sigue transparente
-    const matSal = mat({ color: colorSal(s), roughness: 0.9, map: microtex.grano(), transparent: false, opacity: 1 });
-    const polvo = new THREE.Group(); polvo.position.y = -0.3;
-    MONTON.forEach(([x, y, z, r]) => { const b = new THREE.Mesh(GEO.esfera, matSal); b.scale.set(r * 1.25, r, r * 1.25); b.position.set(x, y, z); polvo.add(b); });
+    // la sal: un montoncito de cristales opacos, legible sobre el mesón; el vidrio sigue transparente
+    const polvo = new THREE.Mesh(geoSal[s === 'Na' || s === 'K' ? 'cubo' : 'grano'], s === 'Cu' ? mat({ color: colorSal(s), roughness: 0.45, flatShading: true }) : matBlanca); polvo.position.y = -0.27;
     g.add(polvo);
     g.scale.setScalar(1.3);
     // el nombre va delante del pocillo, abajo, sobre el mesón (nunca al centro de la escena)
-    const et = letrero(s, 0.46); et.userData.prio = 2; et.userData.minPx = 15; et.position.set(g.position.x, MESA + 0.3, VZ + 1.15); add(et);
+    const et = letrero(s, 0.46); et.userData.prio = 2; et.userData.minPx = 15; et.position.set(g.position.x, MESA - 0.22, 2.85); add(et); // en el canto del mesón: no tapa la sal
     return { s, g, v, polvo, et };
   });
 
@@ -79,7 +82,7 @@ export function escenaLlama(app, grupo) {
   const matMuestra = mat({ color: '#F4F4F4', roughness: 0.9, map: microtex.grano(), emissive: new THREE.Color('#000000') });
   // la muestra pegada al lazo del asa: unos pocos granos opacos
   const muestra = new THREE.Group(); muestra.visible = false;
-  [[0, 0, 0, 0.085], [0.07, 0.03, 0.03, 0.06], [-0.06, 0.02, -0.04, 0.06], [0.01, 0.07, -0.02, 0.055]].forEach(([x, y, z, r]) => { const b = new THREE.Mesh(GEO.esfera, matMuestra); b.scale.setScalar(r); b.position.set(x, y, z); muestra.add(b); });
+  muestra.add(new THREE.Mesh(kit.guardar(juntar([[0, 0, 0, 0.085], [0.07, 0.03, 0.03, 0.06], [-0.06, 0.02, -0.04, 0.06], [0.01, 0.07, -0.02, 0.055], [-0.02, -0.05, 0.05, 0.055]].map(([x, y, z, r], i) => [CRISTAL.grano(), [x, y, z], [i, i * 2, i * 3], r * 1.1]))), matMuestra));
   // zona invisible más gruesa para tomar el asa con el mouse
   const matInv = new THREE.MeshBasicMaterial({ visible: false }); des.push(matInv);
   const agarre = new THREE.Mesh(GEO.cil, matInv); ponerCilindro(agarre, new THREE.Vector3(0, 0, 0), pA.clone().add(new THREE.Vector3(1.7, 0.55, 0)), 0.35);
@@ -98,7 +101,7 @@ export function escenaLlama(app, grupo) {
   const nuc = new THREE.Mesh(GEO.esfera, matColor('#E5484D')); nuc.scale.setScalar(0.32); bohr.add(nuc);
   const radios = [0.9, 1.55, 2.2, 2.85];
   radios.forEach((r, i) => {
-    const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 120), new THREE.MeshBasicMaterial({ color: '#AEB9CE' }));
+    const o = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 72), new THREE.MeshBasicMaterial({ color: '#AEB9CE' }));
     o.userData.propio = true; bohr.add(o);
     // cada número en su órbita, uno arriba y el siguiente abajo: así no se pisan ni en un celular
     const s = spriteTexto(`n = ${i + 1}`, 0.6, { color: '#3F4A5E', tam: 46, peso: 800, contorno: '#FFFFFF' }); s.position.set(0, i % 2 ? -r : r, 0.05); bohr.add(s);
@@ -110,13 +113,11 @@ export function escenaLlama(app, grupo) {
 
   // espectroscopio: una caja con su pantalla, que se ve desde cualquier ángulo
   const espec = new THREE.Group(); espec.position.set(1.7, 5.9, -0.4); add(espec);
-  const caja = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.9, 0.6), mat({ color: '#F4F6F9', roughness: 0.5 })); des.push(caja.geometry); espec.add(caja);
-  const pant = new THREE.Mesh(new THREE.BoxGeometry(8.0, 1.2, 0.62), mat({ color: '#1B2130', roughness: 0.6 })); des.push(pant.geometry); pant.position.y = -0.15; espec.add(pant);
+  const caja = new THREE.Mesh(cajita(8.6, 1.9, 0.6, 0.12), mat({ color: '#F4F6F9', roughness: 0.5 })); des.push(caja.geometry); espec.add(caja);
+  const pant = new THREE.Mesh(cajita(8.0, 1.2, 0.62, 0.05), mat({ color: '#1B2130', roughness: 0.6 })); des.push(pant.geometry); pant.position.y = -0.15; espec.add(pant);
   const ESC_X = (nm) => -3.8 + ((nm - 380) / 400) * 7.6;
-  for (let nm = 380; nm < 780; nm += 8) { // arcoíris tenue de referencia
-    const b = new THREE.Mesh(new THREE.BoxGeometry(7.6 / 50 + 0.005, 0.12, 0.02), new THREE.MeshBasicMaterial({ color: colorLuz(nm + 4), transparent: true, opacity: 0.45 }));
-    b.position.set(ESC_X(nm + 4), -0.62, 0.32); b.userData.propio = true; espec.add(b);
-  }
+  // arcoíris tenue de referencia, en una sola malla
+  espec.add(new THREE.Mesh(kit.guardar(unir(Array.from({ length: 50 }, (_, i) => ({ geo: new THREE.BoxGeometry(7.6 / 50 + 0.005, 0.12, 0.02), tono: colorLuz(384 + i * 8), en: [ESC_X(384 + i * 8), -0.62, 0.32] })))), kit.guardar(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.45 }))));
   // la escala: solo los números, con la unidad una vez al final (en un celular se agrandan y con «nm» en cada uno se pisaban).
   // Van sobre la caja clara, igual en todas las paletas: por eso su tono es fijo
   [[400, '400'], [500, '500'], [600, '600'], [700, '700'], [770, 'nm']].forEach(([nm, t]) => { const s = spriteTexto(t, 0.3, { color: '#3F4A5E', contorno: '#F4F6F9', tam: 40, padding: 8, fijo: true }); s.userData.letrero = true; s.position.set(ESC_X(nm), 0.62, 0.34); espec.add(s); });
@@ -124,7 +125,7 @@ export function escenaLlama(app, grupo) {
   const tEsp = add(letrero('Espectroscopio: colores que emite el elemento', 0.58)); tEsp.position.set(1.7, 7.35, -0.4);
 
   // fuegos artificiales: partículas de color sobre el fondo (sin cielo pintado)
-  const mortero = add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.2, 20), mat({ color: '#5B667A', roughness: 0.5 }))); mortero.position.set(-8.2, MESA + 0.6, 0); des.push(mortero.geometry);
+  const mortero = add(new THREE.Mesh(torno([[0, -0.6], [0.62, -0.6], [0.64, -0.54], [0.62, -0.46], [0.46, -0.42], [0.4, 0.44], [0.46, 0.5], [0.46, 0.6], [0.34, 0.6], [0.34, 0.1], [0, 0.1]], 28), mat({ color: '#5B667A', roughness: 0.5, metalness: 0.3 }))); mortero.position.set(-8.2, MESA + 0.6, 0); des.push(mortero.geometry);
   const etFuegos = add(letrero('Fuegos artificiales', 0.55)); etFuegos.position.set(-8.2, MESA - 0.9, 1.6);
   const MAXC = 1600;
   const pos = new Float32Array(MAXC * 3), colA = new Float32Array(MAXC * 4);
@@ -212,7 +213,8 @@ export function escenaLlama(app, grupo) {
 
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // los espectros y sus pantallas se miran de frente
   // el mesón entero a la izquierda y, a la derecha, el letrero más largo del átomo
-  app.encuadrarLibre(new THREE.Box3(new THREE.Vector3(-11, MESA - 1.4, -0.5), new THREE.Vector3(11.5, 7.8, 0.5)), new THREE.Vector3(0, 0.12, 1), 1.02);
+  const CAJA = new THREE.Box3(new THREE.Vector3(-11, MESA - 1.4, -0.5), new THREE.Vector3(11.5, 7.8, 0.5));
+  app.encuadrarLibre(CAJA.clone(), new THREE.Vector3(0, 0.12, 1), 1.02);
   const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.2);
   const _p = new THREE.Vector3();
   const tocaAsa = (ray) => ray.intersectObjects([alambre, mango, lazo, agarre, ...muestra.children], false).length > 0;
@@ -313,6 +315,6 @@ export function escenaLlama(app, grupo) {
       des.forEach(x => x.dispose());
       st.ondas.forEach(f => { if (f.onda) { f.onda.geometry.dispose(); f.onda.material.dispose(); } });
     },
-    caja() { return new THREE.Box3().setFromObject(raiz); },
+    caja: () => CAJA.clone(),
   };
 }

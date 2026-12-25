@@ -10,6 +10,7 @@ import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequ
 import { REACCIONES, RECIPIENTES, admite, lectura, veredicto, alcanceTapado, gasDe } from './conservacion_calc.js';
 import { balanza, matraz, COLOR_OK, PANTALLA } from './cons_comun.js';
 import { vidrio } from './util.js';
+import { vasoPrecipitado, burbujas as burbujasDe, termometro, copias, torno, juntar } from '../../piezas.js';
 
 // “Datos de laboratorio” deja aquí el montaje que se quiere probar
 export const preset = { montaje: null };
@@ -55,20 +56,16 @@ export function escenaBalanza(app, grupo) {
 
   // vasito (o cápsula) con el segundo reactivo, que se vacía al empezar
   const vasito = new THREE.Group(); vasito.position.set(0.3, base + 1.35, 0.15); tl.raiz.add(vasito);
-  tl.cil(0.2, 0.5, tl.guardar(vidrio()), 0, 0.2, 0, vasito, { abierto: true }).renderOrder = 4;
-  const aroV = tl.toro(0.2, 0.025, tl.mat({ color: '#8FA6C0' }), 0, 0.45, 0, vasito); aroV.rotation.x = Math.PI / 2;
+  vasoPrecipitado(tl, { r: 0.22, alto: 0.52, y: -0.05, padre: vasito, rayas: false });
   const polvo = nube(tl, 14, tl.mat({ color: '#FFFFFF', roughness: 0.6 }));
   const chorro = nube(tl, 14, tl.mat({ color: '#6FB4EC', roughness: 0.15, transparent: true, opacity: 0.85 }));
-  const burbujas = nube(tl, 22, tl.mat({ color: '#FFFFFF', roughness: 0.1, transparent: true, opacity: 0.75 }));
+  const burbujas = burbujasDe(tl, { n: 34, radio: 1.15, r: 0.065, puntos: 8 }); // CO₂: solo mientras se produce
   const solido = nube(tl, 46, tl.mat({ color: '#F6F4EE', roughness: 0.9 }));
   // virutilla de acero: anillos enredados sobre una cápsula
   const metal = tl.mat({ color: '#9AA3B0', metalness: 0.55, roughness: 0.45 });
   const virutilla = new THREE.Group(); virutilla.position.set(0, base + 0.12, 0); tl.raiz.add(virutilla);
-  tl.cil(0.95, 0.12, tl.mat({ color: '#EAE4D6', roughness: 0.8 }), 0, 0.05, 0, virutilla);
-  for (let i = 0; i < 22; i++) {
-    const a = tl.toro(0.2 + azar(i, 3) * 0.14, 0.035, metal, (azar(i, 1) - 0.5) * 1.3, 0.3 + azar(i, 2) * 0.45, (azar(i, 4) - 0.5) * 0.6, virutilla);
-    a.rotation.set(azar(i, 5) * 6, azar(i, 6) * 6, azar(i, 7) * 6);
-  }
+  tl.malla(tl.guardar(torno([[0, 0], [0.4, 0], [0.86, 0.1], [0.98, 0.24], [1, 0.25], [0.95, 0.27], [0.82, 0.15], [0.38, 0.06], [0, 0.06]])), tl.mat({ color: '#F1F0EC', roughness: 0.45 }), 0, 0, 0, virutilla);
+  tl.malla(tl.guardar(juntar(Array.from({ length: 30 }, (_, i) => [new THREE.TorusGeometry(0.2 + azar(i, 3) * 0.14, 0.024, 5, 22), [(azar(i, 1) - 0.5) * 1.2, 0.3 + azar(i, 2) * 0.42, (azar(i, 4) - 0.5) * 0.7], [azar(i, 5) * 6, azar(i, 6) * 6, azar(i, 7) * 6]]))), metal, 0, 0, 0, virutilla);
   const chispas = nube(tl, 16, tl.mat({ color: '#FFB020', emissive: new THREE.Color('#FF8800'), emissiveIntensity: 1 }));
 
   // las moléculas de gas que salen o entran
@@ -81,16 +78,12 @@ export function escenaBalanza(app, grupo) {
   // campana sin aire (balanza dentro)
   const campana = new THREE.Group(); tl.raiz.add(campana);
   const vc = tl.guardar(vidrio()); vc.opacity = 0.12;
-  tl.cil(2.45, 4.3, vc, 0, Y_BAL + 2.9, 0, campana, { abierto: true }).renderOrder = 6;
-  const cupula = tl.malla(tl.guardar(new THREE.SphereGeometry(2.45, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2)), vc, 0, Y_BAL + 5.05, 0, campana);
-  cupula.scale.y = 0.35; cupula.renderOrder = 6;
+  tl.malla(tl.guardar(torno([[2.62, 0], [2.62, 0.1], [2.47, 0.14], [2.45, 0.3], [2.45, 4.3], [2.38, 4.62], [2.15, 4.88], [1.6, 5.1], [0.9, 5.2], [0.22, 5.22], [0.16, 5.3], [0.28, 5.42], [0.26, 5.56], [0, 5.62]])), vc, 0, Y_BAL + 0.02, 0, campana).renderOrder = 6;
   const lCampana = rotulo(tl, 'Campana sin aire', 3.5, 2.4, { prio: 1, padre: campana });
 
   // borde del sistema (línea de trazos) y recuento de átomos
   const borde = new THREE.Group(); tl.raiz.add(borde);
-  const matBorde = tl.basico({ color: '#1E6BFF', transparent: true, opacity: 0.55 });
-  const trazos = [];
-  for (let i = 0; i < 90; i++) trazos.push(tl.varilla(v3(), v3(0, 0.1, 0), 0.025, matBorde, borde));
+  const trazos = Array.from({ length: 90 }, () => new THREE.Object3D()), lineaB = copias(tl.guardar, new THREE.CylinderGeometry(1, 1, 1, 6), tl.basico({ color: '#1E6BFF', transparent: true, opacity: 0.55 }), 90, borde);
   const AJ = 2.05;
   function ponerBorde(y1) {
     const y0 = base - 0.08, lados = [[v3(-AJ, y0, 0), v3(AJ, y0, 0)], [v3(AJ, y0, 0), v3(AJ, y1, 0)], [v3(AJ, y1, 0), v3(-AJ, y1, 0)], [v3(-AJ, y1, 0), v3(-AJ, y0, 0)]];
@@ -105,18 +98,17 @@ export function escenaBalanza(app, grupo) {
       }
     }
     for (; n < trazos.length; n++) trazos[n].visible = false;
+    lineaB.seguir(trazos);
     lSistema.position.set(-AJ, y1 + 0.28, 0);
   }
   const lSistema = rotulo(tl, 'Sistema', -AJ, 2.6, { lado: 'izq', prio: 1 });
   const lDentro = rotulo(tl, ' ', -3.65, -0.45, { prio: 2, alto: 1.3 });
   const lFuera = rotulo(tl, ' ', 3.65, -0.45, { prio: 2, alto: 1.3 });
 
-  // termómetro apoyado en el matraz
+  // termómetro dentro del matraz, con el bulbo en el líquido y apoyado en la pared
   const termo = new THREE.Group(); tl.raiz.add(termo);
   const xT = 2.45;
-  tl.cil(0.1, 1.9, tl.guardar(vidrio()), xT, base + 1.1, 0.3, termo).renderOrder = 4;
-  tl.bola(0.17, tl.mat({ color: '#E5484D' }), xT, base + 0.14, 0.3, termo);
-  const columna = tl.cil(0.05, 1, tl.mat({ color: '#E5484D' }), xT, base + 0.5, 0.3, termo);
+  const tubo = termometro(tl, { x: 1.12, y: base + 0.16, z: -0.25, r: 0.085, alto: 2.15, padre: termo }); tubo.g.rotation.z = 0.4;
   const lTemp = rotulo(tl, '20 °C', xT + 0.1, base + 2.4, { padre: termo, prio: 2 });
 
   /* ---------- panel y barra ---------- */
@@ -229,11 +221,7 @@ export function escenaBalanza(app, grupo) {
         const p = paso(a, b, s);
         return [p.x, p.y, p.z, s > 0 && s < 1 ? 0.07 : 0.001];
       });
-      burbujas.poner((i) => {
-        if (R !== 'bicarbonato' || k <= 0.08 || k >= 0.98) return null;
-        const f = (t * (0.45 + azar(i, 8) * 0.4) + azar(i, 9)) % 1;
-        return [(azar(i, 6) - 0.5) * 1.9 * (1 - f * 0.2), yLiq + f * hLiq, (azar(i, 7) - 0.5) * 0.9, 0.04 + azar(i, 10) * 0.035];
-      });
+      burbujas.poner(t, yLiq + 0.02, yLiq + hLiq + 0.04, R === 'bicarbonato' ? enTramo(k, 0.08, 0.22) * (1 - enTramo(k, 0.8, 0.98)) : 0);
       solido.poner((i) => {
         if (R !== 'precipitado' || k <= 0.1 + azar(i, 11) * 0.6) return null;
         const baja = enTramo(k, 0.4, 0.98);
@@ -283,8 +271,7 @@ export function escenaBalanza(app, grupo) {
       }
       termo.visible = lTemp.visible = op.termo;
       const temp = 20 + TEMP[R] * enTramo(k, 0.05, 0.8) * (herr ? avance : 1);
-      const alto = 0.55 + (temp - 15) * 0.017;
-      columna.scale.y = alto; columna.position.y = base + 0.2 + alto / 2;
+      tubo.poner((temp + 10) / 120);
       escribir(tl, lTemp, `${Math.round(temp)} °C`);
 
       // balanza y carteles
