@@ -8,13 +8,15 @@
 //   - la luz de una paleta no separa los tonos de una caja (techo, frente y costado), o quema el blanco de un techo,
 //   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más,
 //   - una figura del paisaje (src/paisaje.js) pasa su tope de triángulos, no queda apoyada, sale distinta cada vez o lleva un color
-//     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados.
+//     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados,
+//   - el velo de aire se puede tocar o aleja la cámara, o las copias de una malla no siguen a sus objetos.
 import './sin-navegador.mjs'; // el paisaje pregunta al cargarse si está en un celular
 import * as THREE from 'three';
 import { readFileSync, readdirSync } from 'node:fs';
 import { azar, PERFILES, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
+import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 
 let n = 0; const fallas = [];
 const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
@@ -153,6 +155,25 @@ for (const f of [true, false]) {
 }
 ok(F.triangulos(F.sol({}, true)) <= 1200 && F.triangulos(F.sol({}, false)) <= 600, 'el Sol no pasa su tope');
 ok(!/e5484d/i.test(readFileSync(new URL('paisaje.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en el decorado');
+
+/* ---------- 6. lo que arma cada escena con esas figuras ---------- */
+{
+  const K = F.crearPaisaje({ ambiente: { t: 0 } }), velo = K.velo({ ancho: 4, alto: 2, planos: [-1, 0, 1], opacidad: 0.3 });
+  const C = velo.geometry.attributes.color, alfa = Array.from({ length: C.count }, (_, i) => C.getW(i)), ray = new THREE.Raycaster(new THREE.Vector3(0, 1, 9), new THREE.Vector3(0, 0, -1));
+  ok(velo.userData.decorado === true && ray.intersectObject(velo).length === 0, 'el velo es decorado y no se puede tocar');
+  ok(C.itemSize === 4 && Math.min(...alfa) === 0 && Math.max(...alfa) <= 1 / 3 + 1e-6, 'el velo se desvanece en los bordes y sus planos se reparten la opacidad');
+  let sueltas = 0; [velo.geometry, velo.material].forEach((x) => x.addEventListener('dispose', () => { sueltas++; })); K.dispose();
+  ok(sueltas === 2, 'al salir, el paisaje suelta todo lo suyo');
+  // copias: siguen a su objeto, las escondidas miden cero y solo se avisa cuando algo cambió
+  const padre = new THREE.Group(), c = copias((x) => x, new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 3, padre), obj = [0, 1, 2].map((i) => { const o = new THREE.Object3D(); o.position.set(i, 2 * i, 0); return o; }), m = new THREE.Matrix4(), v = c.malla.instanceMatrix;
+  obj[2].visible = false; c.seguir(obj); c.malla.getMatrixAt(1, m);
+  ok(m.elements[12] === 1 && m.elements[13] === 2 && c.malla.count === 2, 'las copias siguen a su objeto y no se dibujan las escondidas');
+  const antes = v.version; c.seguir(obj); ok(v.version === antes, 'si nada se movió, no se avisa a la tarjeta de video'); obj[0].position.x = 5; c.seguir(obj); ok(v.version === antes + 1, 'si algo se movió, se avisa una vez');
+  // una molécula en una sola forma: respeta lo escondido (el carbono del viajero) y el lugar de cada pieza
+  const mol = new THREE.Group(); [0, 3].forEach((x, i) => { const a = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: i ? '#ff0000' : '#00ff00' })); a.position.x = x; a.visible = i === 1; mol.add(a); });
+  const una = enUna(mol); una.computeBoundingBox();
+  ok(una.boundingBox.min.x === 2.5 && F.triangulos(una) === 12 && una.attributes.color.getX(0) === 1, 'el modelo fundido conserva lugar y color, y no incluye lo escondido');
+}
 
 console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);
 process.exit(fallas.length ? 1 : 0);

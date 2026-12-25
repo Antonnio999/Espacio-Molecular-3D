@@ -156,3 +156,16 @@ export function conPartes(app, grupo, partes, { titulo = 'Experimento', antes = 
 
 // caja que envuelve un rectángulo del escenario (para encuadrar sin que los letreros la agranden)
 export const cajaDe = (x0, y0, x1, y1, z = 1) => new THREE.Box3(v3(x0, y0, -z), v3(x1, y1, z));
+
+// en un celular vertical sobra alto: la escena usa otra caja y otros lugares para sus letreros
+export const esAlta = (app) => app.camera.aspect < 0.8;
+export function porForma(app, letreros, alCambiar, alPoner = () => {}) {
+  let antes = null;
+  return () => {
+    const alta = esAlta(app); if (alta === antes) return;
+    const primera = antes === null; antes = alta;
+    letreros.forEach(([s, ancha, vertical]) => s.position.set(...(alta ? vertical : ancha), s.position.z));
+    alPoner(alta);
+    if (!primera) alCambiar();
+  };
+}
