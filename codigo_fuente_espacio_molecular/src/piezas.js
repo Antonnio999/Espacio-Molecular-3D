@@ -671,6 +671,41 @@ export function bolitasSueltas(tl, n, material, padre = tl.raiz) {
   };
 }
 
+/* ---------- cables, tubos doblados y lo que corre por ellos ---------- */
+/** Camino por esos puntos con las esquinas redondeadas (r). Lo que corre por el cable usa el mismo camino */
+export function codos(puntos, r = 0.3) {
+  const P = puntos.map((p) => new THREE.Vector3(...p)), c = new THREE.CurvePath(), n = P.length; let a = P[0];
+  for (let i = 1; i < n; i++) {
+    if (i === n - 1) { c.add(new THREE.LineCurve3(a, P[i])); break; }
+    const k = Math.min(r, P[i].distanceTo(P[i - 1]) * 0.49, P[i].distanceTo(P[i + 1]) * 0.49), e = P[i].clone().lerp(P[i - 1], k / P[i].distanceTo(P[i - 1])), s = P[i].clone().lerp(P[i + 1], k / P[i].distanceTo(P[i + 1]));
+    c.add(new THREE.LineCurve3(a, e)); c.add(new THREE.QuadraticBezierCurve3(e, P[i], s)); a = s;
+  }
+  return c;
+}
+/** Tubo a lo largo de un camino de codos() */
+export const geoAlambre = (camino, r = 0.06, n = LIVIANO ? 5 : 8, paso = LIVIANO ? 0.22 : 0.12) => new THREE.TubeGeometry(camino, Math.max(4, Math.round(camino.getLength() / paso)), r, n, false);
+/** Pinza de cocodrilo, con su goma. Muerde hacia abajo: la punta queda en el origen */
+export const geoPinza = (e = 1) => juntar([-1, 1].flatMap((s) => [[cajita(0.07 * e, 0.42 * e, 0.16 * e, 0.02 * e), [s * 0.055 * e, 0.17 * e, 0], [0, 0, s * 0.16]], [cajita(0.1 * e, 0.3 * e, 0.2 * e, 0.035 * e), [s * 0.07 * e, 0.48 * e, 0], [0, 0, -s * 0.2]]]));
+/** n bolitas repartidas por un camino, en una sola malla. poner(fase, cuántas se ven) */
+export function fila(tl, camino, n, material, { r = 0.12, padre = tl.raiz, orden = 0 } = {}) {
+  const N = 220, P = camino.getSpacedPoints(N), c = copias(tl.guardar, new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), material, n, padre), p = new THREE.Vector3(); c.malla.renderOrder = orden;
+  return { malla: c.malla, poner(fase, ven = n) { c.poner((i) => { if (i >= ven) return null; const u = ((((fase + i / n) % 1) + 1) % 1) * N, j = Math.min(N - 1, Math.floor(u)); p.lerpVectors(P[j], P[j + 1], u - j); return [p.x, p.y, p.z, r]; }); } };
+}
+
+/* ---------- medidor de aguja ---------- */
+/** Voltímetro de carátula: solo rayas, sin números. { g, poner(k) }: k de 0 (a la izquierda) a 1. Origen al centro */
+export function medidorAguja(tl, { ancho = 2, alto = 1.5, x = 0, y = 0, z = 0, padre = tl.raiz, tono = '#4C586C', marcas = 20 } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), R = Math.min(ancho * 0.42, alto * 0.62), py = -alto * 0.2, h = 0.34, raya = tl.guardar(new THREE.MeshStandardMaterial({ color: '#33405A', roughness: 0.7 })), L = [];
+  pieza(tl.guardar(juntar([[cajita(ancho, alto, h, 0.1)], [cajita(ancho * 0.2, 0.09, 0.16, 0.04), [0, alto / 2 + 0.03, 0]], ...[-1, 1].map((s) => [new THREE.CylinderGeometry(0.075, 0.09, 0.14, 14).rotateZ(-s * Math.PI / 2), [s * (ancho / 2 + 0.06), 0, 0]])])), comun(tl, 'medidor|' + tono, () => new THREE.MeshStandardMaterial({ color: tono, roughness: 0.5 })), g);
+  pieza(tl.guardar(cajita(ancho * 0.88, alto * 0.84, 0.05, 0.02)), comun(tl, 'caratula', () => new THREE.MeshStandardMaterial({ color: '#F6F4EE', roughness: 0.6 })), g, 0, 0, h / 2);
+  for (let i = 0; i <= marcas; i++) { const a = 0.95 - 1.9 * i / marcas, m = i % 5 === 0, l = m ? 0.17 : 0.09; L.push([new THREE.BoxGeometry(m ? 0.04 : 0.02, l, 0.012), [-Math.sin(a) * (R - l / 2), py + Math.cos(a) * (R - l / 2), h / 2 + 0.032], [0, 0, a]]); }
+  L.push([new THREE.TorusGeometry(R, 0.012, 4, 30, 1.9), [0, py, h / 2 + 0.032], [0, 0, Math.PI / 2 - 0.95]]); pieza(tl.guardar(juntar(L)), raya, g);
+  const aguja = enGrupo(tl, { x: 0, y: py, z: h / 2 + 0.06, padre: g }), rojo = tl.guardar(new THREE.MeshStandardMaterial({ color: '#C8323C', roughness: 0.5 }));
+  pieza(tl.guardar(juntar([[new THREE.CylinderGeometry(0.008, 0.03, R * 0.92, 6), [0, R * 0.46, 0]], [new THREE.CylinderGeometry(0.085, 0.085, 0.06, 18).rotateX(Math.PI / 2)]])), rojo, aguja);
+  const poner = (k) => { aguja.rotation.z = 0.95 - 1.9 * Math.min(1, Math.max(0, k)); }; poner(0);
+  return { g, aguja, poner };
+}
+
 /* ---------- cristales y trozos, con su forma de verdad ---------- */
 const desdeCaras = (V, caras) => { // caras planas: cada una con sus propios puntos
   const pos = [], uv = []; for (const c of caras) for (let i = 1; i < c.length - 1; i++) for (const k of [c[0], c[i], c[i + 1]]) { pos.push(...V[k]); uv.push(V[k][0], V[k][2]); }

@@ -225,6 +225,9 @@ const PIEZAS = {
   granos: [(t) => { const c = L.cristales(t, { tipo: 'grano', n: 60 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1300, 1, false], trozos: [(t) => { const c = L.cristales(t, { tipo: 'trozo', n: 12 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1000, 1, false],
   burbujas: [(t) => { const b = L.burbujas(t); b.poner(2, 0, 2); return b.malla; }, 8000, 1, false], velo: [(t) => { const v = L.velo(t); v.vivir(2, 1); return v.malla; }, 60, 1, false], humo: [(t) => { const v = L.humo(t); v.vivir(2, 1); return v.malla; }, 60, 1, false],
   mesa: [(t) => L.mesa(t, { ancho: 12, fondo: 3, apoyos: [[0, 0, 1], [3, 0, 1]] }).g, 400, 2, false],
+  alambre: [(t) => { const g = new THREE.Group(); g.add(new THREE.Mesh(t.guardar(L.geoAlambre(L.codos([[0, 0, 0], [0, 2, 0], [3, 2, 0], [3, 0, 0]], 0.4))), t.guardar(new THREE.MeshStandardMaterial()))); return g; }, 1100, 1, false],
+  pinza: [(t) => new THREE.Mesh(t.guardar(L.geoPinza()), t.guardar(new THREE.MeshStandardMaterial())), 450, 1, false], medidor: [(t) => L.medidorAguja(t).g, 1700, 4, false],
+  fila: [(t) => { const f = L.fila(t, L.codos([[0, 0, 0], [0, 2, 0], [3, 2, 0]]), 12, t.guardar(new THREE.MeshStandardMaterial())); f.poner(0.3); return f.malla; }, 3400, 1, false],
   fuego: [(t) => L.fuegoEnCapas(t, ['#F08A24', '#F4C542', '#E0571F']).g, 1100, 3, false],
 };
 const revisarPiezas = () => { for (const [nombre, [hacer, tope, dibujos, apoyada]] of Object.entries(PIEZAS)) {
@@ -266,6 +269,12 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
   const caras = (g) => { const h = g.index ? g.toNonIndexed() : g, N = h.attributes.normal, s = new Set(); for (let i = 0; i < N.count; i++) s.add([N.getX(i), N.getY(i), N.getZ(i)].map((x) => Math.round(x * 50)).join()); return s.size; };
   ok(caras(L.CRISTAL.cubo()) === 6 && caras(L.CRISTAL.prisma()) === 8, `sal en cubos (${caras(L.CRISTAL.cubo())} caras) y sulfato en prismas (${caras(L.CRISTAL.prisma())} caras)`);
   const g = L.CRISTAL.prisma(), P = g.attributes.position, N = g.attributes.normal; let fuera = 0; for (let i = 0; i < P.count; i++) if (P.getX(i) * N.getX(i) + P.getY(i) * N.getY(i) + P.getZ(i) * N.getZ(i) > 0) fuera++; ok(fuera === P.count, 'las caras del prisma miran hacia afuera');
+}
+{ // el camino con codos pasa por donde se le pide y no se sale; lo que corre por él queda dentro; la aguja parte en cero, a la izquierda
+  const c = L.codos([[0, 0, 0], [0, 2, 0], [3, 2, 0], [3, 0, 0]], 0.4), a = c.getPoint(0), b = c.getPoint(1), M = new THREE.Matrix4(), t = dueno(), f = L.fila(t, c, 9, new THREE.MeshBasicMaterial()); f.poner(0.37, 6);
+  ok(a.length() < 1e-9 && b.distanceTo(new THREE.Vector3(3, 0, 0)) < 1e-9 && c.getSpacedPoints(60).every((p) => p.x > -1e-6 && p.x < 3 + 1e-6 && p.y > -1e-6 && p.y < 2 + 1e-6), 'el cable con codos une sus dos puntas sin salirse');
+  let bien = f.malla.count === 6; for (let i = 0; i < 6; i++) { f.malla.getMatrixAt(i, M); const [x, y] = [M.elements[12], M.elements[13]]; bien = bien && x > -1e-6 && x < 3.001 && y > -1e-6 && y < 2.001; } ok(bien, 'las bolitas corren por el cable, y solo las que se piden');
+  const m = L.medidorAguja(t); ok(m.aguja.rotation.z > 0.9, 'el medidor parte en cero'); m.poner(1); ok(m.aguja.rotation.z < -0.9, 'y la aguja llega al otro lado');
 }
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');
