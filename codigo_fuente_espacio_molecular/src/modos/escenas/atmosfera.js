@@ -1,7 +1,7 @@
 // OA 17 · Las reacciones y la atmósfera: efecto invernadero, lluvia ácida y esmog.
 import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
-import { texto, lista } from '../comun.js';
+import { texto, lista, decorado } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { enTramo, azar } from './reac_comun.js';
 import { bolitas, moleculas } from './enjambre.js';
@@ -40,7 +40,7 @@ function invernadero(app, fin) {
   return (tl, zona) => {
     const K = paisajeDe(app, tl);
     campo(K, tl, { lago: [4.4, 0.1, 2.5, 1] });
-    K.malla(bosque([[-7.5, -1.9, 0.44, 1, 0.3], [-6.5, -2.4, 0.36, 5, 0.45], [-0.4, -2.2, 0.42, 9, 0.4], [0.7, -1.7, 0.34, 3, 0.2], [7.7, -2, 0.42, 7, 0.35]]), { padre: tl.raiz }).raycast = () => {};
+    decorado(K.malla(bosque([[-7.5, -1.9, 0.44, 1, 0.3], [-6.5, -2.4, 0.36, 5, 0.45], [-0.4, -2.2, 0.42, 9, 0.4], [0.7, -1.7, 0.34, 3, 0.2], [7.7, -2, 0.42, 7, 0.35]]), { padre: tl.raiz }));
     K.velo({ ancho: 17, alto: 5.4, en: [0, PISO + 0.4, -3], opacidad: 0.24, padre: tl.raiz }); // una franja fina de aire, al fondo
     K.malla(sol({ r: 0.7 }), { en: [-7.2, 3.05, 0], padre: tl.raiz, material: K.guardar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#FFC23A', emissiveIntensity: 0.25 })) });
     tl.cartel('Sol', 0.48, -7.2, 1.7, 0.6);
@@ -190,7 +190,7 @@ function smog(app, fin) {
     K.malla(terreno({ ancho: 17.6, fondo: 5.4, radio: 0.7, celda: 0.9, zs: [CALLE[0], CALLE[0] - 0.06, CALLE[1], -1.35].map((z) => z - CZ), relieve: (x, z) => PISO + (z + CZ > CALLE[0] - 0.03 && z + CZ < CALLE[1] + 0.02 ? -0.05 : 0),
       tono: (x, z) => (z + CZ > CALLE[0] - 0.03 && z + CZ < CALLE[1] + 0.02 ? asfalto : z + CZ > -1.4 ? vereda : tierra), capas: [[PISO - 0.35, '#8D877C'], [PISO - 0.7, TONO.roca]] }), { en: [0, 0, CZ], material: K.suelo(), padre: tl.raiz }).raycast = () => {};
     // la cordillera cierra el valle por el fondo
-    K.malla(cordillera({ ancho: 17, fondo: 2.5, nieve: 3, semilla: 14, tono: '#A98C77', sombra: '#86705F', picos: [[-7.4, 1.7, 5], [-4.8, 2.6, 6], [-1.8, 2.2, 6], [1, 3, 6.4], [3.8, 3.7, 6.4], [6.3, 4.7, 7], [8.1, 3.2, 4]] }), { en: [0, PISO - 0.05, -2.55], padre: tl.raiz }).raycast = () => {};
+    decorado(K.malla(cordillera({ ancho: 17, fondo: 2.5, nieve: 3, semilla: 14, tono: '#A98C77', sombra: '#86705F', picos: [[-7.4, 1.7, 5], [-4.8, 2.6, 6], [-1.8, 2.2, 6], [1, 3, 6.4], [3.8, 3.7, 6.4], [6.3, 4.7, 7], [8.1, 3.2, 4]] }), { en: [0, PISO - 0.05, -2.55], padre: tl.raiz }));
     // edificios, con sus ventanas y su techo; líneas de la calle, y autos
     const MUROS = ['#C9D1DE', '#D3C8B8', '#B7C0CB', '#CFC3BC'];
     K.malla(unir([...[[-7.9, 1.5], [-6.8, 2.3], [-5.4, 1.5], [-4, 2.8], [-2.6, 1.8], [-1.2, 1.2], [0.9, 2.2], [2.2, 1.4], [3.6, 1.8], [5.2, 1.1]].map(([x, alto], i) => ({ geo: edificio({ ancho: 1.05, alto, fondo: 0.9, tono: MUROS[i % 4], remate: i % 2 ? 'estanque' : 'caseta' }), en: [x, PISO, -0.7 - 0.12 * (i % 3)] })),

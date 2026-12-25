@@ -107,7 +107,7 @@ export function escenaRecursos(app, grupo) {
   // el mapa es una maqueta: el mar con su canto, la orilla clara, la silueta de Chile con canto y las 16 regiones encima, cada una
   // con su borde biselado y una línea fina. El bisel va hacia adentro: el contorno oficial no cambia
   const K = crearPaisaje(app);
-  K.malla(bloque(3.9, 7.7, 0.26, 0.09), { en: [MX - 0.25, 0, -0.47], material: K.guardar(new THREE.MeshStandardMaterial({ color: '#BBD8F0', roughness: 0.35 })), padre: tl.raiz });
+  K.malla(bloque(3.9, 7.7, 0.26, 0.09), { en: [MX - 0.25, 0, -0.47], material: K.guardar(new THREE.MeshStandardMaterial({ color: '#BBD8F0', roughness: 0.35 })), padre: tl.raiz }).raycast = () => {};
   const aShape = (anillo) => new THREE.Shape(anillo.map(([lon, lat]) => { const p = enMapa(lon, lat); return new THREE.Vector2(p.x, p.y); }));
   const siluetas = MAPA.silueta.map(aShape);
   tl.malla(tl.guardar(new THREE.ExtrudeGeometry(siluetas, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.075, bevelSegments: 1 })), tl.mat({ color: '#E3F0FA', roughness: 0.6 }), 0, 0, -0.338);

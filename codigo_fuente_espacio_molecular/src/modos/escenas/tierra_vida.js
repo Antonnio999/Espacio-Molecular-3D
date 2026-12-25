@@ -80,8 +80,8 @@ export function escenaTierra(app, grupo) {
 
   const mats = { cuerpo: tl.mat({ color: COLOR.cuerpo, roughness: 0.5 }), lugar: tl.mat({ color: COLOR.corteza, roughness: 0.5 }) };
   // una sola base para todo, con una grada atrás; eje vertical cada 20 % y líneas de guía tenues
-  K.malla(terreno({ ancho: 21, fondo: 4.3, radio: 0.45, bisel: 0.05, celda: 4, xs: [-10.4, 10.4], zs: [-2.05, 2.05], relieve: () => BASE - 0.002, tono: '#B9BCC4', capas: [[BASE - 0.16, '#989DA8']] }), { en: [0.05, 0, -1.48], material: K.suelo(), padre: tl.raiz });
-  K.malla(unir([{ geo: bloque(GRADA.x1 - GRADA.x0, GRADA.y - BASE + 0.12, GRADA.fondo, 0.07), tono: '#C9CCD3', en: [(GRADA.x0 + GRADA.x1) / 2, (GRADA.y + BASE) / 2 - 0.06, GRADA.z] }]), { padre: tl.raiz });
+  K.malla(terreno({ ancho: 21, fondo: 4.3, radio: 0.45, bisel: 0.05, celda: 4, xs: [-10.4, 10.4], zs: [-2.05, 2.05], relieve: () => BASE - 0.002, tono: '#B9BCC4', capas: [[BASE - 0.16, '#989DA8']] }), { en: [0.05, 0, -1.48], material: K.suelo(), padre: tl.raiz }).raycast = () => {};
+  K.malla(unir([{ geo: bloque(GRADA.x1 - GRADA.x0, GRADA.y - BASE + 0.12, GRADA.fondo, 0.07), tono: '#C9CCD3', en: [(GRADA.x0 + GRADA.x1) / 2, (GRADA.y + BASE) / 2 - 0.06, GRADA.z] }]), { padre: tl.raiz }).raycast = () => {};
   const matGuia = tl.mat({ color: '#8C9BB8', transparent: true, opacity: 0.35, roughness: 1 });
   tl.caja(0.04, ALTO + 0.1, 0.04, tl.mat({ color: '#5B667A' }), X_EJE, BASE + (ALTO + 0.1) / 2, -0.55);
   const guias = [];

@@ -22,7 +22,7 @@ const VX = 1.9, VR = 2.55; // ventana de aumento
 function figura(tl, K) {
   const g = new THREE.Group(); g.position.set(FX, PIES, 0); tl.raiz.add(g);
   const per = K.persona({ alto: ALTO_FIGURA, ropa: '#7E9BB5' }); per.brazoI.rotation.z = -0.1; per.brazoD.rotation.z = 0.1; g.add(per.g);
-  K.malla(new THREE.LatheGeometry([[0, 0], [1.02, 0], [1.08, -0.03], [1.1, -0.08], [1.1, -0.2], [1.06, -0.24]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 48), { padre: g, material: K.guardar(new THREE.MeshStandardMaterial({ color: '#C3C8D1', roughness: 0.9 })) });
+  K.malla(new THREE.LatheGeometry([[0, 0], [1.02, 0], [1.08, -0.03], [1.1, -0.08], [1.1, -0.2], [1.06, -0.24]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 48), { padre: g, material: K.guardar(new THREE.MeshStandardMaterial({ color: '#C3C8D1', roughness: 0.9 })) }).raycast = () => {};
   tl.bola(1, tl.mat({ color: '#8A3B3B', roughness: 0.6 }), 0, 1.632 * S, 0.1 * S, g).scale.set(0.075, 0.022, 0.03); // la boca: ahí se busca el flúor
   return g;
 }
