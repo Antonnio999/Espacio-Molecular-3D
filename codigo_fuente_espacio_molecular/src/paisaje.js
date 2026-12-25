@@ -553,6 +553,20 @@ export function crearPaisaje(app) {
       if (padre) padre.add(o);
       return o;
     },
+    /** Velo de aire o de esmog: planos que se desvanecen en los bordes. perfil(u, v) → cuánto se ve ahí, de 0 a 1 */
+    velo({ ancho, alto, planos = [0], tono = '#8FC1EA', opacidad = 0.2, perfil = (u, v) => Math.sin(v * Math.PI), en = [0, 0, 0], padre = null } = {}) {
+      const nx = 14, ny = 8, pos = [], col = [], idx = [], borde = (u) => Math.min(1, u * 9, (1 - u) * 9);
+      planos.forEach((z) => {
+        const b = pos.length / 3;
+        for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny; pos.push((u - 0.5) * ancho, v * alto, z); col.push(1, 1, 1, Math.max(0, perfil(u, v)) * borde(u) / planos.length); }
+        for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i; idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); }
+      });
+      const g = desde(pos, idx, pos.map((_, i) => (i % 3 === 2 ? 1 : 0))); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+      const o = new THREE.Mesh(guardar(g), guardar(new THREE.MeshBasicMaterial({ color: tono, vertexColors: true, transparent: true, opacity: opacidad, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+      o.position.set(...en); o.raycast = () => {}; o.userData.decorado = true;
+      if (padre) padre.add(o);
+      return o;
+    },
     /** Persona lista: { g, brazoI, brazoD, alto }. Los brazos giran en el hombro (rotation.x / rotation.z). */
     persona({ sombra = true, alto = 1.8, ...o } = {}) {
       const f = persona({ alto, ...o }), g = new THREE.Group(); g.add(K.malla(f.cuerpo, { brillo: true }));

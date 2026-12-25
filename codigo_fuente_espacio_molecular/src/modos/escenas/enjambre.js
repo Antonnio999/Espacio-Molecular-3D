@@ -6,11 +6,12 @@ import { LIVIANO } from '../../dispositivo.js';
 import { deAtomo } from '../../arte3d.js';
 import { unir } from '../../paisaje.js';
 import { molecula } from './reac_comun.js';
+import { texturaSuave } from './util.js';
 
 /** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material */
 export function enUna(modelo) {
   const piezas = []; modelo.updateMatrixWorld(true);
-  modelo.traverse((o) => { if (o.isMesh) piezas.push({ geo: (o.geometry === GEO.esfera ? GEO.esferaB : o.geometry).clone().applyMatrix4(o.matrixWorld), tono: `#${o.material.color.getHexString()}` }); });
+  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ geo: (o.geometry === GEO.esfera ? GEO.esferaB : o.geometry).clone().applyMatrix4(o.matrixWorld), tono: `#${o.material.color.getHexString()}` }); });
   return unir(piezas);
 }
 // el acabado de los átomos, para una forma que ya trae sus colores
@@ -34,22 +35,28 @@ export function copias(guardar, geo, material, n, padre) {
       listo(u);
     },
     /** poner(f): f(i) → [x, y, z, tamaño] o null. alto: cuánto se estira (una gota) */
-    poner(f, alto = 1) {
+    poner(f, alto = 1, giro = _q) {
       let u = 0;
-      for (let i = 0; i < n; i++) { const v = f(i); if (v) { u = i + 1; const r = Math.max(0.001, v[3]); lugar(i, _m.compose(_p.set(v[0], v[1], v[2]), _q, _s.set(r, r * alto, r))); } else lugar(i, nada); }
+      for (let i = 0; i < n; i++) { const v = f(i); if (v) { u = i + 1; const r = Math.max(0.001, v[3]); lugar(i, _m.compose(_p.set(v[0], v[1], v[2]), giro, _s.set(r, r * alto, r))); } else lugar(i, nada); }
       listo(u);
     },
   };
 }
 /** Bolitas que se colocan con una función, como nube() de reac_comun, en una sola malla */
 export const bolitas = (tl, n, material, padre = tl.raiz) => copias(tl.guardar, new THREE.SphereGeometry(1, LIVIANO ? 8 : 12, LIVIANO ? 6 : 8), material, n, padre);
+/** Bocanadas de humo o de vapor, difusas y de frente a la cámara. poner(f) como en bolitas */
+export function bocanadas(tl, app, n, { tono = '#6A7080', opacidad = 0.5 } = {}, padre = tl.raiz) {
+  const m = tl.guardar(new THREE.MeshBasicMaterial({ color: tono, map: texturaSuave(), transparent: true, opacity: opacidad, depthWrite: false }));
+  const c = copias(tl.guardar, new THREE.PlaneGeometry(2, 2), m, n, padre); c.malla.renderOrder = 2;
+  return { poner: (f) => c.poner(f, 1, app.camera.quaternion) };
+}
 
 /** n moléculas iguales: lista de objetos que se mueven, giran y se esconden como siempre, cada uno con sus símbolos. seguir() al final */
-export function moleculas(tl, clave, n, escala) {
+export function moleculas(tl, clave, n, escala, conSimbolos = true) {
   const modelo = molecula(clave, escala, false);
   const lista = Array.from({ length: n }, () => {
-    const m = molecula(clave, escala, true), g = new THREE.Group();
-    m.children.filter((o) => o.geometry === GEO.esfera).forEach((e) => { const a = new THREE.Object3D(); a.position.copy(e.position); a.scale.copy(e.scale); a.add(...e.children); g.add(a); });
+    const g = new THREE.Group();
+    if (conSimbolos) molecula(clave, escala, true).children.filter((o) => o.geometry === GEO.esfera).forEach((e) => { const a = new THREE.Object3D(); a.position.copy(e.position); a.scale.copy(e.scale); a.add(...e.children); g.add(a); });
     tl.raiz.add(g); return g;
   });
   const cuerpo = copias(tl.guardar, enUna(modelo), matAtomos(tl.guardar), n, tl.raiz);

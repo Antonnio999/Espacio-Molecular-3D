@@ -3,10 +3,30 @@ import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, lista } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
-import { enTramo, molecula, nube, azar } from './reac_comun.js';
+import { enTramo, azar } from './reac_comun.js';
+import { bolitas, moleculas } from './enjambre.js';
+import { suave } from './util.js';
+import { TONO, crearPaisaje, terreno, cordillera, arbol, nube, sol, fabrica, edificio, auto, persona, bloque, unir, ruido } from '../../paisaje.js';
 import { ecuacion } from './reac_datos.js';
 
-const PISO = -3;
+const PISO = -3, MIRA = v3(0, 0.2, 1);
+// cada vista tiene su paisaje, que se suelta al cambiar a otra
+const paisajeDe = (app, tl) => { const K = crearPaisaje(app); tl.guardar(K); return K; };
+const f1 = ruido(8);
+// campo con lomas al fondo y un lago hundido. lago: [x, z, medio ancho, medio fondo]
+function campo(K, tl, { lago, lomas = 0.6, pasto = TONO.pasto, oscuro = TONO.pastoOscuro }) {
+  const [lx, lz, la, lb] = lago, enLago = (x, z) => Math.hypot((x - lx) / la, (z - lz) / lb), CZ = -1;
+  const claro = new THREE.Color(pasto), hondo = new THREE.Color(oscuro), arena = new THREE.Color(TONO.arena), fondo = new THREE.Color(TONO.tierra), m = new THREE.Color();
+  const suelo = K.malla(terreno({
+    ancho: 17.4, fondo: 4.8, radio: 0.8, xs: [-1.18, -1, -0.8, 0.8, 1, 1.18].map((k) => lx + k * la), zs: [-1.18, -1, -0.8, 0.8, 1, 1.18].map((k) => lz + k * lb - CZ), semilla: 6,
+    relieve: (x, z) => { const w = z + CZ, d = enLago(x, w); return PISO + (d < 1.2 ? -0.4 * suave((1.2 - d) / 0.45) : 0) + suave((-1 - w) / 1.7) * lomas * (1 + 0.55 * f1(x * 0.42, 2)) + 0.03 * f1(x * 0.9, w * 0.9) * Math.min(1, Math.max(0, d - 1.1)); },
+    tono: (x, z) => { const w = z + CZ, d = enLago(x, w); m.copy(claro).lerp(hondo, Math.min(1, Math.max(0, 0.35 + 0.5 * f1(x * 0.5, w * 0.8) + suave((-1 - w) / 1.7) * 0.4))); if (d < 1.3) m.lerp(d < 0.9 ? fondo : arena, suave((1.3 - d) / 0.2)); return [m.r, m.g, m.b]; },
+    capas: [[PISO - 0.42, TONO.tierra], [PISO - 0.85, TONO.roca]],
+  }), { en: [0, 0, CZ], material: K.suelo(), padre: tl.raiz });
+  suelo.raycast = () => {};
+  K.agua({ en: [lx, PISO - 0.1, lz], forma: { contorno: (a) => 1.04 / Math.hypot(Math.cos(a) / la, Math.sin(a) / lb) }, padre: tl.raiz }).raycast = () => {};
+}
+const bosque = (lista, parte) => unir(lista.map(([x, z, e, semilla = 1, y = 0]) => ({ geo: arbol({ semilla, parte }), en: [x, PISO + y, z], escala: e })));
 
 // temperatura media aproximada de la superficie según los gases de efecto invernadero
 export const AIRES = {
@@ -18,19 +38,17 @@ export const AIRES = {
 
 function invernadero(app, fin) {
   return (tl, zona) => {
-    tl.caja(17, 0.7, 2.6, tl.mat({ color: '#4E9A3A', roughness: 0.95 }), 0, PISO - 0.35, 0);
-    tl.caja(5, 0.72, 2.62, tl.mat({ color: '#2F6BD0', roughness: 0.3 }), 4.4, PISO - 0.34, 0);
-    const solM = tl.mat({ color: '#FFD23F', emissive: new THREE.Color('#FFB300'), emissiveIntensity: 0.8 });
-    tl.bola(0.9, solM, -7.2, 3, 0);
+    const K = paisajeDe(app, tl);
+    campo(K, tl, { lago: [4.4, 0.1, 2.5, 1] });
+    K.malla(bosque([[-7.5, -1.9, 0.44, 1, 0.3], [-6.5, -2.4, 0.36, 5, 0.45], [-0.4, -2.2, 0.42, 9, 0.4], [0.7, -1.7, 0.34, 3, 0.2], [7.7, -2, 0.42, 7, 0.35]]), { padre: tl.raiz }).raycast = () => {};
+    K.velo({ ancho: 17, alto: 5.4, en: [0, PISO + 0.4, -3], opacidad: 0.24, padre: tl.raiz }); // una franja fina de aire, al fondo
+    K.malla(sol({ r: 0.7 }), { en: [-7.2, 3.05, 0], padre: tl.raiz, material: K.guardar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#FFC23A', emissiveIntensity: 0.25 })) });
     tl.cartel('Sol', 0.48, -7.2, 1.7, 0.6);
     const amarillo = tl.mat({ color: '#FFC21A', emissive: new THREE.Color('#E8A000'), emissiveIntensity: 0.6 });
     const rojo = tl.mat({ color: '#E5484D', emissive: new THREE.Color('#C01F2F'), emissiveIntensity: 0.55 });
-    const luz = nube(tl, 16, amarillo), calor = nube(tl, 18, rojo);
-    const gases = Array.from({ length: 16 }, (_, i) => {
-      const m = molecula('co2', 0.52, true); tl.raiz.add(m);
-      m.position.set(-5.2 + (i % 8) * 1.7 + (i > 7 ? 0.85 : 0), 0.1 + (i > 7 ? 1.25 : 0) + 0.3 * azar(i), (azar(i, 2) - 0.5));
-      return m;
-    });
+    const luz = bolitas(tl, 16, amarillo), calor = bolitas(tl, 18, rojo);
+    const co2 = moleculas(tl, 'co2', 16, 0.52), gases = co2.lista;
+    gases.forEach((m, i) => m.position.set(-5.2 + (i % 8) * 1.7 + (i > 7 ? 0.85 : 0), 0.1 + (i > 7 ? 1.25 : 0) + 0.3 * azar(i), (azar(i, 2) - 0.5)));
     const orden = [0, 9, 3, 12, 6, 14, 1, 10, 4, 13, 7, 8, 2, 11, 5, 15]; // así quedan repartidas cuando son pocas
     tl.cartel('☀ Luz del Sol (entra)', 0.45, -3.6, 3.5, 0.4, { color: '#8A5A00', fondo: '#FFF3CC', borde: '#E8C35A' });
     tl.cartel('Calor que sale del suelo ↑', 0.45, 4.6, 3.5, 0.4, { color: '#9A1C22', fondo: '#FFE5E6', borde: '#F0A3A7' });
@@ -55,11 +73,13 @@ function invernadero(app, fin) {
     poner('hoy');
     app.extra.vida = { parte: 'invernadero', aire: () => id, gases: () => gases.filter((m) => m.visible).length };
     return {
+      dir: MIRA,
       caja: () => cajaDe(-8.4, PISO - 1.9, 8.4, 3.9, 1.3),
       actualizar() {
         const a = AIRES[id], t = app.ambiente.t;
         gases.forEach((m) => { m.visible = false; });
         orden.slice(0, a.n).forEach((i) => { gases[i].visible = true; gases[i].rotation.z = 0.25 * Math.sin(t * 2 + i); });
+        co2.seguir();
         luz.poner((i) => {
           const f = (t * 0.28 + i / 16) % 1;
           return [-6.4 + 8.2 * f + (i % 4) * 1.1, 2.9 - 5.8 * f, ((i % 3) - 1) * 0.5, 0.13];
@@ -78,34 +98,36 @@ function invernadero(app, fin) {
 
 function lluvia(app, fin) {
   return (tl, zona) => {
-    tl.caja(17.6, 0.6, 2.8, tl.mat({ color: '#8FA37A', roughness: 0.95 }), 0, PISO - 0.3, 0);
-    // fábrica con chimenea
-    const ladrillo = tl.mat({ color: '#A4593C', roughness: 0.9 });
-    tl.caja(2.6, 1.7, 1.6, ladrillo, -6.8, PISO + 0.85, 0);
-    tl.cil(0.4, 3, tl.mat({ color: '#8A93A3' }), -6.2, PISO + 3.1, 0);
-    const filtro = tl.caja(1.1, 0.8, 1.1, tl.mat({ color: '#2E8B57', roughness: 0.5 }), -6.2, PISO + 3.6, 0);
-    const filtroT = tl.cartel('Filtro', 0.4, -7.7, PISO + 3.6, 0.3);
+    const K = paisajeDe(app, tl);
+    campo(K, tl, { lago: [4.5, 0.1, 1.5, 1], lomas: 0.45 });
+    // fábrica con chimenea, y el filtro que se le pone en la boca
+    const LX = -7, BOCA = v3(LX + 1.08 * 1.3, PISO + 2.72 * 1.3, -0.1);
+    K.malla(fabrica(), { en: [LX, PISO, -0.1], escala: 1.3, padre: tl.raiz, brillo: true });
+    const anillo = (r, alto, y, tono) => ({ geo: new THREE.CylinderGeometry(r, r, alto, 24), tono, en: [0, y, 0] });
+    const filtro = K.malla(unir([anillo(0.46, 0.62, 0, '#4F8F74'), anillo(0.54, 0.08, 0.32, TONO.metalOscuro), anillo(0.54, 0.08, -0.32, TONO.metalOscuro), ...[-0.16, 0, 0.16].map((y) => anillo(0.48, 0.04, y, '#3C705A')), anillo(0.36, 0.2, 0.44, TONO.metal)]), { en: [BOCA.x, BOCA.y - 0.1, BOCA.z], padre: tl.raiz, brillo: true });
+    const filtroT = tl.cartel('Filtro', 0.4, BOCA.x - 1.25, BOCA.y, 0.3);
     // nube
-    const nubeM = tl.mat({ color: '#B9C0CC', roughness: 1 });
-    [[-1.4, 2.7, 0.85], [-0.4, 3, 1.05], [0.8, 2.75, 0.9], [1.8, 2.6, 0.65], [-2.2, 2.55, 0.6]].forEach(([x, y, r]) => tl.bola(r, nubeM, x, y, -0.4));
-    // estatua de mármol, lago y árboles
-    const marmol = tl.mat({ color: '#F4F2EC', roughness: 0.45 });
-    tl.caja(1.2, 0.5, 1, marmol, 1.6, PISO + 0.25, 0);
-    const cuerpo = tl.cil(0.3, 1.3, marmol, 1.6, PISO + 1.15, 0, undefined, { rb: 0.45 });
-    const cabeza = tl.bola(0.34, marmol, 1.6, PISO + 2.1, 0);
-    const migas = nube(tl, 26, marmol);
-    tl.caja(2.8, 0.62, 2.82, tl.mat({ color: '#2F6BD0', roughness: 0.2 }), 4.6, PISO - 0.28, 0);
-    const hoja = tl.mat({ color: '#2E7D32', roughness: 0.9 }), tronco = tl.mat({ color: '#6B4A2E' });
-    [6.9, 8].forEach((x) => { tl.cil(0.13, 0.8, tronco, x, PISO + 0.4, 0); tl.cil(0, 1.6, hoja, x, PISO + 1.6, 0, undefined, { rb: 0.6 }); });
+    const NUBE = { claro: '#DCE1E9', oscuro: '#A4AEBD' };
+    K.malla(unir([{ geo: nube(NUBE), en: [-0.2, 2.05, -0.5], escala: 0.95 }, { geo: nube({ ...NUBE, semilla: 9 }), en: [5.4, 2, -0.7], escala: [1.15, 0.6, 0.9] }]), { padre: tl.raiz });
+    // estatua de mármol en su pedestal, lago y árboles
+    const MARMOL = '#F4F2EC', marmol = tl.mat({ color: MARMOL, roughness: 0.45 }), h0 = persona({ ropa: MARMOL, pantalon: MARMOL, piel: MARMOL, pelo: MARMOL, alto: 2 });
+    K.malla(unir([{ geo: bloque(1.3, 0.16, 1.1, 0.03), tono: '#E4E0D6', en: [1.6, PISO + 0.08, 0] }, { geo: bloque(1, 0.42, 0.82, 0.04), tono: MARMOL, en: [1.6, PISO + 0.36, 0] }, { geo: bloque(1.12, 0.09, 0.94, 0.025), tono: '#E4E0D6', en: [1.6, PISO + 0.6, 0] }]), { brillo: true, padre: tl.raiz });
+    const estatua = K.malla(unir([{ geo: h0.cuerpo, tono: MARMOL }, { geo: h0.brazoI, tono: MARMOL, en: [-h0.hombro[0], h0.hombro[1], 0], giro: [0.1, 0, -0.12] }, { geo: h0.brazoD, tono: MARMOL, en: [h0.hombro[0], h0.hombro[1], 0], giro: [-1.9, 0, 0.15] }]), { en: [1.6, PISO + 0.64, 0], brillo: true, padre: tl.raiz });
+    const migas = bolitas(tl, 26, marmol);
+    // las copas se secan: su tono se multiplica por este otro
+    const verde = new THREE.Color('#FFFFFF'), T0 = new THREE.Color(TONO.hoja), T1 = new THREE.Color('#A8925A'), seco = new THREE.Color(T1.r / T0.r, T1.g / T0.g, T1.b / T0.b);
+    const ARBOLES = [[6.75, -0.5, 0.64, 1], [7.85, 0.2, 0.56, 5], [8, -1.6, 0.6, 9, 0.12], [6.3, -2, 0.52, 3, 0.25], [-3.7, -1.9, 0.5, 7, 0.22], [-2.7, -2.3, 0.42, 11, 0.32]];
+    const hoja = K.guardar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    K.malla(bosque(ARBOLES, 'copa'), { material: hoja, padre: tl.raiz }).raycast = () => {}; K.malla(bosque(ARBOLES, 'tronco'), { padre: tl.raiz }).raycast = () => {};
+    K.sombras([[LX + 0.1, PISO + 0.05, -0.1, 1.5, 0.7], [1.6, PISO + 0.05, 0, 0.8, 0.66], [6.75, PISO + 0.05, -0.5, 0.6, 0.4], [7.85, PISO + 0.05, 0.2, 0.5, 0.36]], tl.raiz);
     tl.cartel('Fundición o central', 0.5, -6.6, PISO - 1.02, 1);
     tl.cartel('Estatua de mármol', 0.5, 1.6, PISO - 1, 1);
     const lago = tl.cartel('Lago: pH 6,8', 0.5, 4.6, PISO - 1, 1);
     const fase = tl.cartel(' ', 0.46, 4.6, 3.55, 0);
     const ec = tl.cartel(' ', 0.5, 2.6, 1.3, 0.6);
-    const gases = [...Array.from({ length: 7 }, () => 'so2'), ...Array.from({ length: 3 }, () => 'no2')].map((k) => { const m = molecula(k, 0.3, true); tl.raiz.add(m); return m; });
-    const gotas = nube(tl, 46, tl.mat({ color: '#B7C23A', roughness: 0.1, transparent: true, opacity: 0.9 }));
-    const gotasM = gotas.bolas[0].material;
-    const verde = new THREE.Color('#2E7D32'), seco = new THREE.Color('#9A8A3C');
+    const so2 = moleculas(tl, 'so2', 7, 0.3), no2 = moleculas(tl, 'no2', 3, 0.3), gases = [...so2.lista, ...no2.lista];
+    // la lluvia es transparente, sea ácida o no: el pH se lee en el dato, no en el color de las gotas
+    const gotas = bolitas(tl, 46, tl.mat({ color: '#A9D3EE', roughness: 0.05, transparent: true, opacity: 0.62, depthWrite: false }));
     let conFiltro = false, listo = false;
     const rep = reproductor({ pasos: [{ t: 'Salen los gases', dur: 3 }, { t: 'Reaccionan en las nubes', dur: 3.5 }, { t: 'Llueve', dur: 4 }], accion: { texto: 'Echar a andar', icono: IC.play } });
     const estado = h('p', { class: 'nota-estado', role: 'status' });
@@ -117,6 +139,7 @@ function lluvia(app, fin) {
     fin.decir('Apriete <b>Echar a andar</b>. Después repita con filtros.');
     app.extra.vida = { parte: 'lluvia', filtro: () => conFiltro, lago: () => lago.userData.texto, t: () => rep.estado().t };
     return {
+      dir: MIRA,
       caja: () => cajaDe(-8.8, PISO - 1.5, 8.8, 4, 1.4),
       actualizar(dt) {
         const e = rep.actualizar(Math.min(dt, 1 / 20)), t = e.t; // los gases y las gotas van con el reproductor: en pausa se detienen
@@ -127,18 +150,18 @@ function lluvia(app, fin) {
           const q = Math.max(0, Math.min(1, sale * 1.5 - i * 0.05));
           m.visible = !e.nuevo && fuga && q > 0 && mezcla < 0.6 + 0.04 * i;
           if (!m.visible) return;
-          m.position.set(-6.2, PISO + 4.7, 0).lerp(v3(-2 + 0.45 * i, 2.4 + 0.5 * Math.sin(i * 2), 0.6 + 0.3 * azar(i)), q);
+          m.position.copy(BOCA).setY(BOCA.y + 0.35).lerp(v3(-2 + 0.45 * i, 2.4 + 0.5 * Math.sin(i * 2), 0.6 + 0.3 * azar(i)), q);
           m.rotation.z = t + i;
         });
+        so2.seguir(); no2.seguir();
         const acida = !conFiltro;
-        gotasM.color.set(acida && mezcla > 0.5 ? '#B7C23A' : '#4C9BE0');
         gotas.poner((i) => {
           if (e.t < 6.5 || e.fin) return null;
           const f = (t * 0.7 + azar(i)) % 1;
-          return [-1.6 + azar(i, 2) * 10.2, 2.2 - (2.2 - PISO - 0.1) * f, (azar(i, 3) - 0.5) * 1.8, 0.07];
-        });
+          return [-1.6 + azar(i, 2) * 10.2, 2.2 - (2.2 - PISO - 0.1) * f, (azar(i, 3) - 0.5) * 1.8, 0.06];
+        }, 1.7);
         const dano = acida ? llueve : 0;
-        cuerpo.scale.set(1 - 0.28 * dano, 1, 1 - 0.28 * dano); cabeza.scale.setScalar(0.34 * (1 - 0.3 * dano));
+        estatua.scale.set(1 - 0.28 * dano, 1 - 0.05 * dano, 1 - 0.28 * dano);
         migas.poner((i) => (azar(i) > dano ? null : [1.6 + (azar(i, 2) - 0.5) * 2, PISO + 0.08, 0.4 + azar(i, 3) * 0.9, 0.05 + 0.05 * azar(i, 4)]));
         hoja.color.copy(verde).lerp(seco, dano);
         tl.escribir(lago, `Lago: pH ${String((6.8 - 2.2 * dano).toFixed(1)).replace('.', ',')}`);
@@ -162,32 +185,28 @@ const AMBIENTES = {
 
 function smog(app, fin) {
   return (tl, zona) => {
-    tl.caja(17.6, 0.5, 2.8, tl.mat({ color: '#7A8190', roughness: 0.95 }), 0, PISO - 0.25, 0);
-    // cordillera
-    const roca = tl.mat({ color: '#8C7A6B', roughness: 1, flatShading: true }), nieve = tl.mat({ color: '#FFFFFF', roughness: 0.8 });
-    [[4.2, 3.6, 2], [6.4, 4.6, 2.4], [8, 3.4, 1.7]].forEach(([x, alto, r]) => { tl.cil(0, alto, roca, x, PISO + alto / 2, -1.6, undefined, { rb: r }); tl.cil(0, alto * 0.26, nieve, x, PISO + alto * 0.87, -1.58, undefined, { rb: r * 0.27 }); });
-    // edificios y autos
-    const muro = tl.mat({ color: '#C9D1DE', roughness: 0.8 }), vent = tl.mat({ color: '#5B667A' });
-    [[-6.8, 2.2], [-5.4, 1.4], [-4, 2.7], [-2.5, 1.7], [0.9, 2.1], [2.2, 1.3]].forEach(([x, alto]) => {
-      tl.caja(1.1, alto, 0.9, muro, x, PISO + alto / 2, -0.7);
-      for (let y = 0.4; y < alto - 0.2; y += 0.55) tl.caja(0.7, 0.22, 0.05, vent, x, PISO + y, -0.23);
-    });
+    const K = paisajeDe(app, tl), CZ = -1.2, CALLE = [0.35, 1.3];
+    const RGB = (hex) => { const q = new THREE.Color(hex); return [q.r, q.g, q.b]; }, [asfalto, vereda, tierra] = ['#7A8190', '#B5B1A8', '#A39C8E'].map(RGB);
+    K.malla(terreno({ ancho: 17.6, fondo: 5.4, radio: 0.7, celda: 0.9, zs: [CALLE[0], CALLE[0] - 0.06, CALLE[1], -1.35].map((z) => z - CZ), relieve: (x, z) => PISO + (z + CZ > CALLE[0] - 0.03 && z + CZ < CALLE[1] + 0.02 ? -0.05 : 0),
+      tono: (x, z) => (z + CZ > CALLE[0] - 0.03 && z + CZ < CALLE[1] + 0.02 ? asfalto : z + CZ > -1.4 ? vereda : tierra), capas: [[PISO - 0.35, '#8D877C'], [PISO - 0.7, TONO.roca]] }), { en: [0, 0, CZ], material: K.suelo(), padre: tl.raiz }).raycast = () => {};
+    // la cordillera cierra el valle por el fondo
+    K.malla(cordillera({ ancho: 17, fondo: 2.5, nieve: 3, semilla: 14, tono: '#A98C77', sombra: '#86705F', picos: [[-7.4, 1.7, 5], [-4.8, 2.6, 6], [-1.8, 2.2, 6], [1, 3, 6.4], [3.8, 3.7, 6.4], [6.3, 4.7, 7], [8.1, 3.2, 4]] }), { en: [0, PISO - 0.05, -2.55], padre: tl.raiz }).raycast = () => {};
+    // edificios, con sus ventanas y su techo; líneas de la calle, y autos
+    const MUROS = ['#C9D1DE', '#D3C8B8', '#B7C0CB', '#CFC3BC'];
+    K.malla(unir([...[[-7.9, 1.5], [-6.8, 2.3], [-5.4, 1.5], [-4, 2.8], [-2.6, 1.8], [-1.2, 1.2], [0.9, 2.2], [2.2, 1.4], [3.6, 1.8], [5.2, 1.1]].map(([x, alto], i) => ({ geo: edificio({ ancho: 1.05, alto, fondo: 0.9, tono: MUROS[i % 4], remate: i % 2 ? 'estanque' : 'caseta' }), en: [x, PISO, -0.7 - 0.12 * (i % 3)] })),
+      ...Array.from({ length: 11 }, (_, i) => ({ geo: bloque(0.7, 0.012, 0.07, 0), tono: '#E8E6DF', en: [-7.6 + i * 1.52, PISO - 0.04, 0.83] }))]), { padre: tl.raiz }).raycast = () => {};
     const autos = [-5, -1.2, 2.6].map((x, i) => {
-      const g = new THREE.Group(); g.position.set(x, PISO + 0.3, 0.8); tl.raiz.add(g);
-      const m = tl.mat({ color: ['#E5484D', '#1D5FD6', '#F2A100'][i], roughness: 0.4 });
-      tl.caja(1.3, 0.36, 0.7, m, 0, 0.1, 0, g); tl.caja(0.7, 0.32, 0.66, m, -0.05, 0.42, 0, g);
-      const rueda = tl.mat({ color: '#17202E' });
-      [-0.42, 0.42].forEach((d) => { const r = tl.cil(0.2, 0.75, rueda, d, -0.08, 0, g); r.rotation.x = Math.PI / 2; });
+      const g = new THREE.Group(); g.position.set(x, PISO - 0.05, 0.8); tl.raiz.add(g);
+      K.malla(auto({ tono: ['#5B7FA6', '#C2A06A', '#8E98A8'][i] }), { escala: 0.32, brillo: true, padre: g }); K.sombras([[0, 0.015, 0, 0.8, 0.34]], g);
       return g;
     });
-    const sol = tl.bola(0.7, tl.mat({ color: '#FFD23F', emissive: new THREE.Color('#FFB300'), emissiveIntensity: 0.8 }), -7.6, 3.2, 0);
-    const tapa = tl.caja(17, 0.5, 2.6, tl.mat({ color: '#F08A24', transparent: true, opacity: 0.28, depthWrite: false }), 0, 1.45, 0); tapa.renderOrder = 4;
+    const elSol = K.malla(sol({ r: 0.9 }), { en: [-7.4, 3.1, 0], padre: tl.raiz, material: K.guardar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#FFC23A', emissiveIntensity: 0.25 })) });
+    const tapa = tl.malla(K.guardar(bloque(17, 0.5, 3.4, 0.16)), tl.mat({ color: '#F08A24', transparent: true, opacity: 0.28, depthWrite: false }), 0, 1.45, -0.4); tapa.renderOrder = 4;
     const capaT = tl.cartel('Capa de aire tibio (tapa)', 0.5, -3.6, 2.15, 0.6);
-    const bruma = tl.mat({ color: '#B08A55', transparent: true, opacity: 0, depthWrite: false });
-    tl.caja(17, 4, 2.4, bruma, 0, PISO + 2.1, 0).renderOrder = 3;
-    const polvo = nube(tl, 90, tl.mat({ color: '#5B5248', roughness: 1 }));
-    const no2 = Array.from({ length: 6 }, () => { const m = molecula('no2', 0.52, true); tl.raiz.add(m); return m; });
-    const o3 = Array.from({ length: 7 }, () => { const m = molecula('o3', 0.52, true); tl.raiz.add(m); return m; });
+    // el esmog se junta bajo la tapa: tres velos, más densos arriba
+    const veloE = K.velo({ ancho: 17.4, alto: 4.6, planos: [-1.6, -0.1, 1.3], tono: '#B08A55', opacidad: 0, perfil: (u, v) => Math.min(1, v * 6, (1 - v) * 9) * (0.65 + 0.5 * v), en: [0, PISO, 0], padre: tl.raiz }), bruma = veloE.material; veloE.renderOrder = 3;
+    const polvo = bolitas(tl, 90, tl.mat({ color: '#5B5248', roughness: 1 }));
+    const humos = [moleculas(tl, 'no2', 6, 0.52), moleculas(tl, 'o3', 7, 0.52)], [no2, o3] = humos.map((m) => m.lista);
     const titulo = tl.cartel(' ', 0.54, 1.2, 3.45, 0);
     const ec = tl.cartel('NO₂ + luz → NO + O\nO + O₂ → O₃', 0.8, -4.3, 2.3, 0.6);
     let id = 'invierno', nivel = 0;
@@ -208,15 +227,16 @@ function smog(app, fin) {
     poner('invierno');
     app.extra.vida = { parte: 'smog', ambiente: () => id, ozono: () => o3.filter((m) => m.visible).length };
     return {
+      dir: MIRA,
       caja: () => cajaDe(-8.8, PISO - 0.6, 8.8, 4, 1.4),
       actualizar(dt) {
         dt = Math.min(dt, 1 / 20); nivel = Math.min(1, nivel + dt * 0.35);
         const a = AMBIENTES[id], t = app.ambiente.t;
         tapa.visible = capaT.visible = a.capa;
-        sol.visible = id !== 'invierno';
-        sol.scale.setScalar(id === 'verano' ? 0.8 : 0.55);
+        elSol.visible = id !== 'invierno';
+        elSol.scale.setScalar(id === 'verano' ? 0.8 : 0.55);
         ec.visible = id === 'verano';
-        const meta = a.capa ? 0.3 : id === 'verano' ? 0.1 : 0.02;
+        const meta = a.capa ? 0.5 : id === 'verano' ? 0.17 : 0.03;
         bruma.opacity += (meta * nivel - bruma.opacity) * Math.min(1, dt * 3);
         const techo = a.capa ? 3.9 : 6.2, viento = id === 'viento' ? 1.7 : 0.12;
         polvo.poner((i) => {
@@ -233,6 +253,7 @@ function smog(app, fin) {
         });
         flotar(no2, a.no2, -1.6, 1.6);
         flotar(o3, a.o3, -0.3, 1.9);
+        humos.forEach((m) => m.seguir());
         autos.forEach((c, i) => { c.position.x = ((i * 4.2 + t * 0.9) % 12.6) - 7.2; });
       },
     };
