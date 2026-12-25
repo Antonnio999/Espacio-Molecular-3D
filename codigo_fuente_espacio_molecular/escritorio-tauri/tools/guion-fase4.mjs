@@ -42,7 +42,7 @@ export async function correr({ c, esperar, captura, log }) {
     await esperar(pausa);
   };
   const clic3d = (x, y, z, pausa) => arrastrar([x, y, z], [x, y, z], pausa);
-  const rapido = async () => { await clic('.reproductor .rp-vel', '', 100); }; // ×1 → ×2
+  const rapido = async () => { await clic('.rp-vel', '', 100); }; // ×1 → ×2 (en el celular el botón está en «Capas»)
   // las preguntas viven en su botón (Fase 10A): se abre la caja, se lee o se responde, y se cierra
   const caja = async (v) => { if (await js(`!!document.querySelector('.preguntas-caja:not([hidden])')`) !== v) await clic('.preguntas-btn', '', 350); };
   const pregunta = async () => { await caja(true); const t = await texto('.preguntas-caja .pq-cuerpo'); await caja(false); return t; };
