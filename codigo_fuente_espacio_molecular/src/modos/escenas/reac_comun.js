@@ -6,7 +6,7 @@ import { colorDe } from '../../quimica.js';
 import { especie, REACC, atomosDe } from './reac_datos.js';
 import { taller, v3 } from './taller.js';
 import { suave } from './util.js';
-import { vasoPrecipitado, fuegoEnCapas } from '../../piezas.js';
+import { vasoPrecipitado, fuegoEnCapas, bolitasSueltas } from '../../piezas.js';
 
 // cada escena: sus mallas, tope de giro (son vistas con carteles) y encuadre en lo que dejan libre los recuadros
 export function montar(app, grupo, caja, dir = [0, 0.14, 1], grados = 65) {
@@ -186,19 +186,9 @@ export function fuego(tl, colores, x, y, z, escala = 1, padre = tl.raiz) {
   return fuegoEnCapas(tl, colores, { x, y, z, escala, padre });
 }
 
-// n bolitas que se colocan con una función (burbujas, humo, vapor, gotas). poner(f): f(i) → [x, y, z, radio] o null
+// n bolitas que se colocan con una función (burbujas, gotas, granos), en una sola malla. poner(f): f(i) → [x, y, z, radio] o null
 export function nube(tl, n, m, padre = tl.raiz) {
-  const bolas = Array.from({ length: n }, () => tl.bola(0.1, m, 0, 0, 0, padre));
-  return {
-    bolas,
-    poner(f) {
-      bolas.forEach((b, i) => {
-        const v = f(i);
-        b.visible = !!v;
-        if (v) { b.position.set(v[0], v[1], v[2]); b.scale.setScalar(Math.max(0.001, v[3])); }
-      });
-    },
-  };
+  return bolitasSueltas(tl, n, m, padre);
 }
 // números “al azar” que salen siempre iguales (cada montaje se arma igual)
 export const azar = (i, k = 1) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };

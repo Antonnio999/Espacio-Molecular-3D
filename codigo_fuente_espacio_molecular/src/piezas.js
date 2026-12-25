@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LIVIANO } from './dispositivo.js';
 import { microtex } from './microtex.js';
-import { PERFILES, pared, acabado, orillar, vidrio, conFondo } from './arte3d.js';
+import { PERFILES, pared, acabado, orillar, vidrio, conFondo, azar as azarFijo } from './arte3d.js';
 
 /* ---------- estado común: calidad del vidrio y de las sombras ---------- */
 // transmisión (vidrio que refracta lo de atrás): apagada desde la 1.4.1. Obligaba a dibujar la escena dos veces y se perdía en las
@@ -602,4 +602,144 @@ export function lupa(tl, { x = 0, y = 0, z = 0, r = 1, largo = r * 1.5, angulo =
   // el vidrio, o un fondo opaco donde la escena dibuja lo que se ve ampliado
   const d = pieza(tl.guardar(new THREE.CircleGeometry(r, LIVIANO ? 28 : 48)), tl.guardar(disco ? new THREE.MeshStandardMaterial({ color: disco, roughness: 0.7 }) : new THREE.MeshStandardMaterial({ color: '#DDEBF8', roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false })), g, 0, 0, disco ? -r * 0.06 : 0, disco ? 0 : 4);
   return { g, disco: d };
+}
+
+/* ---------- muchas piezas iguales en una sola malla ---------- */
+const _pc = new THREE.Vector3(), _qc = new THREE.Quaternion(), _sc = new THREE.Vector3(), _mc = new THREE.Matrix4(), NADA = new THREE.Matrix4().makeScale(0, 0, 0);
+/** n copias de una forma. guardar: lo que se suelta al salir. Las que no se ven miden cero */
+export function copias(guardar, geo, material, n, padre) {
+  const m = new THREE.InstancedMesh(guardar(geo), material, n), A = m.instanceMatrix.array;
+  guardar(m); m.frustumCulled = false; m.raycast = () => {}; for (let i = 0; i < n; i++) m.setMatrixAt(i, NADA); padre.add(m);
+  let cambio = false;
+  const lugar = (i, M) => { const j = i * 16; for (let k = 0; k < 16; k++) { const v = Math.fround(M.elements[k]); if (A[j + k] !== v) { A[j + k] = v; cambio = true; } } };
+  // solo se avisa a la tarjeta de video si algo se movió: así la app puede descansar. usadas: cuántas hay que dibujar
+  const listo = (usadas) => { if (m.count !== usadas) { m.count = usadas; cambio = true; } m.visible = usadas > 0; if (cambio) m.instanceMatrix.needsUpdate = true; cambio = false; };
+  return {
+    malla: m,
+    /** Cada copia sigue a un objeto (su lugar, su giro y si se ve) */
+    seguir(objetos) {
+      let u = 0;
+      objetos.forEach((o, i) => { if (o.visible) { u = i + 1; lugar(i, _mc.compose(o.position, o.quaternion, o.scale)); } else lugar(i, NADA); });
+      listo(u);
+    },
+    /** poner(f): f(i) → [x, y, z, tamaño] o null. alto: cuánto se estira (una gota) · giro: uno para todas, o giro(i) */
+    poner(f, alto = 1, giro = _qc) {
+      let u = 0;
+      for (let i = 0; i < n; i++) { const v = f(i); if (v) { u = i + 1; const r = Math.max(0.001, v[3]); lugar(i, _mc.compose(_pc.set(v[0], v[1], v[2]), typeof giro === 'function' ? giro(i) : giro, _sc.set(r, r * alto, r))); } else lugar(i, NADA); }
+      listo(u);
+    },
+  };
+}
+/** Bolitas en una sola malla. bolas: un objeto por bolita con su lugar, su tamaño y si se ve; poner(f) los mueve a todos.
+ *  Se pintan después del líquido y antes del vidrio de adelante */
+export function bolitasSueltas(tl, n, material, padre = tl.raiz) {
+  const c = copias(tl.guardar, new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), material, n, padre);
+  c.malla.renderOrder = ORDEN_DENTRO;
+  const bolas = Array.from({ length: n }, () => { const o = new THREE.Object3D(); o.scale.setScalar(0.1); return o; });
+  return {
+    bolas, malla: c.malla, seguir: () => c.seguir(bolas),
+    poner(f) { bolas.forEach((b, i) => { const v = f(i); b.visible = !!v; if (v) { b.position.set(v[0], v[1], v[2]); b.scale.setScalar(Math.max(0.001, v[3])); } }); c.seguir(bolas); },
+  };
+}
+
+/* ---------- cristales y trozos, con su forma de verdad ---------- */
+const desdeCaras = (V, caras) => { // caras planas: cada una con sus propios puntos
+  const pos = [], uv = []; for (const c of caras) for (let i = 1; i < c.length - 1; i++) for (const k of [c[0], c[i], c[i + 1]]) { pos.push(...V[k]); uv.push(V[k][0], V[k][2]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+};
+const irregular = (geo, semilla, cuanto, [sx, sy, sz]) => { // la misma piedra en todos los equipos: el empujón sale de cada punto
+  const P = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const a = Math.sin(v.x * 12.9 + v.y * 78.2 + v.z * 37.7 + semilla * 4.1) * 43758.5, k = 1 + cuanto * (2 * (a - Math.floor(a)) - 1); P.setXYZ(i, v.x * k * sx, v.y * k * sy, v.z * k * sz); }
+  geo.computeVertexNormals(); return geo;
+};
+// a tamaño 1 miden cerca de 2 de ancho, como una esfera de radio 1
+export const CRISTAL = {
+  // sal de mesa (NaCl): cubos
+  cubo: () => { const L = 0.86; return new THREE.BoxGeometry(2 * L, 2 * L, 2 * L); },
+  // sulfato de cobre pentahidratado: prismas inclinados (triclínicos), con dos cantos cortados
+  prisma: () => { const base = [[-0.95, -0.35], [-0.2, -0.62], [0.95, -0.62], [0.95, 0.35], [0.2, 0.62], [-0.95, 0.62]], V = []; for (const y of [-0.62, 0.62]) for (const [x, z] of base) V.push([x + y * 0.42, y, z * 0.95 + y * 0.2]);
+    return desdeCaras(V, [[0, 1, 2, 3, 4, 5], [11, 10, 9, 8, 7, 6], ...[0, 1, 2, 3, 4, 5].map((i) => { const j = (i + 1) % 6; return [i, i + 6, j + 6, j]; })]); },
+  // azúcar: granos con caras, algo más largos que anchos
+  grano: () => irregular(new THREE.IcosahedronGeometry(1, 0), 3, 0.14, [1.05, 0.8, 0.85]),
+  // metal: trozos irregulares
+  trozo: () => irregular(new THREE.IcosahedronGeometry(1, 1), 7, 0.24, [1.08, 0.72, 0.9]),
+};
+/** Un montón de cristales en una sola malla. tipo: 'cubo' | 'prisma' | 'grano' | 'trozo'. poner(f): f(i) → [x, y, z, radio] o null.
+ *  Cada uno gira distinto, siempre igual; acostados: solo giran sobre el piso. enAgua: se pintan después del líquido, enteros */
+export function cristales(tl, { tipo = 'cubo', n = 30, color = '#F5F7FA', material = null, semilla = 1, acostados = false, enAgua = false, padre = tl.raiz } = {}) {
+  const m = material || tl.guardar(new THREE.MeshStandardMaterial(tipo === 'trozo' ? { ...acabado('metal', color), flatShading: true } : { ...acabado('cristal', color), flatShading: true }));
+  if (enAgua) enLiquido(m);
+  const c = copias(tl.guardar, CRISTAL[tipo](), m, n, padre), r = azarFijo(semilla * 977 + n), e = new THREE.Euler();
+  c.malla.renderOrder = ORDEN_DENTRO;
+  const giros = Array.from({ length: n }, () => { const [a, b, d] = [r(), r(), r()]; return new THREE.Quaternion().setFromEuler(e.set(acostados ? 0 : (a - 0.5) * 1.3, b * 6.28, acostados ? 0 : (d - 0.5) * 1.3)); });
+  return { malla: c.malla, mat: m, poner: (f) => c.poner(f, 1, (i) => giros[i]) };
+}
+
+/* ---------- burbujas, vapor y humo ---------- */
+// Burbujas de un gas: nacen siempre en los mismos puntos, crecen al subir y se rompen en la superficie. Solo se ven con fuerza > 0:
+// las pide la escena cuando hay un gas que se produce o un líquido que hierve; disolver no hace burbujas.
+export function burbujas(tl, { n = 30, radio = 0.8, r = 0.07, puntos = 7, semilla = 5, color = '#FFFFFF', padre = tl.raiz, x = 0, z = 0 } = {}) {
+  const m = tl.guardar(new THREE.MeshStandardMaterial({ color, roughness: 0.08, transparent: true, opacity: 0.6, depthWrite: false }));
+  const c = copias(tl.guardar, new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), m, n, padre), q = azarFijo(semilla); c.malla.renderOrder = ORDEN_DENTRO;
+  const nacen = Array.from({ length: puntos }, () => { const a = q() * 6.28, R = Math.sqrt(q()) * radio; return [x + Math.cos(a) * R, z + Math.sin(a) * R]; });
+  const b = Array.from({ length: n }, (_, i) => ({ en: nacen[i % puntos], fase: q(), v: 0.75 + 0.5 * q(), t: 0.7 + 0.6 * q(), va: q() * 6.28 }));
+  return {
+    malla: c.malla,
+    /** t: reloj · y0, y1: fondo y superficie · fuerza 0–1: cuántas hay */
+    poner(t, y0, y1, fuerza = 1) {
+      c.poner((i) => { if (i >= n * fuerza) return null; const o = b[i], f = (t * 0.55 * o.v + o.fase) % 1, R = r * o.t * (0.45 + 0.75 * f), y = y0 + (y1 - y0) * f; if (y + R > y1) return null; return [o.en[0] + 0.05 * Math.sin(t * 3 + o.va + f * 6), y, o.en[1] + 0.05 * Math.cos(t * 2.6 + o.va + f * 5), R]; });
+    },
+  };
+}
+// Bocanadas difusas, siempre de frente a la cámara, cada una con su opacidad. El borde es más oscuro: así el vapor blanco también se ve
+// sobre un fondo claro
+const matBocanada = (tono, borde) => new THREE.ShaderMaterial({
+  uniforms: { uTono: { value: new THREE.Color(tono) }, uBorde: { value: new THREE.Color(borde) } },
+  vertexShader: `attribute float aOp; varying float vOp; varying vec2 vP;
+    void main(){ vOp = aOp; vP = position.xy; mat4 M = modelViewMatrix * instanceMatrix; vec4 c = M * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * length(M[0].xyz); gl_Position = projectionMatrix * c; }`,
+  fragmentShader: `uniform vec3 uTono; uniform vec3 uBorde; varying float vOp; varying vec2 vP;
+    void main(){ float d = length(vP); if (d > 1.0) discard; float a = 1.0 - smoothstep(0.15, 1.0, d);
+      gl_FragColor = vec4(mix(uTono, uBorde, smoothstep(0.1, 0.8, d)), a * vOp);
+      #include <colorspace_fragment>
+    }`,
+  transparent: true, depthWrite: false,
+});
+function columnaDeAire(tl, { n, tono, borde, opacidad, crece, x = 0, y = 0, z = 0, ancho = 1, hondo = ancho * 0.6, alto = 1.8, r = 0.28, rapidez = 0.35, semilla = 9, padre = tl.raiz }) {
+  const geo = new THREE.PlaneGeometry(2, 2), op = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); geo.setAttribute('aOp', op);
+  const c = copias(tl.guardar, geo, tl.guardar(matBocanada(tono, borde)), n, padre), q = azarFijo(semilla); c.malla.renderOrder = 6; c.malla.userData.decorado = true;
+  const b = Array.from({ length: n }, (_, i) => ({ fase: (i + q() * 0.6) / n, dx: q() - 0.5, dz: q() - 0.5, t: 0.75 + 0.5 * q(), va: q() * 6.28 }));
+  c.poner(() => null);
+  return {
+    malla: c.malla,
+    /** t: reloj · fuerza 0–1 · en: { x, y } si la fuente se movió */
+    vivir(t, fuerza = 1, en = null) {
+      const X = en && en.x !== undefined ? en.x : x, Y = en && en.y !== undefined ? en.y : y;
+      c.poner((i) => {
+        if (fuerza < 0.02) return null;
+        const o = b[i], f = (t * rapidez + o.fase) % 1, k = fuerza * opacidad * suave(f, 0, 0.18) * (1 - f) ** 1.4; op.setX(i, k);
+        return [X + o.dx * ancho * (1 + 0.5 * f) + 0.13 * Math.sin(t * 1.1 + o.va + f * 4) * f, Y + alto * f, z + o.dz * hondo, r * o.t * (0.6 + crece * f)];
+      });
+      op.needsUpdate = true;
+    },
+  };
+}
+/** Vapor de agua: blanco, tenue y que se deshace al subir. Parte apagado; vivir(t, fuerza) */
+export const velo = (tl, op = {}) => columnaDeAire(tl, { n: LIVIANO ? 9 : 14, tono: '#FFFFFF', borde: '#B4C2D4', opacidad: 0.25, crece: 1.3, ...op });
+/** Humo de una combustión: gris y más denso */
+export const humo = (tl, op = {}) => columnaDeAire(tl, { n: LIVIANO ? 12 : 20, tono: '#6A7080', borde: '#4A505E', opacidad: 0.55, crece: 1.6, alto: 2.6, ...op });
+
+/* ---------- mesón y sombras de contacto ---------- */
+/** Manchas de apoyo, todas en una malla. lugares: [[x, z, radio x, radio z], …] sobre la altura y */
+export function sombras(tl, y, lugares, padre = tl.raiz) {
+  const g = juntar(lugares.map(([x, z, rx, rz = rx]) => { const q = new THREE.PlaneGeometry(rx * 2.6, rz * 2.6); q.rotateX(-Math.PI / 2); return [q, [x, 0, z]]; }));
+  const o = pieza(tl.guardar(g), comun(tl, 'contacto', () => new THREE.MeshBasicMaterial({ map: microtex.contacto(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 })), padre, 0, y + 0.012, 0, -1);
+  o.userData.decorado = true; return sinToque(o);
+}
+/** Mesón con cantos redondeados: la cubierta queda en y. tono: madera (por defecto) o { liso: '#color' } · apoyos: como en sombras() */
+export function mesa(tl, { ancho = 10, fondo = 3, alto = 0.3, x = 0, y = 0, z = 0, tono = undefined, liso = null, apoyos = [], padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), geo = cajita(ancho, alto, fondo, Math.min(0.12, alto * 0.4));
+  if (!liso) { const U = geo.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * Math.max(1, ancho / 5), U.getY(i)); }
+  const tabla = pieza(tl.guardar(geo), liso ? comun(tl, 'mesa|' + liso, () => new THREE.MeshStandardMaterial({ color: liso, roughness: 0.6 })) : matMadera(tl, tono), g, 0, -alto / 2, 0);
+  const manchas = apoyos.length ? sombras(tl, 0, apoyos, g) : null;
+  return { g, tabla, manchas };
 }

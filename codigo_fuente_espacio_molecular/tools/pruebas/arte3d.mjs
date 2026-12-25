@@ -21,6 +21,7 @@ import * as F from '../../src/paisaje.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import * as L from '../../src/piezas.js';
+import { nube as bolitasNube } from '../../src/modos/escenas/reac_comun.js';
 
 let n = 0; const fallas = [];
 const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
@@ -217,6 +218,10 @@ const PIEZAS = {
   mechero: [(t) => L.mechero(t).g, 2600, 4, true], tripode: [(t) => L.tripode(t).g, 1500, 2, true], tripodeSolo: [(t) => L.tripode(t, { rejilla: false }).g, 700, 1, true],
   balanza: [(t) => L.balanzaDigital(t).g, 1500, 3, true], balanzaChica: [(t) => L.balanzaDigital(t, { ancho: 2.6, alto: 0.5, hondo: 1.5, cuadrado: [2.3, 0.14, 1.35] }).g, 1500, 3, true],
   termometro: [(t) => L.termometro(t).g, 1500, 4, true], ampolleta: [(t) => L.ampolleta(t).g, 3400, 3, true], lupa: [(t) => L.lupa(t).g, 1600, 4, false],
+  cubos: [(t) => { const c = L.cristales(t, { tipo: 'cubo', n: 60 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 800, 1, false], prismas: [(t) => { const c = L.cristales(t, { tipo: 'prisma', n: 60, color: '#2F6FD0' }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1300, 1, false],
+  granos: [(t) => { const c = L.cristales(t, { tipo: 'grano', n: 60 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1300, 1, false], trozos: [(t) => { const c = L.cristales(t, { tipo: 'trozo', n: 12 }); c.poner((i) => [i, 0, 0, 0.1]); return c.malla; }, 1000, 1, false],
+  burbujas: [(t) => { const b = L.burbujas(t); b.poner(2, 0, 2); return b.malla; }, 8000, 1, false], velo: [(t) => { const v = L.velo(t); v.vivir(2, 1); return v.malla; }, 60, 1, false], humo: [(t) => { const v = L.humo(t); v.vivir(2, 1); return v.malla; }, 60, 1, false],
+  mesa: [(t) => L.mesa(t, { ancho: 12, fondo: 3, apoyos: [[0, 0, 1], [3, 0, 1]] }).g, 400, 2, false],
   fuego: [(t) => L.fuegoEnCapas(t, ['#F08A24', '#F4C542', '#E0571F']).g, 1100, 3, false],
 };
 const revisarPiezas = () => { for (const [nombre, [hacer, tope, dibujos, apoyada]] of Object.entries(PIEZAS)) {
@@ -246,6 +251,18 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
   ok(Math.abs(b.arriba - 1.82) < 1e-9 && Math.abs(P.intersectObject(b.g, true)[0].point.y - 1.82) < 1e-6 && b.plato.isMeshStandardMaterial, 'el plato de la balanza queda a la misma altura de siempre');
   const m = L.termometro(t), alto = () => { let h = 0; m.g.traverse((q) => { if (q.isMesh && q.material === m.mat) h = Math.max(h, enCaja(q).max.y); }); return h; }; m.poner(0.2); const h1 = alto(); m.poner(1); ok(alto() > h1 + 1 && alto() < 2.9, 'la columna del termómetro sube y no se sale del tubo');
   const a = L.ampolleta(t); ok(a.luz.emissiveIntensity === 0 && a.alambre.emissiveIntensity === 0, 'la ampolleta parte apagada, sin brillo'); a.encender(1); ok(a.luz.emissiveIntensity > 1 && a.alambre.emissiveIntensity > 1, 'y se enciende cuando se lo piden'); a.encender(0); ok(a.luz.emissiveIntensity === 0 && a.luz.color.getHexString() === 'dce6f2', 'al apagarla queda como al principio');
+}
+{ // las bolitas conservan la forma de usarlas de siempre, en un solo dibujo; las burbujas nunca salen del líquido y sin fuerza no hay ninguna
+  const t = dueno(), c = bolitasNube(t, 20, new THREE.MeshStandardMaterial()), M = new THREE.Matrix4(); c.poner((i) => (i % 2 ? null : [i, 1, 2, 0.3])); c.malla.getMatrixAt(4, M);
+  ok(c.bolas.length === 20 && c.bolas[4].visible && !c.bolas[5].visible && c.bolas[4].position.x === 4 && c.bolas[4].scale.x === 0.3 && M.elements[12] === 4 && cuantas(t.raiz) === 1, 'nube(): sus bolas siguen ahí, con lugar, tamaño y si se ven');
+  c.poner(() => null); ok(!c.malla.visible, 'una nube vacía no se dibuja');
+  const b = L.burbujas(t, { n: 40 }); let alta = -9, baja = 9; for (let s = 0; s < 12; s += 0.31) { b.poner(s, 0.2, 1.6); for (let i = 0; i < b.malla.count; i++) { b.malla.getMatrixAt(i, M); if (M.elements[0] > 0.002) { alta = Math.max(alta, M.elements[13] + M.elements[0]); baja = Math.min(baja, M.elements[13]); } } }
+  ok(alta <= 1.6 && baja >= 0.2, `las burbujas se quedan dentro del líquido (${baja.toFixed(2)} a ${alta.toFixed(2)})`); b.poner(3, 0.2, 1.6, 0); ok(!b.malla.visible, 'sin gas no hay burbujas');
+  const v = L.velo(t); ok(!v.malla.visible, 'el vapor parte apagado'); v.vivir(1, 1); const o = Array.from(v.malla.geometry.attributes.aOp.array); ok(v.malla.visible && Math.max(...o) <= 0.25 && Math.max(...o) > 0.05, 'el vapor es tenue'); v.vivir(1, 0); ok(!v.malla.visible, 'y se apaga');
+  // cada cristal con su forma: 6 caras para la sal, 8 para el sulfato de cobre
+  const caras = (g) => { const h = g.index ? g.toNonIndexed() : g, N = h.attributes.normal, s = new Set(); for (let i = 0; i < N.count; i++) s.add([N.getX(i), N.getY(i), N.getZ(i)].map((x) => Math.round(x * 50)).join()); return s.size; };
+  ok(caras(L.CRISTAL.cubo()) === 6 && caras(L.CRISTAL.prisma()) === 8, `sal en cubos (${caras(L.CRISTAL.cubo())} caras) y sulfato en prismas (${caras(L.CRISTAL.prisma())} caras)`);
+  const g = L.CRISTAL.prisma(), P = g.attributes.position, N = g.attributes.normal; let fuera = 0; for (let i = 0; i < P.count; i++) if (P.getX(i) * N.getX(i) + P.getY(i) * N.getY(i) + P.getZ(i) * N.getZ(i) > 0) fuera++; ok(fuera === P.count, 'las caras del prisma miran hacia afuera');
 }
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');

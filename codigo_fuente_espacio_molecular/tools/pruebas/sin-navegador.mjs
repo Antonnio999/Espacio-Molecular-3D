@@ -4,6 +4,7 @@
 const lienzo2d = new Proxy({}, {
   get: (t, k) => {
     if (k === 'measureText') return () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 });
+    if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop() {} });
     if (k === 'canvas') return { width: 64, height: 64 };
     if (typeof k !== 'string') return undefined;
     return k in t ? t[k] : () => {};
