@@ -10,13 +10,21 @@ export const TEMAS = [
 
 // Letreros 3D (se dibujan en lienzos, no los alcanza el CSS): letra, halo que la separa de lo que hay detrás, línea guía
 // (en las paletas oscuras, un tono medio: se ve sobre el fondo y sobre los objetos claros), el tono más difícil del fondo de la escena (--fondo-app en plantilla.html) y el contraste mínimo de la letra con los dos.
+// luz: el ambiente que envuelve la escena (1 = entero) y las 4 luces, cada una con su fuerza y su tono (src/luz.js). polvo: cuánto se ven
+// las motas del fondo (en las paletas claras, menos: parecían manchas).
 export const TEMA3D = {
-  claro: { tinta: '#17202E', halo: '#FFFFFF', guia: '#17202E', fondo: '#E8EDF4', minimo: 4.5 },
-  noche: { tinta: '#E8EEF8', halo: '#0E1522', guia: '#8796B0', fondo: '#1E2A40', minimo: 6, oscuro: true },
-  pizarra: { tinta: '#F4F1E6', halo: '#17302A', guia: '#9CAFA2', fondo: '#2D5545', minimo: 6, oscuro: true },
-  papel: { tinta: '#3A2E22', halo: '#FFFBF3', guia: '#3A2E22', fondo: '#E9DCC4', minimo: 4.5 },
-  contraste: { tinta: '#FFFFFF', halo: '#000000', guia: '#A0A0A0', fondo: '#000000', minimo: 7, oscuro: true },
-  daltonismo: { tinta: '#17202E', halo: '#FFFFFF', guia: '#17202E', fondo: '#E8EDF4', minimo: 4.5, seguro: true },
+  claro: { tinta: '#17202E', halo: '#FFFFFF', guia: '#17202E', fondo: '#E8EDF4', minimo: 4.5,
+    luz: { ambiente: 0.45, sol: [2.8, '#FFFFFF'], relleno: [1.1, '#DCE7FF'], frontal: [0.35, '#FFFFFF'], cielo: [0.5, '#FFFFFF'], suelo: '#B9C3D2' }, polvo: 0.3 },
+  noche: { tinta: '#E8EEF8', halo: '#0E1522', guia: '#8796B0', fondo: '#1E2A40', minimo: 6, oscuro: true,
+    luz: { ambiente: 0.36, sol: [2.4, '#DCE8FF'], relleno: [1.15, '#8FAEEA'], frontal: [0.3, '#FFFFFF'], cielo: [0.5, '#B8CCF5'], suelo: '#2A3650' }, polvo: 0.5 },
+  pizarra: { tinta: '#F4F1E6', halo: '#17302A', guia: '#9CAFA2', fondo: '#2D5545', minimo: 6, oscuro: true,
+    luz: { ambiente: 0.38, sol: [2.5, '#FFF8E4'], relleno: [1, '#B4D6C2'], frontal: [0.3, '#FFFFFF'], cielo: [0.5, '#DDEBDC'], suelo: '#2A4A3E' }, polvo: 0.45 },
+  papel: { tinta: '#3A2E22', halo: '#FFFBF3', guia: '#3A2E22', fondo: '#E9DCC4', minimo: 4.5,
+    luz: { ambiente: 0.43, sol: [2.7, '#FFF4DE'], relleno: [1.1, '#F0DDBE'], frontal: [0.35, '#FFFFFF'], cielo: [0.5, '#FFF9EE'], suelo: '#CDBB9A' }, polvo: 0.3 },
+  contraste: { tinta: '#FFFFFF', halo: '#000000', guia: '#A0A0A0', fondo: '#000000', minimo: 7, oscuro: true,
+    luz: { ambiente: 0.43, sol: [2.8, '#FFFFFF'], relleno: [0.9, '#FFFFFF'], frontal: [0.35, '#FFFFFF'], cielo: [0.5, '#FFFFFF'], suelo: '#606060' }, polvo: 0.25 },
+  daltonismo: { tinta: '#17202E', halo: '#FFFFFF', guia: '#17202E', fondo: '#E8EDF4', minimo: 4.5, seguro: true,
+    luz: { ambiente: 0.45, sol: [2.8, '#FFFFFF'], relleno: [1.1, '#DCE7FF'], frontal: [0.35, '#FFFFFF'], cielo: [0.5, '#FFFFFF'], suelo: '#B9C3D2' }, polvo: 0.3 },
 };
 
 export function temaPorId(id) { return TEMAS.find(t => t.id === id) || TEMAS[0]; }

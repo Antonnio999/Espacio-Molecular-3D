@@ -1,7 +1,7 @@
 // Espacio Molecular 3D · aplicación principal
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { crearLuz } from './luz.js';
 import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarRelatos, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
 import { barraEnUnaFila } from './barra.js';
 import { iniciarMarco } from './marco.js';
@@ -51,15 +51,13 @@ renderer.setClearColor(0x000000, 0);
 lienzo.append(renderer.domElement);
 
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 // Si el sistema le quita la tarjeta de video a la página (tapa cerrada, controlador reiniciado, WKWebView en segundo plano) el lienzo
 // queda en negro. three.js reconstruye lo suyo al volver el contexto; aquí se vuelve a generar el ambiente (vivía en la tarjeta),
 // se preparan los programas otra vez y se redibuja, sin recargar la página.
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   nProgramas = 0;
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  luz.rehacer();
   if (app.piezas) app.piezas.refrescar();
   app.prepararDibujo();
   app.despertar();
@@ -84,21 +82,8 @@ controls.addEventListener('change', () => {
   if (t.length() > 55) { const k = 55 / t.length(); const d = camera.position.clone().sub(t); t.multiplyScalar(k); camera.position.copy(t).add(d); }
 });
 
-scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xC9D1DE, 0.7));
-const sol = new THREE.DirectionalLight(0xFFFFFF, 1.6);
-sol.position.set(8, 14, 10);
-sol.shadow.mapSize.set(2048, 2048);
-Object.assign(sol.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25, near: 1, far: 80 });
-sol.shadow.bias = -0.0006;
-scene.add(sol, sol.target);
-const relleno = new THREE.DirectionalLight(0xDCE7FF, 0.5);
-relleno.position.set(-10, 4, -6);
-scene.add(relleno, relleno.target);
-// luz suave que sale de la cámara: así al girar nunca se mira una cara totalmente a oscuras
-const frontal = new THREE.DirectionalLight(0xFFFFFF, 0.6);
-scene.add(frontal, frontal.target);
-// las tres luces acompañan el giro de la cámara: se ven igual de iluminadas las cosas por delante y por detrás
-const SOL = new THREE.Vector3(8, 14, 10), RELLENO = new THREE.Vector3(-10, 4, -6), EJE_Y = new THREE.Vector3(0, 1, 0);
+// ambiente, sol, relleno, luz de la cámara y luz del cielo: la paleta les pone color y fuerza (aplicarTema)
+const luz = crearLuz(renderer, scene, camera, controls);
 
 // Polvo flotante: da profundidad al espacio sin necesidad de piso
 const polvo = (() => {
@@ -135,7 +120,7 @@ const $ = (id) => document.getElementById(id);
 const panel = $('panelCuerpo'), barra = $('barra'), fichaEl = $('ficha');
 
 const app = {
-  THREE, renderer, scene, camera, controls, sol, raiz, panel, barra, piso,
+  THREE, renderer, scene, camera, controls, luz, sol: luz.sol, raiz, panel, barra, piso,
   modoActivo: null, modoId: null, subId: null, t: 0,
   extra: {}, polvo,
 };
@@ -300,7 +285,7 @@ app.ajustarPiso = () => {
 app.ponerPiso = (v) => {
   piso.visible = v;
   controls.maxPolarAngle = v ? Math.PI / 2 - 0.04 : Math.PI; // con el piso a la vista no se mira desde abajo de él
-  sol.castShadow = v;
+  luz.sol.castShadow = v;
   if (v) app.ajustarPiso();
   $('btnPiso').setAttribute('aria-pressed', String(v));
 };
@@ -850,11 +835,7 @@ function cuadro() {
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
-  const giro = controls.getAzimuthalAngle();
-  sol.position.copy(SOL).applyAxisAngle(EJE_Y, giro).add(controls.target);
-  sol.target.position.copy(controls.target);
-  relleno.position.copy(RELLENO).applyAxisAngle(EJE_Y, giro).add(controls.target); relleno.target.position.copy(controls.target);
-  frontal.position.copy(camera.position); frontal.target.position.copy(controls.target);
+  luz.seguir();
   if (!dibujar) return;
   // si nada cambió, no se vuelve a dibujar (la pantalla conserva la imagen anterior)
   if (!app.reposo.hayCambios()) { app.calidad.pausa(); return; }

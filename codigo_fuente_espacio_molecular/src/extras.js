@@ -5,7 +5,7 @@ import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
 import { ajustesTeclas } from './controles.js';
 import { TEMAS } from './temas.js';
-import { ponerTema3D } from './graficos.js';
+import { ponerTema3D, tema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
 import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
 import { VERSION, botonesNovedad } from './novedad.js';
@@ -113,7 +113,8 @@ export function aplicarTema(app, id, reconstruir) {
   const t = TEMAS.find(x => x.id === id) ? id : 'claro';
   if (t === 'claro') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = t;
   ponerTema3D(t);
-  if (app.polvo) app.polvo.material.opacity = t === 'contraste' ? 0.25 : 0.55;
+  app.luz.aplicar();
+  if (app.polvo) app.polvo.material.opacity = tema3D().polvo;
   if (reconstruir && app.modoId) app.irModo(app.modoId, app.subId); // las etiquetas 3D se vuelven a dibujar con la nueva paleta
 }
 export function selectorTemas(app, compacto, alCambiar) {

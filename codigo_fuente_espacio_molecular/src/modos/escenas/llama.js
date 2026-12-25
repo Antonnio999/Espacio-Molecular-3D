@@ -145,8 +145,9 @@ export function escenaLlama(app, grupo) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(7.6 / 50 + 0.005, 0.12, 0.02), new THREE.MeshBasicMaterial({ color: colorLuz(nm + 4), transparent: true, opacity: 0.45 }));
     b.position.set(ESC_X(nm + 4), -0.62, 0.32); b.userData.propio = true; espec.add(b);
   }
-  // la escala: solo los números, con la unidad una vez al final (en un celular se agrandan y con «nm» en cada uno se pisaban)
-  [[400, '400'], [500, '500'], [600, '600'], [700, '700'], [770, 'nm']].forEach(([nm, t]) => { const s = spriteTexto(t, 0.3, { color: '#5B667A', tam: 36, peso: 800 }); s.userData.letrero = true; s.position.set(ESC_X(nm), 0.62, 0.34); espec.add(s); });
+  // la escala: solo los números, con la unidad una vez al final (en un celular se agrandan y con «nm» en cada uno se pisaban).
+  // Van sobre la caja clara, igual en todas las paletas: por eso su tono es fijo
+  [[400, '400'], [500, '500'], [600, '600'], [700, '700'], [770, 'nm']].forEach(([nm, t]) => { const s = spriteTexto(t, 0.3, { color: '#3F4A5E', contorno: '#F4F6F9', tam: 40, padding: 8, fijo: true }); s.userData.letrero = true; s.position.set(ESC_X(nm), 0.62, 0.34); espec.add(s); });
   const lineas = new THREE.Group(); lineas.position.z = 0.33; espec.add(lineas);
   const tEsp = add(letrero('Espectroscopio: colores que emite el elemento', 0.58)); tEsp.position.set(1.7, 7.35, -0.4);
 

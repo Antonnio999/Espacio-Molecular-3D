@@ -17,7 +17,8 @@ const PARTES = [['tabla3d', 'Tabla periódica 3D', 'Familias y tendencias'], ['h
 let esc = null;
 
 const PASO = 1.06;
-const ENV = 0.36; // cuánto aporta la luz del entorno a las casillas (con 0.36 la cara de arriba queda del color de la paleta)
+const ENV = 0.36; // cuánto aporta la luz del entorno a las casillas
+let neutro = new THREE.Color(1, 1, 1); // compensa la luz de la paleta (src/luz.js): la cara de arriba queda justo del color de la casilla
 // colores en paleta_tabla.js; con la paleta "Colores seguros" de la app se usa la versión para daltonismo
 const colores = () => (temaActual() === 'daltonismo' ? PALETA_SEGURA : PALETA);
 const NOM_COLOR = { serie: 'Familia', est: 'Estado a 25 °C', b: 'Bloque', clase: 'Metal o no metal', valor: 'Propiedad' };
@@ -79,6 +80,7 @@ function construir(app) {
   const geo = new RoundedBoxGeometry(0.96, 1, 0.96, 2, 0.08);
   geo.translate(0, 0.5, 0);
   texturaAtlas();
+  neutro = app.luz.neutro(ENV);
   const geosTapa = [];
   piezas = ELEMENTOS.map((e, i) => {
     const base = posicion(e);
@@ -141,7 +143,7 @@ function aplicar() {
       }
     }
     if (est.esferas) p.objetivo = 0.12;
-    p.cuerpo.material.color.set(c);
+    p.cuerpo.material.color.set(c).multiply(neutro);
     p.esfera.visible = est.esferas && !!e.rc;
     if (p.esfera.visible) p.esfera.scale.setScalar((e.rc / 100) * 0.42);
   });
