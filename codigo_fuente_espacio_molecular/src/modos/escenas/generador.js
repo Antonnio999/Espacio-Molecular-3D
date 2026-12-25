@@ -3,76 +3,17 @@
 import * as THREE from 'three';
 import { h, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
-import { cierre, taller, cajaDe } from './taller.js';
-import { montar, fuego, azar } from './reac_comun.js';
+import { cierre, cajaDe } from './taller.js';
+import { montar } from './reac_comun.js';
 import { ampolleta, mesa } from '../../piezas.js';
 import { crearPaisaje } from '../../paisaje.js';
-import { TX, hidro, generador } from './centrales.js';
+import { TX, DE, POLEA, generador } from './centrales.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { CENTRALES, F_MAX, voltaje, amplitud } from './energia_calc.js';
 
 const DUR = 12; // cuánto dura la vuelta de la animación
 const MINI = { hidro: ['H', 'O'], eolica: ['N', 'O'], termica: ['C', 'O'], nuclear: ['U'], geotermica: ['Si', 'O'] };
-
-// rueda con paletas (la turbina de agua o de vapor)
-function rueda(tl, g, x, y) {
-  const r = new THREE.Group(); r.position.set(x, y, 0.2); g.add(r);
-  const m = tl.mat({ color: '#8A93A3', metalness: 0.65, roughness: 0.35 });
-  tl.cil(0.28, 0.5, m, 0, 0, 0, r).rotation.x = Math.PI / 2;
-  for (let i = 0; i < 8; i++) { const p = new THREE.Group(); p.rotation.z = i * Math.PI / 4; r.add(p); tl.caja(0.22, 0.85, 0.35, m, 0, 0.66, 0, p); }
-  return r;
-}
-// partículas que van de un punto a otro (agua o vapor)
-function chorro(tl, g, a, b, n, m, r = 0.12, ancho = 0.3) {
-  const bolas = Array.from({ length: n }, () => tl.bola(r, m, 0, 0, 0, g));
-  return (fase, visible) => bolas.forEach((o, i) => {
-    const t = (fase + i / n) % 1;
-    o.visible = visible;
-    o.position.set(a[0] + (b[0] - a[0]) * t + (azar(i, 1) - 0.5) * ancho, a[1] + (b[1] - a[1]) * t + (azar(i, 2) - 0.5) * ancho, a[2] ?? 0.45);
-  });
-}
-
-/* cada fuente devuelve { giro(angulo), mover(reloj, andando), salir() }: detenida, nada corre ni cae */
-const FUENTES = {
-  hidro: (tl, g, app) => hidro(app, g),
-  eolica(tl, g) {
-    tl.cil(0.14, 3.0, tl.mat({ color: '#E9ECF1' }), TX, -1.5, -0.1, g, { rb: 0.28 });
-    const r = new THREE.Group(); r.position.set(TX, 0, 0.3); g.add(r);
-    const m = tl.mat({ color: '#F4F6FA', roughness: 0.4 }), borde = tl.mat({ color: '#8A93A3' });
-    tl.bola(0.24, borde, 0, 0, 0.1, r);
-    for (let i = 0; i < 3; i++) { const p = new THREE.Group(); p.rotation.z = i * 2 * Math.PI / 3; r.add(p); tl.caja(0.34, 2.0, 0.08, m, 0.05, 1.15, 0, p); tl.caja(0.06, 2.0, 0.1, borde, 0.24, 1.15, 0, p); }
-    const viento = chorro(tl, g, [TX - 2.6, 1.6], [TX - 1.1, 1.6], 4, tl.mat({ color: '#8FC4E8' }), 0.1, 0.2);
-    const viento2 = chorro(tl, g, [TX - 2.6, -0.8], [TX - 1.1, -0.8], 4, tl.mat({ color: '#8FC4E8' }), 0.1, 0.2);
-    return { giro: (q) => { r.rotation.z = -q; }, mover: (t, v) => { viento(t * 0.9, v); viento2(t * 0.9 + 0.4, v); } };
-  },
-  termica(tl, g) {
-    tl.caja(1.7, 1.5, 1.1, tl.mat({ color: '#7A4A3A', roughness: 0.9 }), TX - 1.9, -1.5, -0.2, g);
-    tl.cil(0.22, 1.9, tl.mat({ color: '#9A6B5B' }), TX - 2.4, 0.2, -0.4, g);
-    const llama = fuego(tl, ['#F08A24', '#F4C542', '#E0571F'], TX - 1.75, -2.1, 0.5, 0.7, g);
-    const humo = chorro(tl, g, [TX - 2.4, 1.3, -0.4], [TX - 2.0, 2.7, -0.4], 8, tl.mat({ color: '#6A7080', transparent: true, opacity: 0.75, depthWrite: false }), 0.24);
-    const r = rueda(tl, g, TX, -0.3);
-    const vapor = chorro(tl, g, [TX - 1.5, -0.6], [TX - 0.7, 0.3], 9, tl.mat({ color: '#DDE6F0', transparent: true, opacity: 0.9 }));
-    return { giro: (q) => { r.rotation.z = -q; }, mover: (t, v) => { llama.vivir(t * 2, v ? 1 : 0); humo(t * 0.4, v); vapor(t * 1.1, v); } };
-  },
-  nuclear(tl, g) {
-    const hormigon = tl.mat({ color: '#D9D5CB', roughness: 0.9 });
-    tl.cil(1.05, 1.5, hormigon, TX - 1.9, -1.5, -0.3, g);
-    tl.bola(1.05, hormigon, TX - 1.9, -0.75, -0.3, g);
-    const nucleo = tl.bola(0.33, tl.mat({ color: '#6FE06F', emissive: new THREE.Color('#1E9E3A'), emissiveIntensity: 1 }), TX - 1.9, -1.45, 0.8, g);
-    const r = rueda(tl, g, TX, -0.3);
-    const vapor = chorro(tl, g, [TX - 1.3, -0.4, 0.8], [TX - 0.7, 0.3], 9, tl.mat({ color: '#DDE6F0', transparent: true, opacity: 0.9 }));
-    return { giro: (q) => { r.rotation.z = -q; }, mover: (t, v) => { nucleo.scale.setScalar(0.33 * (v ? 1 + 0.12 * Math.sin(t * 7) : 1)); vapor(t * 1.1, v); } };
-  },
-  geotermica(tl, g) {
-    tl.caja(3.6, 0.55, 1.2, tl.mat({ color: '#8A6A4A', roughness: 1 }), TX - 0.9, -2.0, -0.3, g);
-    tl.caja(3.6, 0.45, 1.2, tl.mat({ color: '#E0571F', emissive: new THREE.Color('#9A2A00'), emissiveIntensity: 0.8 }), TX - 0.9, -2.55, -0.3, g);
-    tl.cil(0.16, 1.9, tl.mat({ color: '#C9D1DE', metalness: 0.7 }), TX - 1.3, -1.15, 0.45, g);
-    const r = rueda(tl, g, TX, -0.3);
-    const vapor = chorro(tl, g, [TX - 1.3, -0.2, 0.75], [TX - 0.65, 0.3], 9, tl.mat({ color: '#DDE6F0', transparent: true, opacity: 0.9 }));
-    return { giro: (q) => { r.rotation.z = -q; }, mover: (t, v) => vapor(t * 1.0, v) };
-  },
-};
 
 export function escenaGenerador(app, grupo) {
   const caja = cajaDe(-8.0, -3.9, 6.6, 3.7);
@@ -96,7 +37,7 @@ export function escenaGenerador(app, grupo) {
   const eQuieto = rotulo(tl, 'quieto: sin corriente', 2.6, -3.0, { prio: 3, extra: COLOR_ROJO });
 
   /* ---------- controles ---------- */
-  let actual = CENTRALES[0], f = 1, sub = null, tls = null, obj = null, ultimo = 0, reloj = 0, quietoT = 0, comunT = 0, vPrevio = null;
+  let actual = CENTRALES[0], f = 1, sub = null, obj = null, ultimo = 0, reloj = 0, quietoT = 0, comunT = 0, vPrevio = null;
   const vistas = new Set();
   const rep = reproductor({ pasos: [{ t: 'Girando', dur: DUR }], accion: { texto: 'Hacer girar', icono: IC.play } });
   const graf = graficoVivo(app, { titulo: 'Voltaje del generador', ejeX: 'segundos', ejeY: 'voltaje (%)', x: [0, DUR], y: [-120, 120], series: [{ nombre: 'voltaje', color: '#1E6BFF' }], unidad: '%', decimales: 0, puedeExplorar: () => !rep.estado().andando });
@@ -108,13 +49,13 @@ export function escenaGenerador(app, grupo) {
     h('div', { 'data-dock': '' }, car), des, h('div', { 'data-dock': '' }, rep), datos,
     texto('La corriente cambia de sentido en cada media vuelta: es <b>corriente alterna</b>. El voltaje se muestra como porcentaje del máximo de este modelo.', 'suave'));
 
-  const quitarCentral = () => { if (sub) { liberarGrupo(app, sub); tls.salir(); if (obj.salir) obj.salir(); } };
+  const quitarCentral = () => { if (sub) { liberarGrupo(app, sub); obj.salir(); } };
   function poner(id) {
     actual = CENTRALES.find((c) => c.id === id);
     vistas.add(id);
     quitarCentral();
-    sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
-    obj = FUENTES[id](tls, tls.raiz, app);
+    sub = new THREE.Group(); tl.raiz.add(sub);
+    obj = DE[id](app, sub);
     car.poner(id);
     escribir(tl, eTit, actual.n);
     escribir(tl, eEne, actual.energia);
@@ -131,7 +72,7 @@ export function escenaGenerador(app, grupo) {
       reloj += dt;
       const t = e.t, V = Math.round(voltaje(f, t)) || 0, andando = e.andando && f > 0;
       iman.rotation.z = -2 * Math.PI * f * t;
-      obj.giro(2 * Math.PI * f * t * 0.6);
+      obj.giro(2 * Math.PI * f * t * POLEA.iman / POLEA.rueda); // lo que da la correa: 0,6 vueltas por cada una del imán
       obj.mover(f > 0 ? reloj * f * 0.7 : 0, andando);
       aguja.rotation.z = -V / 100 * 0.9;
       const b = Math.abs(V) / 100;

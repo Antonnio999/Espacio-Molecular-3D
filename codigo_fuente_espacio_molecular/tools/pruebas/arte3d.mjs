@@ -11,6 +11,8 @@
 //     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados,
 //   - una pieza del laboratorio (src/piezas.js) pasa su tope de triángulos o de dibujos, tiene un número roto, no queda apoyada, o al
 //     salir de la escena deja algo sin soltar; o un líquido se sale de su envase, no hace menisco o marca otra altura,
+//   - en una central del generador algo se mueve, corre o brilla con el imán quieto; la turbina no calza con la correa; o al cambiar de
+//     central queda algo sin soltar,
 //   - el velo de aire se puede tocar o aleja la cámara, o las copias de una malla no siguen a sus objetos.
 import './sin-navegador.mjs'; // el paisaje pregunta al cargarse si está en un celular
 import * as THREE from 'three';
@@ -22,6 +24,7 @@ import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import * as L from '../../src/piezas.js';
 import { nube as bolitasNube } from '../../src/modos/escenas/reac_comun.js';
+import { DE as CENTRAL, POLEA, generador } from '../../src/modos/escenas/centrales.js';
 
 let n = 0; const fallas = [];
 const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
@@ -267,6 +270,23 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');
 }
+
+/* ---------- 8. las centrales del generador ---------- */
+// todo lo que se ve en un instante: dónde está cada malla, sus copias, los colores que corren y cuánto brilla
+const foto = (g) => { g.updateMatrixWorld(true); const L = []; g.traverseVisible((q) => { if (q.isMesh) L.push([...q.matrixWorld.elements, ...(q.isInstancedMesh ? q.instanceMatrix.array.slice(0, q.count * 16) : []), ...(q.geometry.attributes.color?.usage === THREE.DynamicDrawUsage ? q.geometry.attributes.color.array.slice(0, 60) : []), q.material.emissiveIntensity || 0].map((x) => Math.round(x * 1e4)).join()); }); return L.join('|'); };
+ok(Math.abs(POLEA.iman / POLEA.rueda - 0.6) < 1e-9, 'las poleas dan 0,6 vueltas de turbina por cada una del imán');
+for (const [id, hacer] of Object.entries(CENTRAL)) {
+  const g = new THREE.Group(), c = hacer({ ambiente: { t: 0 } }, g); c.giro(0); c.mover(0, false); const quieta = foto(g), dib = cuantas(g);
+  for (const t of [0.4, 3.7, 11]) c.mover(t, false);
+  ok(foto(g) === quieta, `${id}: con el imán quieto nada se mueve, corre ni brilla`);
+  c.giro(1); c.mover(1, true); const a = foto(g), n1 = triObj(g), d1 = cuantas(g); c.giro(2); c.mover(1.6, true); ok(a !== quieta && foto(g) !== a && d1 > dib - 1, `${id}: al girar, sí`);
+  c.giro(0); c.mover(5, false); ok(foto(g) === quieta, `${id}: al detenerse queda igual que al empezar`);
+  ok(n1 <= 26000 && d1 <= 20, `${id}: ${n1} triángulos en ${d1} dibujos (topes 26.000 y 20)`);
+  const cosas = new Set(); g.traverse((q) => { if (q.isMesh) { cosas.add(q.geometry); cosas.add(q.material); } }); let sueltas = 0; cosas.forEach((x) => x.addEventListener('dispose', () => { x.yaSuelta = true; })); c.salir(); cosas.forEach((x) => { if (!x.yaSuelta) sueltas++; });
+  ok(!sueltas, `${id}: al cambiar de central suelta todo lo suyo (${sueltas} sin soltar)`);
+}
+{ const g = new THREE.Group(), K = F.crearPaisaje({ ambiente: { t: 0 } }), o = generador(K, g); ok(triObj(g) <= 20000 && cuantas(g) <= 4 && o.iman.position.y === -0.3 && o.aguja.position.x === 4.4, `generador: ${triObj(g)} triángulos en ${cuantas(g)} dibujos`); K.dispose(); }
+ok(!/e5484d/i.test(readFileSync(new URL('modos/escenas/centrales.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en las centrales');
 
 console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);
 process.exit(fallas.length ? 1 : 0);
