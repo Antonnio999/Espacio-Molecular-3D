@@ -99,14 +99,33 @@ export function conFondo(pieza) {
 }
 
 /* ---------- perfiles torneados (radio, altura) ---------- */
-// cada uno sube por fuera, da la vuelta en el borde y baja por dentro hasta el centro del fondo. r: radio, a: alto, g: grosor, f: fondo
+// cada uno sube por fuera, da la vuelta en el borde y baja por dentro hasta el centro del fondo. r: radio, a: alto, g: grosor, f: fondo.
+// Labio, esquinas y hombros se achican con la pieza (k): un vaso de 1 cm de radio no lleva el labio de uno de 4.
+const talla = (r) => Math.min(1, r / 3.5);
+const arco = (R, y0, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI / 2; return [i ? R * Math.sin(t) : 0, y0 + R * (1 - Math.cos(t))]; });
 export const PERFILES = {
-  vaso: (r, a, g, f) => [[0, 0], [r * 0.62, 0], [r - 0.28, 0.03], [r - 0.07, 0.16], [r, 0.42], [r, a - 0.25], [r + 0.07, a - 0.1], [r + 0.09, a],
-    [r - g * 0.35, a + 0.02], [r - g, a - 0.12], [r - g, f + 0.5], [r - g - 0.1, f + 0.14], [r - g - 0.45, f], [0, f]],
+  vaso: (r, a, g, f) => { const k = talla(r); return [[0, 0], [r * 0.62, 0], [r - 0.28 * k, 0.03 * k], [r - 0.07 * k, 0.16 * k], [r, 0.42 * k], [r, a - 0.25 * k], [r + 0.07 * k, a - 0.1 * k], [r + 0.09 * k, a],
+    [r - g * 0.35, a + 0.02 * k], [r - g, a - 0.12 * k], [r - g, f + 0.5 * k], [r - g - 0.1 * k, f + 0.14 * k], [r - g - 0.45 * k, f], [0, f]]; },
   // Erlenmeyer: cuerpo cónico y cuello angosto
-  matraz: (r, a, g, f) => { const c = r * 0.3; return [[0, 0], [r * 0.7, 0], [r - 0.22, 0.05], [r, 0.4], [c + 0.2, a * 0.62], [c, a * 0.7], [c, a - 0.22], [c + 0.12, a - 0.07], [c + 0.15, a],
-    [c - g * 0.35, a + 0.02], [c - g, a - 0.2], [c - g, a * 0.7], [c + 0.2 - g, a * 0.62], [r - g, f + 0.45], [r - g - 0.25, f + 0.06], [r * 0.7, f], [0, f]]; },
+  matraz: (r, a, g, f) => { const c = r * 0.3, k = talla(r), y1 = f + 0.45 * k, r1 = r + (c + 0.2 * k - r) * (y1 - 0.4 * k) / (a * 0.62 - 0.4 * k) - g; return [[0, 0], [r * 0.7, 0], [r - 0.22 * k, 0.05 * k], [r, 0.4 * k], [c + 0.2 * k, a * 0.62], [c, a * 0.7], [c, a - 0.22 * k], [c + 0.12 * k, a - 0.07 * k], [c + 0.15 * k, a],
+    [c - g * 0.35, a + 0.02 * k], [c - g, a - 0.2 * k], [c - g, a * 0.7], [c + 0.2 * k - g, a * 0.62], [r1, y1], [Math.min(r1 - 0.02 * k, r - g - 0.25 * k), f + 0.06 * k], [r * 0.7, f], [0, f]]; },
   // probeta: angosta y alta, con pie ancho
   probeta: (r, a, g, f) => [[0, 0], [r + 1.1, 0], [r + 1.1, 0.3], [r + 0.55, 0.55], [r, 1.5], [r, a - 0.2], [r + 0.06, a - 0.08], [r + 0.08, a],
     [r - g * 0.35, a + 0.02], [r - g, a - 0.1], [r - g, f + 0.4], [r - g - 0.1, f + 0.08], [0, f]],
+  // tubo de ensayo: el fondo es media esfera por fuera y por dentro (no lleva fondo grueso)
+  tubo: (r, a, g) => { const k = talla(r); return [...arco(r, 0), [r, a - 0.3 * k], [r + 0.16 * k, a - 0.08 * k], [r + 0.18 * k, a], [r - g * 0.35, a + 0.02 * k], [r - g, a - 0.16 * k], ...arco(r - g, g).reverse()]; },
+  // los cuatro envases de la casa y del estante: botella de cuello angosto, frasco de boca ancha, frasco de botica y bidón con cintura
+  botella: (r, a, g, f) => { const c = r * 0.32, k = talla(r); return [[0, 0], [r * 0.8, 0], [r - 0.12 * k, 0.05 * k], [r, 0.4 * k], [r, a * 0.56], [r * 0.93, a * 0.64], [r * 0.68, a * 0.74], [c * 1.15, a * 0.83], [c, a * 0.88], [c, a - 0.2 * k], [c + 0.1 * k, a - 0.06 * k], [c + 0.1 * k, a],
+    [c - g * 0.4, a + 0.01 * k], [c - g, a - 0.15 * k], [c - g, a * 0.88], [r * 0.68 - g, a * 0.73], [r * 0.93 - g, a * 0.63], [r - g, a * 0.55], [r - g, f + 0.4 * k], [r - g - 0.2 * k, f + 0.05 * k], [0, f]]; },
+  frasco: (r, a, g, f) => { const c = r * 0.8, k = talla(r); return [[0, 0], [r * 0.84, 0], [r - 0.12 * k, 0.06 * k], [r, 0.45 * k], [r, a * 0.74], [r * 0.95, a * 0.81], [c, a * 0.87], [c, a - 0.12 * k], [c + 0.06 * k, a],
+    [c - g * 0.4, a + 0.01 * k], [c - g, a - 0.1 * k], [c - g, a * 0.86], [r * 0.95 - g, a * 0.8], [r - g, a * 0.73], [r - g, f + 0.4 * k], [r - g - 0.2 * k, f + 0.05 * k], [0, f]]; },
+  botica: (r, a, g, f) => { const c = r * 0.42, k = talla(r); return [[0, 0], [r * 0.84, 0], [r - 0.12 * k, 0.06 * k], [r, 0.45 * k], [r, a * 0.5], [r * 0.95, a * 0.6], [r * 0.8, a * 0.68], [r * 0.56, a * 0.74], [c, a * 0.78], [c, a * 0.93], [c + 0.35 * k, a * 0.95], [c + 0.35 * k, a],
+    [c - g * 0.4, a + 0.01 * k], [c - g, a * 0.95], [c - g, a * 0.77], [r * 0.8 - g, a * 0.67], [r * 0.95 - g, a * 0.59], [r - g, a * 0.49], [r - g, f + 0.4 * k], [r - g - 0.2 * k, f + 0.05 * k], [0, f]]; },
+  bidon: (r, a, g, f) => { const c = r * 0.36, k = talla(r); return [[0, 0], [r * 0.86, 0], [r - 0.12 * k, 0.06 * k], [r, 0.5 * k], [r, a * 0.42], [r * 0.86, a * 0.53], [r * 0.84, a * 0.62], [r * 0.9, a * 0.71], [r * 0.74, a * 0.81], [c, a * 0.87], [c, a],
+    [c - g, a], [c - g, a * 0.87], [r * 0.74 - g, a * 0.8], [r * 0.9 - g, a * 0.7], [r * 0.84 - g, a * 0.62], [r * 0.86 - g, a * 0.53], [r - g, a * 0.41], [r - g, f + 0.45 * k], [r - g - 0.2 * k, f + 0.05 * k], [0, f]]; },
 };
+// la pared por dentro de un envase, del centro del fondo a la boca: por ahí se acomoda el líquido
+export function pared(perfil) {
+  let borde = 0; perfil.forEach(([, y], i) => { if (y > perfil[borde][1]) borde = i; });
+  return perfil.slice(borde + 1).reverse();
+}

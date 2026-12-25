@@ -5,7 +5,8 @@ import { GEO, matElemento, matColor, ponerCilindro, spriteSimbolo, spriteTexto, 
 import { colorDe } from '../../quimica.js';
 import { especie, REACC, atomosDe } from './reac_datos.js';
 import { taller, v3 } from './taller.js';
-import { vidrio, agua, suave } from './util.js';
+import { suave } from './util.js';
+import { vasoPrecipitado } from '../../piezas.js';
 
 // cada escena: sus mallas, tope de giro (son vistas con carteles) y encuadre en lo que dejan libre los recuadros
 export function montar(app, grupo, caja, dir = [0, 0.14, 1], grados = 65) {
@@ -165,24 +166,18 @@ export function reordenar(padre, id, lugares, escala = 0.55) {
 export { atomosDe };
 
 /* ---------- materiales de laboratorio ---------- */
-// vaso de vidrio con líquido; el origen está en la base. liquido(nivel 0–1, color, opacidad)
+// vaso de precipitado con líquido (src/piezas.js); el origen está en la base. liquido(nivel 0–1, color, opacidad)
 export function vaso(tl, x, y, r, alto, padre = tl.raiz) {
-  const g = new THREE.Group(); g.position.set(x, y, 0); padre.add(g);
-  const borde = tl.mat({ color: '#9FB6CF', roughness: 0.15, metalness: 0.2 });
-  const matL = tl.guardar(agua('#8CC4F0', 0.4));
-  const liq = tl.cil(r * 0.95, 1, matL, 0, 0.5, 0, g); liq.renderOrder = 2;
-  const pared = tl.cil(r, alto, tl.guardar(vidrio()), 0, alto / 2, 0, g, { abierto: true }); pared.renderOrder = 3;
-  const aro = tl.toro(r, 0.045, borde, 0, alto, 0, g); aro.rotation.x = Math.PI / 2;
-  const base = tl.toro(r, 0.045, borde, 0, 0.02, 0, g); base.rotation.x = Math.PI / 2;
+  const { g, liq, fondo } = vasoPrecipitado(tl, { r, alto, x, y, padre });
   return {
     g,
     liquido(nivel, color, op) {
-      const h = Math.max(0.001, alto * nivel);
-      liq.scale.y = h; liq.position.y = h / 2 + 0.03; liq.visible = nivel > 0.002;
-      if (color) matL.color.set(color);
-      if (op !== undefined) matL.opacity = op;
+      liq.malla.visible = nivel > 0.002;
+      liq.nivel(Math.max(fondo + 0.01, alto * nivel + 0.03));
+      if (color) liq.mat.color.set(color);
+      if (op !== undefined) liq.mat.opacity = op;
     },
-    mat: matL,
+    mat: liq.mat,
   };
 }
 

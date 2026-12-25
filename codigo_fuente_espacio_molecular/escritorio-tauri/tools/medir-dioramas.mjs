@@ -1,8 +1,9 @@
-// Los dioramas de la Oleada 2 (1.4.1), vista por vista, SIN abrir ventanas (Edge sin pantalla): captura y medidas de cada uno.
+// Los dioramas (Oleada 2) y los experimentos (Oleada 3) de la 1.4.1, vista por vista, SIN abrir ventanas (Edge sin pantalla): captura y medidas de cada uno.
 //   - cuánto de la zona libre ocupa el contenido (sin contar el decorado ni los letreros): meta, 60 % del ancho o del alto
 //   - llamadas de dibujo y triángulos: hasta 100 y 60.000 en escritorio, 60 y 30.000 en celular
 //
 //   node tools/medir-dioramas.mjs --salida=pv-o2-ocupa                     (antes: node ../tools/build.mjs)
+//   --lista=lab                  las escenas de laboratorio (sin esto, los dioramas); --lista=todo, ambas
 //   --vistas=salar,planta        solo esas (por su nombre o el de su sección)
 //   --tamanos=1366x768,390x844   --temas=claro,noche   --tactil=si (celular de verdad: formas livianas)
 //   --limpia=si                  sin interfaz ni letreros (para mirar las siluetas)
@@ -22,8 +23,9 @@ const TAMANOS = arg('tamanos', '1366x768,1920x1080,844x390,390x844').split(',').
 const TEMAS = arg('temas', 'claro').split(','), QUE = arg('vistas', '').split(',').filter(Boolean);
 const LIMPIA = si('limpia'), DOCENTE = si('docente'), TACTIL = si('tactil');
 
-// [nombre, sección, pasos]: un texto aprieta ese botón, { mes } mueve el deslizador, { t } deja el reproductor en ese segundo y { ms } espera
-const VISTAS = [
+// [nombre, sección, pasos]: un texto aprieta ese botón, { mes } mueve el deslizador, { t } deja el reproductor en ese segundo,
+// { js } corre eso en la página y { ms } espera
+const DIORAMAS = [
   ['salar', 'entorno-litio', []], ['salar-mes7', 'entorno-litio', [{ mes: 7 }]], ['salar-mes17', 'entorno-litio', [{ mes: 17 }]],
   ['planta', 'entorno-litio', ['2 · Planta']], ['bateria', 'entorno-litio', ['3 · Batería']],
   ['invernadero', 'cotidianas-atmosfera', []], ['invernadero-doble', 'cotidianas-atmosfera', ['El doble', { ms: 600 }]], ['lluvia', 'cotidianas-atmosfera', ['Lluvia ácida', { t: 9 }]], ['lluvia-fin', 'cotidianas-atmosfera', ['Lluvia ácida', { t: 10.5 }]],
@@ -32,7 +34,18 @@ const VISTAS = [
   ['tierra', 'vida-tierra', []], ['tierra-oceano', 'vida-tierra', ['Océano']], ['tierra-aire', 'vida-tierra', ['Aire']],
   ['traza', 'vida-traza', []], ['recursos', 'vida-recursos', []],
   ['riesgos-rayo', 'cargas-riesgos', []], ['riesgos-auto', 'cargas-riesgos', [{ carrusel: 1 }]], ['riesgos-bencina', 'cargas-riesgos', [{ carrusel: 2 }]],
-].filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);
+];
+const LAB = [
+  ['neutra', 'cotidianas-neutralizacion', []], ['neutra-fin', 'cotidianas-neutralizacion', [{ js: `for (let i = 0; i < 6; i++) [...document.querySelectorAll('#barra button')].find((b) => /siguiente vaso/.test(b.textContent))?.click()` }, { ms: 1500 }]], ['neutra-gotas', 'cotidianas-neutralizacion', [{ vista: 1 }, { ms: 900 }]],
+  ['evidencias', 'cotidianas-evidencias', []], ['evidencias-fin', 'cotidianas-evidencias', [{ t: 99 }]],
+  ['pila', 'generacion-pila', []], ['pila-anda', 'generacion-pila', [{ t: 5 }]],
+  ['mol', 'estequiometria-mol', []], ['mol-convertir', 'estequiometria-mol', [{ vista: 1 }]],
+  ['rendimiento', 'estequiometria-rendimiento', []], ['rendimiento-medio', 'estequiometria-rendimiento', [{ t: 6 }]], ['rendimiento-fin', 'estequiometria-rendimiento', [{ t: 99 }]],
+  ['casa', 'nomenclatura-casa', []], ['zoom', 'sustancias-zoom', []], ['arbol', 'nomenclatura-formacion', []], ['arbol-fin', 'nomenclatura-formacion', [{ t: 99 }]],
+  ['conserva', 'conservacion-abierto', []], ['conserva-fin', 'conservacion-abierto', [{ t: 99 }]], ['datos', 'conservacion-datos', []],
+];
+const LISTA = arg('lista', '');
+const VISTAS = (LISTA === 'lab' ? LAB : LISTA === 'todo' ? [...DIORAMAS, ...LAB] : DIORAMAS).filter(([n, s]) => (!QUE.length ? !s.startsWith('cargas') : QUE.includes(n) || QUE.includes(s))).filter(([, , p]) => !DOCENTE || !p.length);
 
 fs.mkdirSync(SALIDA, { recursive: true });
 const nav = await abrirEdge({ aqui: AQUI, pagina: path.resolve(AQUI, '..', arg('archivo', 'dist/Espacio_Molecular_3D.html')), puerto: Number(arg('puerto', '9339')), prefijo: 'dioramas', tactil: TACTIL });
@@ -45,6 +58,8 @@ async function paso(p) {
   if (typeof p === 'string') return c.eval(`(()=>{const t=${JSON.stringify(p)}; const b=[...document.querySelectorAll('#panel button, #barra button, #arribaCentro button')].find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t); if(!b) throw new Error('no está '+t); b.click();})()`);
   if (p.mes !== undefined) return c.eval(`(()=>{const e=document.querySelector('input[aria-label=Mes]'); e.value=${p.mes}; e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   if (p.t !== undefined) { await esperar(500); return c.eval(`document.querySelector('.reproductor').fijar(${p.t})`); }
+  if (p.vista !== undefined) return c.eval(`(()=>{const g=document.querySelector('#barra [data-vistas]')||document.querySelector('#barra .seg, #barra .chips, #panel .seg'); if(!g||!g.children[${p.vista}]) throw new Error('no hay vista ${p.vista}'); g.children[${p.vista}].click();})()`);
+  if (p.js) return c.eval(`(()=>{${p.js}})()`);
   if (p.carrusel) return c.eval(`__em3d.carrusel.paso(${p.carrusel})`);
   return esperar(p.ms);
 }

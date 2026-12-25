@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { LIVIANO } from './dispositivo.js';
 import { microtex } from './microtex.js';
-import { PERFILES, acabado, orillar, vidrio, conFondo } from './arte3d.js';
+import { PERFILES, pared, acabado, orillar, vidrio, conFondo } from './arte3d.js';
 
 /* ---------- estado común: calidad del vidrio y de las sombras ---------- */
 // transmisión (vidrio que refracta lo de atrás): apagada desde la 1.4.1. Obligaba a dibujar la escena dos veces y se perdía en las
@@ -59,7 +59,7 @@ export function crearPiezas(app) {
   const guardar = (x) => { des.push(x); return x; };
   const geo = (clave, hacer) => { if (!cacheGeo.has(clave)) cacheGeo.set(clave, guardar(hacer())); return cacheGeo.get(clave); };
   const mat = (clave, hacer) => { if (!cacheMat.has(clave)) cacheMat.set(clave, guardar(hacer())); return cacheMat.get(clave); };
-  const seg = LIVIANO ? 28 : 56;
+  const seg = LIVIANO ? 24 : 40;
 
   /* ----- materiales ----- */
   const M = {
@@ -193,4 +193,256 @@ export function crearPiezas(app) {
   };
   vivas.add(P);
   return P;
+}
+
+/* ====================================================================================================================
+   EL LABORATORIO (1.4.1): los instrumentos que comparten las escenas. Cada función recibe un «dueño» con guardar() (el taller
+   de la escena, tl, o una fábrica P de crearPiezas): ahí queda anotado todo lo que hay que soltar al salir.
+   Reglas: ninguna graduación lleva números (sería inventar un volumen), el líquido hace menisco hacia abajo y nada adelanta
+   el resultado: lo encendido, lo caliente y lo que burbujea lo pide siempre la escena.
+   ==================================================================================================================== */
+const SEG = LIVIANO ? 24 : 40;
+const lados = (r) => (r < 0.6 ? Math.round(SEG * 0.7) : SEG); // lo chico no necesita tantos
+export const torno = (perfil, seg = SEG) => new THREE.LatheGeometry(perfil.map(([x, y]) => V2(x, y)), seg);
+const suave = (x, a, b) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+// lo que varias piezas de una misma escena comparten (una forma, un material): se hace una vez y se suelta con ella
+const COMUN = new WeakMap();
+function comun(tl, clave, hacer) {
+  if (!COMUN.has(tl)) COMUN.set(tl, new Map());
+  const m = COMUN.get(tl);
+  if (!m.has(clave)) { const x = tl.guardar(hacer()); m.set(clave, x); x.addEventListener('dispose', () => m.delete(clave)); }
+  return m.get(clave);
+}
+const enGrupo = (tl, { x = 0, y = 0, z = 0, padre = tl.raiz } = {}) => { const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g); return g; };
+const pieza = (geo, m, padre, x = 0, y = 0, z = 0, orden = 0) => { const o = conFondo(new THREE.Mesh(geo, m)); o.position.set(x, y, z); o.renderOrder = orden; padre.add(o); return o; };
+export const sinToque = (o) => { o.traverse((q) => { q.raycast = () => {}; }); return o; };
+
+/* ---------- varias formas en una sola malla ---------- */
+const _pz = new THREE.Vector3(), _mz = new THREE.Matrix4(), _nz = new THREE.Matrix3(), _qz = new THREE.Quaternion(), _ez = new THREE.Euler(), _sz = new THREE.Vector3();
+/** piezas: [[forma, [x, y, z], [giro x, y, z], escala], …]. Las formas de partida se sueltan; conserva las vetas y el grano (uv). */
+export function juntar(piezas) {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (const [geo, en = [0, 0, 0], giro = [0, 0, 0], escala = 1] of piezas) {
+    const { position: P, normal: N, uv: U } = geo.attributes, v0 = pos.length / 3;
+    _mz.compose(_pz.set(...en), _qz.setFromEuler(_ez.set(...giro)), Array.isArray(escala) ? _sz.set(...escala) : _sz.setScalar(escala)); _nz.getNormalMatrix(_mz);
+    for (let i = 0; i < P.count; i++) {
+      _pz.fromBufferAttribute(P, i).applyMatrix4(_mz); pos.push(_pz.x, _pz.y, _pz.z);
+      _pz.fromBufferAttribute(N, i).applyMatrix3(_nz).normalize(); nor.push(_pz.x, _pz.y, _pz.z);
+      uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
+    }
+    for (let i = 0, n = geo.index ? geo.index.count : P.count; i < n; i++) idx.push(v0 + (geo.index ? geo.index.getX(i) : i));
+    geo.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [k, v, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+  g.setIndex(idx);
+  return g;
+}
+// caja de bordes redondeados con pocas caras (108 triángulos) y un tubo por un camino
+export const cajita = (w, a, d, r = Math.min(w, a, d) * 0.18) => new RoundedBoxGeometry(w, a, d, 1, Math.min(r, w / 2 - 1e-3, a / 2 - 1e-3, d / 2 - 1e-3));
+export const manga = (puntos, r, n = LIVIANO ? 6 : 10, pasos = puntos.length * 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos.map((p) => new THREE.Vector3(...p))), pasos, r, n, false);
+
+/* ---------- formas de vidrio ---------- */
+// el pico de un vaso: el labio se estira hacia un lado. LatheGeometry gira desde +z hacia +x: el ángulo se mide igual
+export function geoVaso(r, alto, { grosor = Math.min(0.18, r * 0.055), fondo = Math.min(alto * 0.06, r * 0.11), pico = -1.7, seg = lados(r) } = {}) {
+  const g = torno(PERFILES.vaso(r, alto, grosor, fondo), seg);
+  if (pico === null) return g;
+  const P = g.attributes.position, cae = Math.min(alto * 0.2, r * 0.3);
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), R = Math.hypot(x, z); if (y < alto - cae || R < r * 0.5) continue;
+    let d = Math.abs(Math.atan2(x, z) - pico); d = Math.min(d, 2 * Math.PI - d);
+    const k = Math.exp(-((d / 0.26) ** 2)) * suave(y, alto - cae, alto) * r * 0.17;
+    P.setXYZ(i, x * (1 + k / R), y - k * 0.15, z * (1 + k / R));
+  }
+  return g;
+}
+// rayas de una graduación, sin números: [altura, largo en radianes] sobre una pared recta, a la derecha del frente
+export function geoRayas(r, alturas, { desde = 0.1, grueso = Math.max(0.012, r * 0.016), largo = 0.3 } = {}) {
+  const pos = [], nor = [], idx = [], N = 5;
+  alturas.forEach((y, k) => {
+    const L = largo * (k % 5 === 4 ? 1.7 : 1), v0 = pos.length / 3;
+    for (let i = 0; i <= N; i++) { const a = desde + (L * i) / N, s = Math.sin(a), c = Math.cos(a); for (const dy of [-0.5, 0.5]) { pos.push(s * r, y + dy * grueso, c * r); nor.push(s, 0, c); } }
+    for (let i = 0; i < N; i++) { const a = v0 + i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+const matRaya = (tl) => comun(tl, 'raya', () => new THREE.MeshBasicMaterial({ color: '#7F8FA6', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+
+/* ---------- líquido ---------- */
+// Sigue la pared del envase por dentro (recta, cónica o redonda) y hace menisco: en el borde trepa por el vidrio y al centro queda
+// en su altura, que es donde se lee. g.userData.nivel(h, { cumulo }): h es la altura del centro; cumulo > 0 es un polvo amontonado.
+const MENISCO = [1, 0.97, 0.9, 0.76, 0];
+export function geoLiquido(perfil, seg = SEG) {
+  const P0 = perfil.map(([r, y]) => [r * 0.992, y]), W = P0.length + 1, F = W + MENISCO.length, g = new THREE.BufferGeometry();
+  const pos = new Float32Array(F * (seg + 1) * 3), nor = new Float32Array(pos.length), col = new Float32Array(pos.length), idx = [];
+  for (let f = 0; f < F; f++) for (let j = 0; j <= seg; j++) {
+    const v = (f * (seg + 1) + j) * 3, tono = f < W ? 1 : f === W ? 1.5 : 1.2; // la superficie, un poco más clara que el cuerpo
+    col[v] = col[v + 1] = col[v + 2] = tono;
+    if (f < F - 1 && f !== W - 1 && j < seg) { const a = v / 3, b = a + seg + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  const radio = (y) => { for (let i = 1; i < P0.length; i++) if (y <= P0[i][1]) { const [r0, y0] = P0[i - 1], [r1, y1] = P0[i]; return y1 - y0 < 1e-6 ? r1 : r0 + (r1 - r0) * Math.max(0, (y - y0) / (y1 - y0)); } return P0[P0.length - 1][0]; };
+  const tope = P0[P0.length - 1][1], piso = P0[0][1], filas = Array.from({ length: F }, () => [0, 0]), caras = [];
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  let antes = '';
+  g.userData.radio = radio;
+  g.userData.nivel = (h, { cumulo = 0 } = {}) => {
+    h = Math.min(tope, Math.max(piso + 1e-3, h));
+    const clave = h.toFixed(4) + cumulo; if (clave === antes) return; antes = clave;
+    const R = radio(h), sube = cumulo ? 0 : Math.min(R * 0.1, 0.15, h - piso), borde = Math.min(tope, h + sube), Rb = radio(borde);
+    for (let i = 0; i < W; i++) { const p = P0[Math.min(i, P0.length - 1)], pasa = i === W - 1 || p[1] >= borde; filas[i][0] = pasa ? Rb : p[0]; filas[i][1] = pasa ? borde : p[1]; }
+    MENISCO.forEach((q, i) => { const f = filas[W + i], c = suave(q, 0.72, 1); f[0] = Rb * q; f[1] = cumulo ? h + cumulo * R * (1 - q * q) : h + sube * c * c; });
+    for (let f = 0; f < F - 1; f++) { const dr = filas[f + 1][0] - filas[f][0], dy = filas[f + 1][1] - filas[f][1], L = Math.hypot(dr, dy); caras[f] = f === W - 1 || L < 1e-6 ? null : [dy / L, -dr / L]; }
+    for (let f = 0; f < F; f++) {
+      const a = f && f !== W ? caras[f - 1] : null, b = caras[f] && f !== W - 1 ? caras[f] : null, n = a && b ? [a[0] + b[0], a[1] + b[1]] : a || b || [0, f < W ? -1 : 1], L = Math.hypot(...n) || 1;
+      for (let j = 0; j <= seg; j++) { const t = (j / seg) * Math.PI * 2, s = Math.sin(t), c = Math.cos(t), v = (f * (seg + 1) + j) * 3; pos[v] = filas[f][0] * s; pos[v + 1] = filas[f][1]; pos[v + 2] = filas[f][0] * c; nor[v] = (n[0] / L) * s; nor[v + 1] = n[1] / L; nor[v + 2] = (n[0] / L) * c; }
+    }
+    g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
+  };
+  g.userData.nivel(tope); g.computeBoundingBox(); g.computeBoundingSphere(); // caja del envase lleno: no cambia con el nivel
+  return g;
+}
+/** Líquido dentro de un envase torneado. nivel(h): altura del centro desde la base del envase */
+export function liquido(tl, perfil, { color = '#8CC4F0', opacidad = 0.4, padre = tl.raiz, orden = 2, seg = SEG, solido = false } = {}) {
+  const geo = tl.guardar(geoLiquido(pared(perfil), seg));
+  const mat = tl.guardar(new THREE.MeshStandardMaterial(solido ? { color, roughness: 0.95 }
+    : { color, transparent: true, opacity: opacidad, roughness: 0.06, depthWrite: false, vertexColors: true }));
+  const malla = pieza(geo, mat, padre, 0, 0, 0, solido ? 0 : orden);
+  return { malla, mat, nivel: geo.userData.nivel, radio: geo.userData.radio };
+}
+// lo que va dentro de un líquido (iones, granos, burbujas) se pinta después que él: se ve entero y con su color, no aguado
+export function enLiquido(material) { material.transparent = true; return material; }
+export const ORDEN_DENTRO = 2.5; // renderOrder: el líquido va en 2 y el vidrio de adelante en 3 o 4
+
+/* ---------- vasos, matraces y tubos: { g, … } con el origen en la base ---------- */
+const vidrioDe = (tl, opacidad = 0.22) => comun(tl, 'vidrio' + opacidad, () => vidrio({ opacidad }));
+const medidas = (r, alto) => [Math.min(0.18, r * 0.055), Math.min(alto * 0.06, r * 0.11)]; // grosor y fondo
+export function vasoPrecipitado(tl, { r = 1, alto = 2.2, x = 0, y = 0, z = 0, padre = tl.raiz, opacidad = 0.4, rayas = true, pico = -1.7 } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), [grosor, fondo] = medidas(r, alto);
+  const liq = liquido(tl, PERFILES.vaso(r, alto, grosor, fondo), { padre: g, opacidad, seg: lados(r) });
+  liq.malla.visible = false; // un vaso parte vacío
+  const vid = pieza(comun(tl, `vaso|${r}|${alto}|${pico}`, () => geoVaso(r, alto, { pico })), vidrioDe(tl), g, 0, 0, 0, 3);
+  if (rayas) sinToque(pieza(comun(tl, `rayas|${r}|${alto}`, () => geoRayas(r * 1.004, Array.from({ length: 9 }, (_, i) => alto * (0.2 + i * 0.075)))), matRaya(tl), g, 0, 0, 0, 3.5));
+  g.userData.interior = { radio: r - grosor, base: fondo, alto };
+  return { g, liq, vidrio: vid, fondo };
+}
+export function erlenmeyer(tl, { r = 1.45, alto = 2.8, x = 0, y = 0, z = 0, escala = 1, padre = tl.raiz, color = null, nivel = 0.75, opacidad = 0.4 } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), [grosor, fondo] = medidas(r, alto), perfil = PERFILES.matraz(r, alto, grosor, fondo); g.scale.setScalar(escala);
+  const liq = color ? liquido(tl, perfil, { padre: g, color, opacidad }) : null; if (liq) liq.nivel(nivel);
+  pieza(comun(tl, `matraz|${r}|${alto}`, () => torno(perfil)), vidrioDe(tl), g, 0, 0, 0, 4);
+  return { g, liq, cuello: r * 0.3, alto };
+}
+// tapón de corcho: cónico, entra un poco en la boca. El origen queda en el borde del vidrio
+export const geoCorcho = (r, alto = r * 1.05) => torno([[0, -alto * 0.45], [r * 0.8, -alto * 0.45], [r * 0.86, -alto * 0.4], [r * 1.1, alto * 0.48], [r * 1.04, alto * 0.55], [0, alto * 0.55]]);
+export const corcho = (tl, r, padre) => pieza(comun(tl, 'corcho|' + r, () => geoCorcho(r)), comun(tl, 'corcho', () => new THREE.MeshStandardMaterial({ color: '#B98A55', roughness: 0.95, map: microtex.esmerilado() })), padre);
+/** Globo puesto en una boca de radio r. inflar(k): de 0 (flojo, caído hacia un lado) a 1. El origen queda en el borde del vidrio */
+export const geoGlobo = () => torno(new THREE.SplineCurve([[0.24, 0], [0.32, 0.06], [0.55, 0.2], [0.82, 0.46], [0.97, 0.78], [1, 1.05], [0.93, 1.36], [0.74, 1.64], [0.42, 1.81], [0, 1.86]].map(([x, y]) => V2(x, y))).getPoints(18).map((p) => [Math.max(0, p.x), p.y]));
+export const geoCuelloGlobo = (r) => torno([[r * 1.12, -r * 0.62], [r * 1.24, -r * 0.6], [r * 1.24, -r * 0.46], [r * 1.12, -r * 0.42], [r * 1.12, r * 0.02], [r * 0.95, r * 0.22], [r * 0.6, r * 0.45], [r * 0.5, r * 0.62]]);
+export function globoDeGoma(tl, r, padre, { color = '#D8565A' } = {}) {
+  const g = new THREE.Group(); padre.add(g);
+  const goma = comun(tl, 'goma|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.32, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
+  pieza(comun(tl, 'cuelloGlobo|' + r, () => geoCuelloGlobo(r)), comun(tl, 'gomaFirme|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.45, side: THREE.DoubleSide })), g);
+  const cuerpo = pieza(comun(tl, 'globo', geoGlobo), goma, g, 0, r * 0.4, 0, 5);
+  return {
+    g, cuerpo, goma,
+    // rx, ry: radio y medio alto del globo, en las medidas del envase
+    medir(rx, ry) { const flojo = 1 - suave(rx, r * 0.7, r * 1.5); cuerpo.scale.set(rx, ry * 1.075, rx * (1 - 0.35 * flojo)); cuerpo.rotation.z = -0.75 * flojo; },
+  };
+}
+export function tuboEnsayo(tl, { r = 0.85, alto = 4.5, x = 0, y = 0, z = 0, padre = tl.raiz, vidrioPropio = null, color = null, opacidad = 0.34 } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), grosor = medidas(r, alto)[0], perfil = PERFILES.tubo(r, alto, grosor);
+  const liq = color ? liquido(tl, perfil, { padre: g, color, opacidad }) : null;
+  pieza(comun(tl, `tubo|${r}|${alto}`, () => torno(perfil)), vidrioPropio || vidrioDe(tl), g, 0, 0, 0, 4);
+  return { g, liq, radio: r - grosor, perfil };
+}
+// gradilla de madera: base, dos costados y una tabla con un hoyo por tubo. xs: dónde va cada tubo; el origen, en el mesón
+export function geoGradilla(xs, r, { alto = 2, fondo = r * 2.9, aire = 1.12 } = {}) {
+  const x0 = Math.min(...xs) - r * 2, x1 = Math.max(...xs) + r * 2, ancho = x1 - x0, cx = (x0 + x1) / 2, t = Math.min(0.22, r * 0.26);
+  const tabla = new THREE.Shape([[x0, -fondo / 2], [x1, -fondo / 2], [x1, fondo / 2], [x0, fondo / 2]].map(([x, y]) => V2(x, y)));
+  xs.forEach((x) => { const h = new THREE.Path(); h.absarc(x, 0, r * aire, 0, Math.PI * 2, true); tabla.holes.push(h); });
+  const plancha = new THREE.ExtrudeGeometry(tabla, { depth: t * 0.7, bevelEnabled: true, bevelThickness: t * 0.15, bevelSize: t * 0.15, bevelSegments: 1, curveSegments: LIVIANO ? 8 : 14 });
+  const U = plancha.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * 0.12, U.getY(i) * 0.3); // las vetas, a la escala de la tabla
+  return juntar([
+    [cajita(ancho, t, fondo), [cx, t / 2, 0]], [plancha, [0, alto, 0], [-Math.PI / 2, 0, 0]],
+    [cajita(t, alto, fondo * 0.86), [x0 + t * 0.6, alto / 2, 0]], [cajita(t, alto, fondo * 0.86), [x1 - t * 0.6, alto / 2, 0]],
+  ]);
+}
+export const matMadera = (tl, color) => comun(tl, 'madera|' + color, () => new THREE.MeshStandardMaterial({ ...acabado('madera', color), map: microtex.vetas() }));
+export const matMetal = (tl, nombre = 'metal', color = undefined) => comun(tl, `${nombre}|${color}`, () => new THREE.MeshStandardMaterial({ ...acabado(nombre, color), map: microtex.grano() }));
+export const gradilla = (tl, xs, r, { y = 0, padre = tl.raiz, ...op } = {}) => sinToque(pieza(tl.guardar(geoGradilla(xs, r, op)), matMadera(tl), padre, 0, y));
+
+/* ---------- envases con tapa y etiqueta: 'botella' | 'frasco' | 'botica' | 'bidon' ---------- */
+const TAPA = { botella: [0.42, 0.88, 0.16], frasco: [0.94, 0.86, 0.2], botica: [0.62, 0.9, 0.2], bidon: [0.5, 0.89, 0.16] }; // radio (en radios del envase), dónde parte y cuánto mide (en altos)
+export const geoTapa = (forma, r, alto) => { const [q, desde, mide] = TAPA[forma], R = r * q, h = alto * mide, b = Math.min(R, h) * 0.16, y = alto * desde; return torno([[R * 0.9, y], [R, y], [R, y + h - b], [R - b, y + h], [0, y + h]], lados(r)); };
+const ETIQUETA = { botella: [0.16, 0.48], frasco: [0.2, 0.62], botica: [0.14, 0.44], bidon: [0.1, 0.37] };
+export function geoEtiqueta(forma, r, alto) { const [a, b] = ETIQUETA[forma]; const g = new THREE.CylinderGeometry(r * 1.012, r * 1.012, alto * (b - a), LIVIANO ? 10 : 16, 1, true, -0.95, 1.9); g.translate(0, alto * (a + b) / 2, 0); return g; }
+/** Envase de vidrio (o de plástico, con `pared`). contenido: { color, nivel 0–1, solido, opacidad } · tapa y etiqueta: su color, o null para no ponerla */
+export function envase(tl, { forma = 'frasco', r = 0.5, alto = 1.2, x = 0, y = 0, z = 0, padre = tl.raiz, contenido = null, tapa = '#5B667A', etiqueta = '#F4F1E8', opaco = null } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), [grosor, fondo] = medidas(r, alto), perfil = PERFILES[forma](r, alto, grosor, fondo);
+  let cont = null;
+  if (contenido && !opaco) { cont = liquido(tl, perfil, { padre: g, seg: lados(r), color: contenido.color, opacidad: contenido.opacidad ?? 0.4, solido: contenido.solido }); cont.nivel(alto * (contenido.nivel ?? 0.6), { cumulo: contenido.solido ? 0.18 : 0 }); }
+  const m = opaco ? comun(tl, 'plastico|' + opaco, () => new THREE.MeshStandardMaterial({ color: opaco, roughness: 0.5 })) : vidrioDe(tl);
+  const cuerpo = pieza(comun(tl, `${forma}|${r}|${alto}`, () => torno(perfil, lados(r))), m, g, 0, 0, 0, opaco ? 0 : 3);
+  const capuchon = tapa ? pieza(comun(tl, `tapa|${forma}|${r}|${alto}`, () => geoTapa(forma, r, alto)), comun(tl, 'tapa|' + tapa, () => new THREE.MeshStandardMaterial({ color: tapa, roughness: 0.5 })), g) : null;
+  const papel = etiqueta ? pieza(comun(tl, `etiqueta|${forma}|${r}|${alto}`, () => geoEtiqueta(forma, r, alto)), comun(tl, 'etiqueta|' + etiqueta, () => new THREE.MeshStandardMaterial({ color: etiqueta, roughness: 0.9 })), g) : null;
+  return { g, cuerpo, contenido: cont, tapa: capuchon, etiqueta: papel, perfil };
+}
+
+/* ---------- gotas: gotero, bureta y su soporte. El origen queda en la punta ---------- */
+export const geoGota = () => torno([[0, -1], [0.42, -0.9], [0.78, -0.62], [0.96, -0.2], [0.94, 0.16], [0.72, 0.56], [0.42, 0.96], [0.18, 1.36], [0, 1.6]], LIVIANO ? 12 : 20);
+/** Gota que cuelga de la punta, crece y cae. poner(k, y0, y1): k de 0 a 1; hasta 0,35 cuelga y crece, después cae acelerando */
+export function gota(tl, r = 0.16, { x = 0, z = 0, color = '#8CC4F0', padre = tl.raiz } = {}) {
+  const mat = tl.guardar(new THREE.MeshStandardMaterial({ color, roughness: 0.08, transparent: true, opacity: 0.92 }));
+  const o = pieza(comun(tl, 'gota', geoGota), mat, padre, x, 0, z, ORDEN_DENTRO); o.visible = false;
+  return { malla: o, mat, poner(k, y0, y1) { const c = Math.min(1, k / 0.35), f = Math.max(0, (k - 0.35) / 0.65); o.visible = k > 0 && k < 1; o.scale.setScalar(Math.max(0.001, r * (0.25 + 0.75 * c))); o.position.y = y0 - r * (0.4 + c) + (y1 - y0) * f * f; } };
+}
+export const PERFIL_GOTERO = [[0, 0.02], [0.035, 0], [0.06, 0.04], [0.075, 0.45], [0.16, 0.72], [0.19, 0.85], [0.19, 1.7], [0.15, 1.7], [0.15, 0.86], [0.04, 0.5], [0, 0.46]];
+export const geoPera = () => torno([[0.2, 1.6], [0.25, 1.62], [0.25, 1.78], [0.21, 1.84], [0.3, 2.0], [0.34, 2.24], [0.31, 2.5], [0.2, 2.7], [0, 2.78]]);
+/** Gotero de vidrio con su pera de goma: mide 2,8 a escala 1 */
+export function gotero(tl, { x = 0, y = 0, z = 0, escala = 1, color = '#8CC4F0', opacidad = 0.4, goma = '#3E4A5E', padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }); g.scale.setScalar(escala);
+  const liq = liquido(tl, PERFIL_GOTERO, { padre: g, color, opacidad }); liq.nivel(1.35);
+  pieza(comun(tl, 'gotero', () => torno(PERFIL_GOTERO)), vidrioDe(tl), g, 0, 0, 0, 3);
+  pieza(comun(tl, 'pera', geoPera), comun(tl, 'pera|' + goma, () => new THREE.MeshStandardMaterial({ color: goma, roughness: 0.7 })), g);
+  return { g, liq };
+}
+export const perfilBureta = (r, alto) => [[0, 0.02], [r * 0.18, 0], [r * 0.32, 0.03], [r * 0.4, 0.5], [r * 0.4, 0.86], [r * 0.9, 1.06], [r, 1.2], [r, alto - 0.05], [r * 1.12, alto], [r * 0.9, alto + 0.01], [r * 0.82, alto - 0.06], [r * 0.82, 1.21], [r * 0.7, 1.1], [r * 0.2, 0.9], [0, 0.86]];
+/** Bureta: tubo graduado (rayas, sin números), llave y punta. liq.nivel(h): altura del líquido desde la punta · girar(k): 0 cerrada, 1 abierta */
+export function bureta(tl, { x = 0, y = 0, z = 0, r = 0.24, alto = 3, color = '#8CC4F0', opacidad = 0.4, padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre }), perfil = perfilBureta(r, alto), liq = liquido(tl, perfil, { padre: g, color, opacidad }); liq.nivel(alto * 0.86);
+  pieza(comun(tl, `bureta|${r}|${alto}`, () => torno(perfil)), vidrioDe(tl), g, 0, 0, 0, 3);
+  sinToque(pieza(comun(tl, `rayasBureta|${r}|${alto}`, () => geoRayas(r * 1.03, Array.from({ length: Math.floor((alto - 1.6) / 0.11) }, (_, i) => 1.4 + i * 0.11), { desde: -0.55, grueso: 0.018, largo: 0.55 })), matRaya(tl), g, 0, 0, 0, 3.5));
+  // la llave: un macho cruzado con su manija; cerrada, la manija queda atravesada
+  const llave = new THREE.Group(); llave.position.set(0, 0.68, 0); g.add(llave);
+  pieza(comun(tl, 'llave|' + r, () => { const c = new THREE.CylinderGeometry(r * 0.42, r * 0.5, r * 2.4, 14); return juntar([[c, [0, 0, 0], [Math.PI / 2, 0, 0]], [cajita(r * 2.6, r * 0.5, r * 0.4), [0, 0, r * 1.35]]]); }), comun(tl, 'llave', () => new THREE.MeshStandardMaterial({ color: '#E9EDF3', roughness: 0.45 })), llave);
+  return { g, liq, girar(k) { llave.rotation.z = (Math.PI / 2) * k; } };
+}
+/** Soporte universal: pie, varilla y pinzas. pinzas: [[altura, largo del brazo]] hacia −x (o +x con lado: 1). El origen, en el mesón bajo la varilla */
+export function geoSoporte(alto, pinzas = [], { lado = -1, r = 0.05, pie = [1.5, 1] } = {}) {
+  const piezas = [[cajita(pie[0], 0.13, pie[1], 0.05), [lado * pie[0] * 0.25, 0.065, 0]], [new THREE.CylinderGeometry(r, r, alto, 12), [0, alto / 2, 0]]];
+  for (const [y, largo, boca = 0.24] of pinzas) piezas.push(
+    [cajita(0.24, 0.24, 0.24, 0.05), [0, y, 0]], [new THREE.CylinderGeometry(r * 0.75, r * 0.75, largo - boca, 10), [lado * (largo - boca) / 2, y, 0], [0, 0, Math.PI / 2]],
+    [new THREE.TorusGeometry(boca * 1.08, 0.045, 8, 20, Math.PI * 1.5), [lado * largo, y, 0], [Math.PI / 2, 0, lado < 0 ? Math.PI * 0.25 : Math.PI * 1.25]]);
+  return juntar(piezas);
+}
+export const soporte = (tl, alto, pinzas, { x = 0, y = 0, z = 0, padre = tl.raiz, ...op } = {}) => sinToque(pieza(tl.guardar(geoSoporte(alto, pinzas, op)), matMetal(tl), padre, x, y, z));
+
+/* ---------- embudo con su papel filtro plegado ---------- */
+export const perfilEmbudo = (r, alto, vastago) => { const v = r * 0.14, g = r * 0.05; return [[v * 0.55, 0], [v, 0], [v, vastago], [r, vastago + alto - 0.02], [r * 1.05, vastago + alto], [r * 0.99, vastago + alto + 0.01], [r - g, vastago + alto - 0.03], [v * 0.6, vastago + g], [v * 0.55, 0.01]]; };
+// el papel queda más bajo que el borde del embudo, como se trabaja en el laboratorio: si asoma, el líquido se pasa por fuera
+export function geoPapelFiltro(r, alto, pliegues = 16) {
+  const N = pliegues * 2, pos = [0, 0, 0], idx = [];
+  for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, R = r * (i % 2 ? 0.84 : 0.97); pos.push(Math.sin(a) * R, alto + (i % 2 ? -0.02 : 0.02) * alto, Math.cos(a) * R); idx.push(0, 1 + i, 1 + (i + 1) % N); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const plano = g.toNonIndexed(); g.dispose(); plano.computeVertexNormals(); // cada pliegue con su cara plana
+  return plano;
+}
+/** El origen queda en la punta del vástago. papel: hasta dónde llega respecto del embudo */
+export function embudo(tl, { x = 0, y = 0, z = 0, r = 0.8, alto = 0.75, vastago = 0.55, papel = 0.84, padre = tl.raiz } = {}) {
+  const g = enGrupo(tl, { x, y, z, padre });
+  const filtro = papel ? pieza(tl.guardar(geoPapelFiltro(r * papel, alto * papel)), comun(tl, 'papel', () => new THREE.MeshStandardMaterial({ color: '#FBFAF5', roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.86, depthWrite: false })), g, 0, vastago + 0.03, 0, 2) : null;
+  pieza(tl.guardar(torno(perfilEmbudo(r, alto, vastago))), vidrioDe(tl), g, 0, 0, 0, 4);
+  return { g, papel: filtro, boca: vastago + alto };
 }

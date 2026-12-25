@@ -9,15 +9,18 @@
 //   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más,
 //   - una figura del paisaje (src/paisaje.js) pasa su tope de triángulos, no queda apoyada, sale distinta cada vez o lleva un color
 //     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados,
+//   - una pieza del laboratorio (src/piezas.js) pasa su tope de triángulos o de dibujos, tiene un número roto, no queda apoyada, o al
+//     salir de la escena deja algo sin soltar; o un líquido se sale de su envase, no hace menisco o marca otra altura,
 //   - el velo de aire se puede tocar o aleja la cámara, o las copias de una malla no siguen a sus objetos.
 import './sin-navegador.mjs'; // el paisaje pregunta al cargarse si está en un celular
 import * as THREE from 'three';
 import { readFileSync, readdirSync } from 'node:fs';
-import { azar, PERFILES, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
+import { azar, PERFILES, pared, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
+import * as L from '../../src/piezas.js';
 
 let n = 0; const fallas = [];
 const ok = (cond, txt) => { n++; if (!cond) { fallas.push(txt); console.log('FALLA:', txt); } };
@@ -28,7 +31,7 @@ for (const [tipo, hacer] of Object.entries(PERFILES)) for (const [r, a, g] of [[
   ok(p[0][0] === 0 && p[p.length - 1][0] === 0, `${que}: parte y termina en el eje (cerrado, sin hoyo en el fondo)`);
   ok(p.every(([x, y]) => x >= 0 && y >= 0 && Number.isFinite(x + y)), `${que}: sin radios ni alturas negativas`);
   ok(Math.max(...p.map(([, y]) => y)) <= a + 0.05, `${que}: no pasa de su alto`);
-  const geo = new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 56), tri = geo.index.count / 3;
+  const geo = new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 40), tri = geo.index.count / 3;
   ok(tri <= 2000, `${que}: ${tri} triángulos (tope 2.000)`);
   geo.dispose();
 }
@@ -178,6 +181,57 @@ ok(!/e5484d/i.test(readFileSync(new URL('paisaje.js', RAIZ), 'utf8')), 'el rojo 
   const bola = new THREE.Group(); bola.add(new THREE.Mesh(GEO.esfera, new THREE.MeshBasicMaterial({ color: '#00ff00' })));
   const [fina, simple] = [enUna(bola), enUna(bola, true)]; fina.computeBoundingBox(); simple.computeBoundingBox();
   ok(F.triangulos(simple) <= F.triangulos(fina) / 2 && Math.abs(simple.boundingBox.max.y - fina.boundingBox.max.y) < 1e-6, 'el modelo sencillo conserva el tamaño con la mitad de las caras');
+}
+
+/* ---------- 7. los instrumentos del laboratorio ---------- */
+const triObj = (o) => { let t = 0; o.traverseVisible((q) => { if (q.isMesh) t += F.triangulos(q.geometry) * (q.isInstancedMesh ? q.count : 1); }); return t; };
+const cuantas = (o) => { let c = 0; o.traverseVisible((q) => { if (q.isMesh) c++; }); return c; };
+// un «dueño» como el taller de una escena: anota lo que se guarda y cuenta lo que se suelta
+const dueno = () => { const des = new Set(), t = { raiz: new THREE.Group(), guardar(x) { des.add(x); return x; }, sueltas: 0, des }; return t; };
+const enCaja = (o) => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
+// los de 0,45 a 3 de radio (la probeta se usa solo a tamaño real): ningún envase puede cerrarse sobre sí mismo ni tener la pared de adentro por fuera
+for (const [tipo, hacer] of Object.entries(PERFILES)) if (tipo !== 'probeta') for (const [r, a] of [[0.45, 1.25], [0.75, 2.2], [1.45, 2.8], [3, 5]]) {
+  const g = Math.min(0.18, r * 0.055), f = Math.min(a * 0.06, r * 0.11), p = hacer(r, a, g, f), dentro = pared(p), que = `${tipo} chico de ${r}×${a}`;
+  ok(p[0][0] === 0 && p[p.length - 1][0] === 0 && p.every(([x, y]) => x >= 0 && y >= 0), `${que}: cerrado y sin radios negativos`);
+  ok(dentro[0][0] === 0 && dentro.every(([, y], i) => !i || y >= dentro[i - 1][1]), `${que}: la pared de adentro sube del fondo a la boca`);
+  const fuera = p.slice(0, p.length - dentro.length), radioEn = (L0, y) => { for (let i = 1; i < L0.length; i++) if (y <= L0[i][1] && L0[i][1] > L0[i - 1][1]) { const k = (y - L0[i - 1][1]) / (L0[i][1] - L0[i - 1][1]); return L0[i - 1][0] + (L0[i][0] - L0[i - 1][0]) * k; } return L0[L0.length - 1][0]; };
+  ok([0.2, 0.4, 0.55, 0.66, 0.78, 0.9].every((k) => radioEn(dentro, a * k) < radioEn(fuera, a * k)), `${que}: el vidrio tiene grosor en todo el alto`);
+  // el líquido: no se sale, marca justo la altura pedida y trepa por el vidrio (menisco hacia abajo)
+  const geo = L.geoLiquido(dentro, 24), P = geo.attributes.position, radio = geo.userData.radio;
+  for (const h of [f + 0.1 * Math.min(1, r / 3.5), a * 0.3, a * 0.62, a * 0.9]) {
+    geo.userData.nivel(h); let sale = -1, centro = 0, borde = 0;
+    for (let i = 0; i < P.count; i++) { const R = Math.hypot(P.getX(i), P.getZ(i)); sale = Math.max(sale, R - radio(P.getY(i))); if (R < 1e-6) centro = Math.max(centro, P.getY(i)); borde = Math.max(borde, P.getY(i)); }
+    ok(sale < 0.012 * r && Math.abs(centro - Math.max(h, dentro[0][1] + 1e-3)) < 1e-5 && borde >= centro && borde - centro <= 0.151, `${que}: líquido a ${h.toFixed(2)} (sale ${sale.toFixed(4)}, centro ${centro.toFixed(3)}, borde ${borde.toFixed(3)})`);
+  }
+  ok(F.triangulos(geo) <= 1000 && Array.from(geo.attributes.normal.array).every(Number.isFinite), `${que}: líquido con ${F.triangulos(geo)} triángulos`);
+}
+// [cómo se arma, tope de triángulos, tope de dibujos, ¿se apoya en y = 0?]
+const PIEZAS = {
+  vaso: [(t) => L.vasoPrecipitado(t, { r: 0.92, alto: 2.2 }).g, 3000, 3, true], matraz: [(t) => L.erlenmeyer(t, { color: '#E8EEF4' }).g, 3500, 3, true],
+  corcho: [(t) => L.corcho(t, 0.43, t.raiz), 500, 1, false], globo: [(t) => { const g = L.globoDeGoma(t, 0.43, t.raiz); g.medir(0.92, 0.98); return g.g; }, 2200, 2, false],
+  tubo: [(t) => L.tuboEnsayo(t, { color: '#6FB4EC' }).g, 4000, 3, true], gradilla: [(t) => L.gradilla(t, [-3, 0, 3], 0.85), 1200, 1, true],
+  botella: [(t) => L.envase(t, { forma: 'botella', contenido: { color: '#E6F0B8' } }).g, 3600, 5, true], frasco: [(t) => L.envase(t, { forma: 'frasco', contenido: { color: '#F4F4F0', solido: true } }).g, 3600, 5, true],
+  botica: [(t) => L.envase(t, { forma: 'botica' }).g, 3600, 5, true], bidon: [(t) => L.envase(t, { forma: 'bidon', opaco: '#E9EDF3' }).g, 3600, 5, true],
+  gota: [(t) => { const g = L.gota(t); g.poner(0.2, 3, 0); return g.malla; }, 400, 1, false], gotero: [(t) => L.gotero(t).g, 3000, 4, true], bureta: [(t) => L.bureta(t).g, 3500, 5, true],
+  soporte: [(t) => L.soporte(t, 5, [[3, 1.5], [4, 1.5]]), 1300, 1, true], embudo: [(t) => L.embudo(t).g, 1500, 3, true],
+};
+const revisarPiezas = () => { for (const [nombre, [hacer, tope, dibujos, apoyada]] of Object.entries(PIEZAS)) {
+  const t = dueno(), o = hacer(t), n1 = triObj(o), c1 = cuantas(o), b = enCaja(o);
+  ok(n1 > 0 && n1 <= tope && c1 <= dibujos, `${nombre}: ${n1} triángulos en ${c1} dibujos (topes ${tope} y ${dibujos})`);
+  let roto = 0; const hechas = new Set(); o.traverse((q) => { if (q.isMesh) { hechas.add(q.geometry); hechas.add(q.material); for (const k of ['position', 'normal']) if (!Array.from(q.geometry.attributes[k].array).every(Number.isFinite)) roto++; } });
+  ok(!roto, `${nombre}: sin números rotos`);
+  if (apoyada) ok(Math.abs(b.min.y) < 0.03, `${nombre}: queda apoyado (${b.min.y.toFixed(3)})`);
+  // la cara de atrás del vidrio cuelga de la de adelante: su material se suelta con ella (conFondo)
+  let sin = 0; for (const x of hechas) if (!t.des.has(x) && !x.userData.fondo && !(x.side === THREE.BackSide)) sin++;
+  ok(!sin, `${nombre}: todo queda anotado para soltarlo al salir (${sin} sin anotar)`);
+  // si la escena suelta lo suyo y lo pide de nuevo, no se usa algo ya soltado
+  const viejas = new Set(t.des); t.des.forEach((x) => x.dispose()); t.des.clear(); const o2 = hacer(t); let repetidas = 0; o2.traverse((q) => { if (q.isMesh && (viejas.has(q.geometry) || viejas.has(q.material))) repetidas++; });
+  ok(!repetidas, `${nombre}: después de salir se hace de nuevo`);
+} };
+revisarPiezas();
+ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en los instrumentos');
+{ // las graduaciones son solo rayas
+  const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');
 }
 
 console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);
