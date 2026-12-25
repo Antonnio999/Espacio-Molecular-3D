@@ -121,6 +121,8 @@ export async function correr(h) {
     // (el agua se sigue calentando: sin la cifra)
     return distintoDe(s, sin(a0), sin(b0)); };
   const distintoDe = (s, a, b) => Object.keys(a).filter((q) => !(AZAR[s] || []).includes(q) && a[q] !== b[q]).map((q) => { let j = 0; while (a[q][j] === b[q][j]) j++; return `${q}: «${a[q].slice(Math.max(0, j - 20), j + 40)}» en vez de «${b[q].slice(Math.max(0, j - 20), j + 40)}»`; });
+  // un letrero que ya no cabe se desvanece en cerca de 0,7 s: si algo difiere, se espera a que termine y se lee otra vez (el estado final tiene que ser el mismo)
+  const difiere = async (s, debe) => { let d = distinto(s, await leerFirma(s), debe); if (d.length) { await esperar(1500); d = distinto(s, await leerFirma(s), debe); } return d; };
   async function directo() {
     log(`\n== Salto directo = paso a paso ${T} (${conMomentos.length} secciones) ==`);
     await docente(true);
@@ -136,14 +138,14 @@ export async function correr(h) {
         if (s === 'enlace-ionico' && sala) na.push(await js(DIAMETRO));
       }
       // hacia atrás, desde el último: el 1 y el del medio; y repetir el mismo
-      for (const k of [...new Set([0, n >> 1])]) { if (k === n - 1) continue; await alMomento(k); mal.push(...distinto(s, await leerFirma(s), sec[k]).map((x) => `de ${n} a ${k + 1} · ${x}`)); }
-      { const k = n >> 1; await alMomento(k); mal.push(...distinto(s, await leerFirma(s), sec[k]).map((x) => `${k + 1} repetido · ${x}`)); }
+      for (const k of [...new Set([0, n >> 1])]) { if (k === n - 1) continue; await alMomento(k); mal.push(...(await difiere(s, sec[k])).map((x) => `de ${n} a ${k + 1} · ${x}`)); }
+      { const k = n >> 1; await alMomento(k); mal.push(...(await difiere(s, sec[k])).map((x) => `${k + 1} repetido · ${x}`)); }
       // directo, recién entrando
-      for (let k = 1; k < n; k++) { await ir('inicio-tarjetas', 40); await ir(s, 180); await alMomento(k); mal.push(...distinto(s, await leerFirma(s), sec[k]).map((x) => `directo a ${k + 1} · ${x}`)); }
+      for (let k = 1; k < n; k++) { await ir('inicio-tarjetas', 40); await ir(s, 180); await alMomento(k); mal.push(...(await difiere(s, sec[k])).map((x) => `directo a ${k + 1} · ${x}`)); }
       // apretando teclas seguidas, sin esperar a que la escena termine nada
       await ir('inicio-tarjetas', 40); await ir(s, 60);
       for (const k of [n - 1, 0, n >> 1, n - 1]) { await js(`__em3d.momentos.ir(${k})`); await esperar(30); }
-      await alMomento(n - 1); mal.push(...distinto(s, await leerFirma(s), sec[n - 1]).map((x) => `sin esperar, a ${n} · ${x}`));
+      await alMomento(n - 1); mal.push(...(await difiere(s, sec[n - 1])).map((x) => `sin esperar, a ${n} · ${x}`));
       const f = [...new Set(await js('__em3d.momentos.fallas'))];
       D[s] = { n, mal, fallas: f, [`tapa_${T}`]: tapa };
       comprobar(!mal.length && !f.length, `${s}: ${n} momentos (tapan ${tapa.join(' · ')} %)${mal.length ? ` · ${mal.slice(0, 4).join(' ‖ ')}` : ''}${f.length ? ` · controles que faltan: ${f.join(', ')}` : ''}`);
