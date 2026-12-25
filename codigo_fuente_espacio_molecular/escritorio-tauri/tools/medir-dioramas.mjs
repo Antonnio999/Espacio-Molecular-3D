@@ -7,7 +7,7 @@
 //   --vistas=salar,planta        solo esas (por su nombre o el de su sección)
 //   --tamanos=1366x768,390x844   --temas=claro,noche   --tactil=si (celular de verdad: formas livianas)
 //   --limpia=si                  sin interfaz ni letreros (para mirar las siluetas)
-//   --docente=si                 el primer momento del Modo docente de cada sección
+//   --docente=si                 el primer momento del Modo docente de cada sección, ya terminado; --docente=entrada, lo que se ve al entrar
 //   --archivo=dist/antes.html    otra compilación, para comparar
 // Capturas e informe en verificacion\<salida>\ (fuera de git). Sale con código 1 si algo pasa su tope o hay errores de consola.
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ const si = (n) => arg(n, '') === 'si';
 const SALIDA = path.join(AQUI, 'verificacion', arg('salida', 'dioramas'));
 const TAMANOS = arg('tamanos', '1366x768,1920x1080,844x390,390x844').split(',').map((t) => t.split('x').map(Number));
 const TEMAS = arg('temas', 'claro').split(','), QUE = arg('vistas', '').split(',').filter(Boolean);
-const LIMPIA = si('limpia'), DOCENTE = si('docente'), TACTIL = si('tactil');
+const LIMPIA = si('limpia'), ENTRADA = arg('docente', '') === 'entrada', DOCENTE = si('docente') || ENTRADA, TACTIL = si('tactil');
 
 // [nombre, sección, pasos]: un texto aprieta ese botón, { mes } mueve el deslizador, { t } deja el reproductor en ese segundo,
 // { js } corre eso en la página y { ms } espera
@@ -67,7 +67,7 @@ const LAB = [
   ['metales', 'tabla-propiedades', []], ...[['brillo', 'brillo', 2600], ['elec', 'elec', 2600], ['calor', 'term', 2600], ['golpe', 'mal', 2600]].map(([n, k, ms]) => [`metales-${n}`, 'tabla-propiedades', [{ js: `__em3d.extra.metales.pulsar('${k}')` }, { ms }]]), ['metales-azufre', 'tabla-propiedades', [{ js: `__em3d.extra.metales.elegir('S'); __em3d.extra.metales.pulsar('mal')` }, { ms: 2600 }]],
   ['estados', 'materia-estados', []], ['estados-hielo', 'materia-estados', ['Hielo (−20 °C)', { js: '__em3d.ganchos.completar()' }, { ms: 2500 }]], ['estados-vapor', 'materia-estados', ['Vapor (120 °C)', { js: '__em3d.ganchos.completar()' }, { ms: 2500 }]], ['estados-hierve', 'materia-estados', ['Vapor (120 °C)', { ms: 9000 }]],
   ['disolver', 'materia-mezclas', ['Disolver en agua', { ms: 900 }]], ['disolver-azucar', 'materia-mezclas', ['Disolver en agua', { ms: 400 }, 'Azúcar de mesa', { ms: 1500 }]],
-  ['mol-fin', 'estequiometria-mol', [{ t: 99 }]], ['molar-fin', 'estequiometria-molar', [{ js: `__em3d.ganchos.completa('C6H12O6')` }, { ms: 1500 }]], ['casa-cloro', 'nomenclatura-casa', [{ carrusel: 6 }, { ms: 700 }]],
+  ['mol-fin', 'estequiometria-mol', [{ t: 99 }]], ['molar-fin', 'estequiometria-molar', [{ js: `__em3d.ganchos.completa('C6H12O6')` }, { ms: 1500 }]], ['casa-elegido', 'nomenclatura-casa', [{ carrusel: 6 }, { ms: 700 }]],
   ['pan-molde', 'estequiometria-limitante', []], ['sandwich', 'estequiometria-limitante', [{ t: 99 }]], ['limitante-g', 'estequiometria-limitante', [{ vista: 2 }, { t: 3 }]],
 ];
 const LISTA = arg('lista', '');
@@ -116,7 +116,7 @@ for (const tema of TEMAS) {
     for (const [nombre, seccion, pasos] of VISTAS) {
       await ir('inicio-tarjetas', 60);
       await ir(seccion, 350);
-      if (DOCENTE) { await c.eval('__em3d.momentos.ir(0)'); await esperar(200); await c.eval('__em3d.momentos.completar()'); }
+      if (DOCENTE && !ENTRADA) { await c.eval('__em3d.momentos.ir(0)'); await esperar(200); await c.eval('__em3d.momentos.completar()'); }
       for (const p of pasos) { await paso(p); await esperar(150); }
       if (LIMPIA) await c.eval(`(()=>{__em3d.letreros.poner('ninguno'); if(!document.getElementById('app').classList.contains('sin-ui')) document.getElementById('btnEsconder').click(); let e=document.getElementById('solo3d'); if(!e){e=document.createElement('style'); e.id='solo3d'; e.textContent='#app > *:not(#lienzo){visibility:hidden !important}'; document.head.append(e);} __em3d.reencuadrar();})()`);
       await quieta(2500, 500);

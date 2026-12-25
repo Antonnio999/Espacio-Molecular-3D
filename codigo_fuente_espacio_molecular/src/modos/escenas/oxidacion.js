@@ -10,6 +10,7 @@ import { tuboEnsayo, gradilla, mesa, geoClavo, geoCorcho, cristales, geoLiquido 
 const DIAS = [{ t: 'Día 1', dur: 3 }, { t: 'Día 3', dur: 3 }, { t: 'Día 10', dur: 3.5 }];
 // días que han pasado según el instante del reproductor (cada paso llega a su día)
 const diasEn = (t) => (t <= 3 ? t / 3 : t <= 6 ? 1 + 2 * (t - 3) / 3 : 3 + 7 * Math.min(1, (t - 6) / 3.5));
+const diaDe = (dias) => `Día ${Math.floor(dias + 0.01)}`; // al terminar un tramo faltan milésimas para el día siguiente: ya se cuenta
 const PISO = -2.8;
 
 // un clavo que se va cubriendo de herrumbre; poner(cuánto, color del metal)
@@ -98,7 +99,7 @@ function tresClavos(app, fin) {
           if (v.liq) v.liq.color.set(AGUA).lerp(AGUA_OXIDO, 0.75 * v.q);
           v.posos.poner((i) => { if (azar(i, 9) > v.q - 0.2) return null; const a = i * 2.4, q = 0.55 * Math.sqrt(azar(i, 10)), px = Math.cos(a) * q, pz = Math.sin(a) * q; return [px, fondoTubo(px, pz) + 0.05 + 0.08 * azar(i, 11), pz, 0.07]; });
         });
-        tl.escribir(reloj, `Día ${Math.floor(dias)}`);
+        tl.escribir(reloj, diaDe(dias));
         ponerTexto(estado, e.fin
           ? `Solo se oxidó el clavo con agua y aire.${prediccion ? (prediccion === 'ambos' ? ' ¡Predijo bien!' : ' Usted predijo otro tubo: ¿qué le faltaba?') : ''}`
           : e.nuevo ? 'Los tres clavos parten brillantes.' : 'Mire qué clavo cambia de color.');
@@ -152,7 +153,7 @@ function proteger(app, fin) {
           if (v.color) { v.c.hierro.metalness = v.id === 'pintado' ? 0.05 : 0.6; v.c.hierro.roughness = v.id === 'aceite' ? 0.08 : 0.4; }
           v.liq.color.set(AGUA).lerp(AGUA_OXIDO, 0.75 * v.ox);
         });
-        tl.escribir(reloj, `Día ${Math.floor(dias)} · agua con sal`);
+        tl.escribir(reloj, `${diaDe(dias)} · agua con sal`);
         ponerTexto(estado, e.fin ? 'El clavo sin protección se llenó de herrumbre; los protegidos casi no cambiaron.' : e.nuevo ? 'Mismo hierro, distinta capa por fuera.' : 'Compare el color de cada clavo.');
         estado.hidden = false;
         if (e.fin && !listo) { listo = true; fin.preguntar('proteger'); }
