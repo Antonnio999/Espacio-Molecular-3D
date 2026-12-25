@@ -676,8 +676,8 @@ window.addEventListener('beforeunload', (e) => { if (app.inmersiva && teclasInm.
 
 /* ---------- tamaño y ciclo ---------- */
 // El rectángulo más grande de la pantalla que no tapa ningún recuadro, según la forma de lo que se muestra (area_calc.js).
-// { cartel: false }: sin descontar la frase de la escena (los letreros la esquivan por su cuenta). Los avisos, que duran
-// poco, no cuentan: no mueven la cámara.
+// { cartel: false }: sin descontar la frase de la escena (los letreros la esquivan por su cuenta), pero siempre en el mismo hueco
+// donde la cámara puso el modelo. Los avisos, que duran poco, no cuentan: no mueven la cámara.
 app.areaLibre = ({ cartel = true } = {}) => {
   const A = raiz.getBoundingClientRect(), tapas = [];
   const pon = (el) => {
@@ -692,9 +692,15 @@ app.areaLibre = ({ cartel = true } = {}) => {
   for (const el of [$('panel'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
   if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
-  const c = cartel && app.anuncio.rectCartel({ guia: true });
-  if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }); else if (cartel) pon($('fraseCaja').querySelector('.relato'));
-  return mayorLibre({ W: A.width, H: A.height, tapas, prop: app.libreCfg ? app.libreCfg.prop : 0 });
+  const hueco = (t) => mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 });
+  const sinCartel = [...tapas], c = app.anuncio.rectCartel({ guia: true });
+  if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }); else pon($('fraseCaja').querySelector('.relato'));
+  const a = hueco(tapas);
+  if (cartel || tapas.length === sinCartel.length) return a;
+  // al no contar la frase puede ganar otro hueco (el de debajo de «Leer», y el título caía sobre el modelo): se busca en las columnas de la cámara
+  const l = hueco(sinCartel);
+  if (l.x0 <= a.x0 + 1 && l.x1 >= a.x1 - 1 && l.y0 <= a.y0 + 1 && l.y1 >= a.y1 - 1) return l;
+  return hueco([...sinCartel, { x0: -99, y0: 0, x1: a.x0 - 8, y1: A.height }, { x0: a.x1 + 8, y0: 0, x1: A.width + 99, y1: A.height }]);
 };
 // Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre.
 // angosta: desde dónde mirar en un celular vertical (una escena ancha se mira en diagonal: su largo corre hacia el fondo)

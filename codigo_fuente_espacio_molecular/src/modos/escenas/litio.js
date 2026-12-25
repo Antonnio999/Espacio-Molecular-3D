@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, encuadrar, encuadrarVisible, rnd } from '../comun.js';
+import { texto, lista, letrero, encuadrar, encuadrarVisible, cajaVisible, decorado, rnd } from '../comun.js';
 import { suave, miniMolecula, bolita, vidrio, conFondo, agua, texturaSuave } from './util.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
@@ -20,6 +20,7 @@ export function graficoProduccionLitio() {
     h('small', { class: 'bm-unidad' }, 'Eje: toneladas de litio por año'));
 }
 const MESES = 18;
+const CAJA_SALAR = [[-15.5, -1.5, -9], [14.5, 6, 6.5]]; // lo que se encuadra: siempre lo mismo, haya lo que haya en el fondo
 const num = (x, d = 1) => x.toFixed(d).replace('.', ',');
 
 function colorConc(c, out) {
@@ -45,13 +46,15 @@ export function escenaLitio(app, grupo) {
   const matSuelo = mat({ color: '#E2D4B6', roughness: 1 });
   caja(matSuelo, 32, 0.6, 16.6, -0.5, -0.9, -2, gS);
   const matCerro = mat({ color: '#9C7B63', roughness: 1, flatShading: true }), matNieve = mat({ color: '#FFFFFF', roughness: 0.8 });
+  const fondo = new THREE.Group(); gS.add(fondo); // cerros y Sol
   [[-12, 3.6, 3], [-4.6, 3.2, 2.4], [4, 4.6, 4], [11.6, 3.4, 2.8]].forEach(([x, r, alto]) => {
-    const c = new THREE.Mesh(GEO.cono, matCerro); c.scale.set(r, alto, r * 0.5); c.position.set(x, -0.6 + alto / 2, -8); gS.add(c);
-    const n = new THREE.Mesh(GEO.cono, matNieve); n.scale.set(r * 0.2, alto * 0.2, r * 0.1); n.position.set(x, -0.6 + alto * 0.9, -8); gS.add(n);
+    const c = new THREE.Mesh(GEO.cono, matCerro); c.scale.set(r, alto, r * 0.5); c.position.set(x, -0.6 + alto / 2, -8); fondo.add(c);
+    const n = new THREE.Mesh(GEO.cono, matNieve); n.scale.set(r * 0.2, alto * 0.2, r * 0.1); n.position.set(x, -0.6 + alto * 0.9, -8); fondo.add(n);
   });
   const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFC93A', transparent: true, depthWrite: false })); des.push(sol.material);
-  sol.scale.setScalar(3.4); sol.position.set(11.4, 5, -8.4); gS.add(sol);
-  const nucleoSol = new THREE.Mesh(GEO.esfera, mat({ color: '#FFD84D', emissive: new THREE.Color('#FFB800'), emissiveIntensity: 0.6 })); nucleoSol.scale.setScalar(0.9); nucleoSol.position.copy(sol.position); gS.add(nucleoSol);
+  sol.scale.setScalar(3.4); sol.position.set(11.4, 5, -8.4); fondo.add(sol);
+  const nucleoSol = new THREE.Mesh(GEO.esfera, mat({ color: '#FFD84D', emissive: new THREE.Color('#FFB800'), emissiveIntensity: 0.6 })); nucleoSol.scale.setScalar(0.9); nucleoSol.position.copy(sol.position); fondo.add(nucleoSol);
+  decorado(fondo);
   // piscinas
   const matBorde = mat({ color: '#D6C9AE', roughness: 1 });
   const PX = (i) => -8.8 + i * 4.5, PW = 3.6, PD = 3.4, FONDO = -0.6, ALTO = 1.0;
@@ -229,7 +232,7 @@ export function escenaLitio(app, grupo) {
     gS.visible = p === 'salar'; gP.visible = p === 'planta'; gB.visible = p === 'bateria';
     ponerCuerpo();
     // en un celular vertical las piscinas se miran en diagonal: su largo corre hacia el fondo y todo se ve más grande
-    if (p === 'salar') encuadrar(app, [-15.5, -1.5, -9], [14.5, 6, 6.5], [0, 0.75, 1], 1.05, [1, 0.8, 0.55]);
+    if (p === 'salar') encuadrar(app, ...CAJA_SALAR, [0, 0.75, 1], 1.05, [1, 0.8, 0.55]);
     else encuadrarVisible(app, p === 'planta' ? gP : gB, [0, 0.12, 1]);
   }
   poner('salar');
@@ -339,6 +342,6 @@ export function escenaLitio(app, grupo) {
       }
     },
     salir() { des.forEach(x => x.dispose()); elecB.dispose(); flujo.dispose(); },
-    caja() { return new THREE.Box3().setFromObject(gS.visible ? gS : gP.visible ? gP : gB); },
+    caja() { return gS.visible ? new THREE.Box3(new THREE.Vector3(...CAJA_SALAR[0]), new THREE.Vector3(...CAJA_SALAR[1])) : cajaVisible(gP.visible ? gP : gB); },
   };
 }

@@ -26,7 +26,8 @@ export function taller(grupo) {
     caja: (w, alto, d, m, x, y, z, padre) => malla(guardar(new THREE.BoxGeometry(w, alto, d)), m, x, y, z, padre),
     cil: (r, alto, m, x, y, z, padre, { rb = r, abierto = false } = {}) => malla(guardar(new THREE.CylinderGeometry(r, rb, alto, 40, 1, abierto)), m, x, y, z, padre),
     toro: (R, r, m, x, y, z, padre, arco = Math.PI * 2) => malla(guardar(new THREE.TorusGeometry(R, r, 10, 48, arco)), m, x, y, z, padre),
-    bola(r, m, x, y, z, padre) { const o = malla(GEO.esferaB, m, x, y, z, padre); o.scale.setScalar(r); return o; },
+    // las grandes, con más caras: de cerca se les notaba el borde quebrado
+    bola(r, m, x, y, z, padre) { const o = malla(r >= 0.4 ? GEO.esfera : GEO.esferaB, m, x, y, z, padre); o.scale.setScalar(r); return o; },
     varilla(a, b, r, m, padre = raiz) { const o = new THREE.Mesh(GEO.cil, m); ponerCilindro(o, a, b, r); padre.add(o); return o; },
     cartel(t, alto, x, y, z, extra = {}, padre = raiz) {
       const s = letrero(t, alto, extra); s.position.set(x, y, z);

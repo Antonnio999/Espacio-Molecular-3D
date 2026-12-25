@@ -48,10 +48,11 @@ export function lista(items) { return h('ul', { class: 'plista' }, ...items.map(
 
 export function rnd(a, b) { return a + Math.random() * (b - a); }
 
-// Ordena la cámara al entrar a un modo
+// Ordena la cámara al entrar a un modo. En un celular vertical el lente ya se abre (main.js, ajustar): aquí solo se aleja lo que
+// al lente le falte para mostrar a lo ancho lo mismo que en un computador. Antes se alejaba casi el doble y todo quedaba chico.
+const ANCHO_PC = Math.tan(THREE.MathUtils.degToRad(21)) * 1.25;
 export function vista(app, centro, dist, dir) {
-  const a = app.camera.aspect;
-  const k = a < 1 ? Math.min(2.3, 0.85 / a) : 1;
+  const k = Math.max(1, ANCHO_PC / (Math.tan(THREE.MathUtils.degToRad(app.camera.fov) / 2) * app.camera.aspect));
   app.irA(centro, dist * k, dir || new THREE.Vector3(0.1, 0.25, 1));
 }
 
@@ -65,12 +66,23 @@ export function cajaMinima(caja, ancho, alto) {
   const b = caja.isEmpty() ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()) : caja.clone(), t = b.getSize(new THREE.Vector3());
   return b.expandByVector(new THREE.Vector3(Math.max(0, ancho - t.x) / 2, Math.max(0, alto - t.y) / 2, 0));
 }
-// …o todo lo que se ve de un grupo (Box3.setFromObject también contaría lo escondido)
-export function encuadrarVisible(app, obj, dir, margen = 1.05) {
+// Decorado: cerros, cielo, nubes… Acompaña a lo que se estudia, así que no cuenta para el encuadre (una cordillera más grande no
+// debe alejar la cámara) ni recibe toques.
+export function decorado(g) {
+  g.userData.decorado = true;
+  g.traverse((o) => { o.raycast = () => {}; });
+  return g;
+}
+// …o todo lo que se ve de un grupo (Box3.setFromObject también contaría lo escondido), menos el decorado
+export function cajaVisible(obj) {
   const caja = new THREE.Box3(), pieza = new THREE.Box3(), p = new THREE.Vector3(), e = new THREE.Vector3();
   obj.updateWorldMatrix(true, true);
-  obj.traverseVisible((o) => {
-    if (!o.geometry) return;
+  const medir = (o) => {
+    if (!o.visible || o.userData.decorado) return;
+    if (o.geometry) sumar(o);
+    o.children.forEach(medir);
+  };
+  const sumar = (o) => {
     if (o.isSprite) { // el texto se dibuja hacia un lado de su punto de anclaje (center)
       p.setFromMatrixPosition(o.matrixWorld); o.getWorldScale(e);
       pieza.min.set(p.x - o.center.x * e.x, p.y - o.center.y * e.y, p.z);
@@ -81,7 +93,12 @@ export function encuadrarVisible(app, obj, dir, margen = 1.05) {
     const de = o.isInstancedMesh ? o : o.geometry;
     if (o.isInstancedMesh) o.computeBoundingBox(); else if (!de.boundingBox) de.computeBoundingBox();
     caja.union(pieza.copy(de.boundingBox).applyMatrix4(o.matrixWorld));
-  });
+  };
+  medir(obj);
+  return caja;
+}
+export function encuadrarVisible(app, obj, dir, margen = 1.05) {
+  const caja = cajaVisible(obj);
   if (!caja.isEmpty()) app.encuadrarLibre(caja, new THREE.Vector3(...dir), margen);
 }
 

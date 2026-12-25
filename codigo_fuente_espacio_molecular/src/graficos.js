@@ -9,9 +9,9 @@ import { deAtomo } from './arte3d.js';
 // en celulares y equipos modestos las esferas y cilindros tienen menos caras (se ven casi igual y se dibujan más rápido)
 export const GEO = {
   esfera: MOVIL ? new THREE.SphereGeometry(1, 22, 16) : MODESTO ? new THREE.SphereGeometry(1, 28, 20) : new THREE.SphereGeometry(1, 34, 24),
-  esferaB: new THREE.SphereGeometry(1, 16, 12),
-  cil: new THREE.CylinderGeometry(1, 1, 1, MOVIL ? 12 : 18, 1),
-  cono: new THREE.ConeGeometry(1, 1, MOVIL ? 14 : 20),
+  esferaB: MOVIL ? new THREE.SphereGeometry(1, 16, 12) : new THREE.SphereGeometry(1, 20, 14),
+  cil: new THREE.CylinderGeometry(1, 1, 1, MOVIL ? 14 : 24, 1),
+  cono: new THREE.ConeGeometry(1, 1, MOVIL ? 20 : 32),
   toro: new THREE.TorusGeometry(1, 0.012, 8, 128),
 };
 
