@@ -3,14 +3,16 @@
 import * as THREE from 'three';
 import { h, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
-import { cierre, taller, cajaDe, v3 } from './taller.js';
+import { cierre, taller, cajaDe } from './taller.js';
 import { montar, fuego, azar } from './reac_comun.js';
-import { ampolleta } from '../../piezas.js';
+import { ampolleta, mesa } from '../../piezas.js';
+import { crearPaisaje } from '../../paisaje.js';
+import { TX, hidro, generador } from './centrales.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { CENTRALES, F_MAX, voltaje, amplitud } from './energia_calc.js';
 
-const TX = -4.6, DUR = 12; // dónde está la turbina y cuánto dura la vuelta de la animación
+const DUR = 12; // cuánto dura la vuelta de la animación
 const MINI = { hidro: ['H', 'O'], eolica: ['N', 'O'], termica: ['C', 'O'], nuclear: ['U'], geotermica: ['Si', 'O'] };
 
 // rueda con paletas (la turbina de agua o de vapor)
@@ -31,16 +33,9 @@ function chorro(tl, g, a, b, n, m, r = 0.12, ancho = 0.3) {
   });
 }
 
-/* cada fuente devuelve { giro(angulo), mover(reloj, andando) } */
+/* cada fuente devuelve { giro(angulo), mover(reloj, andando), salir() }: detenida, nada corre ni cae */
 const FUENTES = {
-  hidro(tl, g) {
-    tl.caja(1.3, 3.4, 1.2, tl.mat({ color: '#B8B4AA', roughness: 0.95 }), TX - 1.8, 0.1, -0.2, g);
-    tl.caja(0.9, 2.6, 1.0, tl.mat({ color: '#4C9BE0', transparent: true, opacity: 0.8, depthWrite: false }), TX - 2.9, -0.2, -0.2, g);
-    const r = rueda(tl, g, TX, -0.3);
-    const a = chorro(tl, g, [TX - 1.3, 1.3], [TX - 0.35, 0.3], 14, tl.mat({ color: '#2E7BE0' }));
-    const b = chorro(tl, g, [TX - 0.2, -1.2], [TX + 0.4, -2.4], 12, tl.mat({ color: '#2E7BE0' }));
-    return { giro: (q) => { r.rotation.z = -q; }, mover: (t, v) => { a(t * 1.2, v); b(t * 1.2, v); } };
-  },
+  hidro: (tl, g, app) => hidro(app, g),
   eolica(tl, g) {
     tl.cil(0.14, 3.0, tl.mat({ color: '#E9ECF1' }), TX, -1.5, -0.1, g, { rb: 0.28 });
     const r = new THREE.Group(); r.position.set(TX, 0, 0.3); g.add(r);
@@ -90,30 +85,11 @@ export function escenaGenerador(app, grupo) {
   ], { unaVez: true });
 
   /* ---------- generador: eje, imán, bobinas, aguja y ampolleta ---------- */
-  const eje = tl.mat({ color: '#8A93A3', metalness: 0.6, roughness: 0.35 });
-  tl.varilla(v3(TX, -0.3, -0.5), v3(-0.3, -0.3, -0.5), 0.12, eje);
-  tl.varilla(v3(-0.3, -0.3, -0.5), v3(-0.3, -0.3, 0), 0.12, eje);
-  const iman = new THREE.Group(); iman.position.set(-0.3, -0.3, 0.15); tl.raiz.add(iman);
-  tl.caja(0.9, 0.55, 0.4, tl.mat({ color: '#C8323C' }), 0.45, 0, 0, iman);
-  tl.caja(0.9, 0.55, 0.4, tl.mat({ color: '#2B6FE0' }), -0.45, 0, 0, iman);
-  const cobre = tl.mat({ color: '#C87A4A', metalness: 0.65, roughness: 0.3 });
-  [-1.75, 1.15].forEach((x) => { for (let i = 0; i < 5; i++) { const t = tl.toro(0.75, 0.07, cobre, x + i * 0.13, -0.3, 0.15); t.rotation.y = Math.PI / 2; } });
-  const cable = tl.mat({ color: '#5B667A' });
-  const ruta = [[-1.5, 0.45, 0.15], [-1.5, 1.35, 0.15], [1.4, 1.35, 0.15], [1.4, 0.45, 0.15]];
-  for (let i = 0; i < 3; i++) tl.varilla(v3(...ruta[i]), v3(...ruta[i + 1]), 0.055, cable);
-  tl.varilla(v3(1.4, 1.35, 0.15), v3(3.6, 1.35, 0.15), 0.055, cable);
-  tl.varilla(v3(1.4, -1.05, 0.15), v3(1.4, -1.9, 0.15), 0.055, cable);
-  tl.varilla(v3(1.4, -1.9, 0.15), v3(4.4, -1.9, 0.15), 0.055, cable);
-  // medidor de aguja
-  tl.caja(2.5, 1.7, 0.2, tl.mat({ color: '#F4F2EC', roughness: 0.7 }), 4.4, 1.35, 0.1);
-  const marca = tl.mat({ color: '#5B667A' });
-  for (let i = -2; i <= 2; i++) { const a = i * 0.45; tl.varilla(v3(4.4 + 0.92 * Math.sin(a), 0.8 + 0.92 * Math.cos(a), 0.25), v3(4.4 + 1.08 * Math.sin(a), 0.8 + 1.08 * Math.cos(a), 0.25), 0.03, marca); }
-  const aguja = new THREE.Group(); aguja.position.set(4.4, 0.8, 0.3); tl.raiz.add(aguja);
-  tl.varilla(v3(0, 0, 0), v3(0, 1.0, 0), 0.045, tl.mat({ color: '#C8323C' }), aguja);
-  tl.bola(0.1, marca, 0, 0, 0, aguja);
+  const K = crearPaisaje(app), { iman, aguja, apoyos, mesa: suelo } = generador(K, tl.raiz);
+  mesa(tl, { ancho: 8.1, fondo: 2.5, alto: 0.32, x: 1.98, y: suelo, z: -0.15, apoyos: apoyos.map(([x, z, a, b]) => [x - 1.98, z + 0.15, a, b]) });
   const foco = ampolleta(tl, { x: 4.4, y: -2.05, z: 0.15, escala: 0.78 });
-  rotulo(tl, 'imán que gira', -0.3, -2.0, { prio: 3 });
-  rotulo(tl, 'bobinas de cobre', -0.3, 2.1, { prio: 2 });
+  rotulo(tl, 'imán que gira', -0.04, -2.0, { prio: 3 });
+  rotulo(tl, 'bobinas de cobre', -0.04, 2.1, { prio: 2 });
   const eV = rotulo(tl, ' ', 4.4, 2.75, { prio: 3, extra: COLOR_FUERTE });
   const eTit = rotulo(tl, ' ', TX - 0.4, 3.2, { prio: 3, extra: COLOR_FUERTE });
   const eEne = rotulo(tl, ' ', TX - 0.4, -3.4, { prio: 2 });
@@ -132,12 +108,13 @@ export function escenaGenerador(app, grupo) {
     h('div', { 'data-dock': '' }, car), des, h('div', { 'data-dock': '' }, rep), datos,
     texto('La corriente cambia de sentido en cada media vuelta: es <b>corriente alterna</b>. El voltaje se muestra como porcentaje del máximo de este modelo.', 'suave'));
 
+  const quitarCentral = () => { if (sub) { liberarGrupo(app, sub); tls.salir(); if (obj.salir) obj.salir(); } };
   function poner(id) {
     actual = CENTRALES.find((c) => c.id === id);
     vistas.add(id);
-    if (sub) { liberarGrupo(app, sub); tls.salir(); }
+    quitarCentral();
     sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
-    obj = FUENTES[id](tls, tls.raiz);
+    obj = FUENTES[id](tls, tls.raiz, app);
     car.poner(id);
     escribir(tl, eTit, actual.n);
     escribir(tl, eEne, actual.energia);
@@ -171,6 +148,6 @@ export function escenaGenerador(app, grupo) {
       if (quietoT > 1.2) { quietoT = -1e9; fin.preguntar('quieto'); }
     },
     caja: () => caja,
-    salir() { graf.quitar(); if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); fin.quitar(); },
+    salir() { graf.quitar(); quitarCentral(); K.dispose(); tl.salir(); fin.quitar(); },
   };
 }

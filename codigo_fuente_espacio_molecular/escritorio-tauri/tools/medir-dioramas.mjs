@@ -68,6 +68,15 @@ const LAB = [
   ['estados', 'materia-estados', []], ['estados-hielo', 'materia-estados', ['Hielo (−20 °C)', { js: '__em3d.ganchos.completar()' }, { ms: 2500 }]], ['estados-vapor', 'materia-estados', ['Vapor (120 °C)', { js: '__em3d.ganchos.completar()' }, { ms: 2500 }]], ['estados-hierve', 'materia-estados', ['Vapor (120 °C)', { ms: 9000 }]],
   ['disolver', 'materia-mezclas', ['Disolver en agua', { ms: 900 }]], ['disolver-azucar', 'materia-mezclas', ['Disolver en agua', { ms: 400 }, 'Azúcar de mesa', { ms: 1500 }]],
   ['mol-fin', 'estequiometria-mol', [{ t: 99 }]], ['molar-fin', 'estequiometria-molar', [{ js: `__em3d.ganchos.completa('C6H12O6')` }, { ms: 1500 }]], ['casa-elegido', 'nomenclatura-casa', [{ carrusel: 6 }, { ms: 700 }]],
+  // centrales y experimentos históricos (Oleada 4)
+  ['eolica', 'generacion-generador', [{ carrusel: 1 }, { t: 3 }]], ['termica-gira', 'generacion-generador', [{ carrusel: 2 }, { t: 3 }]], ['nuclear', 'generacion-generador', [{ carrusel: 3 }, { t: 3 }]], ['geotermica', 'generacion-generador', [{ carrusel: 4 }, { t: 3 }]],
+  // en marcha de verdad (el agua, el viento y el vapor solo se ven mientras gira)
+  ...['hidro', 'eolica', 'termica', 'nuclear', 'geotermica'].map((n, i) => [`${n}-marcha`, 'generacion-generador', [...(i ? [{ carrusel: i }] : []), 'Hacer girar', { ms: 1800 }]]),
+  ['hidro-quieta', 'generacion-generador', []], ['eolica-quieta', 'generacion-generador', [{ carrusel: 1 }]], ['nuclear-quieta', 'generacion-generador', [{ carrusel: 3 }]], ['geotermica-quieta', 'generacion-generador', [{ carrusel: 4 }]],
+  ['panel-alba', 'generacion-panel', []], ['panel-nublado', 'generacion-panel', ['Nublado', { t: 6 }]], ['panel-noche', 'generacion-panel', [{ t: 99 }]],
+  ['pila-fin', 'generacion-pila', [{ t: 99 }]], ['limon', 'generacion-pila', [{ carrusel: 1 }, { t: 99 }]], ['limones', 'generacion-pila', [{ carrusel: 2 }, { t: 99 }]],
+  ['foto', 'estequiometria-fotosintesis', []], ['foto-medio', 'estequiometria-fotosintesis', [{ t: 4 }]], ['foto-fin', 'estequiometria-fotosintesis', [{ t: 99 }]],
+  ['thomson', 'modelos-thomson', []], ['millikan', 'modelos-millikan', []], ['chadwick', 'modelos-chadwick', []],
   ['pan-molde', 'estequiometria-limitante', []], ['sandwich', 'estequiometria-limitante', [{ t: 99 }]], ['limitante-g', 'estequiometria-limitante', [{ vista: 2 }, { t: 3 }]],
 ];
 const LISTA = arg('lista', '');
