@@ -20,16 +20,21 @@ const etq = (t, alto = 0.5) => spriteTexto(t, alto, OPT_ETQ);
 
 /* ---------- partículas ---------- */
 // en un celular cada átomo mide pocos píxeles: con menos caras se ve igual
-const ATOMO = LIVIANO ? new THREE.SphereGeometry(1, 12, 8) : GEO.esfera, PALITO = LIVIANO ? new THREE.CylinderGeometry(1, 1, 1, 8, 1, true) : GEO.cil;
+const CHICA = LIVIANO ? { atomo: new THREE.SphereGeometry(1, 12, 8), palito: new THREE.CylinderGeometry(1, 1, 1, 8, 1, true) } : null;
+const NORMAL = CHICA || { atomo: GEO.esfera, palito: GEO.cil };
+// las 48 moléculas de Estados miden cerca de 25 px de radio en la pantalla más grande: con 18 lados el borde difiere menos de medio píxel
+const DE_ESTADOS = CHICA || { atomo: new THREE.SphereGeometry(1, 18, 13), palito: new THREE.CylinderGeometry(1, 1, 1, 12, 1, true) };
+let FORMA = NORMAL;
 function palito(g, a, b, s1, s2) {
   const mid = a.clone().lerp(b, 0.5);
-  const m1 = new THREE.Mesh(PALITO, s1 === 'H' ? matColor('#D6D9DF') : matElemento(s1));
-  const m2 = new THREE.Mesh(PALITO, s2 === 'H' ? matColor('#D6D9DF') : matElemento(s2));
+  const m1 = new THREE.Mesh(FORMA.palito, s1 === 'H' ? matColor('#D6D9DF') : matElemento(s1));
+  const m2 = new THREE.Mesh(FORMA.palito, s2 === 'H' ? matColor('#D6D9DF') : matElemento(s2));
   ponerCilindro(m1, a, mid, 0.07); ponerCilindro(m2, mid, b, 0.07);
   g.add(molde(m1), molde(m2));
 }
-function esfera(g, s, p, k = 1) { const m = new THREE.Mesh(ATOMO, matElemento(s)); m.scale.setScalar(rk(s) * k); m.position.copy(p); g.add(molde(m)); return m; }
-function particula(tipo) {
+function esfera(g, s, p, k = 1) { const m = new THREE.Mesh(FORMA.atomo, matElemento(s)); m.scale.setScalar(rk(s) * k); m.position.copy(p); g.add(molde(m)); return m; }
+function particula(tipo, forma = NORMAL) {
+  FORMA = forma;
   const g = new THREE.Group();
   if (tipo === 'He' || tipo === 'Ar') esfera(g, tipo, new THREE.Vector3(), 1.3);
   else if (tipo === 'O2' || tipo === 'N2') {
@@ -56,7 +61,8 @@ const SEP = 5.9; // centro de cada caja: lo que vemos a la izquierda, las moléc
 function recipiente(g) {
   const marco = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CAJA.x * 2, CAJA.y * 2, CAJA.z * 2)), new THREE.LineBasicMaterial({ color: '#8C9BB8' }));
   marco.userData.propio = true;
-  const vidrio = propia(new THREE.BoxGeometry(CAJA.x * 2, CAJA.y * 2, CAJA.z * 2), new THREE.MeshStandardMaterial({ color: '#CFE0F5', transparent: true, opacity: 0.08, depthWrite: false, side: THREE.BackSide }));
+  // un velo parejo, sin cuentas de luz: las dos cajas cubren casi toda la pantalla y a este nivel no se nota la diferencia
+  const vidrio = propia(new THREE.BoxGeometry(CAJA.x * 2, CAJA.y * 2, CAJA.z * 2), new THREE.MeshBasicMaterial({ color: '#CFE0F5', transparent: true, opacity: 0.08, depthWrite: false, side: THREE.BackSide, toneMapped: false }));
   g.add(marco, vidrio);
 }
 function estados(app) {
@@ -81,7 +87,7 @@ function estados(app) {
   const sitios = [];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++) sitios.push(new THREE.Vector3((i - 1.5) * 1.5, -CAJA.y + 0.75 + j * 1.45, (k - 1.5) * 1.42));
   for (let i = 0; i < N; i++) {
-    const g = particula('H2O');
+    const g = particula('H2O', DE_ESTADOS);
     g.position.copy(sitios[i]).add(new THREE.Vector3(rnd(-0.3, 0.3), rnd(0, 1.5), rnd(-0.3, 0.3)));
     g.userData.sitio = sitios[i];
     g.userData.q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler((i % 2) * Math.PI, (i % 4) * Math.PI / 2, 0));
@@ -149,7 +155,7 @@ function crearMacro() {
   const matAgua = new THREE.MeshStandardMaterial({ color: '#2F86D6', transparent: true, opacity: 0.4, roughness: 0.08, metalness: 0, depthWrite: false });
   const agua = new THREE.Mesh(new THREE.BoxGeometry(W, 1, P), matAgua); agua.renderOrder = 1;
   const geoSup = new THREE.PlaneGeometry(W, P, 30, 20); geoSup.rotateX(-Math.PI / 2);
-  const sup = new THREE.Mesh(geoSup, new THREE.MeshStandardMaterial({ color: '#7FC6F5', transparent: true, opacity: 0.68, roughness: 0.04, metalness: 0.15, side: THREE.DoubleSide, depthWrite: false }));
+  const sup = new THREE.Mesh(geoSup, new THREE.MeshStandardMaterial({ color: '#7FC6F5', transparent: true, opacity: 0.68, roughness: 0.04, metalness: 0.15, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false }));
   sup.renderOrder = 2; sup.userData.base = Float32Array.from(geoSup.attributes.position.array);
   des.push(agua.geometry, matAgua, geoSup, sup.material);
   // cubos de hielo con el centro blanquecino (aire atrapado), como los de la casa
