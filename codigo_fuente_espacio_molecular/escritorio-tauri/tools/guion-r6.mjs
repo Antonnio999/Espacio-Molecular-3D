@@ -298,8 +298,11 @@ export async function correr(h) {
   }
 
   /* ---------- Chadwick ---------- */
-  const ecu = () => js(`(()=>{const e=document.querySelector('.ecuacion-fija .ecf'); if (!e) return null; const r=e.getBoundingClientRect(), b=document.getElementById('barra').getBoundingClientRect(), A=__em3d.areaLibre();
-    return { texto: e.querySelector('.ecf-fila').innerText.replace(/\\s+/g,''), on: [...e.querySelectorAll('.ecf-p')].map((p,i)=>p.classList.contains('on')?i:-1).filter(i=>i>=0).join(), nota: e.querySelector('.ecf-nota').innerText, sobre: b.top - r.bottom, dentro: r.left >= A.x0 - 1 && r.right <= A.x1 + 1, libre: A.y1 <= r.top };})()`);
+  // dentro: completa en la pantalla y sin que la tape el panel (en un celular acostado la zona libre es más angosta que la pantalla:
+  // esquiva el título y los botones de arriba, que están lejos de la ecuación)
+  const ecu = () => js(`(()=>{const e=document.querySelector('.ecuacion-fija .ecf'); if (!e) return null; const r=e.getBoundingClientRect(), b=document.getElementById('barra').getBoundingClientRect(), A=__em3d.areaLibre(),
+      p=document.getElementById('panel').getBoundingClientRect(), tapa=p.width>0 && p.height>0 && r.left<p.right-1 && r.right>p.left+1 && r.top<p.bottom-1 && r.bottom>p.top+1;
+    return { texto: e.querySelector('.ecf-fila').innerText.replace(/\\s+/g,''), on: [...e.querySelectorAll('.ecf-p')].map((p,i)=>p.classList.contains('on')?i:-1).filter(i=>i>=0).join(), nota: e.querySelector('.ecf-nota').innerText, sobre: b.top - r.bottom, dentro: r.left >= -1 && r.right <= innerWidth + 1 && !tapa, libre: A.y1 <= r.top };})()`);
   async function chadwick() {
     log('\n== Chadwick ==');
     await ir('modelos-chadwick', 2000); await panel('abierto'); await mouseFuera();
