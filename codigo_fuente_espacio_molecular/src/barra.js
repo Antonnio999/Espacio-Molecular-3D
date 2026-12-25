@@ -152,7 +152,7 @@ export function barraEnUnaFila(app) {
     for (const d of barra.querySelectorAll(':scope > .dock, :scope > .ecuacion')) {
       if (!seVe(d)) continue;
       const todos = [...d.querySelectorAll(PIEZAS)].filter((e) => !e.closest('.carrusel, .ec-fila') && !e.matches('.capas-b'));
-      const k = `${barra.clientWidth}|${app.raiz.className.replace(/girando|hoja-abierta|centro-abajo/g, '')}|${todos.map((e) => (e._id = e._id || ++nid) + (e.hidden || e.closest('[hidden]:not(.ventanita)') ? 'x' : '')).sort().join()}|${[...d.querySelectorAll('.rp-paso')].map((e) => e.textContent).join()}`; // otra vista puede tener otros pasos
+      const k = `${barra.clientWidth}|${app.raiz.className.replace(/girando|hoja-abierta|centro-abajo/g, '')}|${todos.map((e) => (e._id = e._id || ++nid) + (e.hidden || e.closest('[hidden]:not(.ventanita)') ? 'x' : '')).sort().join()}|${[...d.querySelectorAll('.rp-t')].map((e) => e.textContent).join()}`; // otra vista puede tener otros pasos (solo sus nombres: el número pasa a ✓ y eso no es otra vista)
       const v = vistos.get(d);
       // si nada cambió, solo se rehace cuando un texto creció y ya no cabe; con «Capas» abierta no se mueve nada
       if (v && v.k === k && (v.tope || cabe(d) || d.querySelector('.capas-caja:not([hidden])'))) continue;
