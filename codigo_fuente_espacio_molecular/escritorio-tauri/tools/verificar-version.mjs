@@ -414,6 +414,10 @@ try {
     const c = await abrir({ url: 'http://127.0.0.1:8766/index.html', ancho: w, alto: h });
     await esperarQue(c, `(() => { const b = document.querySelector('#portada .btn-novedad'); return b && !b.hidden; })()`, 10000);
     await esperar(500);
+    // desde la 1.4.0 la letra de la portada no se achica: en una ventana chica se desliza, y el pie se mira al llegar abajo
+    const baja = await c.eval(`(() => { const p = document.getElementById('portada'); p.scrollTop = p.scrollHeight; return Math.round(p.scrollTop); })()`);
+    await esperar(200);
+    log(`      (hay que deslizar ${baja} px para ver el pie de la portada)`);
     revisarPortada(await c.eval(MEDIR), `Ventana ${w}×${h}`, { boton: `↻ Actualizar a v${NUEVA}` });
     await captura(c, `angosta-${nombre}-${w}x${h}`);
     await cerrar(c);
