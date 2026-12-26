@@ -139,6 +139,8 @@ for (const [w, h] of TAMANOS) {
   for (const [nombre, modo, parte, pasos, toca] of ESCENAS) {
     await c.eval(`(()=>{const a=__em3d; a.irModo('inicio','tarjetas'); __paso(5); window.__semilla(20261210); a.t=0; a.polvo.rotation.y=0; a.irModo(${JSON.stringify(modo)}, ${JSON.stringify(parte)}); a.calidad.poner('alta'); a.ajustar();})()`);
     await esperar(500); // los programas de dibujo se preparan en segundo plano
+    // si todavía se ve la escena anterior, se espera: si no, los números serían los de ella
+    for (let i = 0; i < 40 && !(await c.eval(`(()=>{const a=__em3d, r=a.renderer.info.render, f=r.frame; if(a.despertar) a.despertar(); __paso(1); return r.frame>f;})()`)); i++) await esperar(100);
     if (pasos) { await c.eval(`(()=>{__paso(3); for(let i=0;i<${pasos};i++) __em3d.carrusel.paso(1);})()`); await esperar(300); }
     if (toca) await c.eval(`(()=>{const b=[...document.querySelectorAll('#barra button, #panel button')].find((x)=>x.textContent.trim()===${JSON.stringify(toca)}); b.click(); __paso(3);})()`);
     await c.eval('__paso(360)');
