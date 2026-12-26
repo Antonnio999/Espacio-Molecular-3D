@@ -259,11 +259,13 @@ app.ficha = {
 
 // Cámara: transición suave
 let anim = null;
+// dur = 'vivo': no parte de nuevo cada vez que se pide; persigue el destino (el borde del panel se está arrastrando)
+const SIGUE = 14; // qué tan rápido lo persigue (por segundo)
 app.irA = (destino, distancia, dir, dur = 0.7) => {
   const d = dir ? dir.clone().normalize() : camera.position.clone().sub(controls.target).normalize();
   if (app.libreCfg) app.libreCfg.llegando = false; // este viaje no es el del encuadre
   anim = {
-    t: 0, dur,
+    t: 0, dur, vivo: dur === 'vivo',
     t0: controls.target.clone(), t1: destino.clone(),
     p0: camera.position.clone(), p1: destino.clone().addScaledVector(d, distancia),
   };
@@ -691,7 +693,7 @@ app.areaLibre = ({ cartel = true } = {}) => {
   // en la sala el modelo va al centro: el título cuenta como una franja completa (en un celular acostado el alto vale más)
   const tit = $('docTitulo');
   if (tit && !tit.hidden && tit.offsetWidth && A.height >= 520) { const r = tit.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(tit);
-  for (const el of [$('panel'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
+  for (const el of [$('panel'), $('panelPestana'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
   if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const hueco = (t) => mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 });
@@ -724,7 +726,7 @@ app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = 
   const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
   let d = 4;
   for (const v of puntas) { const z = v.dot(n); d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z); }
-  app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir);
+  app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir, suave === 'vivo' ? suave : undefined);
   // franja: queda un espacio bajo y ancho, o casi nada (en un celular vertical, con «Leer» abierto)
   const ancho = a.x1 - a.x0, alto = a.y1 - a.y0;
   Object.assign(app.libreCfg, { llegando: true, ancho, alto, franja: a.entera || alto < ancho || ancho < 240 });
@@ -751,8 +753,9 @@ app.cambiarEncuadre = (caja) => {
 // para las vistas de una sección que se miran con la cámara libre (acercamientos): ya no se vuelve a encuadrar
 app.soltarEncuadre = () => { app.libreCfg = null; ajustar(); };
 
-// corrimiento del centro de la vista, en píxeles; con `suave` llega de a poco, junto con la cámara
-const desf = { x: 0, y: 0, mx: 0, my: 0, x0: 0, y0: 0, t: 1 };
+// corrimiento del centro de la vista, en píxeles; con `suave` llega de a poco, junto con la cámara ('vivo': la persigue)
+const desf = { x: 0, y: 0, mx: 0, my: 0, x0: 0, y0: 0, t: 1, vivo: false };
+let medida = '';
 function aplicarDesfase() {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (desf.x || desf.y) camera.setViewOffset(w, hh, -desf.x, -desf.y, w, hh); else camera.clearViewOffset();
@@ -763,8 +766,9 @@ function ajustar(suave = false) {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
   marco.medir(); // antes de medir la zona libre
-  renderer.setSize(w, hh, false);
-  app.despertar(0); // cambiar el tamaño borra la imagen: hay que volver a dibujarla
+  // cambiar el tamaño borra la imagen (y se veía un parpadeo): solo si de verdad cambió
+  if (medida !== `${w}x${hh}`) { medida = `${w}x${hh}`; renderer.setSize(w, hh, false); }
+  app.despertar(0);
   camera.aspect = w / hh;
   // en pantallas angostas (celular vertical) se abre el ángulo de visión para que a lo ancho se vea lo mismo que en un computador
   const asp = w / hh, tanH = Math.tan(THREE.MathUtils.degToRad(21)) * 1.25;
@@ -776,7 +780,7 @@ function ajustar(suave = false) {
     off = Math.round((a.x0 + a.x1) / 2 - w / 2);
     offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
   }
-  if (off !== desf.mx || offY !== desf.my) Object.assign(desf, { mx: off, my: offY }, suave ? { x0: desf.x, y0: desf.y, t: 0 } : { x: off, y: offY, t: 1 });
+  if (off !== desf.mx || offY !== desf.my) Object.assign(desf, { mx: off, my: offY, vivo: suave === 'vivo' }, suave ? { x0: desf.x, y0: desf.y, t: 0 } : { x: off, y: offY, t: 1 });
   aplicarDesfase();
   if (raiz.classList.contains('en-portada')) encajarPortada(app);
 }
@@ -793,6 +797,7 @@ new ResizeObserver(() => { if (app.libreCfg) rehacerEncuadre(); else ajustar(); 
 // la barra de abajo cambia de alto (preguntas, pestañas plegadas) o la guía de arriba aparece o se va: se recalculan el
 // centro y también la distancia, salvo que la persona haya movido la cámara o que el cambio casi no se note
 app.zonaCambio = () => {
+  if (app.anchoEnMarcha) return; // el borde del panel se está arrastrando: encuadrarVivo() lleva la cámara
   if (!app.libreCfg) { ajustar(true); return; }
   if (!encuadreIntacto()) { ajustar(true); return; }
   const a = app.areaLibre(), c = app.libreCfg, cambia = (x, y) => Math.abs(x - y) > 0.03 * y;
@@ -802,6 +807,7 @@ app.zonaCambio = () => {
 { const ojo = new ResizeObserver(() => app.zonaCambio()); ojo.observe($('inferior')); ojo.observe(app.anuncio.cartel); ojo.observe(app.centro); ojo.observe($('desafio')); ojo.observe(fichaEl); app.alCambiarTamano = (el) => ojo.observe(el); }
 // vuelve a encuadrar cuando aparece o desaparece algo que tapa parte de la vista
 app.reencuadrar = () => rehacerEncuadre();
+app.encuadrarVivo = () => { if (encuadreIntacto()) rehacerEncuadre('vivo'); else ajustar('vivo'); };
 ajustar();
 
 const reloj = new THREE.Clock();
@@ -825,16 +831,28 @@ function cuadro() {
   const dt = Math.min(crudo, 0.05);
   app.t += dt;
   if (anim) {
-    anim.t += Math.min(crudo, 0.25);
-    const k = Math.min(1, anim.t / anim.dur), s = k * k * (3 - 2 * k);
-    controls.target.lerpVectors(anim.t0, anim.t1, s);
-    camera.position.lerpVectors(anim.p0, anim.p1, s);
-    if (k >= 1) anim = null;
+    if (anim.vivo) {
+      const k = 1 - Math.exp(-SIGUE * Math.min(crudo, 0.1)), fin = camera.position.distanceTo(anim.p1) < 1e-3 * anim.p1.distanceTo(anim.t1);
+      controls.target.lerp(anim.t1, fin ? 1 : k); camera.position.lerp(anim.p1, fin ? 1 : k);
+      if (fin) anim = null;
+    } else {
+      anim.t += Math.min(crudo, 0.25);
+      const k = Math.min(1, anim.t / anim.dur), s = k * k * (3 - 2 * k);
+      controls.target.lerpVectors(anim.t0, anim.t1, s);
+      camera.position.lerpVectors(anim.p0, anim.p1, s);
+      if (k >= 1) anim = null;
+    }
   }
   if (desf.t < 1) {
-    desf.t = Math.min(1, desf.t + Math.min(crudo, 0.25) / 0.7);
-    const s = desf.t * desf.t * (3 - 2 * desf.t);
-    desf.x = desf.x0 + (desf.mx - desf.x0) * s; desf.y = desf.y0 + (desf.my - desf.y0) * s;
+    if (desf.vivo) {
+      const k = 1 - Math.exp(-SIGUE * Math.min(crudo, 0.1));
+      desf.x += (desf.mx - desf.x) * k; desf.y += (desf.my - desf.y) * k;
+      if (Math.abs(desf.mx - desf.x) + Math.abs(desf.my - desf.y) < 0.4) Object.assign(desf, { x: desf.mx, y: desf.my, t: 1, vivo: false });
+    } else {
+      desf.t = Math.min(1, desf.t + Math.min(crudo, 0.25) / 0.7);
+      const s = desf.t * desf.t * (3 - 2 * desf.t);
+      desf.x = desf.x0 + (desf.mx - desf.x0) * s; desf.y = desf.y0 + (desf.my - desf.y0) * s;
+    }
     aplicarDesfase();
   }
   if (!anim) moverCamara(dt);

@@ -3,6 +3,7 @@
 // se abren y cierran los recuadros y se mide lo que ocupan; el dibujo está en plantilla.html y la zona libre en area_calc.js.
 import { ventanita, cerrarVentanitas, VERTICAL, ACOSTADO, SALA } from './ui.js';
 import { leer, escribir } from './almacen.js';
+import { iniciarAnchoPanel } from './panel_ancho.js';
 
 const $ = (id) => document.getElementById(id);
 const CLAVE_ACOSTADO = 'panel-acostado'; // celular acostado: 'abierto' o 'plegado' (viene de la 1.3.0)
@@ -41,7 +42,7 @@ export function iniciarMarco(app) {
   app.panelEn = (t) => {
     if (compacto() && t === 'resumen') t = 'completo'; // en el celular «Leer» es una hoja: abierta o cerrada
     if (t === tamano()) return;
-    if (t !== 'cerrado') app.dejarLugar('panel', t);
+    if (t !== 'cerrado') { app.dejarLugar('panel', t); ancho.alAbrir(t); }
     poner(t);
     marco.medir();
     if (app.libreCfg) app.reencuadrar(); else app.zonaCambio();
@@ -68,6 +69,7 @@ export function iniciarMarco(app) {
     const g = leer(CLAVE_PANEL, null) || {};
     return SALA.matches ? g.sala || 'cerrado' : g.escritorio || 'resumen';
   };
+  const ancho = iniciarAnchoPanel(app, { trabajo: () => !!panel.querySelector(TRABAJO), recordar });
   $('btnOcultar').addEventListener('click', () => { app.panelEn('cerrado'); recordar(); bLeer.focus({ preventScroll: true }); });
   bPanel.addEventListener('click', () => { app.panelEn(tamano() === 'completo' ? 'resumen' : 'completo'); recordar(); });
   bLeer.addEventListener('click', () => {
@@ -147,6 +149,7 @@ export function iniciarMarco(app) {
     medir() {
       const A = raiz.getBoundingClientRect(), S = raiz.style;
       if (!A.width || raiz.classList.contains('en-portada')) return;
+      ancho.pintar();
       const rect = (e) => { if (!e || e.hidden || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return r.height > 1 ? r : null; };
       const px = (k, v) => { const t = `${Math.round(v)}px`; if (S.getPropertyValue(k) !== t) S.setProperty(k, t); };
       const cel = compacto();
@@ -180,19 +183,19 @@ export function iniciarMarco(app) {
       } else { raiz.classList.remove('centro-abajo'); px('--centro-izq', finIzq + 12); px('--centro-der', der); }
       // tableros: bajo los selectores de arriba (o el título, si va suelto) y al lado de los recuadros
       const ce = [...app.centro.children].map(rect).filter(Boolean), suelto = !cel && p && p.height < 70;
-      px('--tb-izq', cel ? (ACOSTADO.matches && p ? p.right - A.left : 0) : suelto ? rect(riel) ? riel.getBoundingClientRect().right - A.left : 0 : finIzq);
+      px('--tb-izq', cel ? (ACOSTADO.matches && p ? p.right - A.left : 0) : suelto ? (rect($('panelPestana')) || rect(riel) || { right: A.left }).right - A.left : finIzq);
       px('--tb-der', Math.max(0, ...hojas.filter((r) => r.left > A.left + A.width * 0.4).map((r) => A.right - r.left)));
       px('--tb-top', Math.max(0, ...ce.map((r) => r.bottom - A.top), suelto ? p.bottom - A.top : 0, cel && c ? c.bottom - A.top : 0, ...[sal, rect($('docTitulo')), rect($('docPregunta'))].map((r) => (r ? r.bottom - A.top : 0))));
       raiz.classList.toggle('hoja-abierta', !!(p || preg || hojas.length));
       if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo vuelve a medir su alto
     },
     // al entrar a una sección o cambiar de pantalla: cada botón en su lugar y el panel del tamaño que corresponde
-    entrada() { repartir(); pintarResumen(); poner(deEntrada()); marco.medir(); },
+    entrada() { repartir(); pintarResumen(); ancho.leer(); poner(deEntrada()); marco.medir(); },
   };
   app.medirMarco = marco.medir;
   app.entradaMarco = marco.entrada;
   let p = 0;
-  const ojoTam = new ResizeObserver(() => { if (!p) p = requestAnimationFrame(() => { p = 0; marco.medir(); }); });
+  const ojoTam = new ResizeObserver(() => { if (!p && !app.anchoEnMarcha) p = requestAnimationFrame(() => { p = 0; marco.medir(); }); });
   for (const e of [panel, cab, inferior, app.centro, ctl, $('desafio'), $('ficha'), $('verUI'), $('preguntasCaja'), $('anuncio')]) ojoTam.observe(e);
   for (const m of [VERTICAL, ACOSTADO, SALA]) m.addEventListener('change', () => { cerrarVentanitas(); app.anuncio.cerrarPreguntas(); marco.entrada(); if (compacto()) app.abrirHoja(false); app.zonaCambio(); });
   iniciarManijas(raiz);

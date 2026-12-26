@@ -92,6 +92,22 @@ export function quitarPanelDer(app) {
   if (app.ajustar) app.ajustar();
 }
 
+// Dibujo (SVG) que se rehace a la medida del lugar que tiene: el panel se puede ensanchar. pintar(ancho, letra), en píxeles:
+// la letra no se estira con el dibujo, solo crece un poco
+export function alAncho(el, pintar, defecto = 266) {
+  let W = 0;
+  const ver = () => {
+    const a = el.clientWidth || W || defecto;
+    if (a === W) return;
+    W = a;
+    const base = parseFloat(getComputedStyle(document.getElementById('app')).getPropertyValue('--t-1')) || 13;
+    pintar(W, Math.round(10 * Math.min(Math.max(W / 20, 12), base * 1.15)) / 10);
+  };
+  new ResizeObserver(ver).observe(el);
+  ver();
+  return el;
+}
+
 // cambia un texto solo si es distinto (lo que se actualiza en cada cuadro no debe rehacer el documento)
 export function ponerTexto(el, t) { if (el && el.textContent !== t) el.textContent = t; }
 

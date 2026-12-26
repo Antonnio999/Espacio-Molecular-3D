@@ -1,6 +1,6 @@
 // Tema 2 · Los modelos atómicos, con sus experimentos
 import * as THREE from 'three';
-import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasTeclado, ponerTexto, enTope } from '../ui.js';
+import { h, alAncho, aviso, seccion, segmentado, interruptor, boton, num, pestanasTeclado, ponerTexto, enTope } from '../ui.js';
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena, guardaRespuesta } from './comun.js';
@@ -716,7 +716,7 @@ function bohr(app) {
   enTope(antZ, true);
   const pasos = h('div', { class: 'acciones' }, antZ, sigZ);
   const capasInfo = h('div', { class: 'leyenda' });
-  const energias = h('div', { class: 'niveles' });
+  const energias = h('div', { class: 'niveles' }), medNiv = { W: 260, f: 13 };
   const info = h('div', { class: 'nota' });
   const dib = () => {
     enTope(antZ, z <= 1); enTope(sigZ, z >= 20);
@@ -727,12 +727,13 @@ function bohr(app) {
       info.innerHTML = 'Elija el hidrógeno (Z = 1) para ver cómo el electrón absorbe y emite energía al cambiar de nivel.';
       return;
     }
-    const svg = ['<svg viewBox="0 0 260 190" class="diag diag-niveles">'];
+    const W = medNiv.W, f = medNiv.f, kH = Math.min(1.4, Math.max(1, W / 260));
+    const svg = [`<svg viewBox="0 0 ${W} ${Math.round(190 * kH)}" class="diag diag-niveles">`];
     for (let n = 1; n <= 5; n++) {
       const E = -13.6 / (n * n);
-      const yy = [0, 176, 104, 66, 42, 20][n]; // separación no proporcional para que se lean las etiquetas
+      const yy = [0, 176, 104, 66, 42, 20][n] * kH; // separación no proporcional para que se lean las etiquetas
       const aqui = n === est.nivel;
-      svg.push(`<g class="niv" data-n="${n}" role="button" tabindex="0" aria-label="Nivel ${n}" aria-pressed="${aqui}"><rect x="0" y="${yy - 11}" width="260" height="22" rx="6"/><line x1="40" x2="190" y1="${yy}" y2="${yy}" stroke="${aqui ? 'var(--vivo)' : 'var(--borde-control)'}" stroke-width="${aqui ? 3 : 1.5}"/><text x="4" y="${yy + 4}" font-size="13" style="fill:var(--suave)">n=${n}</text><text x="196" y="${yy + 4}" font-size="13" style="fill:var(--suave)">${num(E, 2)} eV</text>${aqui ? `<circle cx="120" cy="${yy}" r="6" style="fill:var(--vivo)"/>` : ''}</g>`);
+      svg.push(`<g class="niv" data-n="${n}" role="button" tabindex="0" aria-label="Nivel ${n}" aria-pressed="${aqui}"><rect x="0" y="${yy - 11}" width="${W}" height="22" rx="6"/><line x1="${3 * f}" x2="${W - 5.4 * f}" y1="${yy}" y2="${yy}" stroke="${aqui ? 'var(--vivo)' : 'var(--borde-control)'}" stroke-width="${aqui ? 3 : 1.5}"/><text x="4" y="${yy + 4}" font-size="${f}" style="fill:var(--suave)">n=${n}</text><text x="${W - 5 * f}" y="${yy + 4}" font-size="${f}" style="fill:var(--suave)">${num(E, 2)} eV</text>${aqui ? `<circle cx="${W / 2 - 10}" cy="${yy}" r="6" style="fill:var(--vivo)"/>` : ''}</g>`);
     }
     svg.push('</svg>');
     energias.innerHTML = svg.join('');
@@ -742,6 +743,7 @@ function bohr(app) {
   energias.addEventListener('click', tocarNivel);
   energias.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') tocarNivel(ev); });
   dibBohr = dib;
+  alAncho(energias, (W, f) => { medNiv.W = W; medNiv.f = f; dib(); });
   const terminarSalto = () => { if (est.seq) { est.seq.t = T_FOTON + T_PAUSA + T_SALTO; actSalto(0); } };
   Object.assign(app.ganchos, {
     // el electrón del hidrógeno, ya en ese nivel y sin saltar

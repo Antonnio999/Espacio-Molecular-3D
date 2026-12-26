@@ -1,6 +1,6 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
-import { h, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
+import { h, alAncho, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
 import { leer, escribir } from '../almacen.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
 import { GEO, matColor, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
@@ -663,9 +663,13 @@ function acomodarIones(plan, A) {
 // los 16 ejemplos (y su revisión contra la regla) están en src/enlace_ejemplos.js
 const mismaCombinacion = (e, L) => e.length === L.length && [...e].sort().join('|') === [...L].sort().join('|'); // F₂ = ['F','F']
 function barraDEN(d) {
-  if (d == null) return '';
-  const x = Math.min(3.3, d) / 3.3 * 240 + 10;
-  return `<svg viewBox="0 0 260 56" class="den"><rect x="10" y="14" width="${0.4 / 3.3 * 240}" height="14" fill="#BFE6C6"/><rect x="${10 + 0.4 / 3.3 * 240}" y="14" width="${1.3 / 3.3 * 240}" height="14" fill="#FFE6A6"/><rect x="${10 + 1.7 / 3.3 * 240}" y="14" width="${1.6 / 3.3 * 240}" height="14" fill="#FFC2B3"/><line x1="${x}" x2="${x}" y1="6" y2="36" style="stroke:var(--tinta)" stroke-width="3"/><text x="10" y="50" font-size="13" style="fill:var(--suave)">0</text><text x="${10 + 0.4 / 3.3 * 240 - 6}" y="50" font-size="13" style="fill:var(--suave)">0,4</text><text x="${10 + 1.7 / 3.3 * 240 - 6}" y="50" font-size="13" style="fill:var(--suave)">1,7</text><text x="242" y="50" font-size="13" style="fill:var(--suave)">3,3</text></svg>`;
+  const el = h('div');
+  if (d == null) return el;
+  return alAncho(el, (W, f) => {
+    const L = W - 20, X = (v) => 10 + v / 3.3 * L, x = X(Math.min(3.3, d)), y = f + 38;
+    const tramo = (a, b, c) => `<rect x="${X(a)}" y="14" width="${X(b) - X(a)}" height="16" fill="${c}"/>`, num = (v, t, ancla) => `<text x="${X(v)}" y="${y}" font-size="${f}" text-anchor="${ancla}" style="fill:var(--suave)">${t}</text>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${y + 6}" class="den">${tramo(0, 0.4, '#BFE6C6')}${tramo(0.4, 1.7, '#FFE6A6')}${tramo(1.7, 3.3, '#FFC2B3')}<line x1="${x}" x2="${x}" y1="6" y2="38" style="stroke:var(--tinta)" stroke-width="3"/>${num(0, '0', 'start')}${num(0.4, '0,4', 'middle')}${num(1.7, '1,7', 'middle')}${num(3.3, '3,3', 'end')}</svg>`;
+  });
 }
 function prediccion(app) {
   // el reacomodo de la geometría es lento (se ve cómo los átomos buscan su lugar) y no da un latigazo de un cuadro al siguiente
@@ -705,7 +709,7 @@ function prediccion(app) {
         h('b', {}, t.texto),
         h('p', { html: t.detalle }),
         h('dl', { class: 'fl', html: `<dt>${EL[a].n}</dt><dd>${EL[a].serie} · electronegatividad ${EL[a].en != null ? num(EL[a].en) : '—'}</dd><dt>${EL[b].n}</dt><dd>${EL[b].serie} · electronegatividad ${EL[b].en != null ? num(EL[b].en) : '—'}</dd>${t.d != null ? `<dt>Diferencia</dt><dd>${num(t.d)}</dd>` : ''}${f ? `<dt>Fórmula esperada</dt><dd>${formulaHTML(f)}${nom ? ' · ' + nom : ''}</dd>` : ''}` }),
-        h('div', { html: barraDEN(t.d) }),
+        barraDEN(t.d),
         t.tipo === 'ionico' && f ? h('p', { class: 'suave' }, `${enLaSal(f)}.`) : null,
         h('div', { html: t.tipo === 'metalico' ? `<p class="vida"><b>En la vida real:</b> ${a === b ? `${EL[a].n} metálico: brilla, conduce la electricidad y se puede doblar.` : ALEACIONES[[a, b].sort().join('|')] || 'Una aleación: metales mezclados y unidos por enlace metálico, como el acero o el bronce.'}</p><p class="ptxt suave">No se dibuja una estructura de Lewis: los electrones de valencia no quedan entre dos átomos, se mueven por todo el metal.</p>` : vidaHTML(f) })));
       if (t.tipo === 'metalico') { construirMetal(a, b); setTimeout(encuadrarMundo, 60); return; }

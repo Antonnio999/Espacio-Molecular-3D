@@ -588,7 +588,7 @@ kbd { font-family: inherit; font-weight: 800; font-size: var(--t-1); background:
 .cv-rastro.frio { stroke: var(--vivo); }
 .cv-punto { fill: var(--dato-calor); stroke: var(--sup); stroke-width: 2.5; }
 .cv-punto.frio { fill: var(--vivo); }
-.cv-num, .cv-fase, .cv-meseta { font: 700 var(--t-1) var(--f); }
+.cv-num, .cv-fase, .cv-meseta { font: 700 var(--cv-f, var(--t-1)) var(--f); }
 .cv-num, .cv-fase { fill: var(--suave); }
 .cv-meseta { fill: var(--tinta); }
 .cv-nota { margin: 0; font-size: var(--t-1); font-weight: 700; line-height: 1.35; min-height: 2.7em; }
@@ -1364,6 +1364,25 @@ img, a { -webkit-user-drag: none; }
 #panel.oculto .panel-cab { min-height: 42px; padding: 0 var(--e-1); }
 #panel.oculto #btnSecciones { border-radius: var(--r-full); min-height: 36px; padding-block: 0; }
 #panel.oculto #modoSub { display: none; }
+/* borde arrastrable y la pestaña que queda en la orilla con el panel cerrado: solo en computador, fuera del Modo docente */
+#panelTirador, #panelPestana { display: none; touch-action: none; }
+#panelTirador { position: absolute; z-index: 1; top: 0; bottom: 0; right: -11px; width: 14px; align-items: center; justify-content: center; cursor: col-resize; }
+#panelTirador::before { content: ''; position: absolute; top: 0; bottom: 14px; left: 1px; width: 3px; border-radius: var(--r-full); background: var(--vivo); opacity: 0; transition: opacity var(--m-1); }
+#panelTirador::after { content: ''; width: 8px; height: 44px; margin-left: -6px; border: 1px solid var(--borde-control); border-radius: var(--r-full); background: linear-gradient(90deg, transparent 2px, var(--borde-control) 2px 4px, transparent 4px) var(--sup); }
+#panelTirador:is(:hover, :focus-visible)::before, .ajustando-panel #panelTirador::before { opacity: 1; }
+#panelPestana { position: absolute; z-index: var(--z-hoja); left: calc(var(--riel) + var(--si)); top: calc(50% - 44px); width: 20px; height: 88px; padding: 0; align-items: center; justify-content: center; border: 1px solid var(--borde-control); border-left: 0; border-radius: 0 var(--r-2) var(--r-2) 0; background: var(--panel); color: var(--vivo); box-shadow: var(--s-1); cursor: e-resize; }
+#panelPestana:hover { background: var(--vivo-suave); }
+#panelPestana svg { width: 18px; height: 18px; flex: none; stroke-width: 3; }
+@media (min-width: 760.02px) and (min-height: 520.02px), (min-width: 760.02px) and (orientation: portrait) {
+  #app:not(.docente) #panel:not(.oculto) > #panelTirador { display: flex; }
+  #app:not(.docente, .en-portada, .sin-ui):has(#panel.oculto):not(:has(.preguntas-caja:not([hidden]))) #panelPestana { display: flex; }
+  #app.panel-propio:not(.docente) #panel:not(.oculto) { width: var(--w-propio); }
+  #app.panel-propio:not(.docente) #panel :is(.ptxt, .plista, .nota) { font-size: calc(var(--t-2) * var(--k-leer, 1)); }
+  #app.panel-propio:not(.docente) #panel .paleta { width: 100%; max-width: 480px; margin-inline: auto; }
+}
+#app.ajustando-panel, #app.ajustando-panel * { cursor: col-resize !important; }
+/* texto corrido: parejo a los dos lados y con guiones. Títulos, listas, fórmulas, botones y tablas siguen como estaban */
+#panelResumen, #panelCuerpo p.ptxt, .ficha-cuerpo > p, .dlg-cuerpo p.ptxt { text-align: justify; hyphens: auto; hyphenate-limit-chars: 7 3 3; text-wrap: pretty; }
 /* hojas de la derecha: Lewis, ficha, tablero, gráfico y lista de desafíos. Una a la vez */
 .panel-der, #graficoVivo, #ficha, #desLista { position: absolute; z-index: var(--z-hoja); top: calc(var(--hoja-top, 8px) + var(--st)); right: calc(8px + var(--sd)); width: var(--w-hoja); max-height: calc(100% - var(--piso) - var(--hoja-top, 8px) - 8px - var(--st)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); overflow: hidden; }
 .panel-der.oculto, #graficoVivo.oculto { display: none; }
@@ -1865,7 +1884,9 @@ img, a { -webkit-user-drag: none; }
     <div id="panelResumen" class="ptxt"></div>
     <div id="panelCuerpo" class="panel-cuerpo"></div>
     <button id="btnPanel" class="btn" aria-expanded="false">Leer más</button>
+    <div id="panelTirador" role="separator" aria-orientation="vertical" aria-label="Ancho del panel" title="Arrastre para cambiar el ancho; llévelo a la izquierda para cerrarlo (doble clic: ancho normal)" tabindex="0"></div>
   </aside>
+  <button id="panelPestana" title="Abrir la explicación (también se puede arrastrar)" aria-label="Abrir la explicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
   <div id="secciones" class="ventanita linea-env" hidden></div>
 
   <section id="portada" hidden aria-label="Pantalla de inicio"></section>
