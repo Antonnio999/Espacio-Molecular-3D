@@ -3,6 +3,8 @@ import { leer, escribir } from './almacen.js';
 import { MAC, accionMac } from './plataforma.js';
 import { estado as estadoDe, total as totalDe, irPaso, durDe } from './reproductor_calc.js';
 import { limitesTramo } from './momentos_calc.js';
+import { oirReproductor } from './sonido_app.js';
+import { sonido } from './sonido.js';
 import { crearCola } from './avisos_cola.js';
 // celular acostado: poco alto. Ahí los recuadros parten plegados y se abre uno a la vez
 export const ACOSTADO = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
@@ -154,6 +156,13 @@ export function interruptor(texto, valor, alCambiar, titulo) {
     alCambiar(v);
   });
   b.poner = (v) => b.setAttribute('aria-pressed', String(!!v));
+  return b;
+}
+
+// el mismo interruptor en Ajustes y en el Modo docente: main.js los mantiene iguales al botón
+export function interruptorSonido() {
+  const b = interruptor('Sonido', sonido.activo, (v) => { if (v) { sonido.activar(); sonido.tocar('acierto'); } else sonido.silenciar(); }, 'Sonidos de la app (tecla U)');
+  b.setAttribute('data-sonido', '');
   return b;
 }
 
@@ -595,6 +604,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   const estado = () => estadoDe(lista, t, andando); // la regla del reproductor vive en reproductor_calc.js (se prueba en Node)
   function pintar(forzar) {
     const e = estado();
+    oirReproductor(el, e, lista[e.paso]); // qué suena en cada paso: sonido_mapa.js
     principal.estado(e.andando ? 'corriendo' : e.fin ? 'hecho' : e.nuevo ? 'listo' : 'pausado');
     principal.avance(e.total ? e.t / e.total : 0);
     const clave = `${e.paso}|${e.andando}|${e.fin}|${e.nuevo}|${vel}`;

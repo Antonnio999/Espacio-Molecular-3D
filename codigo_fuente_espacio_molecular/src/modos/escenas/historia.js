@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, num } from '../../ui.js';
 import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar, encuadrarVisible } from '../comun.js';
-import { EL, ficha, liberarFicha, nota, suave, colorDe } from './util.js';
+import { EL, ficha, liberarFicha, suave, colorDe } from './util.js';
+import { sonido } from '../../sonido.js';
 
 const ETAPAS = [
   ['dobereiner', 'Döbereiner · 1829'], ['chancourtois', 'Chancourtois · 1862'], ['newlands', 'Newlands · 1864'],
@@ -160,9 +161,11 @@ export function escenaHistoria(app, grupo) {
     const PAREJAS = [['Li', 'Na', 'K'], ['F', 'Cl'], ['O', 'S']];
     const lineas = [];
     function tocarTecla(it) {
-      it.brillo = 1; nota(FREC[it.c] * Math.pow(2, it.r), 0.45);
+      it.brillo = 1; sonido.tocar('nota', { f: FREC[it.c] * Math.pow(2, it.r + 1) }); // la nota de verdad: cada ocho elementos se repite, una octava más arriba
     }
+    const SIN = 'Active el sonido con el botón del parlante (tecla U) para oír las notas.';
     function escala() {
+      if (!sonido.activo) aviso(SIN, 'info', 4000);
       teclas.forEach((it, i) => setTimeout(() => { if (g.children.includes(it.tecla)) tocarTecla(it); }, i * 260));
     }
     function familias() {
@@ -185,7 +188,7 @@ export function escenaHistoria(app, grupo) {
       texto('La regla falló después del calcio: el hierro quedaba en la misma columna que el oxígeno y el azufre, y no se parece a ellos. Por eso muchos científicos de su época se burlaron de la idea.', 'suave'));
     tocar = (ray) => {
       const hit = ray.intersectObjects(teclas.flatMap(t => [t.tecla, t.f]), false)[0];
-      if (hit) { const it = hit.object.userData.item; tocarTecla(it); aviso(`${EL[it.s].n}: nota ${NOTAS[it.c]}`, 'info', 1500); }
+      if (hit) { const it = hit.object.userData.item; tocarTecla(it); aviso(`${EL[it.s].n}: nota ${NOTAS[it.c]}${sonido.activo ? '' : `. ${SIN}`}`, 'info', sonido.activo ? 1500 : 3000); }
     };
     act = (dt) => {
       teclas.forEach(it => {
@@ -262,7 +265,7 @@ export function escenaHistoria(app, grupo) {
     }
     cuerpo.append(
       texto('Mendeléyev puso el <b>telurio</b> (127,6) antes que el <b>yodo</b> (126,9), aunque el telurio tiene más masa, porque el yodo se parece al cloro y al bromo. ¿Por qué ese “error” era correcto?'),
-      seccion('Ordenar por', segmentado([['masa', 'Masa atómica'], ['z', 'Número atómico (Z)']], modo, (v) => poner(v))),
+      seccion('Ordenar por', segmentado([['masa', 'Masa atómica'], ['z', 'Número atómico (Z)']], modo, (v) => { sonido.tocar(v === 'masa' ? 'aviso' : 'acierto'); poner(v); })),
       texto('En 1913, <b>Henry Moseley</b> usó rayos X para medir la carga del núcleo de cada elemento y demostró que el orden correcto es por <b>número atómico (Z)</b>, es decir, por la cantidad de protones. Así se ordena la tabla actual: la <b>ley periódica</b>.'),
       texto('Lo mismo pasa con argón y potasio, y con cobalto y níquel.', 'suave'));
     poner('z');
@@ -274,7 +277,7 @@ export function escenaHistoria(app, grupo) {
 
   return {
     actualizar(dt, t) { st.t += dt; if (act) act(dt, t); },
-    alTocar(ray) { if (tocar) tocar(ray); },
+    alTocar(ray) { return !!tocar && tocar(ray); },
     salir() { limpiar(); grupo.remove(g); },
     caja() { return new THREE.Box3().setFromObject(g); },
   };

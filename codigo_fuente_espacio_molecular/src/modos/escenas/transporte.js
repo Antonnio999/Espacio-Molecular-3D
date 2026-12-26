@@ -12,6 +12,8 @@ import { graficoVivo } from './grafico_vivo.js';
 import { escenaCalor } from './calor.js';
 import { compararCalor } from './calor_comparar.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
+import { sonido } from '../../sonido.js';
+import { fondo } from '../../sonido_app.js';
 
 const ANCHO = 9, ALTO = 5, BASE = -2; // la olla
 const N = 150;
@@ -102,6 +104,7 @@ function conveccion(app, fin) {
         mechero.position.x += (st.bx - mechero.position.x) * Math.min(1, dt * 14);
         st.fuerza += ((st.llama ? 1 : 0) - st.fuerza) * Math.min(1, dt * (st.llama ? 0.5 : 0.25));
         fuego.vivir(st.t, st.llama ? 1 : 0);
+        if (st.llama) fondo('llama', 0.32); if (st.fuerza > 0.1) fondo('agua', 0.3 * st.fuerza, 0.2);
         part.forEach((q, i) => {
           const [u, v] = corriente(q.x, q.y);
           q.x += (u + Math.sin(st.t * 3 + i) * 0.12) * dt; q.y += (v + Math.cos(st.t * 2.6 + i * 2) * 0.12) * dt;
@@ -194,7 +197,7 @@ function radiacion(app, fin) {
     function enfriar() { st.T = [20, 20]; st.seg = 0; st.muestra = 0; st.listo = false; st.ver = null; g.limpiar(); g.poner(0, st.T); }
     enfriar();
 
-    const sw = interruptor('Lámpara', false, (v) => { st.luz = v; });
+    const sw = interruptor('Lámpara', false, (v) => { st.luz = v; sonido.tocar(v ? 'interruptor' : 'interruptor:no'); });
     zona.append(
       texto('El Sol nos calienta a través del espacio vacío: la energía viaja como <b>radiación</b>, sin necesidad de materia.'),
       seccion('Montaje', sw, h('div', { class: 'acciones' }, boton('Enfriar y borrar el gráfico', enfriar))),
@@ -208,7 +211,7 @@ function radiacion(app, fin) {
       alPresionar(ray) { if (!ray.intersectObject(toque, false).length) return false; st.arrastra = true; return true; },
       alArrastrar(ray) { if (st.arrastra && ray.ray.intersectPlane(P, p)) st.x = Math.max(-6.5, Math.min(-3, p.x)); },
       alSoltar() { st.arrastra = false; },
-      alTocar(ray) { if (ray.intersectObject(toque, false).length) { st.luz = !st.luz; sw.poner(st.luz); } },
+      alTocar(ray) { if (ray.intersectObject(toque, false).length) { st.luz = !st.luz; sw.poner(st.luz); sonido.tocar(st.luz ? 'interruptor' : 'interruptor:no'); } },
       actualizar(dt) {
         dt = Math.min(dt, 1 / 20);
         st.t += dt;

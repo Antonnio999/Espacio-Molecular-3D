@@ -14,6 +14,7 @@ import { dibujarModelo, leyendaCPK, nombreElemento } from './nom_comun.js';
 import { cajita, juntar, juntarTonos, matMadera, sombras, sinToque } from '../../piezas.js';
 import { deAtomo } from '../../arte3d.js';
 import { LIVIANO } from '../../dispositivo.js';
+import { sonido } from '../../sonido.js';
 
 const ion = (c, a) => () => modelo(combinarIones(c, a));
 const mol = (f, familia) => () => ({ tipo: 'molecula', ...geoDe(f, familia) });
@@ -196,10 +197,10 @@ export function escenaClasificar(app, grupo) {
     const bueno = RONDAS[ronda].de(q.m);
     const nombre = q.nombre.userData.texto;
     if (c.id === bueno) {
-      q.puesto = c.id; acomodar(q, c); buenos++; elegido = null;
+      q.puesto = c.id; acomodar(q, c); buenos++; elegido = null; sonido.tocar(buenos === items.length ? 'acierto:logro' : 'acierto');
       nota('ok', `✓ ${nombre} va en “${c.t}”.`);
     } else {
-      malos++; q.g.position.copy(q.casa);
+      malos++; q.g.position.copy(q.casa); sonido.tocar('aviso');
       const n = Object.keys(leerFormula(q.m.id)).length;
       nota('alerta', ronda === 0
         ? (q.m.organico ? `${nombre} tiene una cadena de carbono con hidrógeno: es un compuesto orgánico.` : n >= 4 ? `Cuente otra vez: ${nombre} tiene ${n} elementos distintos.` : `Todavía no: ${nombre} ${PISTA[bueno]}.`)

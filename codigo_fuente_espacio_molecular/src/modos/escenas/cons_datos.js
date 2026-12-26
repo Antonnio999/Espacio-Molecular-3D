@@ -10,6 +10,7 @@ import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
 import { GRUPOS, CAUSAS, MEJORAS, cuentasGrupo } from './conservacion_calc.js';
 import { balanza, matraz, PANTALLA, COLOR_OK } from './cons_comun.js';
 import { preset } from './cons_balanza.js';
+import { sonido } from '../../sonido.js';
 
 const XS = [-5.4, -1.8, 1.8, 5.4], Y_BAL = -2.9, ESC = 0.72;
 const dos = (x) => cifra(x, 2);
@@ -140,6 +141,7 @@ export function escenaDatos(app, grupo) {
     s.pct = s.txPct.trim() ? revisar(s.txPct, redondear(c.pct, 4), [{ id: 'sinCien', valor: c.dm / g.antes }]) : '';
     const antes = s.listo;
     s.listo = s.dm === 'bien' && s.pct === 'bien' && s.causa === g.causa && s.ley === 'si';
+    if (!s.listo) sonido.tocar('aviso'); else if (!antes) sonido.tocar('acierto');
     if (s.listo && !antes) hito('conservacion/datos', g.id);
     pintar();
     anunciar();

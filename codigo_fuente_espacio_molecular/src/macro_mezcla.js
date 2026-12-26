@@ -11,6 +11,8 @@ import { bloqueCalculo, ponerCalculo, ponerAviso } from './notacion_vista.js';
 import { crearPiezas, liquido, enLiquido, CRISTAL } from './piezas.js';
 import { PERFILES } from './arte3d.js';
 import { mezcla, exprMasaAgua, exprMasaTotal, exprConcentracion, SOLUTOS, LIMITES_MEZCLA as L } from './macro_calc.js';
+import { sonido } from './sonido.js';
+import { crearCruce } from './sonido_app.js';
 
 // letreros de este modelo: más altos en el mundo 3D que los de otras escenas (el vaso y la valla son altos y, con el
 // celular acostado, la escena se ve muy reducida). Misma lógica de rotulo / escribir de estequio_comun.
@@ -140,12 +142,16 @@ export function crearMacroMezcla(app) {
 
   cambiar();
 
+  const cruza = crearCruce();
   const api = {
     grupo: g, vaso,
     caja: () => new THREE.Box3(v3(-9, -3.6, -5.5), v3(9, 9.4, 5.5)),
     dir: v3(0.12, 0.3, 1),
     actualizar(dt) {
       est.T += Math.min(dt, 0.1);
+      // disolver no suelta gas, así que no hay burbujas: caen los cristales, se siente el agua y al final el vaso
+      const oye = [cruza('cae', est.T, 0.25), cruza('medio', est.T, DUR * 0.45), cruza('fin', est.T, DUR)];
+      if (est.nDis > 0) { if (oye[0]) sonido.tocar('cristal'); if (oye[1]) sonido.tocar('gota', { nivel: 0.6 }); if (oye[2]) sonido.tocar('vidrio', { nivel: 0.7 }); }
       // el agua sube o baja de a poco hasta el nivel que pide el deslizador
       const dn = est.nivelMeta - est.nivel;
       est.nivel = Math.abs(dn) < 0.005 ? est.nivelMeta : est.nivel + dn * Math.min(1, dt * 8);

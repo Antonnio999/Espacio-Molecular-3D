@@ -12,6 +12,7 @@ import { colorRepollo } from './reac_datos.js';
 import { oxido, hidroxido, oxoacido, oxosal, hidruro, hidracido, binaria, balancear, combinarIones } from './nomenclatura_calc.js';
 import { modelo, molecula as geoDe } from './nom_geometria.js';
 import { dibujarModelo, tablonNombres, lineaMeta, leyendaCPK } from './nom_comun.js';
+import { sonido } from '../../sonido.js';
 
 // geometrías de los elementos (los metales, un trocito de cristal)
 const bloque = (s) => {
@@ -266,6 +267,7 @@ export function escenaArbol(app, grupo) {
     }
   }
   poner();
+  let pasoOido = -1;
   app.extra.vida = {
     elemento: () => el, via: () => via, ruta: () => arbol.ruta, pasos: () => arbol.pasos.length, sel: () => sel,
     formulas: () => arbol.nodos.map((x) => x.f), ecuaciones: () => ecuaciones,
@@ -277,6 +279,8 @@ export function escenaArbol(app, grupo) {
     actualizar(dt, t) {
       clic.actualizar(dt, t);
       const e = rep.actualizar(dt);
+      if (e.andando && e.paso !== pasoOido) sonido.tocar('enlace', { n: 1 + (e.paso % 3) });
+      pasoOido = e.andando ? e.paso : -1;
       if (e.andando) soltar(); // al formar, se vuelve a ver el árbol
       mostrar(e.fin ? arbol.pasos.length : e.paso, e.fin || e.nuevo ? 0 : e.k);
       if (e.fin) fin.preguntar(arbol.ruta === 'metal' ? 'metal' : arbol.ruta === 'nometal' ? 'nometal' : 'hidrogeno');

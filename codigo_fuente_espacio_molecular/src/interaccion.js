@@ -5,6 +5,8 @@ import { lineaPuntos, ponerLineaPuntos, spriteTexto, cambiarTexto, MAT } from '.
 import { EL } from './quimica.js';
 import { CAPA_MOLDE } from './lotes.js';
 import { masCercano } from './letreros_calc.js';
+import { sonido } from './sonido.js';
+import { oirToque, conSonido } from './sonido_app.js';
 
 const ICONOS = {
   mover: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
@@ -22,6 +24,9 @@ const AYUDAS = {
   medir: 'Toque dos átomos para medir la distancia, o tres para medir el ángulo.',
   borrar: 'Toque un átomo o un enlace para quitarlo.',
 };
+
+/** El encaje de un enlace nuevo, o el aviso amable si esos átomos no se unen */
+const oirEnlace = (r) => { if (r.ok) sonido.tocar(r.enlace && r.enlace.t === 'ion' ? 'enlace:ion' : 'enlace', { n: (r.enlace && r.enlace.o) || 1 }); else sonido.tocar('aviso'); };
 
 export class Interaccion {
   constructor(app) {
@@ -149,7 +154,7 @@ export class Interaccion {
       if (modo && (modo.alTocar || modo.alPresionar)) this.inicio = { x: e.clientX, y: e.clientY };
       // escenas con objetos que se arrastran con el mouse (globo, cucharas, frascos…)
       if (modo && modo.alPresionar) {
-        if (this.alrededor(e, (ray) => modo.alPresionar(this.app, ray, e))) {
+        if (conSonido(() => this.alrededor(e, (ray) => modo.alPresionar(this.app, ray, e)), (r) => r && sonido.tocar('agarrar'))) {
           this.arrastreEsc = { id: e.pointerId };
           this.app.controls.enabled = false;
           try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
@@ -170,6 +175,7 @@ export class Interaccion {
     const tomar = () => { this.app.controls.enabled = false; try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} };
     const herr = this.herr;
     // la ficha se abre al soltar: si se abriera al tocar, la vista se correría con el átomo en la mano. Midiendo no se abre
+    if (t.atomo && herr !== 'borrar') sonido.tocar('agarrar');
     if (t.atomo) { m.seleccionar(t.atomo); this.porMostrar = herr === 'medir' || herr === 'borrar' ? null : t.atomo; }
     if (herr === 'mover' && t.atomo && this.mundo.editable !== 'nada') {
       const c = m.compDe(t.atomo);
@@ -182,11 +188,13 @@ export class Interaccion {
       if (t.atomo) { this.estado = { tipo: 'enlazar', desde: t.atomo, plano, movio: false }; tomar(); }
       else if (t.enlace) {
         const r = m.enlazar(t.enlace.a, t.enlace.b);
+        oirEnlace(r);
         aviso(r.msg, r.ok ? 'ok' : 'alerta');
         this.estado = { tipo: 'nada' }; tomar();
       }
     } else if (herr === 'borrar') {
       m.guardar();
+      sonido.tocar('enlace:romper');
       if (t.atomo) { aviso(`Se quitó un átomo de ${EL[t.atomo.s].n.toLowerCase()}.`, 'info', 2200); m.quitarAtomo(t.atomo); }
       else if (t.enlace) { aviso('Se quitó el enlace.', 'info', 2200); m.quitarEnlace(t.enlace); }
       this.alSeleccionar && this.alSeleccionar(null);
@@ -275,12 +283,15 @@ export class Interaccion {
       this.arrastreEsc = null;
       this.app.controls.enabled = true;
       this.app.renderer.domElement.style.cursor = '';
-      if (modo && modo.alSoltar) { this.rayo(e); modo.alSoltar(this.app, this.ray, e); }
+      if (modo && modo.alSoltar) { this.rayo(e); conSonido(() => modo.alSoltar(this.app, this.ray, e), () => sonido.tocar('agarrar:soltar')); }
       this.inicio = null;
       return;
     }
     const corto = this.inicio && Math.hypot(e.clientX - this.inicio.x, e.clientY - this.inicio.y) < 5;
-    if (!this.mundo && modo && modo.alTocar && corto && e.type === 'pointerup') { this.rayo(e); modo.alTocar(this.app, this.ray, e); }
+    if (!this.mundo && modo && modo.alTocar && corto && e.type === 'pointerup') {
+      const encima = e.pointerType === 'mouse' && this.app.renderer.domElement.style.cursor !== ''; // el cursor ya decía que ahí había algo
+      this.rayo(e); conSonido(() => modo.alTocar(this.app, this.ray, e), (r) => { if (r === true || encima) oirToque(); });
+    }
     if (!st) {
       if (this.mundo && corto && e.type === 'pointerup') {
         const t = this.tocar(e);
@@ -293,14 +304,17 @@ export class Interaccion {
     if (st.tipo === 'mover' && st.candidato && m) {
       const { x, y } = st.candidato;
       const r = m.enlazar(y, x);
+      oirEnlace(r);
       aviso(r.msg, r.ok ? 'ok' : 'alerta');
       this.alSeleccionar && this.alSeleccionar(m.sel);
     } else if (st.tipo === 'mover' && st.movio && m) {
       st.comp.dormido = true;
+      sonido.tocar('agarrar:soltar');
     } else if (st.tipo === 'enlazar' && m) {
       const t = this.tocar(e);
       if (t && t.atomo && t.atomo !== st.desde) {
         const r = m.enlazar(st.desde, t.atomo);
+        oirEnlace(r);
         if (r.msg) aviso(r.msg, r.ok ? 'ok' : 'alerta');
         this.alSeleccionar && this.alSeleccionar(m.sel);
       }

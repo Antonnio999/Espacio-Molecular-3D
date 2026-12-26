@@ -10,6 +10,7 @@ import { cajaMinima, miniAtomos } from './comun.js';
 import { FORMACION, CATEGORIAS } from '../enlace_formacion.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { rotulo, esDeshacer, esRehacer } from '../plataforma.js';
+import { sonido } from '../sonido.js';
 
 const MAX_ATOMOS = 24;
 const T_SEATRAEN = 2.6; // segundos en que se dibuja la atracción entre los iones recién formados
@@ -181,11 +182,12 @@ function formar(a, b, r) {
   // un pequeño empujón fuera del plano para que la molécula tome su forma 3D (por ejemplo, el tetraedro del metano)
   [a, b].forEach(x => x.v.add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 1.2)));
   const oculto = !opc.tipo;
+  if (r.t !== 'ion') sonido.tocar('enlace', { n: r.o || 1 }); // el iónico suena cuando el electrón llega y los iones se atraen
   if (r.t === 'ion') {
     e.m = r.m; e.nm = r.nm; e.pend = r.n;
     const uno = () => {
       if (!enlaces.includes(e)) return;
-      if (e.pend <= 0) { e.listo = true; e.atrae = T_SEATRAEN; refrescar(); return; } // recién ahora hay iones: se atraen
+      if (e.pend <= 0) { e.listo = true; e.atrae = T_SEATRAEN; sonido.tocar('enlace:ion', { n: e.n }); refrescar(); return; } // recién ahora hay iones: se atraen
       volar(e.m, e.nm, () => { e.pend--; e.m.dio++; e.nm.gano++; uno(); });
     };
     uno();
@@ -204,6 +206,7 @@ function soltarEnlace(e) {
 function romper(e) {
   guardar();
   const n = soltarEnlace(e);
+  sonido.tocar('enlace:romper');
   for (let i = 0; i < n; i++) volar(e.nm, e.m);
   foco = { a: e.a, b: e.b };
   anotar(`${e.a.s} y ${e.b.s} se separaron: se rompió el enlace`, 'roto');
@@ -214,6 +217,7 @@ function romper(e) {
 function volar(de, a, fin = null) {
   const m = new THREE.Mesh(GEO.esferaB, new THREE.MeshStandardMaterial({ color: '#FFC83D', emissive: '#FFB000', emissiveIntensity: 1 }));
   m.scale.setScalar(0.13); grupo.add(m);
+  sonido.tocar('foton:electron');
   vuelosE.push({ m, de, a, t: 0, dur: 2.5, fin }); // lento, para alcanzar a seguir al electrón
 }
 function actVuelos(dt) {
@@ -465,6 +469,7 @@ function terminarColocar() { colocando = null; marcar(-1); quitarFantasma(); if 
 function dejar(p) {
   guardar();
   const a = crearAtomo(colocando.s, p);
+  sonido.tocar('agarrar:soltar');
   sinEjemplo();
   const cerca = atomos.filter(x => x !== a).sort((x, y) => x.p.distanceTo(a.p) - y.p.distanceTo(a.p))[0];
   foco = cerca ? { a: cerca, b: a } : null;
@@ -479,6 +484,7 @@ function alBajar(e) {
   const a = atomoBajo(e);
   if (!a) return;
   e.stopPropagation(); e.preventDefault();
+  sonido.tocar(opc.herr === 'quitar' ? 'enlace:romper' : 'agarrar');
   if (opc.herr === 'quitar') { guardar(); borrarAtomo(a); anotar(`Se quitó un átomo de ${nombre(a.s)}`); refrescar(); return; }
   app.controls.enabled = false;
   const todo = opc.herr === 'mol' ? molDe(a) : null;
@@ -522,7 +528,7 @@ function alSoltar(e) {
     }
     return;
   }
-  if (arrastre) { arrastre = null; app.controls.enabled = true; ui.lienzo.style.cursor = ''; refrescar(); }
+  if (arrastre) { sonido.tocar('agarrar:soltar'); arrastre = null; app.controls.enabled = true; ui.lienzo.style.cursor = ''; refrescar(); }
 }
 function alTecla(e) {
   if (!app) return;

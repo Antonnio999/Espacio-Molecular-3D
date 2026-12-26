@@ -8,6 +8,7 @@ import { PERFILES, vidrio, conFondo } from '../../arte3d.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { suave, texturaSuave } from './util.js';
+import { sonido } from '../../sonido.js';
 
 // elec y term de 0 a 1; mal: true si se deforma sin romperse
 const MUESTRAS = {
@@ -272,8 +273,8 @@ export function escenaMetales(app, grupo) {
       st.clase[s] = i; st.total++; if (bien) st.ok++;
       pintarTabla();
       const respuesta = () => preg.contenido(h('p', { class: 'preg-res ' + (bien ? 'ok' : 'no') }, `${bien ? '✓ Correcto' : '✗ No'}: es ${TIPO[d.tipo].toLowerCase()}. ${d.nota}`));
-      if (!respuestaOculta(app)) { respuesta(); return; }
-      preg.contenido(h('div', { class: 'preg' }, `Usted respondió: “${TIPO[CLASES[i]]}”.`, botonMostrar(() => { st.vistas[`${s}-tipo`] = true; pintarTabla(); respuesta(); })));
+      if (!respuestaOculta(app)) { sonido.tocar(bien ? 'acierto' : 'aviso'); respuesta(); return; }
+      preg.contenido(h('div', { class: 'preg' }, `Usted respondió: “${TIPO[CLASES[i]]}”.`, botonMostrar(() => { st.vistas[`${s}-tipo`] = true; if (bien) sonido.tocar('acierto'); pintarTabla(); respuesta(); })));
     })));
   }
   function cambiarModo(v) {
@@ -293,7 +294,7 @@ export function escenaMetales(app, grupo) {
     const e = st.eleccion && st.eleccion.s === s && st.eleccion.k === k ? st.eleccion : null;
     st.eleccion = null; st.listo = true;
     const bien = e ? e.i === PREGUNTAS[k].ok(d) : null;
-    if (e) { st.preds[`${s}-${k}`] = bien; st.total++; if (bien) st.ok++; }
+    if (e) { st.preds[`${s}-${k}`] = bien; st.total++; if (bien) st.ok++; if (!respuestaOculta(app)) sonido.tocar(bien ? 'acierto' : 'aviso'); }
     st.res[s][k] = true; pintarTabla(); estadoBotones(); botones[k].avance(1);
     const txt = {
       brillo: d.metal > 0.5 ? `Brillo metálico: refleja la luz.` : d.metal > 0.2 ? 'Brilla poco.' : 'Opaco: no refleja la luz.',
@@ -344,6 +345,7 @@ export function escenaMetales(app, grupo) {
       const d = MUESTRAS[st.sel], k = st.prueba;
       if (!k) return;
       const antes = st.k; st.k += dt;
+      if (k === 'elec' && antes === 0) sonido.tocar('interruptor');
       if (!st.listo) botones[k].avance(k === 'term' ? Math.max(st.k / 7, st.calor[NSEG - 1] / 0.3) : st.k / DUR);
       if (k === 'brillo') {
         const on = suave(st.k / 1.8); // la linterna enciende de a poco
@@ -380,7 +382,7 @@ export function escenaMetales(app, grupo) {
         etqTerm.position.set(xf + 0.9, 0.6, 0.8); etqTerm.visible = !st.cayo;
         cambiarTexto(reloj, st.cayo ? `La cera cayó a los ${st.tCae.toFixed(1).replace('.', ',')} s` : `Tiempo: ${st.k.toFixed(1).replace('.', ',')} s`, OPT);
         if (!st.listo && ((st.cayo && st.k - st.tCae > 0.8) || st.k > 7)) terminar();
-        llama.vivir(t, 1);
+        llama.vivir(t, 1); if (!st.listo) sonido.mantener('llama', 0.45);
       } else if (k === 'mal') {
         const f = st.k;
         // golpe: el martillo toma impulso, baja hasta tocar la muestra a los 1,6 s y vuelve a subir
@@ -388,6 +390,7 @@ export function escenaMetales(app, grupo) {
         const impulso = f < 0.6 ? Math.sin((f / 0.6) * Math.PI / 2) : f < 1.6 ? 1 - suave((f - 0.6) / 1) : 0;
         martillo.position.y = 2.2 + impulso * 0.35 - baja * 2.54;
         if (antes < 1.6 && f >= 1.6) {
+          sonido.tocar(d.mal ? 'metal' : 'quiebre');
           if (d.mal) { /* se aplana */ }
           else {
             barra.visible = false;
@@ -410,7 +413,7 @@ export function escenaMetales(app, grupo) {
       }
     },
     alPasar(ray) { return clics.alPasar(ray); },
-    alTocar(ray) { clics.alTocar(ray); },
+    alTocar(ray) { return clics.alTocar(ray); },
     salir() { clics.limpiar(); des.forEach(x => x.dispose()); instE.dispose(); },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };

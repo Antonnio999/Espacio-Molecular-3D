@@ -12,6 +12,7 @@ import { balanzaDigital, cajita } from '../../piezas.js';
 import { cifra, masaMolar, desglose, leerFormula, txFormula } from './estequio_calc.js';
 import { OBJETIVOS, TABLA_CHICA } from './estequio_datos.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
+import { sonido } from '../../sonido.js';
 
 const BASE_Y = -2.2, ALTO_TOTAL = 5, X_COL = 2.0;
 const ELEM = Object.fromEntries(ELEMENTOS.map((e) => [e.s, e]));
@@ -91,12 +92,14 @@ export function escenaMolar(app, grupo) {
     const s = pendiente; if (!s) return;
     const correcto = leerFormula(obj.f)[s];
     if (n !== correcto) {
+      sonido.tocar('aviso');
       aviso(enParentesis(obj.f, s) ? 'El número de afuera multiplica <b>todo</b> lo que está dentro del paréntesis.' : 'Mire el número pequeño a la derecha del símbolo. Si no hay número, es 1.', 'alerta');
       return;
     }
     pendiente = null;
     app.anuncio.quitarAviso(); // la advertencia anterior ya no corresponde
     puestos.push(s);
+    sonido.tocar('acierto');
     agregarBloque(s);
     pintar();
   }

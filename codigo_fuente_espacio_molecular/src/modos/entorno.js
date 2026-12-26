@@ -11,6 +11,8 @@ import { agregarMoleculaEnVista } from '../panel_lab.js';
 import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, encuadrar, reenviarEscena, guardaRespuesta } from './comun.js';
 import { escenaLitio } from './escenas/litio.js';
 import { tableroLugares } from './escenas/comparar_lugares.js';
+import { sonido } from '../sonido.js';
+import { crearRitmo, pulso, fondo } from '../sonido_app.js';
 let esc = null, tablero = null, lotes = null;
 
 const DATOS = {
@@ -92,6 +94,7 @@ let centroClave = 'glucosa', atomosCentro = [], fraseCentro = null;
 let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);
 const PARED = { min: new THREE.Vector3(), max: new THREE.Vector3() };
 let choques = null;
+const ritmo = crearRitmo();
 let PX = 1.5, PY = 1.5; // separación en la tabla de 10 × 10
 const Q_TABLA = new THREE.Quaternion(); // en la tabla, cada molécula queda horizontal
 
@@ -265,7 +268,7 @@ function panel(app, d) {
     cont.push(texto(d.texto));
     if (d.tipo !== 'barras') {
       cont.push(seccion('Explorar', interruptor('Ordenar para contar (tabla de 10 × 10)', agrupar, (v) => {
-        agrupar = v;
+        agrupar = v; sonido.tocar('nota', { x: v ? 0.7 : 0.35 });
         grupo.children.forEach(o => { if (o.userData.etqGrupo) o.visible = v; if (o.userData.rotGas || o.isLineSegments || (o.isMesh && o.material && o.material.side === THREE.BackSide)) o.visible = !v; });
         if (!v) parts.forEach(p => p.userData.v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize());
         if (v) { app.soltarEncuadre(); vista(app, new THREE.Vector3(1.8, 0, 0), 10 * PX + 9, new THREE.Vector3(0, 0, 1)); }
@@ -297,7 +300,7 @@ function entrarSub(app, s) {
       seccion('Enlaces que forma cada uno', h('div', { class: 'enl-chon', html: Object.entries({ C: 4, N: 3, O: 2, H: 1 }).map(([k, n]) => `<span><i style="background:${colorDe(k)}"></i><b>${k}: ${n}</b></span>`).join('') })),
       texto('Las varillas muestran cuántos enlaces suele formar cada átomo. En la realidad no hay varillas: son pares de electrones compartidos. Por eso el carbono arma cadenas y anillos, y el hidrógeno queda siempre en los extremos.', 'suave'),
       seccion('Molécula del centro',
-        carrusel(app, { items: CENTRO.map((k) => ({ id: k, t: MOL[k].n, sub: MOL[k].f })), valor: centroClave, etiqueta: 'Molécula del centro', unidad: 'moléculas', alCambiar: (k) => { cambiarCentro(k); app.despertar(); } }),
+        carrusel(app, { items: CENTRO.map((k) => ({ id: k, t: MOL[k].n, sub: MOL[k].f })), valor: centroClave, etiqueta: 'Molécula del centro', unidad: 'moléculas', alCambiar: (k) => { sonido.tocar('nota', { x: CENTRO.indexOf(k) / CENTRO.length }); cambiarCentro(k); app.despertar(); } }),
         (fraseCentro = h('p', { class: 'ptxt', html: `<b>${MOL[centroClave].n}</b> (${formulaHTML(MOL[centroClave].f)}): ${MOL[centroClave].v}` }))),
       seccion('Mover y girar',
         texto('Arrastre una molécula para moverla. Con Mayús + arrastrar (o la herramienta Girar) la gira. También se pueden tocar los átomos de hidrógeno, aunque sean chicos.', 'suave'),
@@ -311,6 +314,7 @@ function entrarSub(app, s) {
     const caja = ordenarBio(bio);
     const alSel = (a) => {
       if (!a) { app.ficha.ocultar(); return; }
+      sonido.tocar('nota', { x: 0.2 + 0.6 * mundo.comps.indexOf(a.comp) / Math.max(1, mundo.comps.length), nivel: 0.7 });
       const c = mundo.compDe(a);
       const m = MOLECULAS.find(x => x.n === c.nombre);
       mostrarFichaMundo(app, mundo, a, { acciones: m ? [['Abrir en el laboratorio', () => { app.extra.irA = (mm, al) => agregarMoleculaEnVista(app, mm, m.k, al); app.irModo('libre'); }]] : [] });
@@ -371,6 +375,10 @@ export const entorno = {
   actualizar(app, dt, t) {
     if (esc) { esc.actualizar(dt, t); return; }
     if (mundo) mundo.actualizar(dt);
+    if (parts.length && !agrupar) { // pulsos sueltos, que se callan solos si nadie toca nada
+      if (ritmo(dt, sub === 'aire' ? 0.6 : 1)) pulso('choque', { x: { universo: 0.9, aire: 0.65, cuerpo: 0.45, corteza: 0.12 }[sub] ?? 0.5, nivel: 0.55 });
+      if (sub === 'aire') fondo('viento', 0.2);
+    }
     if (parts.length) {
       PARED.max.copy(CAJA).multiplyScalar(agrupar ? 9 : 1); PARED.min.copy(PARED.max).negate(); // al ordenar, la caja no se dibuja
       if (!agrupar) choques.avanzar(dt * (sub === 'aire' ? 2.4 : 1.2), (h) => { for (const { userData: { v, w, rapidez } } of parts) { v.multiplyScalar(1 + (rapidez / Math.max(v.length(), 0.05) - 1) * Math.min(1, h * 0.8)); w.clampLength(0, 1.4); } });

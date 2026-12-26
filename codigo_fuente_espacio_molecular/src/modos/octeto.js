@@ -15,6 +15,7 @@ import { letrero, texto } from './comun.js';
 import { esAlta } from './escenas/taller.js';
 import { crearTablaOcteto, formaDe } from './escenas/octeto_tabla.js';
 import { suave } from './escenas/util.js';
+import { sonido } from '../sonido.js';
 
 const C_INT = '#8A97B0', C_PROPIO = '#1E5AA8', C_GANA = '#E0A200', C_COMP = '#18B4D8';
 const C_ANILLO = '#E0A200', C_ANILLO_INT = '#AEB9CE';
@@ -146,7 +147,7 @@ export function octeto(app, grupo) {
   const conEjemplos = () => st.s === 'C' && st.modo === 'comparte'; // el carbono comparte con distintos socios
   function elegir(s, modo, ej) {
     const plan = planOcteto(s);
-    if (s !== st.s) st.ej = 'ch4';
+    if (s !== st.s) { st.ej = 'ch4'; sonido.tocar('nota', { x: ((EL[s].x - 1) / 17) * 0.75 + ((7 - Math.min(7, EL[s].y)) / 6) * 0.25 }); } // sube hacia la derecha y hacia arriba de la tabla
     if (ej) st.ej = ej;
     st.s = s; st.plan = plan;
     st.modo = modo && plan.modos.includes(modo) ? modo : plan.modos[0] || null;
@@ -471,7 +472,9 @@ export function octeto(app, grupo) {
     alTocar(ray) {
       const s = tabla.grupo.visible ? tabla.enRayo(ray) : null; if (!s) return;
       if (NO_DISP.includes(s)) { aviso(`${EL[s].n}: su ion no queda igual a un gas noble, por eso aquí no se compara.`); return; }
+      if (esNoble(s)) sonido.tocar('nota:campana', { x: 0.8 });
       if (s !== st.s) elegir(s);
+      return true;
     },
     salir() { limpiarFrente(); tabla.salir(); },
     caja() { return st.cajas[st.vista || 'vista'].clone(); },

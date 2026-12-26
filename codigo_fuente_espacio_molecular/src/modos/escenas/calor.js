@@ -9,6 +9,7 @@ import { texto, lista, letrero, rnd } from '../comun.js';
 import { taza as tazaDe, velo, mesa, lupa as lupaKit, copias, juntar, torno, cajita, manga } from '../../piezas.js';
 import { frente, caeLenteja } from '../../calor_calc.js';
 import { altaLibre } from './taller.js';
+import { sonido } from '../../sonido.js';
 
 const MESA = -3;
 export const LEN = 5.2; // largo de cada objeto
@@ -221,6 +222,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
     return 0;
   }
   function meter(o) {
+    if (!o.enTaza) { sonido.tocar('gota'); sonido.tocar('metal:suave', { nivel: 0.6 }); }
     o.enTaza = true; o.hueco = libreEnTaza(); o.tEntrada = st.t; st.ultimo = o; o.tFrente = null; o.tCaida = null;
     const a = (o.hueco / 7) * Math.PI * 2 + 0.3;
     o.meta = { p: new THREE.Vector3(TX + Math.cos(a) * 0.55, MESA + 0.2, Math.sin(a) * 0.55), rz: -Math.cos(a) * 0.22, rx: Math.sin(a) * 0.22 };
@@ -322,7 +324,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
           len.vy -= 9.8 * dt; o.lenteja.position.y += len.vy * dt; o.lenteja.rotation.x += dt * 6;
           const sobreTaza = Math.hypot(o.lenteja.position.x - TX, o.lenteja.position.z) < TR;
           const piso = sobreTaza ? AGUA_Y - 0.05 : MESA + 0.03;
-          if (o.lenteja.position.y <= piso) { o.lenteja.position.y = piso; len.estado = 'suelo'; o.lenteja.rotation.set(Math.PI / 2, 0, 0); }
+          if (o.lenteja.position.y <= piso) { o.lenteja.position.y = piso; len.estado = 'suelo'; sonido.tocar('choque', { x: 0.7 }); o.lenteja.rotation.set(Math.PI / 2, 0, 0); }
         }
         if (len.estado !== 'pegada') { o.mant.scale.x = Math.max(0.14, o.mant.scale.x - dt * 0.06); o.mant.scale.y = Math.max(0.05, o.mant.scale.y - dt * 0.05); o.mant.material.opacity = Math.max(0.55, o.mant.material.opacity - dt * 0.2); }
         // etiquetas: el nombre sobre el objeto

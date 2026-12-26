@@ -6,6 +6,7 @@ import { cifra, cuadre, txFormula, txEcuacion, molDeMasa, leerNumero, diagnostic
 import { ECS, resolver } from './estequio_datos.js';
 import { v3 } from './taller.js';
 import { balanzaDigital, cajita } from '../../piezas.js';
+import { sonido } from '../../sonido.js';
 
 /* ---------- letreros ---------- */
 // cartel blanco que se agranda solo si en la pantalla quedara chico (13 px o más de letra)
@@ -95,6 +96,7 @@ export function campoRespuesta(ejercicios) {
     } else html = MENSAJE[que](ej);
     res.hidden = false;
     res.dataset.tipo = que === 'bien' ? 'ok' : 'alerta';
+    sonido.tocar(que === 'bien' ? 'acierto' : 'aviso');
     res.dataset.diag = que;
     res.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${html}</span>`;
   }

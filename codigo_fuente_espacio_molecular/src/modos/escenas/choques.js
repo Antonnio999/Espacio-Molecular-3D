@@ -6,6 +6,7 @@ import { texto, lista } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { simular, productosEn, superficie, CAJA, DURA, PASO, RADIO, UNION, LADO, cubos } from './choques_calc.js';
+import { sonido } from '../../sonido.js';
 
 const NOMBRE = { fria: 'fría', templada: 'templada', caliente: 'caliente' };
 
@@ -79,6 +80,7 @@ function montaje(app, fin, tipo) {
         : ['Una pastilla efervescente molida burbujea antes que entera.', 'Se hacen astillas para prender el fuego.']));
     armar();
     app.extra.vida = { parte: tipo, productos: () => sim.fotos[Math.round(rep.estado().t / PASO)]?.productos ?? sim.fotos[sim.fotos.length - 1].productos, cond: () => ({ ...st }), anterior: () => (antes ? antes[antes.length - 1][1] : null), superficie: () => superficie(st.trozos), t: () => rep.estado().t };
+    let oido = null; // [choques, productos] del cuadro anterior
     return {
       caja: () => cajaDe(-6, -4, 6, 3.6, 0.8),
       actualizar(dt) {
@@ -103,6 +105,10 @@ function montaje(app, fin, tipo) {
         piezas.forEach((c, k) => { c.visible = f.vivos ? f.vivos[k] : true; });
         fondo.opacity = st.temp === 'caliente' ? 0.12 : 0;
         if (st.temp === 'fria') { fondo.color.set('#2B6FE0'); fondo.opacity = 0.1; } else fondo.color.set('#FF8A1F');
+        if (e.andando && oido && f.choques >= oido[0]) { // un pulso por choque; si dio producto, el encaje
+          if (f.productos > oido[1]) sonido.tocar('enlace', { nivel: 0.6 }); else if (f.choques > oido[0]) sonido.tocar('choque', { x: Math.random() });
+        }
+        oido = [f.choques, f.productos];
         g.poner(e.t, [f.productos]);
         g.frase(e.nuevo ? (antes ? `Línea punteada: la prueba anterior (${condAnterior}).` : 'La curva sube más rápido cuando la reacción es más rápida.')
           : antes ? `Punteada: ${condAnterior}. Continua: ${sim.condiciones}.` : `Condiciones: ${sim.condiciones}.`);

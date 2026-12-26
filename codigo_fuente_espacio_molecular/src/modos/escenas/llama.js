@@ -8,6 +8,8 @@ import { colorLuz, texturaSuave, suave } from './util.js';
 import { microtex } from '../../microtex.js';
 import { geoLlama, matLlama, mechero, BOCA_MECHERO, mesa, CRISTAL, juntar, cajita, torno } from '../../piezas.js';
 import { unir } from '../../paisaje.js';
+import { sonido } from '../../sonido.js';
+import { fondo } from '../../sonido_app.js';
 
 // color que se ve en la llama y líneas principales del espectro de emisión (nm, intensidad relativa)
 export const SALES = {
@@ -165,14 +167,14 @@ export function escenaLlama(app, grupo) {
   }
   function cargarSal(s) {
     if (st.carga === s) return;
-    st.carga = s; muestra.visible = true; matMuestra.color.copy(colorSal(s));
+    st.carga = s; sonido.tocar('vidrio'); muestra.visible = true; matMuestra.color.copy(colorSal(s));
     cambiarTexto(etSal, SALES[s].sal, { ...OPT, borde: '#9DB8E8' }); etSal.visible = true;
     const v = vidrios.find(x => x.s === s);
     marca.position.set(v.g.position.x, MESA + 0.06, v.g.position.z); marca.visible = true;
   }
   function ponerElemento(s) {
     if (st.el === s) return;
-    st.el = s; st.fase = 0;
+    st.el = s; st.fase = 0; if (s) sonido.tocar('foton:absorbe');
     while (lineas.children.length) { const c = lineas.children.pop(); c.geometry.dispose(); c.material.dispose(); }
     if (!s) {
       info.innerHTML = '<p class="ptxt">Sin muestra, la llama del mechero es azul: es el gas que se quema.</p>';
@@ -196,6 +198,7 @@ export function escenaLlama(app, grupo) {
     st.fuegos.push({ t: 0, desde: mortero.position.clone().add(new THREE.Vector3(0, 0.6, 0)), hasta: centro, c: new THREE.Color(SALES[s].color), s });
   }
   function estallar(f) {
+    sonido.tocar('chispa', { nivel: 0.55 });
     for (let i = 0; i < 170 && parts.length < MAXC; i++) {
       const d = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); if (d.lengthSq() > 1) { i--; continue; }
       parts.push({ p: f.hasta.clone(), v: d.multiplyScalar(rnd(1.8, 3.0)), vida: 1, c: f.c });
@@ -228,10 +231,11 @@ export function escenaLlama(app, grupo) {
     },
     alArrastrar(ray) { if (st.arrastre && ray.ray.intersectPlane(PLANO, _p)) st.arrastre.meta.copy(_p).add(st.arrastre.off); },
     alSoltar() { st.arrastre = null; },
-    alTocar(ray) { clk.alTocar(ray); },
+    alTocar(ray) { return clk.alTocar(ray); },
     actualizar(dt, t) {
       st.t += dt;
       clk.actualizar(dt, t);
+      fondo('llama', 0.28 + 0.12 * st.enLlama);
       // movimiento del asa: la mano, el recorrido automático o quieta
       if (st.arrastre) { asa.position.lerp(st.arrastre.meta, Math.min(1, dt * 16)); asa.position.y = Math.max(asa.position.y, MESA + 0.3); }
       else if (st.auto) {

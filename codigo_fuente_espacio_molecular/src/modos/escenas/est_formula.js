@@ -12,6 +12,7 @@ import {
   diagnosticoEmpirica, TOL_ENTERO,
 } from './estequio_calc.js';
 import { rotulo, escribir, deslizador, corto, COLOR_FUERTE } from './estequio_comun.js';
+import { sonido } from '../../sonido.js';
 
 // casos con datos inventados; `M` es la masa molar “medida” (g/mol), cuando se pide la molecular
 export const CASOS = [
@@ -155,6 +156,7 @@ export function escenaFormula(app, grupo) {
     const que = dada ? diagnosticoEmpirica(dada, res) : 'ilegible';
     respuesta.hidden = false;
     respuesta.dataset.tipo = que === 'bien' ? 'ok' : 'alerta';
+    sonido.tocar(que === 'bien' ? 'acierto' : 'aviso');
     respuesta.dataset.diag = que;
     respuesta.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${que === 'bien' ? `✓ Correcto: ${txFormula(res.formula)}.` : MENSAJE[que]}</span>`;
   }

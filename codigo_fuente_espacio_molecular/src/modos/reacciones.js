@@ -9,6 +9,7 @@ import { Mundo } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { texto, letrero, liberarGrupo, propia, ecuacionFija } from './comun.js';
 import { torno, geoViga, geoPlatillo, geoHilos } from '../piezas.js';
+import { sonido } from '../sonido.js';
 
 export const REACCIONES = [
   { id: 'agua', n: 'Formación de agua', r: [['h2', 2], ['o2', 1]], p: [['h2o', 2]], estados: { r: ['g', 'g'], p: ['l'] }, t: 'El hidrógeno arde en presencia de oxígeno y forma agua. Se usa como combustible limpio en algunos cohetes y buses.' },
@@ -387,6 +388,7 @@ function cambiarCoef(app, lado, i, d) {
   est.hecho = false;
   construirReactantes(app);
   ecuacion(app); pintarPanel(app);
+  if (balanceada()) sonido.tocar('acierto'); else sonido.tocar('nota', { x: v / 9 }); // el tono sube y baja con el coeficiente
   if (balanceada()) aviso('¡Balanceada! Hay los mismos átomos de cada elemento a ambos lados. Toque <b>Ver la animación</b>.', 'ok', 4500, { explica: true });
 }
 

@@ -11,6 +11,7 @@ const ESCENAS = { isotopos: escenaIsotopos, particulas: escenaParticulas };
 const PARTES = [['armar', 'Arma un átomo', 'Z, A y configuración'], ['isotopos', 'Isótopos', 'Mismo Z, distinto A'], ['particulas', 'Partículas', 'Masa y tamaño']];
 let esc = null;
 import { cargaTexto } from '../ui.js';
+import { sonido } from '../sonido.js';
 
 let grupo = null, est = null, ui = {};
 const MAX = { p: 36, n: 50, e: 40 }, MIN = { p: 1, n: 0, e: 0 };
@@ -216,6 +217,8 @@ function cambiar(app, k, d) {
   if (v > MAX[k]) { aviso(`Aquí se puede llegar hasta ${MAX[k]} ${k === 'p' ? 'protones' : k === 'n' ? 'neutrones' : 'electrones'}.`, 'info'); return; }
   if (k === 'p' && v === 0) { aviso('Un átomo necesita al menos un protón.', 'alerta'); return; }
   est[k] = v;
+  if (k === 'e') sonido.tocar('foton:electron'); else sonido.tocar('choque', { x: k === 'p' ? 0.35 : 0.1 });
+  if (k === 'p') sonido.tocar('nota', { x: v / MAX.p }); // otro número de protones es otro elemento: otra nota
   if (ui.sel) ui.sel.value = '';
   const antes = est.radio;
   construir3D(app);

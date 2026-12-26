@@ -9,6 +9,7 @@ import { reacciones } from './reacciones.js';
 import { texto, vista } from './comun.js';
 import { CURSOS, OAS } from '../curriculo.js';
 import { sinPista } from '../docente.js';
+import { sonido } from '../sonido.js';
 
 const CLAVE = 'em3d-desafios';
 function leer() { try { return JSON.parse(localStorage.getItem(CLAVE) || '{}'); } catch (_) { return {}; } }
@@ -119,6 +120,7 @@ export function iniciarDesafio(app, d) {
     h('div', { class: 'des-acc' },
       boton('Comprobar', () => {
         const r = d.check(app);
+        sonido.tocar(r.ok ? 'acierto:logro' : 'aviso');
         if (r.ok) { marcar(d.id); decir('¡Logrado! Elija el siguiente en la lista.', 'ok'); b.classList.add('logrado'); mostrarLista(app, d); }
         else decir(sinPista(app, r.msg), 'alerta');
       }, 'primario'),

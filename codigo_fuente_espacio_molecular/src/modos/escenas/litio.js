@@ -10,6 +10,8 @@ import { suave, miniMolecula, vidrio, conFondo, agua, texturaSuave } from './uti
 import { crearPaisaje } from '../../paisaje.js';
 import { maquetaSalar, nivelSuelo, talud, PX, PW, PD, HONDO } from './salar.js';
 import { aparatoPlanta, aparatoBateria, caminoCable } from './litio_aparatos.js';
+import { sonido } from '../../sonido.js';
+import { crearRitmo } from '../../sonido_app.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const CONC = [0.2, 0.6, 1.5, 3.0, 4.5, 6.0]; // % de litio al comenzar cada etapa (y al final)
@@ -151,6 +153,7 @@ export function escenaLitio(app, grupo) {
   deslizador.addEventListener('input', () => { st.mes = +deslizador.value; st.play = false; });
   const etDes = h('span', { class: 'dk-v' }, 'Mes 0');
   // reproducir / pausa y velocidad, para los tres pasos
+  const ritmo = crearRitmo(); let etapaOida = null;
   const andando = () => (st.paso === 'salar' ? st.play : st.paso === 'planta' ? st.mezclando && !st.pausa : st.dir !== 0 && !st.pausa);
   const btnPlay = boton('▶ Reproducir', () => {
     if (st.paso === 'salar') { if (st.mes >= MESES) st.mes = 0; st.play = !st.play; }
@@ -212,12 +215,18 @@ export function escenaLitio(app, grupo) {
       // pausa congela la planta y la batería; la velocidad acelera o frena toda la animación
       const dt = st.pausa ? 0 : dtReal * st.vel;
       st.t += dt;
+      if (andando()) {
+        if (st.paso === 'salar') sonido.mantener('viento', 0.4);
+        else if (st.paso === 'planta') sonido.mantener('agua', 0.35, 0.3);
+        else if (ritmo(dt, 0.9)) sonido.tocar('foton:electron', { nivel: 0.7 });
+      }
       const t = amb.t; // el balancín, el agua que corre, el velo de evaporación y la paleta en espera
       if (gS.visible) {
         if (st.play) { st.mes = Math.min(MESES, st.mes + dt * 1.2); if (st.mes >= MESES) st.play = false; const v = String(Math.round(st.mes * 10) / 10); if (deslizador.value !== v) deslizador.value = v; }
         const m = st.mes, etapa = Math.min(5, Math.floor(m / 3)), f = Math.min(1, (m - etapa * 3) / 3);
         const txMes = `Mes ${Math.floor(m)}`; if (etDes.textContent !== txMes) etDes.textContent = txMes; // tocar la página solo cuando cambia
         cambiarTexto(etMes, m >= MESES ? 'Mes 18: salmuera lista' : `Mes ${Math.floor(m)}`, OPT);
+        if (etapa !== etapaOida) { if (st.play && etapaOida !== null) sonido.tocar('cristal'); etapaOida = etapa; } // en cada piscina queda sal
         const conc = etapa >= 5 ? CONC[5] : CONC[etapa] + (CONC[etapa + 1] - CONC[etapa]) * f;
         if (st.play) bombeo += amb.dt; // el pozo trabaja solo mientras corren los meses
         balancin.rotation.z = Math.sin(bombeo * 2) * 0.2;
@@ -294,7 +303,7 @@ export function escenaLitio(app, grupo) {
         enjambres.forEach((e) => e.seguir());
         const caidos = ionesP.filter(p => p.s === 'co3' && p.caido).length;
         precip.scale.y += ((caidos / 4) * 0.35 - precip.scale.y) * Math.min(1, dt * 2); precip.position.y = -1.99 + precip.scale.y / 2;
-        if (caidos === 4 && st.mezclando) { st.mezclando = false; saco.visible = true; aviso('Se formó carbonato de litio (Li₂CO₃): el sólido blanco del fondo. Se filtra, se lava y se seca.', 'ok', 5000, { explica: true }); }
+        if (caidos === 4 && st.mezclando) { st.mezclando = false; sonido.tocar('cristal'); saco.visible = true; aviso('Se formó carbonato de litio (Li₂CO₃): el sólido blanco del fondo. Se filtra, se lava y se seca.', 'ok', 5000, { explica: true }); }
       }
       if (gB.visible) {
         if (st.dir) { st.carga = Math.min(1, Math.max(0, st.carga + st.dir * dt / 5)); if (st.carga === 1 || st.carga === 0) { if (st.dir > 0) aviso('Batería cargada: casi todos los iones de litio están en el grafito.', 'ok', undefined, { explica: true }); st.dir = 0; } }

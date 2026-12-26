@@ -7,6 +7,7 @@ import { OAS, rotuloOA } from './curriculo.js';
 import { respuestaOculta, botonMostrar } from './docente.js';
 import { oasDeSeccion, elegirPreguntas, claveTicket, claveTicketPreset, textoTicket, SEMAFORO, REFLEXIONES, MAX_REFLEXION } from './ticket_datos.js';
 import { fechaCorta } from './cuaderno_calc.js';
+import { sonido } from './sonido.js';
 
 export function iniciarTicket(app) {
   const $ = (id) => document.getElementById(id);
@@ -37,13 +38,13 @@ export function iniciarTicket(app) {
       const r = st.respuestas[i], ver = visible(i);
       const cerrada = ver && r !== null; // ya se vio la corrección: no se cambia
       const opciones = p.op.map((t, k) => {
-        const b = h('button', { class: 'btn tk-op', 'aria-pressed': String(r === k), onclick: () => { st.respuestas[i] = k; pintarPreguntas(); } }, t);
+        const b = h('button', { class: 'btn tk-op', 'aria-pressed': String(r === k), onclick: () => { st.respuestas[i] = k; if (ver) sonido.tocar(k === p.ok ? 'acierto' : 'aviso'); pintarPreguntas(); } }, t);
         if (ver && (r !== null || st.vistas[i])) { if (k === p.ok) b.classList.add('buena'); else if (k === r) b.classList.add('mala'); }
         if (cerrada || st.vistas[i]) b.disabled = true;
         return b;
       });
       let pie = null;
-      if (!ver) pie = botonMostrar(() => { st.vistas[i] = true; pintarPreguntas(); });
+      if (!ver) pie = botonMostrar(() => { st.vistas[i] = true; if (r === p.ok) sonido.tocar('acierto'); pintarPreguntas(); });
       else if (r !== null || st.vistas[i]) pie = h('p', { class: `preg-res ${r === p.ok || r === null ? 'ok' : 'no'}` }, `${r === p.ok ? '✓ Correcto. ' : r === null ? 'Respuesta marcada en verde. ' : '✗ No. '}${p.por}`);
       return h('fieldset', { class: 'tk-preg' }, h('legend', {}, `${i + 1}. ${p.q}`), ...opciones, pie);
     }));

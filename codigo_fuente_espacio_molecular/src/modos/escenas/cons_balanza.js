@@ -11,6 +11,8 @@ import { REACCIONES, RECIPIENTES, admite, lectura, veredicto, alcanceTapado, gas
 import { balanza, matraz, COLOR_OK, PANTALLA } from './cons_comun.js';
 import { vidrio } from './util.js';
 import { vasoPrecipitado, burbujas as burbujasDe, termometro, copias, torno, juntar } from '../../piezas.js';
+import { sonido } from '../../sonido.js';
+import { crearCruce } from '../../sonido_app.js';
 
 // “Datos de laboratorio” deja aquí el montaje que se quiere probar
 export const preset = { montaje: null };
@@ -181,6 +183,7 @@ export function escenaBalanza(app, grupo) {
   // camino de una molécula: a → b (mitad del viaje) → c
   const via = (a, b, c, s) => (s <= 0.5 ? paso(a, b, enTramo(s, 0, 0.5)) : paso(b, c, enTramo(s, 0.5, 1)));
   const enBoca = v3(0, boca + 0.15, 0);
+  const cruza = crearCruce();
 
   return {
     caja: () => caja,
@@ -221,6 +224,11 @@ export function escenaBalanza(app, grupo) {
         const p = paso(a, b, s);
         return [p.x, p.y, p.z, s > 0 && s < 1 ? 0.07 : 0.001];
       });
+      if (e.andando) { // solo la reacción que libera CO₂ burbujea; el precipitado cae en silencio, con un crujido leve al formarse
+        if (R === 'bicarbonato' && k < 0.98) sonido.mantener('burbujas', 0.8 * enTramo(k, 0.08, 0.22) * (1 - enTramo(k, 0.8, 0.98)));
+        if (arde) sonido.mantener('llama', 0.35);
+      }
+      if (cruza('solido', e.paso + e.k, 1.25) && R === 'precipitado') sonido.tocar('cristal');
       burbujas.poner(t, yLiq + 0.02, yLiq + hLiq + 0.04, R === 'bicarbonato' ? enTramo(k, 0.08, 0.22) * (1 - enTramo(k, 0.8, 0.98)) : 0);
       solido.poner((i) => {
         if (R !== 'precipitado' || k <= 0.1 + azar(i, 11) * 0.6) return null;

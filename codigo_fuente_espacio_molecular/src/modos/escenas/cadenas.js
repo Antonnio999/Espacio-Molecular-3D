@@ -7,6 +7,7 @@ import { cierre, conPartes, taller, cajaDe, v3 } from './taller.js';
 import { atomo, molecula, fuego, enTramo, azar } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { formulaCadena, ENERGIA_ENLACE } from './atomos_datos.js';
+import { sonido } from '../../sonido.js';
 
 /* ---------- una cadena a partir de sus carbonos (o silicios): los hidrógenos completan 4 enlaces ---------- */
 function hidrogenos(pos, enl, i) {
@@ -75,7 +76,7 @@ function formas(app, fin) {
       texto('Con C, H, O y N se forman <b>aminoácidos</b> (y con ellos proteínas), azúcares, grasas y vitaminas.', 'suave'));
     function poner(id) {
       actual = FORMAS.find((f) => f.id === id);
-      vistas.add(id); espera = 0;
+      vistas.add(id); espera = 0; sonido.tocar('enlace');
       if (sub) { liberarGrupo(app, sub); tls.salir(); }
       sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
       const pos = actual.pos();
@@ -132,7 +133,7 @@ function silicio(app, fin) {
     }
 
     function poner(v) {
-      n = v;
+      n = v; sonido.tocar('enlace', { n: Math.min(3, v) });
       if (sub) { liberarGrupo(app, sub); tls.salir(); }
       sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
       const izq = new THREE.Group(), der = new THREE.Group(); izq.position.set(-3.5, 0, 0); der.position.set(3.5, 0, 0); tls.raiz.add(izq, der);

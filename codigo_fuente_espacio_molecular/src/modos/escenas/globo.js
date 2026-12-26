@@ -10,6 +10,7 @@ import { mesa } from '../../piezas.js';
 import { crearColgantes, curvaHilo } from '../../pendulo_calc.js';
 import { RB, MESA, PIVOTE, LARGO, POSTE_X, ALTO_POSTE, LANA, LUGAR, BARRAS, LIMITES, FRENO } from '../../globos_datos.js';
 import { VIVO, NUDO, globo, cuerda, lana as crearLana, soporteDePie, papelitos, cargas, lugarGlobo } from './kit_globos.js';
+import { sonido } from '../../sonido.js';
 
 const N = 8; // electrones (y protones) de cada objeto neutro
 const MAX_EXTRA = 7;
@@ -241,6 +242,11 @@ export function escenaGlobo(app, grupo) {
       for (const b of [rojo, azul]) {
         const enContacto = enLana(b.p) < RB + 0.18;
         const vrel = b.v.clone().sub(lana.v).length();
+        if (enContacto && vrel > 0.5) sonido.tocar('roce', { nivel: Math.min(1, 0.4 + vrel * 0.12) });
+        // rebote: iba rápido hacia un lado y de golpe va hacia el otro
+        const v0 = b.vAntes || (b.vAntes = b.v.clone()), rap = v0.length();
+        if (!enContacto && rap > 1.2 && b.v.dot(v0) < -0.3 * rap * b.v.length() && b.v.length() > 0.4) sonido.tocar('rebote', { x: b === rojo ? 0.4 : 0.6, nivel: Math.min(1, rap / 5) });
+        v0.copy(b.v);
         if (enContacto && vrel > 0.5) {
           st.acc[b.id] = (st.acc[b.id] || 0) + vrel * dt;
           if (st.acc[b.id] > 1.4) { st.acc[b.id] = 0; if (!(st.frota && carga(b) <= -st.frota.hasta) && transferir(b)) paso = true; }
@@ -250,7 +256,7 @@ export function escenaGlobo(app, grupo) {
         if (tocaMetal && carga(b) !== 0) {
           st.descargaT += dt;
           if (st.descargaT > 0.22) {
-            st.descargaT = 0;
+            st.descargaT = 0; sonido.tocar(Math.abs(carga(b)) === 1 ? 'chispa' : 'chispa:chica');
             if (carga(b) < 0) { const e = b.e.pop(); e.huye = new THREE.Vector3(POSTE_X, MESA, 0.2); e.dueño = null; b.g.localToWorld(e.off); }
             else nuevoE(b, new THREE.Vector3(POSTE_X, MESA, 0));
             ponerEtiquetas();
@@ -259,6 +265,7 @@ export function escenaGlobo(app, grupo) {
         }
       }
       if (paso) {
+        sonido.tocar('chispa:chica');
         ponerEtiquetas();
         if (st.pista === 0) { st.pista = 1; cambiarTexto(pista, 'Ahora acerque el globo a los papelitos o al globo azul', { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' }); }
       }

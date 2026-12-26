@@ -10,6 +10,7 @@ import { mesa, gotero, gota, bureta, soporte, cajita, zonaToque, enLiquido, ORDE
 import { unir } from '../../paisaje.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { ph, colorRepollo, H_INICIAL } from './reac_datos.js';
+import { sonido } from '../../sonido.js';
 
 export const SUSTANCIAS = [
   { id: 'limon', n: 'Jugo de limón', ph: 2.3 },
@@ -80,7 +81,9 @@ function indicador(app, fin) {
         vasos.forEach((q) => {
           if (!q.puesto) return;
           if (q.caida < 1) {
+            const antes = q.caida;
             q.caida = Math.min(1, q.caida + dt * 1.6);
+            if (antes < 0.6 && q.caida >= 0.6) sonido.tocar('gota', { x: 1 - q.ph / 14 });
             if (q.caida < 0.75 && (!sobre || q === elegido)) { k0 = q.caida / 0.6; sobre = q; }
           }
           const k = Math.max(0, (q.caida - 0.6) / 0.4), c = colorRepollo(q.ph);
@@ -207,7 +210,7 @@ function neutralizar(app, fin) {
         if (cayendo) {
           cayendo.k += dt * 3;
           cae.malla.position.x = cayendo.deBase ? XB : -XB; cae.poner(cayendo.k, PUNTA, BASE + ALTO * nivel + 0.1);
-          if (cayendo.k >= 1) { const b = cayendo.deBase; cayendo = null; (b ? base : acido).b.girar(0); llega(b); }
+          if (cayendo.k >= 1) { const b = cayendo.deBase; cayendo = null; sonido.tocar('gota', { x: 0.3 + 0.4 * Math.random() }); (b ? base : acido).b.girar(0); llega(b); }
         }
         [...lleva].forEach((q, i) => {
           if (!lleva.includes(q)) return;
@@ -224,7 +227,7 @@ function neutralizar(app, fin) {
           }
         });
         Object.entries(cuerpos).forEach(([s, c]) => c.seguir(lleva.filter((q) => q.s === s).map((q) => q.g)));
-        if (neto === 0 && !cayendo && !avisado && lleva.every((q) => !q.destino)) { avisado = true; fin.preguntar('neutral'); }
+        if (neto === 0 && !cayendo && !avisado && lleva.every((q) => !q.destino)) { avisado = true; sonido.tocar('acierto'); fin.preguntar('neutral'); }
         clics.actualizar(dt, ahora);
       },
       salir() { clics.limpiar(); g_.quitar(); },

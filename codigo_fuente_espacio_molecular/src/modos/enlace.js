@@ -19,6 +19,7 @@ import { octeto } from './octeto.js';
 import { escenaCompuestos } from './escenas/compuestos.js';
 import { escenaMetalico, crearMartillo, MAZO } from './escenas/metalico.js';
 import { crearEstudio } from './escenas/estudio.js';
+import { sonido } from '../sonido.js';
 
 let sub = null, mundo = null, grupo = null, estudio = null, est = {}, cola = [], appRef = null, pausa = 0.45;
 
@@ -53,7 +54,14 @@ function actDesliz(dt) {
     return k < 1;
   });
 }
+let remate = 0; // segundos que faltan para el acorde de «molécula completa»
+function oirEnlace(r) {
+  if (!r.ok || silencio) return;
+  sonido.tocar(r.enlace.t === 'ion' ? 'enlace:ion' : 'enlace', { n: r.enlace.o || 1 });
+  if (sub !== 'prediccion' && !cola.some((q, i) => i && q.tipo === 'enlazar')) remate = 0.45;
+}
 function procesarCola(dt) {
+  if (remate > 0) { remate -= dt; if (remate <= 0 && !silencio) sonido.tocar('enlace:completa'); }
   actDesliz(dt);
   campos.filter((c) => c.resta != null).forEach((c) => { c.resta -= dt; if (c.resta <= 0) quitarCampos(c.a, c.b); });
   if (!cola.length || !mundo) return;
@@ -71,6 +79,7 @@ function procesarCola(dt) {
     if (!p.volado && pasaElectron(p.a, p.b)) {
       const [m, nm] = esMetal(p.a.s) ? [p.a, p.b] : [p.b, p.a];
       p.volado = true; p.enVuelo = p.n || 1; p.m = m; p.nm = nm;
+      if (!silencio) sonido.tocar('foton:electron');
       if (est.frases) { m.enViaje = true; m.haciaDonde = nm; } // los que van volando ya no se dibujan en el metal
       for (let i = 0; i < (p.n || 1); i++) volarElectron(m.p, nm.p, mundo.radio(m), mundo.radio(nm), () => { p.enVuelo--; }, p.vuelo || T_ELECTRON, est.frases ? (i ? '' : p.n > 1 ? `${p.n} e⁻` : 'e⁻') : `e⁻ pasa al ${EL[nm.s].n.toLowerCase()}`, i * 0.45);
       return;
@@ -102,6 +111,7 @@ function procesarCola(dt) {
     desliz.forEach((d) => { if (mundo.atomos.includes(d.atomos[0])) mundo.compDe(d.atomos[0]).dormido = true; });
     if (p.volado && p.campo) { p.campo.resta = SIGUE; p.campo.nube.visible = false; } // la nube del enlace recién hecho la reemplaza
     else quitarCampos(p.a, p.b);
+    oirEnlace(r);
     if (r.msg && p.avisar !== false && !silencio && !est.frases) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
     cola.shift();
     if (cola.length && cola[0].tipo !== 'esperar') cola.unshift({ tipo: 'esperar', dur: pausa });
@@ -132,7 +142,7 @@ function avanzarSim(dt) {
 }
 function rearmar() {
   const P = est.pel;
-  silencio = true; P.armar(); silencio = false; omitida = null;
+  silencio = true; P.armar(); silencio = false; omitida = null; remate = 0;
   P.simT = 0; P.roto = false; seg.cortar(); // volver a empezar no cuenta como un salto
   if (P.cerca || P.etapa) { P.cerca = false; P.etapa = 0; appRef.cambiarEncuadre(P.etapas[0].caja); } // la cámara había cambiado de encuadre en el camino
 }
@@ -1027,8 +1037,10 @@ function golpearRed() {
 }
 function actGolpeRed(dt) {
   const G = est.golpeR; if (!G || G.pausa) return;
+  const antes = G.t;
   G.t += dt;
   const F = FASES[est.red], sal = est.red === 'nacl';
+  if (antes < F.golpe && G.t >= F.golpe) { sonido.tocar('metal'); if (est.red === 'grafito') sonido.tocar('roce'); }
   est.ui.golpe.avance(G.t / F.fin);
   const M = est.mart, top = G.maxY + 1.2, alto = G.maxY + 7;
   M.visible = true;
@@ -1050,7 +1062,7 @@ function actGolpeRed(dt) {
     return;
   } else if (sal && G.t < F.sube) {
     if (!G.rotos) {
-      G.rotos = true;
+      G.rotos = true; sonido.tocar('quiebre');
       G.capa.forEach(a => mover(a, G.base.get(a).clone().add(new THREE.Vector3(G.desl, 0, 0))));
       crearRepulsion(G);
       [...mundo.enlaces].forEach(e => { if (G.capa.includes(e.a) !== G.capa.includes(e.b)) mundo.quitarEnlace(e); });
@@ -1149,7 +1161,7 @@ function entrarSub(app, s) {
 
 export const enlace = {
   ...reenviarEscena(() => est.esc),
-  alTocar(app, ray, e) { if (est.esc && est.esc.alTocar) est.esc.alTocar(ray, e); },
+  alTocar(app, ray, e) { return !!(est.esc && est.esc.alTocar) && est.esc.alTocar(ray, e); },
   entrar(app, s) { entrarSub(app, s); },
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
   salir(app) {

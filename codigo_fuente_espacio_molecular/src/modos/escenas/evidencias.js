@@ -6,6 +6,8 @@ import { texto, liberarGrupo, crearClickeables, miniAtomos } from '../comun.js';
 import { taller, cierre, v3 } from './taller.js';
 import { montar, enTramo, vaso, fuego, nube, azar } from './reac_comun.js';
 import { mesa, torno, juntar, cajita, manga, cristales, geoClavo, burbujas as burbujasDe, velo, humo, termometro, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
+import { sonido } from '../../sonido.js';
+import { crearRitmo, crearCruce } from '../../sonido_app.js';
 
 export const PISTAS = [['gas', 'Gas'], ['color', 'Cambio de color'], ['solido', 'Sólido nuevo'], ['calor', 'Calor o luz'], ['olor', 'Olor nuevo']];
 const PASOS = [{ t: 'Antes', dur: 2.5 }, { t: 'Algo ocurre', dur: 3.5 }, { t: 'Resultado', dur: 2.5 }];
@@ -229,6 +231,19 @@ export function escenaEvidencias(app, grupo) {
     ec.hidden = !e.fin;
     ponerTexto(ec, caso.ec);
   }
+  // cada caso suena solo mientras ocurre (el paso del medio), con k de 0 a 1
+  const ritmo = crearRitmo(), cruza = crearCruce();
+  function oir(e, dt) {
+    const k = e.paso === 1 ? e.k : -1, pasa = (p) => cruza(`${caso.id}${p}`, e.paso + e.k, 1 + p);
+    const empieza = pasa(0.02), medio = pasa(0.55);
+    if (!e.andando || k < 0) return;
+    if (caso.id === 'bicarbonato') { if (empieza) sonido.tocar('vidrio'); sonido.mantener('burbujas', 0.75 * Math.min(1, k * 8) * (1 - 0.7 * k)); }
+    else if (caso.id === 'cobre') { if (empieza) sonido.tocar('gota'); if (medio) sonido.tocar('cristal'); }
+    else if (caso.id === 'cal') { if (k < 0.7) sonido.mantener('burbujas', 0.35); if (medio) sonido.tocar('cristal'); } // el aire soplado sí burbujea
+    else if (caso.id === 'papel') { if (empieza) sonido.tocar('chispa:chica'); sonido.mantener('llama', 0.65 * (1 - 0.6 * k)); }
+    else if (caso.id === 'hervir') { sonido.mantener('llama', 0.3); if (k > 0.3) sonido.mantener('burbujas', 0.6 * Math.min(1, (k - 0.3) * 3)); }
+    else if (caso.id === 'hielo' && ritmo(dt, 0.9)) sonido.tocar('gota', { x: 0.7, nivel: 0.7 });
+  }
   function poner(id) {
     caso = CASOS.find((c) => c.id === id);
     if (est) { liberarGrupo(app, sub); tls.salir(); }
@@ -249,6 +264,7 @@ export function escenaEvidencias(app, grupo) {
       const e = rep.actualizar(dt);
       reloj += dt;
       est(e.total ? e.t / e.total : 0, reloj);
+      oir(e, dt);
       if (e.fin && !juzgado) { juzgado = true; pintarTarjetas(); contar(e); fin.preguntar(caso.id); }
       else if (!e.fin && juzgado) { juzgado = null; pintarTarjetas(); contar(e); }
       if (e.paso !== ultimoPaso) { ultimoPaso = e.paso; contar(e); }

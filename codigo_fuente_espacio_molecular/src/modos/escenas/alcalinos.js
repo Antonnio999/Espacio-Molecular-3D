@@ -15,6 +15,7 @@ import { unir } from '../../paisaje.js';
 import { vasoPrecipitado, mesa, fuegoEnCapas, copias, juntar, torno, cajita, CRISTAL, ORDEN_DENTRO } from '../../piezas.js';
 import { taller, cierre, cajaDe, v3, altaLibre, esBaja } from './taller.js';
 import { fichaVaso } from './ficha_vaso.js';
+import { sonido } from '../../sonido.js';
 
 const TOCABLE = 0.9; // radio de la esfera invisible que rodea cada trozo para poder tocarlo
 const BASE = -1.9, SUP = 0.35, R = 1.55, FZ = -0.6; // medidas de cada vaso; están un poco más atrás que los trozos
@@ -179,6 +180,7 @@ export function escenaAlcalinos(app, grupo) {
     const antes = v.t;
     v.t += dt;
     const caida = caidaDe(m), { k, fase } = momentoDe(m, v.t);
+    if (antes < caida && v.t >= caida) sonido.tocar('gota');
     if (fase === 'cae') q.set(0, THREE.MathUtils.lerp(3.2, SUP, suave(v.t / caida)), FZ);
     else if (m.hunde) q.set(0, THREE.MathUtils.lerp(SUP, BASE + 0.4, suave(k * 1.6)), FZ);
     else {
@@ -203,6 +205,7 @@ export function escenaAlcalinos(app, grupo) {
       v.llama.scale.setScalar((0.7 + m.fuerza * 0.42) * (0.85 + Math.sin(v.t * 23 + v.i) * 0.15) * (Math.sin(Math.min(1, (k - 0.25) / 0.75) * Math.PI) + 0.3));
     }
     if (v.chispas) {
+      const salta = caida + (m.dur - caida) * 0.3; if (antes < salta && v.t >= salta) sonido.tocar('chispa', { nivel: 0.75 });
       const u = v.t - caida - (m.dur - caida) * 0.3, e = u * 0.68; // las chispas también vuelan en cámara lenta
       v.chispas.poner((j) => { const w = v.vuelo[j]; return u > 0 && u < 1.9 ? [w.x * e * m.fuerza / 5, SUP + w.y * e - 4 * e * e, FZ + w.z * e, 0.11 * (1 - 0.35 * (u / 1.9))] : null; });
     }
@@ -212,6 +215,7 @@ export function escenaAlcalinos(app, grupo) {
     if (antes < m.dur) decirFicha(v);
     if (antes < m.dur && v.t >= m.dur) terminar(v);
   }
+  const SUAVE = Math.min(...vasos.map((v) => v.m.fuerza)), INTENSO = Math.max(...vasos.map((v) => v.m.fuerza));
   const escena = {
     caja: todo,
     alPasar: (ray) => !!tocar(ray),
@@ -235,6 +239,9 @@ export function escenaAlcalinos(app, grupo) {
       const yAtomo = FORMAS[st.forma].atomo;
       electrones.poner((i) => { const e = elec[i], a = e.f + st.t * e.w, o = vasos[e.i].g.position; return [o.x + Math.cos(a) * e.r, o.y + yAtomo + Math.sin(a) * e.r, 0, 0.085]; });
       vasos.forEach((v) => vivir(v, dt));
+      // chisporroteo: manda el más intenso de los que reaccionan, de suave (Li) a fuerte (Cs)
+      const viva = vasos.reduce((f, v) => (v.activo ? Math.max(f, v.m.fuerza) : f), 0);
+      if (viva) { const x = (viva - SUAVE) / (INTENSO - SUAVE); sonido.mantener('chisporroteo', 0.4 + 0.6 * x, x); }
       burbujas.poner((n) => {
         const v = vasos[Math.floor(n / NB)], i = n % NB, q = v.trozo.position, o = v.g.position;
         if (!v.activo || i >= 6 + v.m.fuerza * 7) return null;

@@ -12,6 +12,7 @@ import { copias, cajita, juntar, sombras, zonaToque } from '../../piezas.js';
 import { persona as figuraPersona } from '../../personas.js';
 import * as CD from './casa_datos.js';
 import * as K from './kit_casa.js';
+import { sonido } from '../../sonido.js';
 import {
   CIRCUITOS_CASA, GENERAL, FUGA_MAX, APARATOS, VOLTAJE_CASA, porCircuito, fuga, cortocircuito, saltan, gastoDelMes, fraseBoleta, costo,
 } from './circuito_calc.js';
@@ -568,6 +569,7 @@ export function escenaCasa(app, grupo) {
     soltarGuion();
     const era = st.falla;
     st.falla = null; st.veces = {};
+    sonido.tocar('acierto');
     const arriba = era === 'corto' ? st.pal.enchufes : st.pal.dif;
     st.tarjeta = tarjeta('Falla reparada', era === 'corto' ? 'Se cambió el cable dañado de la estufa.' : 'Se reparó el cable del hervidor: ya no toca la carcasa.',
       'La causa del corte ya no está.', arriba ? 'Todo listo.' : 'Ahora sí: suba la palanca.');
@@ -575,6 +577,7 @@ export function escenaCasa(app, grupo) {
   }
   function disparar(id, I) {
     st.pal[id] = false; st.salto.add(id);
+    sonido.tocar('interruptor:no'); if (st.falla === 'corto' && id === 'enchufes') sonido.tocar('chispa');
     if (id !== 'dif') st.calor[id] = 0;
     const otra = !!st.veces[id];
     st.veces[id] = (st.veces[id] || 0) + 1;
@@ -626,10 +629,12 @@ export function escenaCasa(app, grupo) {
       st.pal[id] = !st.pal[id];
       st.salto.delete(id);
       if (!st.pal[id] && id in st.calor) st.calor[id] = 0;
+      sonido.tocar(st.pal[id] ? 'interruptor' : 'interruptor:no');
       return;
     }
     const a = de(id);
     a.on = !a.on;
+    sonido.tocar(a.on ? 'interruptor' : 'interruptor:no');
     if (a.on && !conLuz(st, a.circ)) aviso('Ese circuito está sin luz: suba la palanca en el tablero.', 'info');
     if (a.on && (id === 'led' || id === 'inc')) st.ambas[id] = true;
     if (st.ambas.led && st.ambas.inc && !st.preguntoLed && conLuz(st, 'luz')) { st.preguntoLed = true; fin.preguntar('led'); }

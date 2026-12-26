@@ -5,6 +5,7 @@ import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../g
 import { texto, letrero, vista, encuadrar, rnd } from '../comun.js';
 import { suave } from './util.js';
 import { respuestaOculta } from '../../docente.js';
+import { sonido } from '../../sonido.js';
 
 const MAXE = 4000;
 const M_P = 1.6726e-27, M_N = 1.6749e-27, M_E = 9.109e-31;
@@ -137,7 +138,7 @@ export function escenaParticulas(app, grupo) {
   const contador = h('div', { class: 'sost', role: 'group', 'aria-label': 'Electrones en el plato' }, bMenos, valorE, bMas);
   const dockMasa = [contador, boton('Vaciar', () => { st.n = 0; actualizarE(); })];
   const btnPesa = boton('Cambiar por un neutrón', () => cambiarPesa());
-  const acercarse = () => { app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1)); };
+  const acercarse = () => { sonido.tocar('foton'); app.soltarEncuadre(); vista(app, new THREE.Vector3(0, 0.3, 0), 4, new THREE.Vector3(0, 0.5, 1)); };
   const dockTam = [boton('Acercarse al núcleo', acercarse), boton('Ver el estadio completo', () => vistaEstadio(), 'primario')];
   const grupoMasa = h('span', { style: { display: 'contents' } }, ...dockMasa, sepDock(), btnPesa);
   const grupoTam = h('span', { style: { display: 'contents' } }, ...dockTam);
@@ -167,12 +168,16 @@ export function escenaParticulas(app, grupo) {
   }
   function cambiarPesa() {
     st.pesada = st.pesada === 'p' ? 'n' : 'p';
+    sonido.tocar('metal:suave');
     pesa.material = st.pesada === 'p' ? matP : matN;
     btnPesa.textContent = st.pesada === 'p' ? 'Cambiar por un neutrón' : 'Volver al protón';
     cambiarTexto(etqPesa, st.pesada === 'p' ? '1 protón' : '1 neutrón', { ...OPT, color: st.pesada === 'p' ? '#C8323C' : '#3A4558' });
     actualizarE(); ponerCuerpo();
   }
+  let nAntes = null;
   function actualizarE() {
+    if (nAntes !== null && nAntes !== st.n) sonido.tocar('choque', { x: 0.9, nivel: 0.8 });
+    nAntes = st.n;
     instE.count = st.n;
     enTope(bMenos, st.n <= 0); enTope(bMas, st.n >= MAXE);
     valorE.textContent = `${st.n.toLocaleString('es-CL')} e⁻`;

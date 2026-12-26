@@ -11,6 +11,7 @@ import { txFormula, leerFormula } from './estequio_calc.js';
 import { combinarIones, revisarNombre, paresDe } from './nomenclatura_calc.js';
 import { modelo } from './nom_geometria.js';
 import { dibujarModelo, tablonNombres, lineaMeta, nombreElemento, SISTEMAS } from './nom_comun.js';
+import { sonido } from '../../sonido.js';
 
 // cada ejercicio es una pareja catión + anión: la fórmula y los nombres salen del motor
 export const NIVELES = [
@@ -155,8 +156,8 @@ export function escenaNombres(app, grupo) {
     intentos++;
     if (ok) {
       if (intentos === 1) { aciertos++; marcas[i] = 'bien'; } else marcas[i] = 'ayuda';
-      nota('ok', t, true); solucion();
-    } else nota('alerta', t, true);
+      sonido.tocar('acierto'); nota('ok', t, true); solucion();
+    } else { sonido.tocar('aviso'); nota('alerta', t, true); }
     pintar(); app.despertar(400);
   }
   function mostrar() {
@@ -171,7 +172,7 @@ export function escenaNombres(app, grupo) {
     if (!resuelto) return;
     if (i < 9) { i++; poner(); return; }
     terminada = true;
-    if (aciertos >= 7) hito('nomenclatura/nombres', `n${nivel + 1}`);
+    if (aciertos >= 7) { sonido.tocar('acierto:logro'); hito('nomenclatura/nombres', `n${nivel + 1}`); }
     nota(aciertos >= 7 ? 'ok' : 'info', aciertos >= 7 ? `✓ ${aciertos} de 10 a la primera: nivel ${nivel + 1} logrado.` : `${aciertos} de 10 a la primera. Con 7 o más se logra el nivel.`);
     app.anuncio.guia(`${mayus(aciertos >= 7 ? 'muy bien' : 'buen intento')}: pulse <b>Otra ronda</b>${nivel < 2 && aciertos >= 7 ? ' o pase al nivel siguiente' : ''}.`);
     pintar(); app.despertar(400);

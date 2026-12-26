@@ -7,6 +7,7 @@ import { texturaSuave } from './util.js';
 import { taller, cierre, cajaDe, v3, dec } from './taller.js';
 import { resolver, R_AMPOLLETA } from './circuito_calc.js';
 import { ampolleta, torno } from '../../piezas.js';
+import { sonido } from '../../sonido.js';
 
 const MAX = 4, Y = 2.6; // ampolletas como máximo · alto del cable de arriba (y bajo, −Y)
 const num = (x, d = 2) => (Number.isFinite(x) ? dec(x, d) : '∞');
@@ -190,7 +191,19 @@ export function escenaCircuito(app, grupo) {
     tl.escribir(medidor, t);
     lectura.textContent = t !== 'Multímetro: —' ? t : st.medir === 'quitar' ? 'Toque una ampolleta para desatornillarla o volver a ponerla.' : 'Toque una ampolleta o la pila para medir.';
   }
+  // el mismo sonido, se toque el botón o la pieza: el interruptor, la pila o una ampolleta que se atornilla
+  let previo = null;
+  function oir() {
+    const ya = [st.cerrado, st.V, st.puestas.filter(Boolean).length, st.puestas.length];
+    if (previo) {
+      if (previo[0] !== ya[0]) sonido.tocar(st.cerrado ? 'interruptor' : 'interruptor:no');
+      else if (previo[1] !== ya[1]) sonido.tocar('metal:suave');
+      else if (previo[2] !== ya[2] || previo[3] !== ya[3]) sonido.tocar('vidrio', { x: 0.6 });
+    }
+    previo = ya;
+  }
   function cambio() {
+    oir();
     tl.escribir(rotPila, `Pila de ${st.V} V`);
     tl.escribir(rotSw, st.cerrado ? 'Cerrado' : 'Abierto');
     swInt.poner(st.cerrado);

@@ -2,6 +2,7 @@
 import { h } from '../../ui.js';
 import { pegarSobreBarra } from '../comun.js';
 import { definirHitos, hito } from '../../progreso.js';
+import { sonido } from '../../sonido.js';
 
 const dib = (c) => `<svg viewBox="0 0 80 80" aria-hidden="true">${c}</svg>`;
 const pto = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
@@ -63,17 +64,17 @@ export function juegoModelos(app) {
   }
   function pintarMano() {
     zonaMano.innerHTML = '';
-    mano.slice(0, 4).forEach(c => zonaMano.append(h('button', { class: 'jg-carta', 'aria-pressed': String(c === elegida), 'data-m': c.m.id, onclick: () => { elegida = c; pintarMano(); } },
+    mano.slice(0, 4).forEach(c => zonaMano.append(h('button', { class: 'jg-carta', 'aria-pressed': String(c === elegida), 'data-m': c.m.id, onclick: () => { elegida = c; sonido.tocar('agarrar'); pintarMano(); } },
       h('b', {}, c.t), h('span', {}, c.txt))));
     if (!mano.length) zonaMano.append(h('p', { class: 'jg-fin' }, '✓ Las 15 tarjetas están en su lugar. Cada modelo nació de una evidencia y dejó algo sin explicar.'));
   }
   function poner(m) {
     if (!elegida) { nota.textContent = 'Primero toque una tarjeta de arriba.'; return; }
     const c = elegida;
-    if (c.m !== m) { nota.textContent = `Esa tarjeta no es de ${nombre(m)}. Piense qué se sabía en ${m.a}.`; return; }
+    if (c.m !== m) { sonido.tocar('aviso'); nota.textContent = `Esa tarjeta no es de ${nombre(m)}. Piense qué se sabía en ${m.a}.`; return; }
     celdas[m.id + c.k].append(h('span', {}, c.txt));
     celdas[m.id + c.k].classList.add('ok');
-    mano = mano.filter(x => x !== c); elegida = null; puestas++;
+    mano = mano.filter(x => x !== c); elegida = null; puestas++; sonido.tocar(mano.length ? 'acierto' : 'acierto:logro');
     if (!mano.some(x => x.m === m)) { hito(CLAVE, m.id); nota.textContent = `✓ Completó ${nombre(m)}.`; }
     else nota.textContent = `✓ Bien. Quedan ${mano.length} tarjetas.`;
     pintarMano();

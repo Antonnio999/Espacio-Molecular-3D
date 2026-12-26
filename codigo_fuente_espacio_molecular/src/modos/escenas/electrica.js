@@ -10,6 +10,7 @@ import { mesa as crearMesa } from '../../piezas.js';
 import { crearColgantes, curvaHilo } from '../../pendulo_calc.js';
 import { RB, CLAVO, LARGO_2, FRENO_2, LANA, fuerzaCargas } from '../../globos_datos.js';
 import { VIVO, NUDO, globo as crearGlobo, cuerda, lana as crearLana, barraColgar, papelitos, cargas, lugarFrente } from './kit_globos.js';
+import { sonido } from '../../sonido.js';
 
 const N = 10; // electrones (y protones) que se dibujan en cada objeto neutro
 const FROTA = 2.5; // segundos que dura el frotado, también en el atajo de los otros experimentos
@@ -157,9 +158,10 @@ export function escenaElectrica(app, grupo) {
     const e = elec.find(x => x.dueño === 'lana');
     if (!e) return;
     pasar(e, 'globo', elec.filter(x => x.dueño === 'globo').length);
-    st.q -= 1; ponerCargas();
+    st.q -= 1; ponerCargas(); sonido.tocar('chispa:chica', { nivel: 0.6 });
   }
   function descargar() {
+    if (st.q) sonido.tocar('chispa:chica');
     // los que ganó el globo vuelven a la lana, y cada uno toma un lugar
     let il = 0, ig = 0; elec.forEach((e) => { const d = e.dueño === 'globo' && e.i >= N ? 'lana' : e.dueño; pasar(e, d, d === 'lana' ? il++ : ig++); });
     app.despertar(1500);
@@ -218,6 +220,7 @@ export function escenaElectrica(app, grupo) {
       st.t += dt;
       const arr = !!st.arrastre;
       const m = st.modo;
+      if (st.frotando > 0) sonido.tocar('roce'); // el roce de la lana, mientras dura el frotado
       if (m === 'frotar') {
         if (st.frotando > 0) {
           const antes = st.frotando; st.frotando = Math.max(0, st.frotando - dt);
@@ -230,7 +233,8 @@ export function escenaElectrica(app, grupo) {
         fisica.avanzar(dt);
         // frotando con la mano: pasa un electrón cada cierto roce, hasta 6
         if (arr && globo.position.y < LANA_Y + LANA.h + RB + 0.16 && Math.abs(globo.position.x) < LANA.w + 0.6) {
-          st.roce += Math.hypot(A.v.x, A.v.z) * dt;
+          const rapidez = Math.hypot(A.v.x, A.v.z);
+          st.roce += rapidez * dt; if (rapidez > 0.6) sonido.tocar('roce', { nivel: Math.min(1, 0.4 + rapidez * 0.12) });
           if (st.roce > 1.3 && st.q > -6) { st.roce = 0; pasarUno(); if (st.q === -6) aviso('Pasaron 6 electrones de la lana al globo.', 'ok', undefined, { explica: true }); }
         }
         rotular(dt, arr, 0.6);

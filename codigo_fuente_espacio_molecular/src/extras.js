@@ -1,5 +1,5 @@
 // Pantalla de inicio, ajustes, modo presentación y capturas
-import { h, aviso, segmentado, interruptor, boton, abrirDialogo, cerrarDialogo, copiarTexto } from './ui.js';
+import { h, aviso, segmentado, interruptor, interruptorSonido, boton, abrirDialogo, cerrarDialogo, copiarTexto } from './ui.js';
 import { MAC, rotulo } from './plataforma.js';
 import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
@@ -256,6 +256,9 @@ export function abrirAjustes(app, origen) {
     h('h3', {}, 'Letreros 3D'),
     segmentado(NIVELES, app.letreros.nivel, (v) => app.ponerLetreros(v)),
     h('p', { class: 'ptxt suave' }, '“Al pasar” muestra cada letrero solo cuando el mouse (o el dedo) está cerca. También se cambia con el botón Letreros.'),
+    h('h3', {}, 'Sonido'),
+    h('div', { class: 'interrs' }, interruptorSonido()),
+    h('p', { class: 'ptxt suave' }, 'Sonidos suaves al tocar, armar y ver cada fenómeno. Parten apagados y la app recuerda lo que elija. También se cambia con el botón del parlante o con la tecla U.'),
     h('h3', {}, 'Frases de ayuda'),
     h('div', { class: 'interrs' }, interruptor('Mostrar frases de ayuda', app.anuncio.activas(), (v) => app.anuncio.activas(v))),
     h('p', { class: 'ptxt suave' }, 'Son las frases que acompañan a cada escena, sobre los controles. Los avisos que explican un botón se muestran igual. También se esconden y vuelven con «Frase de ayuda», en Más.'),

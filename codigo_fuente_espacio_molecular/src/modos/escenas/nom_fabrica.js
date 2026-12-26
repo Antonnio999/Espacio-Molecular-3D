@@ -14,6 +14,7 @@ import {
   ANIONES_SIMPLES, ANIONES_OXO, ErrorNomenclatura,
 } from './nomenclatura_calc.js';
 import { modelo, geoIon, esIonico, NOMBRE_FORMA } from './nom_geometria.js';
+import { sonido } from '../../sonido.js';
 import {
   dibujarIon, dibujarModelo, dibujarMolecula, rotuloCarga, medidorCarga, fuerza, tablonNombres, lineaMeta, tarjetaIon,
   leyendaCPK, textoCarga,
@@ -101,10 +102,11 @@ export function escenaFabrica(app, grupo) {
   }
   function sumar(lado, d) {
     if (lado === 'cat') { if (nC >= TOPE) return; nC += d; } else { if (nA >= TOPE) return; nA += d; }
-    ultimoCat = lado;
+    ultimoCat = lado; sonido.tocar('agarrar:soltar');
     armar(lado);
   }
   function quitarUno() {
+    if (nC || nA) sonido.tocar('agarrar');
     if (ultimoCat === 'cat' && nC) nC--; else if (nA) nA--; else if (nC) nC--;
     armar();
   }
@@ -258,7 +260,7 @@ export function escenaFabrica(app, grupo) {
     else if (!nC && !nA) t = 'La bandeja está vacía: agregue iones.';
     else if (!listo) t = q === 0 ? 'Falta poner los dos tipos de ion.' : q > 0 ? `Sobra carga positiva (${textoCarga(q)}): agregue ${an.tx}.` : `Sobra carga negativa (${textoCarga(q)}): agregue ${cat.tx}.`;
     else {
-      tipo = 'ok';
+      tipo = 'ok'; sonido.tocar('enlace:completa');
       t = nC === res.nC ? `✓ Carga neta 0: se forma ${txFormula(res.c.formula)}.` : `✓ Neutro. La fórmula usa la proporción más simple: ${txFormula(res.c.formula)} (${res.nC} : ${res.nA}).`;
     }
     aviso.dataset.tipo = tipo;

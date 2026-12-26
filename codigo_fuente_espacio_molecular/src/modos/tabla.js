@@ -14,6 +14,7 @@ import { escenaHistoria } from './escenas/historia.js';
 import { escenaMetales } from './escenas/metales.js';
 import { escenaAlcalinos } from './escenas/alcalinos.js';
 import { escenaArmar } from './escenas/armar_tabla.js';
+import { sonido } from '../sonido.js';
 
 const ESCENAS = { historia: escenaHistoria, propiedades: escenaMetales, alcalinos: escenaAlcalinos, armar: escenaArmar };
 const PARTES = [['tabla3d', 'Tabla periódica 3D', 'Familias y tendencias'], ['historia', 'Historia de la tabla', 'De Döbereiner a Moseley'], ['propiedades', 'Metales y no metales', 'Laboratorio de pruebas'], ['alcalinos', 'Alcalinos en agua', 'Li, Na y K'], ['armar', 'Arma la tabla', 'Configuración y Mendeléiev']];
@@ -267,6 +268,8 @@ function seleccionar(app, e) {
   piezas.forEach(p => { p.levM = p.e === e ? SUBE : 0; });
   if (tarjeta) tarjeta.pintar();
   if (!e) { app.ficha.ocultar(); return; }
+  // el tono sube hacia la derecha y hacia arriba; los gases nobles, con campana
+  sonido.tocar(e.clase === 'noble' ? 'nota:campana' : 'nota', { x: ((e.x - 1) / 17) * 0.75 + ((7 - Math.min(7, e.y)) / 6) * 0.25 });
   const cond = e.clase === 'metal' ? 'Buena conductora del calor y la electricidad' : e.clase === 'metaloide' ? 'Semiconductora (conduce a medias)' : 'Mala conductora';
   const brillo = e.clase === 'metal' ? 'Brillo metálico' : e.clase === 'metaloide' ? 'Algo de brillo' : 'Sin brillo metálico';
   app.ficha.mostrar({
@@ -372,7 +375,7 @@ export const tabla = {
   },
   caja() { return esc ? esc.caja() : grupo ? new THREE.Box3().setFromObject(grupo) : null; },
   alTocar(app, ray) {
-    if (esc) { if (esc.alTocar) esc.alTocar(ray); return; }
+    if (esc) return !!esc.alTocar && esc.alTocar(ray);
     const toque = ray.intersectObjects([malla, ...piezas.filter((p) => p.esfera.visible).map((p) => p.esfera)], false)[0];
     seleccionar(app, toque ? (toque.object === malla ? piezas[toque.instanceId].e : toque.object.userData.el) : null);
   },

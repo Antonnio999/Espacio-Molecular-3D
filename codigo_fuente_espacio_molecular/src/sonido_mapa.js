@@ -111,7 +111,7 @@ export const MAPA = {
   'generacion-matriz': { toque: 'nota', directo: [['comun.js', ['toque']]], oye: 'Una nota al tocar cada fuente de energía.' },
 
   /* ---------- reacciones cotidianas ---------- */
-  'cotidianas-evidencias': { toque: 'vidrio', directo: [['evidencias.js', ['vidrio', '~burbujas', '~llama', 'cristal', 'gota']], PREGUNTAS], oye: 'Cada caso con lo suyo: efervescencia, precipitado, llama, hervor o hielo que gotea.' },
+  'cotidianas-evidencias': { toque: 'vidrio', directo: [['evidencias.js', ['vidrio', '~burbujas', '~llama', 'cristal', 'gota', 'chispa:chica']], PREGUNTAS], oye: 'Cada caso con lo suyo: efervescencia, precipitado, llama, hervor o hielo que gotea.' },
   'cotidianas-fermentacion': { toque: 'vidrio', pasos: { 'Tapar con el globo': 'roce', 'A los 30 minutos': '~burbujas:0.25', 'A la hora': '~burbujas:0.45', Amasar: 'agarrar:soltar', 'Leudar 1 hora': '~burbujas:0.18', Hornear: '~llama:0.45', ...ENLACES }, directo: [PREGUNTAS], oye: 'Silencio al entrar. Después, burbujeo de CO₂ que crece y el horno.' },
   'cotidianas-combustion': { toque: 'interruptor', pasos: { ...ENLACES, Admisión: '~viento:0.4', Compresión: 'panel:cerrar', Explosión: ['chispa', '~llama:0.6'], Escape: '~viento:0.45', 'Primera hora': ['chispa:chica', '~llama:0.35'], 'Segunda hora': '~llama:0.4', 'Tercera hora': '~llama:0.45' }, directo: [['combustion.js', ['~llama']], PREGUNTAS], oye: 'Mechero, los cuatro tiempos del motor y la estufa.' },
   'cotidianas-oxidacion': { toque: 'metal:suave', pasos: { 'Día 3': 'gota', 'Día 10': 'cristal' }, directo: [PREGUNTAS], oye: 'Silencio al entrar: oxidarse no hace ruido. Una gota y un crujido leve marcan el paso de los días.' },
@@ -131,7 +131,7 @@ export const MAPA = {
   'estequiometria-formula': { toque: 'nota', pasos: { 'Pasar a mol': 'nota', 'Dividir por el menor': 'nota' }, directo: [['est_formula.js', ['acierto', 'aviso']], PREGUNTAS], oye: 'Una nota por cuenta; acierto y aviso amable.' },
 
   /* ---------- conservación ---------- */
-  'conservacion-abierto': { toque: 'vidrio', pasos: { 'Pesar antes': 'metal:suave', 'Pesar después': 'metal:suave' }, directo: [['cons_balanza.js', ['~burbujas', 'cristal']], PREGUNTAS], oye: 'Balanza; efervescencia solo en la reacción que libera CO₂.' },
+  'conservacion-abierto': { toque: 'vidrio', pasos: { 'Pesar antes': 'metal:suave', 'Pesar después': 'metal:suave' }, directo: [['cons_balanza.js', ['~burbujas', 'cristal', '~llama']], PREGUNTAS], oye: 'Balanza; efervescencia solo en la reacción que libera CO₂, crujido del sólido y llama en la virutilla.' },
   'conservacion-asado': { toque: 'metal:suave', pasos: { 'Encender el carbón': ['chispa:chica', '~llama:0.6'] }, directo: [PREGUNTAS], oye: 'El carbón que prende y la parrilla.' },
   'conservacion-datos': { toque: 'nota', directo: [['cons_datos.js', ['acierto', 'aviso']]], oye: 'Acierto al completar el análisis.' },
 

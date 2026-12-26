@@ -7,6 +7,8 @@ import { EL, colorDe } from '../../quimica.js';
 import { GEO, matElemento, matColor, spriteSimbolo, spriteTexto, alFrente, flecha, ponerFlecha } from '../../graficos.js';
 import { letrero, texto, lista, rnd, propia } from '../comun.js';
 import { suave } from './util.js';
+import { sonido } from '../../sonido.js';
+import { crearCruce } from '../../sonido_app.js';
 
 const METALES = { Na: { tipo: 'bcc', e: 1, r: 1.0 }, Cu: { tipo: 'fcc', e: 1, r: 0.9 }, Al: { tipo: 'fcc', e: 3, r: 0.85 }, Fe: { tipo: 'bcc', e: 2, r: 0.9 } };
 const RED_REAL = { bcc: 'cúbica centrada en el cuerpo', fcc: 'cúbica centrada en las caras' };
@@ -176,6 +178,7 @@ export function escenaMetalico(app, grupo) {
     app.anuncio.guia(p.txt);
   }
 
+  const cruza = crearCruce();
   function actualizar(dt, t) {
     let e = rep.actualizar(dt);
     if (!e.nuevo && st.pila) { // no se golpea un metal conectado: la placa estaría en el camino
@@ -184,6 +187,9 @@ export function escenaMetalico(app, grupo) {
     }
     contar(e);
     const paso = e.nuevo ? -1 : e.paso, k = e.k;
+    // el martillo toca el metal, después el cristal de sal, y el cristal se parte
+    if (cruza('metal', paso + k, 1.7) || cruza('sal', paso + k, 4.2)) sonido.tocar('metal');
+    if (cruza('parte', paso + k, 4.62)) sonido.tocar('quiebre');
     encuadrar(st.pila ? 'pila' : paso < 0 ? 'base' : paso === 4 ? 'comparar' : 'golpe');
 
     // cuánto se ha corrido la capa de arriba (0 a 1)

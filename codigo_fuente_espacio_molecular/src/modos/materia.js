@@ -14,6 +14,8 @@ import { LIVIANO } from '../dispositivo.js';
 import { crearChoques } from '../choques3d_calc.js';
 import { crearAgua, CAJA } from './escenas/agua_calc.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, letrero } from './comun.js';
+import { sonido } from '../sonido.js';
+import { crearRitmo, pulso } from '../sonido_app.js';
 
 let grupo = null, sub = null, est = {}, lotes = null;
 const rk = (s) => 0.16 + 0.42 * radioCov(s);
@@ -197,6 +199,16 @@ function crearMacro() {
   return { g, agua, sup, cubos, burb, bb: [], acum: 0, nubes, noSeVe, niebla: 0, term, W, P, fr: { h: 0, l: 1, v: 0 }, t: 0, des };
 }
 const _m4 = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q0 = new THREE.Quaternion();
+const ritmo = crearRitmo(), ritmoCambio = crearRitmo();
+// las moléculas se oyen más seguido con más temperatura. Burbujas solo mientras el agua hierve; hielo que cruje y gotas al fundirse
+function oirEstados(dt, sentido, m, fr) {
+  const T = Math.max(0, Math.min(1, (m.T + 20) / 140));
+  if (ritmo(dt, 1.1 - 0.75 * T)) pulso('choque', { x: T, nivel: 0.5 });
+  if (!sentido) return;
+  if (sentido > 0) sonido.mantener('llama', 0.35);
+  if (m.v > fr.v + 1e-6 && m.l > 0.02) sonido.mantener('burbujas', 0.65);
+  if (ritmoCambio(dt, 0.7)) { if (m.h < fr.h - 1e-6 || m.v < fr.v - 1e-6) sonido.tocar('gota', { x: Math.random(), nivel: 0.7 }); else if (m.h > fr.h + 1e-6) sonido.tocar('cristal', { nivel: 0.7 }); }
+}
 function actMacro(dt) {
   const M = est.macro; if (!M) return;
   const fr = M.fr;
@@ -208,6 +220,7 @@ function actMacro(dt) {
   est.u += sentido * Math.min(Math.abs(falta), VEL_U * dt);
   const m = muestraEn(est.u);
   const T = est.T = m.T;
+  oirEstados(dt, sentido, m, fr);
   fr.h = m.h; fr.l = m.l; fr.v = m.v;
   avisarTramo(m.tramo, sentido);
   est.sentido = sentido;
@@ -392,7 +405,7 @@ function agitar(parts, h) {
     w.clampLength(0, 1.6);
   }
 }
-function actMezclas(dt) { for (const { cuerpos, choques } of est.cajas) choques.avanzar(dt, (h) => agitar(cuerpos, h)); }
+function actMezclas(dt) { if (!est.clas && ritmo(dt, 0.9)) pulso('choque', { x: Math.random(), nivel: 0.5 }); for (const { cuerpos, choques } of est.cajas) choques.avanzar(dt, (h) => agitar(cuerpos, h)); }
 
 function entrarSub(app, s) {
   sub = s; est = {};
@@ -418,7 +431,7 @@ export const materia = {
   alPasar(app, ray) { return sub === 'mezclas' && est.agua ? est.agua.alPasar(ray) : false; },
   alTocar(app, ray) {
     if (sub !== 'mezclas' || est.clas) return;
-    if (est.agua) { est.agua.alTocar(ray); return; }
+    if (est.agua) return est.agua.alTocar(ray);
     const hit = ray.intersectObjects(est.cajas.map(c => c.vid), false)[0];
     if (!hit) { app.ficha.ocultar(); return; }
     const c = hit.object.userData.caja;

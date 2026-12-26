@@ -132,8 +132,8 @@ export const GOLPES = {
   } },
 
   /* ---------- 4 · Partículas, tabla periódica y enlace ---------- */
-  nota: { t: 'Nota de la tabla periódica', nivel: 0.5, sala: 0.26, cada: 45, peso: 3, hacer(m, { x = 0.3, v }) {
-    const n = Math.round(tope(x) * 14), f = penta(n);
+  nota: { t: 'Nota de la tabla periódica', nivel: 0.5, sala: 0.26, cada: 45, peso: 3, hacer(m, { x = 0.3, v, f: justa = 0 }) {
+    const n = Math.round(tope(x) * 14), f = justa || penta(n); // «f»: una nota exacta (la escala de Newlands)
     if (v === 'campana') campana(m, f, { nivel: 0.48, cae: 0.8 }); else marimba(m, f, { nivel: 0.58, cae: 0.5 - 0.018 * n });
   } },
   enlace: { t: 'Enlace que encaja o se corta', nivel: 0.5, sala: 0.28, cada: 90, peso: 4, hacer(m, { v, n = 1 }) {

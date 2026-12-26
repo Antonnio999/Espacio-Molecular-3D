@@ -11,6 +11,7 @@ import { vidrio } from './util.js';
 import { mechero as mecheroKit, humo as humoDe, mesa, torno, juntar, cajita, manga, sombras } from '../../piezas.js';
 import { unir } from '../../paisaje.js';
 import { personaQuieta } from '../../personas.js';
+import { fondo } from '../../sonido_app.js';
 
 const AIRE = {
   mucho: { eq: 'completa', t: 'Combustión completa', color: ['#2458E6', '#4F8CFF', '#A9D4FF'], alto: 1.1, hollin: 0,
@@ -79,7 +80,7 @@ function mechero(app, fin) {
         relato.seguir(e);
         reac.poner(e.total ? e.t / e.total : 0);
         const a = AIRE[elegido];
-        llama.vivir(t, a.alto);
+        llama.vivir(t, a.alto); fondo('llama', 0.4);
         gotas.poner((i) => [X + Math.cos(i * 2.4) * 1.15 * Math.sqrt(azar(i)), 1.65 - 0.04 * azar(i, 2), Math.sin(i * 2.4) * 1.15 * Math.sqrt(azar(i)) + 0.1, 0.06 + 0.06 * azar(i, 3)]);
         tizne.visible = a.hollin > 0; tizne.scale.x = tizne.scale.z = 0.5 + 0.8 * a.hollin;
         negro.opacity = 0.45 + 0.5 * a.hollin;

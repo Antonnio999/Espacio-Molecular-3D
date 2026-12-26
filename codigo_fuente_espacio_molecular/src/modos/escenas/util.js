@@ -99,21 +99,6 @@ export function conEspalda(m) {
 }
 export function liberarFicha(m) { if (m.userData.tex) m.userData.tex.dispose(); }
 
-// Sonido corto (para las octavas de Newlands)
-let ctx = null;
-export function nota(frecuencia, dur = 0.5) {
-  try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator(), gn = ctx.createGain();
-    o.type = 'triangle'; o.frequency.value = frecuencia;
-    gn.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gn.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + 0.02);
-    gn.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-    o.connect(gn).connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + dur + 0.05);
-  } catch (_) { /* sin audio: no pasa nada */ }
-}
-
 export { EL, colorDe };
 
 // Notación de un núcleo: número másico arriba a la izquierda, número atómico abajo, símbolo grande

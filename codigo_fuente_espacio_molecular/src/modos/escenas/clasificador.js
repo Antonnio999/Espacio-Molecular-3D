@@ -4,6 +4,7 @@ import { colorDe, radioCov } from '../../quimica.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { rnd } from '../comun.js';
 import { sinPista } from '../../docente.js';
+import { sonido } from '../../sonido.js';
 
 const GRUPOS = [
   { id: 'elemento', t: 'Elemento', d: 'Un solo tipo de átomo', clase: 'pura' },
@@ -86,6 +87,7 @@ export function crearClasificador(app) {
   const decir = (t, tipo) => { aviso.textContent = t; aviso.className = 'tb-aviso' + (tipo ? ' ' + tipo : ''); };
   const elegir = (ficha) => {
     elegida = elegida === ficha ? null : ficha;
+    sonido.tocar(elegida ? 'agarrar' : 'agarrar:soltar');
     bandeja.querySelectorAll('.tb-ficha').forEach(x => x.setAttribute('aria-pressed', String(x === elegida)));
   };
 
@@ -93,11 +95,13 @@ export function crearClasificador(app) {
     const m = ficha.muestra;
     elegida = null; ficha.setAttribute('aria-pressed', 'false');
     if (m.g !== grupo) {
+      sonido.tocar('aviso');
       ficha.classList.remove('no'); void ficha.offsetWidth; ficha.classList.add('no');
       decir(sinPista(app, `Todavía no. Pista: ${m.p}`), 'mal');
       return;
     }
     hechas++;
+    sonido.tocar(hechas === MUESTRAS.length ? 'acierto:logro' : 'acierto');
     ficha.classList.add('lista'); ficha.disabled = true;
     ficha.querySelector('.tb-nom').textContent = m.n;
     cubos[grupo].dentro.append(ficha);
@@ -122,7 +126,7 @@ export function crearClasificador(app) {
       sombra.setAttribute('aria-hidden', 'true'); sombra.tabIndex = -1;
       sombra.style.width = `${arrastre.w}px`;
       sombra.style.transform = `translate(${e.clientX - arrastre.dx}px, ${e.clientY - arrastre.dy}px)`; // antes de entrar a la página
-      arrastre.sombra = sombra;
+      arrastre.sombra = sombra; sonido.tocar('agarrar');
       document.body.append(sombra);
       app.efimeros.poner(sombra, () => fin(null, true));
       ficha.classList.add('lejos');

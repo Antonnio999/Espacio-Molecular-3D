@@ -1,7 +1,7 @@
 // Modo docente 2.0 · pantalla de sala: el modelo, el título con la parada, la franja de momentos y, si se pide, una pregunta.
 // Los momentos usan los mismos controles de cada sección (aunque estén guardados siguen en la página): los datos están en
 // momentos_datos.js y las reglas, sin página, en momentos_calc.js. La clase (qué paradas tiene) la lleva docente.js.
-import { h, aviso, interruptor, ventanita, cerrarVentanitas, abrirDialogo, buscarControl, disponible, encendido, IC } from './ui.js';
+import { h, aviso, interruptor, interruptorSonido, ventanita, cerrarVentanitas, abrirDialogo, buscarControl, disponible, encendido, IC } from './ui.js';
 import { escribir } from './almacen.js';
 import { rotulo } from './plataforma.js';
 import { MOMENTOS } from './momentos_datos.js';
@@ -9,6 +9,8 @@ import { claveSeccion, avanzarMomento, retrocederMomento, momentoDeTecla, pasoEs
 import { BANCO } from './ticket_datos.js';
 import { respuestaOculta } from './docente.js';
 import { ROTULO_ENLACE } from './mundo.js';
+import { sonido } from './sonido.js';
+import { enSilencio } from './sonido_app.js';
 
 const QUIETA = 4000;   // ms sin moverse: la franja se atenúa
 const ESPERA = 6000;   // ms que dura «Sigue: …» esperando la segunda pulsación
@@ -71,21 +73,21 @@ export function iniciarMomentos(app) {
   const animando = () => { const r = rep(); return !!(r && r.estado().andando) || !!(app.ganchos && app.ganchos.corriendo && app.ganchos.corriendo()); };
   function completar() {
     const r = rep();
-    if (r && r.completar()) return;
-    if (app.ganchos && app.ganchos.completar) app.ganchos.completar();
+    enSilencio(() => { if (!(r && r.completar()) && app.ganchos && app.ganchos.completar) app.ganchos.completar(); }); // saltar al final no suena todo junto
   }
   // Donde los efectos se suman (golpear dos veces, anotar otra carga) la sección parte de nuevo y conserva el ejemplo elegido:
   // así ir directo al 4 deja lo mismo que pasar por 1, 2 y 3
   function deNuevo() {
     const ej = selector() ? selector().valor() : null;
     reabriendo = true;
-    try { app.irModo(app.modoId, app.subId); } finally { reabriendo = false; }
+    try { enSilencio(() => app.irModo(app.modoId, app.subId)); } finally { reabriendo = false; } // la sección se rearma callada
     if (ej !== null && selector()) ponerEjemplo(ej);
     if (muestra === 'leer' || (muestra === 'controles' && trabajo())) app.panelEn('completo'); // lo que se estaba leyendo sigue abierto
   }
   function ir(j) {
     if (!x || !x.m[j]) return;
     soltarAnuncio(); mirarEjemplo();
+    sonido.tocar('paso', { i: j });
     if (x.reabrir || x.m[j].reabrir) deNuevo();
     correr(x.m[j].haz);
     i = j;
@@ -103,11 +105,12 @@ export function iniciarMomentos(app) {
   function soltarAnuncio() { anunciado = 0; clearTimeout(tAnuncio); }
   function paso(d) {
     const v = d > 0 ? avanzarMomento({ i, n: n(), corriendo: animando(), aviso: anunciado }) : retrocederMomento({ i, n: n(), aviso: anunciado });
-    if (v.hacer === 'completar') { completar(); return; }
+    if (v.hacer === 'completar') { sonido.tocar('paso', { i }); completar(); return; }
     if (v.hacer === 'ir') { ir(v.i); return; }
     if (v.hacer === 'seccion') { soltarAnuncio(); app.pasoRuta(d); return; }
     const s = sigue(d);
     soltarAnuncio();
+    sonido.tocar('clic');
     if (!s) { aviso(d > 0 ? 'Es la última parada de la clase.' : 'Es la primera parada de la clase.', 'info', 3000); return; }
     anunciado = d; tAnuncio = setTimeout(soltarAnuncio, ESPERA);
     aviso(`${d > 0 ? 'Sigue' : 'Antes'}: <b>${s.nombre}</b>. Apriete otra vez para cambiar.`, 'info', ESPERA);
@@ -205,6 +208,7 @@ export function iniciarMomentos(app) {
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
     const letraB = (t, d, nom, tope) => h('button', { class: 'doc-b', 'aria-label': nom, 'aria-disabled': String(k === tope), onclick: () => { cambia(d); cMas.querySelector(`[aria-label="${nom}"]`).focus({ preventScroll: true }); } }, t);
     l.push(h('div', { class: 'doc-letra', role: 'group', 'aria-label': 'Tamaño de la letra' }, h('b', {}, 'Letra'), letraB('A−', -1, 'Letra más chica', ESCALAS[0]), letraB('A+', 1, 'Letra más grande', ESCALAS[ESCALAS.length - 1])));
+    l.push(interruptorSonido());
     l.push(interruptor('Mostrar las respuestas de inmediato', app.ajustes.ocultarRespuestas === false, (v) => { app.ajustes.ocultarRespuestas = !v; escribir('ajustes', app.ajustes); if (v && abierta) revelar(); retener(ocultas()); }));
     l.push(op('Oscurecer la pantalla', () => ponerNegro(true), { tecla: 'B' }), op('Ayuda', () => abrirDialogo($('ayuda'), { origen: bMas, tecla: 'F1' }), { tecla: rotulo('ayuda') }), op('Salir del Modo docente', () => app.ponerDocente(false), { tecla: rotulo('docente') }));
     cMas.replaceChildren(...l);

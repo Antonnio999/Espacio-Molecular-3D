@@ -6,6 +6,7 @@
 //   - Con «reducir movimiento» del sistema, o sin tarjeta de video, se queda quieto en 0: esa pose también tiene que verse bien.
 import { LIVIANO, SOFTWARE } from './dispositivo.js';
 import { menosMovimiento } from './ui.js';
+import { sonido } from './sonido.js';
 
 const ESPERA = LIVIANO ? 15 : 30, ESPERA_CLASE = 180; // segundos sin tocar nada; en el Modo docente se proyecta y se habla encima
 const FRENAR = 1.5, PARTIR = 0.4;                     // segundos que toma detenerse y volver a andar
@@ -28,7 +29,9 @@ export function crearAmbiente(app) {
       if (!usos || fijo || SOFTWARE) return;
       if (menosMovimiento()) { this.t = 0; return; }
       const quieto = (performance.now() - toque) / 1000 > (app.ajustes.docente ? ESPERA_CLASE : ESPERA);
+      const antes = marcha;
       marcha = quieto ? Math.max(0, marcha - dt / FRENAR) : Math.min(1, marcha + dt / PARTIR);
+      if (antes > 0 && marcha === 0) sonido.callar(); // al descansar, también en silencio
       this.dt = dt * marcha * marcha * (3 - 2 * marcha);
       this.t += this.dt;
     },

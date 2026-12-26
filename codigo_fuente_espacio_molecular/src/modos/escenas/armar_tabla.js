@@ -7,6 +7,7 @@ import { PALETA, PALETA_SEGURA } from '../paleta_tabla.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { texto, pegarSobreBarra } from '../comun.js';
+import { sonido } from '../../sonido.js';
 
 const CLAVE = 'tabla/armar';
 const CUANTOS = 10;
@@ -137,14 +138,15 @@ function porConfiguracion(app) {
   function intentar(clave) {
     const z = actual();
     if (z == null) return;
-    if (clave !== claveCasilla(z)) { nota.textContent = mensaje(z, clave); return; }
+    if (clave !== claveCasilla(z)) { sonido.tocar('aviso'); nota.textContent = mensaje(z, clave); return; }
     colocar(z);
   }
   function colocar(z) {
     est.puestos.push(z); est.ronda.k++; pista = 0; guiado = false;
     const p = posicion(z);
     nota.textContent = `✓ ${porZ(z).n}: ${p.fila ? `${p.fila === 'lantanidos' ? 'lantánidos' : 'actínidos'}, columna ${p.columna}` : `período ${p.periodo}, grupo ${p.grupo}`}.`;
-    if (est.ronda.k >= est.ronda.lista.length) hito(CLAVE, 'configuracion');
+    sonido.tocar('nota', { x: (z - 1) / 117 }); // el tono sube con el número atómico
+    if (est.ronda.k >= est.ronda.lista.length) { sonido.tocar('acierto:logro'); hito(CLAVE, 'configuracion'); }
     guardar(); pintar();
   }
   function empezar() { // «Empezar de nuevo»: borra solo el nivel activo y vuelve a cero (sin el ejemplo)
@@ -195,14 +197,14 @@ function comoMendeleiev(app) {
   }
   function pintar() {
     zonaMano.innerHTML = '';
-    mano.forEach(c => zonaMano.append(h('button', { class: 'jg-carta', 'aria-pressed': String(c === elegida), 'data-col': String(c.col), onclick: () => { elegida = c; pintar(); },
+    mano.forEach(c => zonaMano.append(h('button', { class: 'jg-carta', 'aria-pressed': String(c === elegida), 'data-col': String(c.col), onclick: () => { elegida = c; sonido.tocar('agarrar'); pintar(); },
       html: `<b>${c.s} · ${EL[c.s].n}</b><span>Masa ${c.m} · óxido ${c.ox}</span>` })));
   }
   function poner(col, c) {
     if (!elegida) { nota.textContent = mano.length ? 'Primero toque una tarjeta de arriba.' : 'Esos casilleros quedaron vacíos.'; return; }
-    if (elegida.col !== col) { nota.textContent = `El óxido de ${EL[elegida.s].n.toLowerCase()} es ${elegida.ox}: no se parece a los de la columna ${ROMANOS[col]} (${OXIDOS[col]}).`; return; }
+    if (elegida.col !== col) { sonido.tocar('aviso'); nota.textContent = `El óxido de ${EL[elegida.s].n.toLowerCase()} es ${elegida.ox}: no se parece a los de la columna ${ROMANOS[col]} (${OXIDOS[col]}).`; return; }
     c.innerHTML = `<b>${elegida.s}</b><small>${elegida.m} · ${elegida.ox}</small>`; c.classList.add('ok'); c.disabled = true;
-    mano = mano.filter(x => x !== elegida); elegida = null;
+    mano = mano.filter(x => x !== elegida); elegida = null; sonido.tocar('acierto');
     nota.textContent = mano.length ? `✓ Bien. Quedan ${mano.length}.` : 'Quedaron dos casilleros sin elemento.';
     pintar();
     if (!mano.length) preguntar();
@@ -212,6 +214,7 @@ function comoMendeleiev(app) {
     const res = h('p', { class: 'preg-res' });
     let marcada = null;
     const contestar = (bien, vista = false) => {
+      if (bien || !vista) sonido.tocar(bien ? 'acierto' : 'aviso');
       res.className = `preg-res ${bien || vista ? 'ok' : 'no'}`;
       const hallazgo = 'se descubrieron el <b>galio</b> (1875) y el <b>germanio</b> (1886), con propiedades muy parecidas a las que predijo.';
       res.innerHTML = bien ? `✓ Así fue: ${hallazgo}` : vista ? `Respuesta: que faltaban elementos por descubrir. Después ${hallazgo}` : 'Todavía no. Si se corre el arsénico, ¿su óxido sigue calzando con la columna?';

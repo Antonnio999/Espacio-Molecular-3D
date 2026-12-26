@@ -8,6 +8,7 @@ import { suave, miniMolecula, bolita, texturaSuave, colorDe } from './util.js';
 import { mesa, vasoPrecipitado, ampolleta, mechero, tripode, fuegoEnCapas, velo, lupa as lupaKit, envase, zonaToque, CRISTAL, geoGota, cajita, manga, torno, juntar, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
 import { unir } from '../../paisaje.js';
 import { copias, enUna, matAtomos, ESFERA_MINI } from './enjambre.js';
+import { sonido } from '../../sonido.js';
 
 const SUST = {
   sal: { n: 'Sal de mesa', f: 'NaCl', enlace: 'iónico', color: '#F4F6F8', solido: true, iones: [['Na', '+', 0.28], ['Cl', '−', 0.42]], conduce: true, aguaColor: null,
@@ -207,9 +208,10 @@ export function escenaCompuestos(app, grupo) {
   }
   function disolver() {
     if (st.disuelto >= 1 || st.disolviendo) return;
-    st.disolviendo = true; st.k = 0; st.y0 = st.mv ? st.mv.position.y : Y0 + 3.6; st.x0 = st.mv ? st.mv.position.x : VX; ponerPista();
+    st.disolviendo = true; st.cayo = false; st.k = 0; st.y0 = st.mv ? st.mv.position.y : Y0 + 3.6; st.x0 = st.mv ? st.mv.position.x : VX; ponerPista();
   }
   function conducir() {
+    sonido.tocar(st.conduciendo ? 'interruptor:no' : 'interruptor');
     if (st.conduciendo) { st.conduciendo = false; palanca.rotation.x = 0.7; polos.forEach(p => { p.visible = false; }); pintarBotones(); return; }
     st.conduciendo = true; st.k = 0; palanca.rotation.x = -0.2; pintarBotones();
     const d = SUST[st.sel];
@@ -274,6 +276,7 @@ export function escenaCompuestos(app, grupo) {
         if (mv) {
           const cae = Math.min(1, st.k / 0.6);
           mv.position.y = st.y0 + (Y0 + (d.solido ? vaso.fondo + 0.02 : 1.3) - st.y0) * suave(cae); mv.position.x = st.x0 + (VX - st.x0) * suave(cae);
+          if (cae >= 1 && !st.cayo) { st.cayo = true; sonido.tocar('gota'); if (d.solido) sonido.tocar('cristal'); } // disolver no suelta gas: sin burbujas
           if (cae >= 1) { st.disuelto = Math.min(1, st.disuelto + dt / 2.2); mv.scale.multiplyScalar(1 - dt * 1.2); }
         }
         if (d.aguaColor) { matAgua.color.set(AGUA).lerp(new THREE.Color(d.aguaColor), st.disuelto); matAgua.opacity = 0.36 + 0.04 * st.disuelto; } // nunca más opaca: adentro hay cristales
@@ -312,7 +315,7 @@ export function escenaCompuestos(app, grupo) {
         const antes = st.temp;
         st.temp = Math.min(d.tMax, st.temp + dt * 70);
         cambiarTexto(termo, `${Math.round(st.temp)} °C`, OPT);
-        llama.vivir(st.t, 1);
+        llama.vivir(st.t, 1); sonido.mantener('llama', 0.45);
         const c = cap.material.color; let sale = 0;
         if (d.cambio === 'carameliza' && st.temp > 146) { const f = Math.min(1, (st.temp - 146) / 40); c.set(d.color).lerp(new THREE.Color('#8A4B12'), f); const g = suave(f * 1.6); cap.scale.setScalar(Math.max(0.001, 0.85 * (1 - g))); cap.visible = g < 0.98; charco.visible = true; charco.scale.setScalar(0.35 + 0.45 * g); charco.material.color.copy(c); charco.material.opacity = 0.92; }
         if (d.cambio === 'evapora' && st.temp > 60) { const f = Math.min(1, (st.temp - 60) / 25); charco.scale.setScalar(0.8 * (1 - f * 0.9)); sale = f < 1 ? 1 : 0; }

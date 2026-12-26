@@ -8,6 +8,8 @@ import { iniciarMarco } from './marco.js';
 import { barraSubs } from './modos/comun.js';
 import { mayorLibre, ventanaDe } from './area_calc.js';
 import { iniciarClase, atajoClase } from './clase.js';
+import { sonido } from './sonido.js';
+import { iniciarSonido, saleSeccion, llegaSeccion } from './sonido_app.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
 import { marcaAvance } from './portada_curriculo.js';
@@ -403,7 +405,7 @@ btnMenu.addEventListener('click', () => (menu.hidden ? abrirMenu() : cerrarMenu(
 
 function irModo(id, sub) {
   // lo primero, en los dos caminos (otra pestaña del mismo módulo y otro módulo)
-  app.barrer('irModo'); quitarRelatos();
+  app.barrer('irModo'); quitarRelatos(); saleSeccion();
   const def = MODOS.find(m => m.id === id) || MODOS[0];
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();
@@ -460,6 +462,7 @@ function irModo(id, sub) {
   try { history.replaceState(null, '', '#' + def.id + (sub ? '-' + sub : '')); } catch (_) {}
   if (piso.visible) setTimeout(app.ajustarPiso, 50);
   for (const f of app.alEntrar || []) f();
+  llegaSeccion(); // después de todo: lo que se arma al entrar no suena
 }
 app.irModo = irModo;
 app.nombreSeccion = (id, sub) => {
@@ -476,7 +479,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -501,6 +504,22 @@ const zoom = (k) => {
 $('btnAcercar').addEventListener('click', () => zoom(0.75));
 $('btnAlejar').addEventListener('click', () => zoom(1.33));
 $('btnPiso').addEventListener('click', () => app.ponerPiso(!piso.visible));
+/* sonido: apagado hasta que alguien lo activa; la app recuerda la elección */
+const btnSonido = $('btnSonido');
+function pintarSonido() {
+  const v = sonido.activo;
+  btnSonido.setAttribute('aria-pressed', String(v));
+  btnSonido.title = `Sonido: ${v ? 'activado' : 'apagado'} (U)`;
+  document.querySelectorAll('[data-sonido]').forEach((b) => b.poner && b.poner(v));
+}
+sonido.alCambiar(pintarSonido); pintarSonido();
+app.alternarSonido = () => {
+  if (!sonido.disponible) { aviso('Este navegador no puede reproducir los sonidos de la app.', 'alerta', 3000); return; }
+  const v = sonido.alternar();
+  if (v) sonido.tocar('acierto');
+  aviso(v ? 'Sonido activado.' : 'Sonido apagado.', 'info', 1800);
+};
+btnSonido.addEventListener('click', app.alternarSonido);
 // Pantalla completa: en la app de escritorio la pone la ventana misma (Esc no la quita); en el navegador se
 // "reserva" la tecla Esc para la app, así que para salir se usa F11, el botón o mantener apretado Esc
 const ESCRITORIO = window.escritorio && typeof window.escritorio.pantallaCompleta === 'function' ? window.escritorio : null;
@@ -705,6 +724,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'h' && app.modoId !== 'inicio') { verInterfaz(raiz.classList.contains('sin-ui')); return; }
   if ((k === ',' || k === '.') && app.carrusel && app.carrusel.isConnected) { app.carrusel.paso(k === ',' ? -1 : 1); e.preventDefault(); return; }
   if (k === 'c') { $('btnCentrar').click(); return; }
+  if (k === 'u') { if (!e.repeat) app.alternarSonido(); return; }
   if (k === 'f' && mundo && mundo.sel) { app.irA(mundo.sel.p.clone(), 6); return; }
   if (k === '+' || k === '=' || k === '-' || k === '_') { teclasMov.add(k === '=' ? '+' : k === '_' ? '-' : k); e.preventDefault(); return; }
   const mov = MOV[k];
@@ -933,6 +953,7 @@ function inicio() {
   }
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
+  iniciarSonido(app);
   iniciarClase(app).aplicar();
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);

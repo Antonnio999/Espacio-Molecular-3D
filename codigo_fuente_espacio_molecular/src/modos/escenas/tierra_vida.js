@@ -13,6 +13,7 @@ import { cierre, cajaDe, v3, esAlta, esBaja, porForma } from './taller.js';
 import { montar, atomo, enTramo } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
 import { ELEMENTOS_BARRA, COMPOSICION, valorBarra } from './atomos_datos.js';
+import { sonido } from '../../sonido.js';
 
 const COLOR = { corteza: '#8A5A2E', oceano: '#1F5FB0', aire: '#4C7586', cuerpo: '#B8343A' };
 const LUGARES = [['corteza', 'Corteza'], ['oceano', 'Agua'], ['aire', 'Aire']];
@@ -170,6 +171,7 @@ export function escenaTierra(app, grupo) {
       const hit = ray.intersectObjects(dosBarras.map((m) => m.malla), false)[0];
       if (!hit) return false;
       const i = hit.object === dosBarras[0].malla ? 0 : 1, c = columnas[Math.max(0, Math.min(columnas.length - 1, Math.round((hit.point.x + (i ? -DESV : DESV)) / PASO) + 4))];
+      sonido.tocar('nota', { x: columnas.indexOf(c) / Math.max(1, columnas.length - 1) });
       fin.decir(`<b>${c.el === 'otros' ? 'Otros elementos' : NOMBRE_ELEMENTO[c.el]}</b>: ${cifraPct(valorBarra('cuerpo', c.el))} del ser humano y ${cifraPct(valorBarra(lugar, c.el))} ${{ corteza: 'de la corteza', oceano: 'del agua del océano', aire: 'del aire' }[lugar]}.`);
       app.despertar(1200);
       return true;

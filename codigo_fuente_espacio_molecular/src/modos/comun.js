@@ -198,7 +198,7 @@ export function seccionDeEscenas(modoId, ESCENAS, PARTES, en = {}) {
     salir(app) { if (esc) { esc.salir(); esc = null; } liberarGrupo(app, grupo); grupo = null; },
     actualizar(app, dt, t) { if (esc) esc.actualizar(dt, t); },
     caja() { return esc ? esc.caja() : null; },
-    alTocar(app, ray, e) { if (esc && esc.alTocar) esc.alTocar(ray, e); },
+    alTocar(app, ray, e) { return !!(esc && esc.alTocar) && esc.alTocar(ray, e); },
     ...reenviarEscena(() => esc),
   };
 }

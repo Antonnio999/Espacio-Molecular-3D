@@ -9,6 +9,7 @@ import { cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 import { torno, juntar, cajita, copias, codos, geoAlambre, geoPoste, mesa, matMetal, matMadera, sinToque } from '../../piezas.js';
 import { vidrio } from '../../arte3d.js';
 import { LIVIANO } from '../../dispositivo.js';
+import { sonido } from '../../sonido.js';
 
 const acostar = (geo) => geo.rotateZ(-Math.PI / 2); // lo torneado hacia arriba queda mirando a la derecha
 const bolita = () => new THREE.SphereGeometry(1, LIVIANO ? 10 : 16, LIVIANO ? 7 : 11);
@@ -103,7 +104,7 @@ function millikan(app, fin) {
       let libres = [1, 2, 3, 4, 5, 6].filter(n => !usadas.includes(n) && n !== st.n);
       if (!libres.length) libres = [1, 2, 3, 4, 5, 6].filter(n => n !== st.n);
       st.n = libres[Math.floor(Math.random() * libres.length)];
-      st.gota++; st.y = 0.6;
+      st.gota++; st.y = 0.6; st.quieta = null; sonido.tocar('gota');
       fin.decir(`Gota ${st.gota}: ajuste el voltaje hasta que <b>quede quieta</b> y apriete <b>Anotar carga</b>.${st.medidas.length < 3 ? ` Medidas para la pregunta: ${st.medidas.length} de 3.` : ''}`);
     }
     // en la sala la tabla del panel no se ve: lo anotado va escrito junto al microscopio
@@ -115,6 +116,7 @@ function millikan(app, fin) {
       if (st.medidas.some(m => m.gota === st.gota)) { aviso('Esta gota ya está anotada. Apriete “Otra gota”.', 'info'); return; }
       const q = MGD / st.V;
       st.medidas.push({ gota: st.gota, n: st.n, V: st.V, q });
+      sonido.tocar('detector:fuerte');
       tabla.append(h('tr', { class: 'ok' }, h('td', {}, String(st.gota)), h('td', {}, `${st.V} V`), h('td', {}, dec(q)), h('td', {}, dec(q / E))));
       aviso(`Carga de la gota ${st.gota}: ${dec(q)} × 10⁻¹⁹ C.`, 'ok');
       pintarAnotadas();
@@ -143,6 +145,8 @@ function millikan(app, fin) {
       alSoltar() { st.arrastra = false; },
       actualizar(dt, t) {
         const quieta = flota();
+        if (quieta && st.quieta === false) sonido.tocar('nota', { x: 0.7 }); // justo cuando queda flotando
+        st.quieta = quieta;
         const vy = quieta ? 0 : Math.max(-1.3, Math.min(2.2, 1.3 * (st.V / vFlota(st.n) - 1)));
         st.y = Math.max(-2.25, Math.min(2.25, st.y + vy * dt));
         gota.position.set(quieta ? 0 : Math.sin(t * 3) * 0.03, st.y, 0);
@@ -277,7 +281,7 @@ function chadwick(app, fin) {
         }
         brillo.visible = destello > 0;
         brillo.position.set(X.detector + 0.1, 0, 0.8); brillo.scale.setScalar(1 + destello * 1.3);
-        if (senales !== st.conteo) { st.conteo = senales; tl.escribir(contador, `Señales: ${senales}`); }
+        if (senales !== st.conteo) { if (st.conteo >= 0 && senales === st.conteo + 1) sonido.tocar('detector'); st.conteo = senales; tl.escribir(contador, `Señales: ${senales}`); }
         if (!e.fin) st.cerrado = false;
         else if (!st.cerrado) { // una sola vez por lanzamiento, para no tapar la respuesta
           st.cerrado = true;

@@ -11,6 +11,7 @@ import { TX, DE, POLEA, generador } from './centrales.js';
 import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { CENTRALES, F_MAX, voltaje, amplitud } from './energia_calc.js';
+import { sonido } from '../../sonido.js';
 
 const DUR = 12; // cuánto dura la vuelta de la animación
 const MINI = { hidro: ['H', 'O'], eolica: ['N', 'O'], termica: ['C', 'O'], nuclear: ['U'], geotermica: ['Si', 'O'] };
@@ -74,6 +75,15 @@ export function escenaGenerador(app, grupo) {
       iman.rotation.z = -2 * Math.PI * f * t;
       obj.giro(2 * Math.PI * f * t * POLEA.iman / POLEA.rueda); // lo que da la correa: 0,6 vueltas por cada una del imán
       obj.mover(f > 0 ? reloj * f * 0.7 : 0, andando);
+      // con el imán quieto (rapidez 0 o en pausa) no se pide nada: silencio total
+      if (andando) {
+        const x = f / F_MAX;
+        sonido.mantener('turbina', 0.35 + 0.65 * x, x);
+        if (actual.id === 'hidro') sonido.mantener('agua', 0.25 + 0.45 * x, x);
+        else if (actual.id === 'eolica') sonido.mantener('viento', 0.25 + 0.5 * x, x);
+        else if (actual.id === 'termica') sonido.mantener('llama', 0.25 + 0.3 * x, x);
+        else sonido.mantener('viento', 0.15 + 0.2 * x, 0.9); // nuclear y geotérmica: el soplo del vapor
+      }
       aguja.rotation.z = -V / 100 * 0.9;
       const b = Math.abs(V) / 100;
       foco.encender(b);

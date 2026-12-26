@@ -13,6 +13,8 @@ import { escenaLeyes } from './escenas/leyes.js';
 import { escenaMillikan, escenaChadwick } from './escenas/carga_neutron.js';
 import { tuboRayos } from './escenas/tubo_rayos.js';
 import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, PIE_ORBITAL, pedestal, trozo, materia, losa } from './escenas/montajes_atomo.js';
+import { sonido } from '../sonido.js';
+import { crearRitmo, pulso } from '../sonido_app.js';
 
 // escenas nuevas que se manejan solas (actualizar, salir)
 const ESCENAS = { cuatro: escenaCuatro, leyes: escenaLeyes, millikan: escenaMillikan, chadwick: escenaChadwick };
@@ -211,7 +213,7 @@ function ponerNivel(n) {
   est.nivel = n; est.fin = fin.pos; est.lado = fin.lado; est.antes = n ? rejilla(n - 1) : null;
   if (!n) { est.ini = fin.pos; est.abre = fin.pos; est.t = T_CORTE; est.lineas.count = 0; }
   else {
-    est.t = 0;
+    est.t = 0; sonido.tocar('quiebre', { nivel: 0.75 });
     est.app.anuncio.quitarAviso(); // el recuento anterior ya no vale
     if (n < CORTES) {
       // cada trozo nuevo parte dentro del trozo del que sale y primero se abre una rendija
@@ -274,6 +276,7 @@ function terminarCorte() {
   est.cadena = false;
   const n = est.nivel, total = est.fin.length;
   cambiarTexto(est.contador, `División ${n} de ${CORTES} · ${n >= CORTES ? 'átomos' : `${total} trozos`}`, { ...OPT_ETQ, color: '#7A1020', borde: '#F2C1C4' });
+  if (n >= CORTES) sonido.tocar('nota', { x: 0.8 }); // hasta aquí llega: ya no se divide
   if (n >= CORTES) aviso('Llegamos a partículas que ya no se pueden dividir: los átomos, según Demócrito. En la realidad harían falta unas 27 divisiones seguidas, no 4.', 'ok', undefined, { explica: true });
   else aviso(`Ahora hay ${total} trozos. Cada uno sigue siendo la misma materia.`, 'info', 2400, { explica: true });
 }
@@ -359,6 +362,7 @@ function pesar(inicio) {
   if (est.filaCO) est.filaCO.textContent = `${16 * (k + 1)} g`;
   enTope(est.masO, k >= 2); enTope(est.menosO, k <= 0);
   if (inicio) return;
+  sonido.tocar(k === 1 ? 'nota' : 'metal:suave', { x: 0.6 });
   if (k === 1) aviso('Equilibrio: con la misma masa de carbono, el CO₂ lleva el doble de oxígeno que el CO. Razón 1 : 2.', 'ok', 4600, { explica: true });
   else if (k === 2) aviso('Ahora pesa más el lado del CO: con una sola porción de más, justo se equilibraba.', 'info', undefined, { explica: true });
 }
@@ -450,7 +454,7 @@ function thomson(app) {
     despues: [texto('Fue la primera evidencia de que el átomo sí se puede dividir: tiene partes más pequeñas.', 'suave')],
     dibujar: thomsonEscena,
     extra: (caja) => {
-      if (est.vista === 'experimento') caja.append(seccion('Tubo de rayos catódicos', interruptor('Encender placas con carga', est.placas, (v) => { est.placas = v; aviso(v ? 'El haz se curva hacia la placa positiva: sus partículas tienen carga negativa.' : 'Sin placas cargadas, el haz va derecho.', v ? 'ok' : 'info', undefined, { explica: true }); }),
+      if (est.vista === 'experimento') caja.append(seccion('Tubo de rayos catódicos', interruptor('Encender placas con carga', est.placas, (v) => { est.placas = v; if (v) sonido.tocar('chispa:chica'); aviso(v ? 'El haz se curva hacia la placa positiva: sus partículas tienen carga negativa.' : 'Sin placas cargadas, el haz va derecho.', v ? 'ok' : 'info', undefined, { explica: true }); }),
         interruptor('Rayos canales de Goldstein', !!est.goldstein, (v) => { est.goldstein = v; est.instC.visible = v; est.brilloC.visible = v; est.etC.visible = v; aviso(v ? 'Partículas positivas viajan en sentido contrario y atraviesan el cátodo perforado.' : 'Rayos canales ocultos.', v ? 'ok' : 'info', undefined, { explica: true }); })),
         texto('Al aplicar un voltaje, del cátodo sale un haz que hace brillar la pantalla. Entre placas cargadas el haz se desvía hacia la placa <b>positiva</b>.'),
         texto('En 1886 <b>Eugen Goldstein</b> usó un cátodo con perforaciones y vio otros rayos que viajaban en sentido contrario: los <b>rayos canales</b> o anódicos, con carga <b>positiva</b>. La partícula positiva más liviana, la del hidrógeno, se llamó después <b>protón</b>.', 'suave'));
@@ -569,6 +573,8 @@ function actRutherford(dt, t) {
           destello(a.p.clone());
           const deg = THREE.MathUtils.radToDeg(a.th || 0);
           if (deg < 10) est.cuenta.recto++; else if (deg < 90) est.cuenta.desv++; else est.cuenta.rebote++;
+          // detector: las que pasan derecho, tenues y salteadas; las desviadas, claras; las que rebotan, fuertes
+          if (deg >= 90) pulso('detector:fuerte'); else if (deg >= 10) pulso('detector', { nivel: 0.8 }); else if (Math.random() < 0.25) pulso('detector:tenue', { nivel: 0.6 });
         }
         Object.assign(a, nuevaAlfa(-10));
         a.cruzo = false; a.th = 0;
@@ -679,10 +685,12 @@ function actEspectro(t) {
   est.gas.opacity = est.encendido ? 0.9 : 0.16; // apagado, el tubo queda transparente
 }
 function verLinea(l) {
+  sonido.tocar('nota', { x: (l.n - 2) / 5 });
   aviso(`Línea de ${l.nm} nm: la emite el electrón del hidrógeno al bajar del nivel ${l.n} al nivel 2.`, 'ok', 4200, { explica: true });
 }
 function elegirNivel(n) {
   if (est.z !== 1) {
+    sonido.tocar('nota', { x: n / 8 });
     const k = est.niveles[n - 1] || 0;
     aviso(`Nivel ${n}: ${k} ${k === 1 ? 'electrón' : 'electrones'}. Para ver saltos con luz, elija el hidrógeno (Z = 1).`, 'info', 3600, { explica: true });
     return;
@@ -799,6 +807,7 @@ function saltar(n, redibujar) {
   est.g.add(foton, rotulo);
   est.seq = { de: ni, a: n, sube, t: 0, foton, rotulo, alLlegar: redibujar };
   marcarNivel();
+  sonido.tocar(sube ? 'foton:absorbe' : 'foton:emite', { x: Math.min(1, dE / 13.6) });
   aviso(est.ultimo, 'info', 5000, { explica: true });
   if (redibujar) redibujar();
 }
@@ -952,6 +961,7 @@ function caidaY() {
   }
   for (;;) { const y = rnd(-3.4, 3.4); if (Math.random() < Math.pow(Math.cos(Math.PI * y / 1.3), 2) * Math.exp(-(y * y) / 4.4)) return y; }
 }
+const ritmo = crearRitmo();
 function actRendija(dt) {
   est.vuelo.forEach(v => {
     v.t += dt * 1.1;
@@ -971,6 +981,7 @@ function actRendija(dt) {
     nuevo = true;
   }
   if (est.n >= MAXI) est.acum = 0;
+  if (nuevo && ritmo(dt, 0.28)) pulso('detector:tenue', { nivel: 0.7 }); // llegan de a muchos: se oyen unos pocos
   if (nuevo) { pos.needsUpdate = true; est.puntos.geometry.setDrawRange(0, est.n); }
   if (est.marca) ponerTexto(est.marca, String(est.n));
 }
@@ -1057,7 +1068,7 @@ export const modelos = {
     return sub === 'bohr' && lineaEn(ray) ? 'pointer' : false;
   },
   alTocar(app, ray, e) {
-    if (est.esc) { if (est.esc.alTocar) est.esc.alTocar(ray, e); return; }
+    if (est.esc) return !!est.esc.alTocar && est.esc.alTocar(ray, e);
     if (sub === 'bohr') {
       if (est.aros) { const n = nivelEn(ray); if (n) elegirNivel(n); }
       else { const l = lineaEn(ray); if (l) verLinea(l); }

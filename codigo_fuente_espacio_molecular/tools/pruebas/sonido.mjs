@@ -169,7 +169,27 @@ for (const k of claves) {
 }
 es('un paso sin sonido propio queda en silencio', sonidosDelPaso('cotidianas-oxidacion', 'Día 1').golpes.length === 0 && sonidosDelPaso('no-existe', 'x').capas.length === 0);
 
-/* ---------- 10 · rigor ---------- */
+/* ---------- 10 · el mapa dice la verdad: cada archivo pide los sonidos que ahí figuran ---------- */
+const pide = (t, x) => (x[0] === '~' ? new RegExp(`(mantener|fondo)\\('${x.slice(1).split(':')[0]}'`).test(t) : x === 'toque' ? /alTocar/.test(t) : t.includes(`'${x}'`));
+for (const k of claves) for (const [a, l] of MAPA[k].directo || []) {
+  es(`${k}: existe ${a}`, !!textos[a]);
+  if (textos[a]) es(`${k}: ${a} pide lo que dice el mapa`, l.every((x) => pide(textos[a], x)), l.filter((x) => !pide(textos[a], x)).join());
+}
+// y al revés: ningún archivo pide un sonido que no existe
+for (const [a, t] of Object.entries(textos)) {
+  if (a === 'sonido.js') continue;
+  const pedidos = [...t.replace(/[!=]== '[^']*'/g, '').matchAll(/(?:tocar|pulso)\(([^)]*?'[a-z]+(?::[a-z]+)?')/g)].flatMap(([, x]) => [...x.matchAll(/'([a-z]+(?::[a-z]+)?)'/g)].map(([, y]) => y));
+  const capas = [...t.matchAll(/(?:mantener|fondo)\('([a-z]+)'/g)].map(([, y]) => y);
+  if (/sonido(_app)?\.js'/.test(t)) es(`${a}: solo pide sonidos que existen`, pedidos.every(existe) && capas.every((x) => x in CAPAS), [...pedidos.filter((x) => !existe(x)), ...capas.filter((x) => !(x in CAPAS))].join());
+}
+es('nadie abre otro audio por su cuenta', Object.entries(textos).every(([a, t]) => a === 'sonido.js' || !/AudioContext|createOscillator/.test(t)), Object.entries(textos).filter(([a, t]) => a !== 'sonido.js' && /AudioContext|createOscillator/.test(t)).map(([a]) => a).join());
+
+/* ---------- 11 · rigor ---------- */
+const trozo = (a, de, hasta) => { const t = textos[a], i = t.indexOf(de); return i < 0 ? '' : t.slice(i, t.indexOf(hasta, i)); };
+const gen = textos['generador.js'], antesDe = gen.slice(0, gen.indexOf('if (andando) {'));
+es('el generador con el imán quieto no pide nada', /andando = e\.andando && f > 0/.test(gen) && !/sonido\.(tocar|mantener)/.test(antesDe) && (gen.match(/sonido\.mantener/g) || []).length === (trozo('generador.js', 'if (andando) {', '\n      }').match(/sonido\.mantener/g) || []).length);
+es('disolver en el vaso no usa burbujas', !/'burbujas'/.test(textos['macro_mezcla.js']) && !/'burbujas'/.test(textos['compuestos.js']));
+es('oxidación y fermentación no piden nada por su cuenta al entrar', !/sonido/.test(textos['oxidacion.js']) && !/sonido/.test(textos['fermentacion.js']));
 const con = (k, x) => sonidosDe(k).some((y) => y === x || y.startsWith(x + ':'));
 es('disolver en agua no burbujea', !con('materia-mezclas', '~burbujas') && !con('enlace-propiedades', '~burbujas') && sonidosDelPaso('modelos-cuatro', 'En el agua').capas.length === 0 && sonidosDelPaso('modelos-cuatro', 'Disuelta').capas.length === 0);
 es('oxidarse no tiene un ruido continuo', !sonidosDe('cotidianas-oxidacion').some((x) => x[0] === '~'));

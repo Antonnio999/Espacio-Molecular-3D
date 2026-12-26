@@ -103,6 +103,7 @@ function crearMesa(ctx, ruidos, salida, inicio) {
 export function crearSonido({ Contexto, ahora = () => performance.now(), poner = (f, ms) => setTimeout(f, ms), quitar = (id) => clearTimeout(id), guardado = LOCAL } = {}) {
   let activo = guardado.leer(CLAVE, false) === true; // apagado la primera vez
   let ctx = null, ruidos = null, maestro = null, bus = null, oculto = false, roto = false, siesta = null;
+  let mudo = false;               // mientras una escena se arma, sus pedidos no cuentan ni suenan
   let voces = [];                 // { nombre, peso, fin, salida, fuentes }
   const capas = new Map();        // nombre → { salida, fuentes, poner, ultimo, lleno, muere }
   const ultimos = new Map();      // nombre → cuándo sonó
@@ -171,7 +172,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     /** Un golpe. Devuelve true solo si de verdad sonó */
     tocar(id, op = {}) {
       const [nombre, v = op.v] = String(id).split(':'), R = GOLPES[nombre];
-      if (!R) return false;
+      if (!R || mudo) return false;
       pedidos++; registro.push(id); if (registro.length > 60) registro.shift();
       if (!puede()) return false;
       return seguro(() => {
@@ -192,7 +193,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     /** Una capa: se pide en cada cuadro mientras ocurre. nivel 0 a 1; x (0 a 1) cambia su carácter. Con nivel 0 se apaga */
     mantener(id, nivel = 1, x = nivel) {
       const R = CAPAS[id];
-      if (!R) return false;
+      if (!R || mudo) return false;
       if (!(nivel > 0.004)) { if (capas.has(id)) soltarCapa(id); return false; }
       const ms = ahora(); pedidas.set(id, ms);
       if (!puede()) return false;
@@ -246,6 +247,8 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
       if (v === oculto) return;
       if (v) { api.callar(); oculto = true; if (ctx) pronto(); } else { oculto = false; if (activo && ctx) seguro(despierto); }
     },
+    /** Nada suena (ni cuenta como pedido) mientras esté en true */
+    mudo(v) { mudo = !!v; },
     alCambiar(f) { oyentes.push(f); },
     get activo() { return activo; },
     get pedidos() { return pedidos; },

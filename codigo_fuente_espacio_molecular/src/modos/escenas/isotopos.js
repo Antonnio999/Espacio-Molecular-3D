@@ -5,6 +5,8 @@ import { h, seccion, boton, aviso, sup, controlesPantalla, sepDock } from '../..
 import { GEO, matColor } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar } from '../comun.js';
 import { nucleoInst, spriteNotacion, suave } from './util.js';
+import { sonido } from '../../sonido.js';
+import { seccionActual } from '../../sonido_app.js';
 
 const COLORES = ['#2B6FE0', '#E0571F', '#2E8B57', '#8E44AD'];
 // ab: abundancia natural en %. 0 = solo trazas o artificial.
@@ -103,7 +105,7 @@ export function escenaIsotopos(app, grupo) {
   }
 
   function elegir(k) {
-    st.el = k; sel.value = k; limpiarActual();
+    st.el = k; sel.value = k; sonido.tocar('nota', { x: DATOS[k].Z / 92 }); limpiarActual();
     tbody.querySelectorAll('tr').forEach(tr => { tr.style.background = tr.dataset.el === k ? 'var(--vivo-suave)' : ''; });
     const d = DATOS[k];
     const n = d.iso.length, sep = n > 3 ? 5.2 : 6.2;
@@ -152,6 +154,7 @@ export function escenaIsotopos(app, grupo) {
   function tomarMuestra(silencio) {
     const d = DATOS[st.el];
     if (d.medicina) return;
+    if (!silencio) for (let i = 0; i < 6; i++) setTimeout(() => { if (seccionActual() === 'atomo-isotopos') sonido.tocar('choque', { x: Math.random() }); }, i * 95); // la muestra que cae, solo si sigue en esta sección
     const cuenta = d.iso.map(() => 0);
     const lista_ = [];
     for (let i = 0; i < 100; i++) {

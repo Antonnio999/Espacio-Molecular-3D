@@ -9,6 +9,8 @@ import { crearLotes, molde } from '../lotes.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
 import { reiniciarUI, liberarGrupo, texto, lista, rnd, miniAtomos } from './comun.js';
+import { sonido } from '../sonido.js';
+import { crearRitmo, pulso } from '../sonido_app.js';
 
 let sub = null, mundo = null, grupo = null, est = {};
 const etq = (t, alto = 0.45) => spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
@@ -109,6 +111,7 @@ function moleculaBajo(app, e) {
 }
 // foco = índice de la molécula ampliada; null = las cinco juntas
 function enfocar(app, foco) {
+  if (foco != null) sonido.tocar('nota', { x: foco / GEOS.length });
   est.foco = foco;
   app.interaccion.limpiarMedida();
   app.ficha.ocultar();
@@ -292,9 +295,11 @@ function guardarBase() {
 }
 function restaurarBase() { mundo.comps.forEach(c => { const b = est.base.get(c); if (b) c.atomos.forEach((a, i) => a.p.copy(b[i])); c.ang && c.ang.set(0, 0, 0); c.des && c.des.set(0, 0, 0); }); }
 
+const ritmo = crearRitmo();
 function actInteracciones(app, dt) {
   const arrastrando = app.interaccion.estado && app.interaccion.estado.comp;
   if (est.agitar) {
+    if (ritmo(dt, 0.35)) pulso('choque', { x: Math.random(), nivel: 0.8 }, 10);
     for (const c of mundo.comps) {
       if (c === arrastrando) { est.base.set(c, c.atomos.map(a => a.p.clone())); continue; }
       const b = est.base.get(c); if (!b) continue;

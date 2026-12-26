@@ -6,6 +6,7 @@ import { letrero, liberarGrupo } from '../comun.js';
 import { conFondo } from '../../arte3d.js';
 import { definirHitos, hito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
+import { sonido } from '../../sonido.js';
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 
@@ -70,9 +71,10 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
     const tocar = (i) => {
       activar(); elegida = i;
       if (oculta) { pintar(); return; }
-      const nuevo = i === p.ok && !bien; if (i === p.ok) acertar(p); pintar(); if (nuevo && p.alAcertar) p.alAcertar();
+      const nuevo = i === p.ok && !bien; if (i !== p.ok) sonido.tocar('aviso'); else if (nuevo) sonido.tocar('acierto');
+      if (i === p.ok) acertar(p); pintar(); if (nuevo && p.alAcertar) p.alAcertar();
     };
-    const mostrar = () => { activar(); revelada = true; if (elegida === p.ok) acertar(p); pintar(); if (p.alAcertar) p.alAcertar(); };
+    const mostrar = () => { activar(); revelada = true; if (elegida === p.ok) { sonido.tocar('acierto'); acertar(p); } pintar(); if (p.alAcertar) p.alAcertar(); };
     // lo que escribió el profesor en un preset va siempre como texto plano (nunca como HTML)
     const respuesta = () => {
       if (p.preset) {

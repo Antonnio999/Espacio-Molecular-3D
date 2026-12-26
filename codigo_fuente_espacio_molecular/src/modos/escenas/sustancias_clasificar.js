@@ -9,6 +9,7 @@ import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, atomo, molecula, azar, radioDe } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { MUESTRAS, CLASES, PARTICULAS, diamante, elementosDe, esSimpleMolecular, ROTULO_SIMPLE } from './atomos_datos.js';
+import { sonido } from '../../sonido.js';
 
 const NOMBRE_EL = { He: 'helio', H: 'hidrógeno', O: 'oxígeno', C: 'carbono', Na: 'sodio', Cl: 'cloro', Cu: 'cobre', N: 'nitrógeno', Ar: 'argón' };
 const CAJA_X = 3.6, CAJA_Y = 2.3;
@@ -102,9 +103,11 @@ export function escenaClasificar(app, grupo) {
   function responder(tipo, valor) {
     const m = MUESTRAS[i], e = { ...estadoDe(m) };
     if (valor !== (tipo === 'clase' ? m.clase : m.part)) {
+      sonido.tocar('aviso');
       mostrar('alerta', tipo === 'clase' ? PISTA[valor] : 'Mire cómo están unidas las partículas: ¿sueltas, en grupitos o en una red que no termina?');
       return;
     }
+    sonido.tocar('acierto');
     e[tipo] = true; hechas.set(m.id, e);
     pintar(true);
     marcarTodas();

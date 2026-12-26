@@ -20,10 +20,10 @@ export function iniciarMarco(app) {
   /* ---------- dónde va cada botón ---------- */
   const caja = $('masCaja');
   ventanita(bMas, caja);
-  // al elegir algo, «Más» se cierra; acercar, alejar, el piso y los letreros se pueden tocar varias veces seguidas
-  caja.addEventListener('click', (e) => { const b = e.target.closest('.vbtn'); if (b && !b.matches('#btnAcercar, #btnAlejar, #btnPiso, #btnLetreros')) cerrarVentanitas($('claseCaja')); });
+  // al elegir algo, «Más» se cierra; acercar, alejar, el piso, los letreros y el sonido se pueden tocar varias veces seguidas
+  caja.addEventListener('click', (e) => { const b = e.target.closest('.vbtn'); if (b && !b.matches('#btnAcercar, #btnAlejar, #btnPiso, #btnLetreros, #btnSonido')) cerrarVentanitas($('claseCaja')); });
   function repartir() {
-    const cel = compacto(), vista = [$('btnCentrar'), $('btnLetreros'), $('btnPresentar')];
+    const cel = compacto(), vista = [$('btnCentrar'), $('btnLetreros'), $('btnSonido'), $('btnPresentar')];
     if (cel) { pie.append(bLeer, bHoja, bPreg); ctl.before(cab); } else { $('btnMenu').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
     if (VERTICAL.matches) caja.prepend(...vista); else bMas.before(...vista);
     pie.hidden = !cel;

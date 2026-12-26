@@ -9,6 +9,7 @@ import { texto, lista, letrero, crearClickeables } from '../comun.js';
 import { definirHitos, hito, tieneHito } from '../../progreso.js';
 import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { suave, miniMolecula, bolita, vidrio, conFondo, agua } from './util.js';
+import { sonido } from '../../sonido.js';
 
 const R = 4.2; // distancia del centro a cada elemento del cuadrado
 const ORDEN = ['fuego', 'aire', 'agua', 'tierra'];
@@ -666,7 +667,7 @@ export function escenaCuatro(app, grupo) {
     const clave = `${id}|${r || ''}|${oculta ? st.marca[id] : ''}`;
     if (preguntaPuesta === clave && textos.querySelector('.preg')) return;
     preguntaPuesta = clave;
-    const anotar = (ok) => { st.resp[id] = ok ? 'ok' : 'no'; if (ok) { hito(HITOS, id); car.marcar(id, true); } };
+    const anotar = (ok) => { sonido.tocar(ok ? 'acierto' : 'aviso'); st.resp[id] = ok ? 'ok' : 'no'; if (ok) { hito(HITOS, id); car.marcar(id, true); } };
     const responder = (si) => {
       if (respuestaOculta(app)) { st.marca[id] = si; delete st.resp[id]; } else anotar(si === S.nueva);
       preguntar();

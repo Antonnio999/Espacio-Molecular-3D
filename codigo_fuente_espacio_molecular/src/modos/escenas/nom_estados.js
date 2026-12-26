@@ -10,6 +10,7 @@ import { txFormula, leerFormula } from './estequio_calc.js';
 import { oxosal, oxoacido, hidracido, binaria, deducirEO } from './nomenclatura_calc.js';
 import { anionOxo, molecula as geoDe } from './nom_geometria.js';
 import { dibujarMolecula, tablonNombres, lineaMeta } from './nom_comun.js';
+import { sonido } from '../../sonido.js';
 
 const eoTx = (v) => (v > 0 ? `+${Number.isInteger(v) ? v : String(Math.round(v * 100) / 100).replace('.', ',')}` : v < 0 ? `−${Math.abs(Number.isInteger(v) ? v : Math.round(v * 100) / 100)}` : '0');
 
@@ -185,11 +186,12 @@ function deducir(app, tl, zona, fin) {
     const nota = (tipo, t) => { aviso.dataset.tipo = tipo; aviso.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${t}</span>`; if (!panelALaVista()) avisoApp(t, tipo); };
     if (v == null) return nota('alerta', 'Escriba un número con su signo: por ejemplo +6, −1 o 8/3.');
     const total = pintar(v);
+    sonido.tocar('metal:suave'); // la balanza de cargas se mueve
     if (Math.abs(v - bueno) < 0.02) {
-      resuelto = true; hechos.add(n); sumas++;
+      resuelto = true; hechos.add(n); sumas++; sonido.tocar('acierto');
       nota('ok', `✓ La balanza queda pareja: ${e.X} tiene estado <b>${eoTx(bueno)}</b>${Number.isInteger(bueno) ? '' : ' (8/3: en el Fe₃O₄ hay un hierro +2 y dos +3; es un óxido mixto)'}.`);
       fin.preguntar('balanza');
-    } else nota('alerta', `Todavía no: la suma da ${eoTx(Math.round(total * 100) / 100)} y debe dar 0. ${total > 0 ? 'Sobra carga positiva.' : 'Sobra carga negativa.'}`);
+    } else sonido.tocar('aviso'), nota('alerta', `Todavía no: la suma da ${eoTx(Math.round(total * 100) / 100)} y debe dar 0. ${total > 0 ? 'Sobra carga positiva.' : 'Sobra carga negativa.'}`);
     app.despertar(900);
   }
   app.anuncio.guia('Escriba el estado que falta y compruebe con la <b>balanza de cargas</b>.');
