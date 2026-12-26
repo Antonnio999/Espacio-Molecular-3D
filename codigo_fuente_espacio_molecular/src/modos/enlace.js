@@ -1067,7 +1067,7 @@ function entrarSub(app, s) {
   sub = s; cola = []; est = {};
   grupo = new THREE.Group(); app.scene.add(grupo);
   if (s === 'formacion') formacion.entrar(app);
-  else if (s === 'octeto') est.oct = octeto(app, grupo);
+  else if (s === 'octeto') est.esc = octeto(app, grupo);
   else if (s === 'prediccion') prediccion(app);
   else if (s === 'covalente') covalente(app);
   else if (s === 'ionico') ionico(app);
@@ -1089,7 +1089,6 @@ export const enlace = {
     app.controls.autoRotate = false;
     if (estudio) { estudio.salir(); estudio = null; }
     if (sub === 'formacion') formacion.salir(app);
-    if (est.oct) est.oct.salir();
     if (est.esc) est.esc.salir();
     quitarSignos();
     if (app.letreros) app.letreros.esferas = null;
@@ -1109,7 +1108,6 @@ export const enlace = {
     actMar(dt);
     if (sub === 'redes') { actGolpeRed(dt); actSignos(); }
     if (sub === 'formacion') formacion.actualizar(app, dt);
-    if (sub === 'octeto' && est.oct) est.oct.actualizar(dt);
     if (est.esc) est.esc.actualizar(dt, t);
     if (estudio) estudio.actualizar(dt);
   },
@@ -1117,7 +1115,6 @@ export const enlace = {
   cajaViva() { return sub === 'formacion' ? formacion.cajaViva() : null; },
   caja() {
     if (sub === 'formacion') return formacion.caja();
-    if (sub === 'octeto' && est.oct) return est.oct.caja();
     if (est.esc) return est.esc.caja();
     if (mundo && mundo.atomos.length) return mundo.caja();
     return grupo ? new THREE.Box3().setFromObject(grupo) : null;

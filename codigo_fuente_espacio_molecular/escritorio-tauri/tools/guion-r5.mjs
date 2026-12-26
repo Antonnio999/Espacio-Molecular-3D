@@ -104,7 +104,7 @@ export async function correr(h) {
 
   /* ---------- pausa, retroceso y velocidad ---------- */
   async function controles() {
-    for (const [seccion, preparar, boton] of [['enlace-metalico', null, 'Golpear el metal'], ['enlace-octeto', null, 'Ver qué pasa con sus electrones']]) {
+    for (const [seccion, preparar, boton] of [['enlace-metalico', null, 'Golpear el metal'], ['enlace-octeto', null, 'Animar']]) {
       log(`\n== Pausa, retroceso y velocidad: ${seccion} ==`);
       await ir(seccion, 2000);
       await panel('abierto');
@@ -146,8 +146,10 @@ export async function correr(h) {
     return { sueltos, atomos: info.map((g)=>({ rol: g.rol, s: g.s, capas: g.capas.filter((n, i)=>n > 0 || i < 1) })) };})()`);
   const tabla = () => js(`[...document.querySelectorAll('#panel .oct-cuenta tbody tr')].map(tr => [...tr.cells].map(td => td.textContent))`);
   async function elegir(s) {
-    // la paleta está en el panel: clic real en el elemento
-    await clic(`#panel .pal-b[data-s="${s}"]`, '', { pausa: 1100 });
+    // se elige tocando su casilla en la tabla de la escena (1.4.1)
+    if (!(await js(`__em3d.extra.octeto.enTabla()`))) { await js(`document.querySelector('.reproductor').reiniciar()`); await esperar(1500); }
+    const p = await js(`(()=>{const a=__em3d, V=a.camera.position.constructor, v=new V(...a.extra.octeto.punto(${JSON.stringify(s)})).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return {x:r.left+(v.x+1)/2*r.width, y:r.top+(1-v.y)/2*r.height};})()`);
+    await h.clicEn(p.x, p.y); await esperar(1100);
   }
   async function octeto() {
     log('\n== Octeto y dueto (R5.3) ==');
@@ -166,7 +168,7 @@ export async function correr(h) {
       }
       await cronometrar();
       if (s === 'Na' || s === 'C') await captura(`octeto-${s}-vista-${tam[0]}`);
-      await clic('#barra .baccion', 'Ver qué pasa con sus electrones', { pausa: 200 });
+      await clic('#barra .baccion', 'Animar', { pausa: 200 });
       await mouseFuera();
       let previo = 0, junto = null, fin3 = null;
       const fotos = {};
@@ -192,8 +194,7 @@ export async function correr(h) {
       if (comp.length) log(`    compañeros: ${comp.map((a) => `${a.s} (${a.capas.join(', ')})`).join(' · ')}`);
       log(`    cartel: ${junto.texto.slice(0, 140)}`);
       if (['Na', 'Li', 'K', 'Mg', 'Ca', 'Al'].includes(s)) comprobar(/kJ\/mol/.test(junto.porque), `barras de ionización: ${junto.porque.match(/[\d ]+ kJ\/mol/g)?.join(' y ')}`);
-      const vuelve = await js(`(()=>{let v=false; __em3d.scene.traverseVisible((o)=>{ if (o.userData.tabla) v=true; }); return v;})()`);
-      comprobar(vuelve, 'al terminar vuelve la tabla del fondo');
+      comprobar((await js(`__em3d.extra.octeto.enTabla()`)) === false, 'al terminar quedan a la vista el átomo y su gas noble');
     }
   }
 

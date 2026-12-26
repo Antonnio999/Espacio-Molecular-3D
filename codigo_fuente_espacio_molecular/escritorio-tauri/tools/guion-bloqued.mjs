@@ -56,6 +56,34 @@ export async function correr(h) {
     }
     await tema('claro');
   }
-  const TAREAS = { antes, tablas, base };
+  // D2 · octeto y dueto: se elige tocando la tabla de la escena
+  const tocar = async (s) => {
+    const p = await js(`(()=>{const a=__em3d, V=a.camera.position.constructor, v=new V(...a.extra.octeto.punto(${JSON.stringify(s)})).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return {x:r.left+(v.x+1)/2*r.width, y:r.top+(1-v.y)/2*r.height};})()`);
+    await h.clicEn(p.x, p.y); await esperar(700); await h.mouseFuera(); await esperar(500);
+    comprobar((await ex('__em3d.extra.octeto.elemento()')) === s, `al tocar la casilla ${s} queda elegida`);
+  };
+  async function octeto() {
+    const LISTA = (process.env.BD_EL || 'Li,O,Na,Ne').split(',');
+    for (const t of TEMAS) {
+      await entrar('tabla-historia', 400); await tema(t); await entrar('enlace-octeto', 1500);
+      log(`octeto (${t}), forma ${await ex('__em3d.extra.octeto.forma()')}: ${(await costo()).join(' llamadas, ')} triángulos`);
+      for (const s of LISTA) {
+        await tocar(s); log(`    ${await ex('__em3d.extra.octeto.lectura()')}`);
+        await sinSolapes(`octeto ${s}, ${t}`); await foto(`octeto-${s}-${t}`);
+      }
+      if (t !== TEMAS[0] || process.env.BD_CORTO) continue;
+      await h.clic('#barra .cr-c', '', { pausa: 500 }); await foto('octeto-lista'); await h.clic('#barra .cr-op', 'O', { pausa: 900 });
+      comprobar((await ex('__em3d.extra.octeto.elemento()')) === 'O', 'también se elige desde la lista de la barra');
+      for (const i of [0, 1, 2, 3]) {
+        await js(`document.querySelector('.reproductor').tramo(${i}, ${i})`); await esperar(i === 1 ? 5200 : 2600);
+        await sinSolapes(`octeto O, paso ${i + 1}`); await foto(`octeto-O-paso${i + 1}`);
+      }
+      comprobar((await ex('__em3d.extra.octeto.enTabla()')) === false, 'al terminar quedan a la vista el átomo y su gas noble');
+      await js(`[...document.querySelectorAll('#barra .btn')].find((b)=>b.textContent==='Ver la tabla').click()`); await esperar(1200);
+      comprobar((await ex('__em3d.extra.octeto.enTabla()')) === true, '«Ver la tabla» la trae de vuelta'); await sinSolapes('octeto, de vuelta en la tabla');
+    }
+    await tema('claro');
+  }
+  const TAREAS = { antes, tablas, base, octeto };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }

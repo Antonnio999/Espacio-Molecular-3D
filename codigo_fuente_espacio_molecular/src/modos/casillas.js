@@ -12,6 +12,28 @@ export function escribir(g, t, x, y, ancho, peso, px, minimo = 8) {
   if (w > ancho) letra(g, peso, Math.max(minimo, px * ancho / w));
   g.fillText(t, x, y);
 }
+/** Un párrafo del tamaño más grande que quepa en ancho × alto. tramos: [texto, peso, color]; las palabras unidas con \u00A0 no se separan */
+export function parrafo(g, tramos, x, y, ancho, alto, { max, min, linea = 1.24, centrado = false }) {
+  const palabras = tramos.flatMap(([t, peso, color]) => t.replace(/ (\(|e⁻)/g, '\u00A0$1').split(' ').map((p) => ({ p, peso, color })));
+  const armar = (px) => {
+    letra(g, 700, px); const esp = g.measureText(' ').width, L = [[]]; let w = 0, cabe = true;
+    for (const q of palabras) {
+      letra(g, q.peso, px); q.w = g.measureText(q.p).width;
+      if (w && w + esp + q.w > ancho) { L.push([]); w = 0; }
+      if (q.w > ancho) cabe = false;
+      w += (w ? esp : 0) + q.w; L[L.length - 1].push(q); L[L.length - 1].w = w;
+    }
+    return { L, px, esp, cabe: cabe && L.length * px * linea <= alto };
+  };
+  let a = armar(max);
+  for (let px = max; !a.cabe && px > min; ) a = armar(px = Math.max(min, px * 0.96));
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  a.L.forEach((ren, i) => {
+    let cx = x + (centrado ? (ancho - ren.w) / 2 : 0);
+    const cy = y + alto / 2 + (i - (a.L.length - 1) / 2) * a.px * linea;
+    for (const q of ren) { letra(g, q.peso, a.px); g.fillStyle = q.color; g.fillText(q.p, cx, cy); cx += q.w + a.esp; }
+  });
+}
 export function recuadro(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
 // nivel de detalle según cuántos píxeles mide la casilla en la pantalla: 0 solo el símbolo, 1 con su número, 2 con su nombre
@@ -82,5 +104,5 @@ export function tapasJuntas(n, ancho, hondo, uv, material) {
 /** Los colores de la interfaz en la paleta puesta: sobre --sup y --sup2 el texto ya cumple el contraste */
 export function coloresUI() {
   const c = getComputedStyle(document.documentElement), v = (k) => c.getPropertyValue(k).trim();
-  return { sup: v('--sup'), sup2: v('--sup2'), gris: v('--gris'), tinta: v('--tinta'), suave: v('--suave'), borde: v('--borde'), control: v('--borde-control'), vivo: v('--vivo'), sobreVivo: v('--sobre-vivo'), oscuro: !!tema3D().oscuro };
+  return { sup: v('--sup'), sup2: v('--sup2'), gris: v('--gris'), tinta: v('--tinta'), suave: v('--suave'), borde: v('--borde'), control: v('--borde-control'), vivo: v('--vivo'), sobreVivo: v('--sobre-vivo'), ok: v('--ok'), sobreOk: v('--sobre-ok'), oscuro: !!tema3D().oscuro };
 }

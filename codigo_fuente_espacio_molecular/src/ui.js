@@ -509,16 +509,16 @@ if (typeof window.addEventListener === 'function') {
 }
 
 /* ---------- carrusel compacto: ◀ H₂O · 6 de 8 ▶, con cuadrícula de miniaturas y teclas , y . ---------- */
-export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opciones', vacio = 'Elija', unidad = 'opciones' }) {
+export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opciones', vacio = 'Elija', unidad = 'opciones', compacta = false }) {
   let actual = valor;
   const idx = () => items.findIndex(i => i.id === actual);
   const mini = h('span', { class: 'cr-mini', 'aria-hidden': 'true' }), nom = h('b', { class: 'cr-nom' }), cnt = h('small', { class: 'cr-cnt' });
   const ant = h('button', { class: 'cr-f', 'aria-label': 'Anterior', title: 'Anterior (tecla ,)', html: IC.izq, onclick: () => paso(-1) });
   const sig = h('button', { class: 'cr-f', 'aria-label': 'Siguiente', title: 'Siguiente (tecla .)', html: IC.der, onclick: () => paso(1) });
   const centro = h('button', { class: 'cr-c', title: 'Ver todas' }, mini, h('span', { class: 'cr-t' }, nom, cnt));
-  const rejilla = h('div', { class: 'ventanita cr-rejilla', role: 'listbox', 'aria-label': etiqueta, hidden: true },
-    ...items.map(it => h('button', { class: 'cr-op', role: 'option', 'data-id': it.id, onclick: () => { cerrarVentanitas(); elegir(it.id); } },
-      h('span', { class: 'cr-op-m', html: it.mini || '' }), h('b', {}, it.t), it.sub ? h('small', {}, it.sub) : null)));
+  const rejilla = h('div', { class: 'ventanita cr-rejilla' + (compacta ? ' compacta' : ''), role: 'listbox', 'aria-label': etiqueta, hidden: true },
+    ...items.map(it => h('button', { class: 'cr-op', role: 'option', 'data-id': it.id, title: it.corto ? it.t : null, 'aria-label': it.corto ? it.t : null, onclick: () => { cerrarVentanitas(); elegir(it.id); } },
+      compacta ? null : h('span', { class: 'cr-op-m', html: it.mini || '' }), h('b', {}, it.corto || it.t), it.sub ? h('small', {}, it.sub) : null)));
   rejilla.style.setProperty('--n', String(Math.min(4, items.length)));
   ventanita(centro, rejilla);
   const el = h('div', { class: 'carrusel', role: 'group', 'aria-label': etiqueta }, ant, centro, sig, rejilla);

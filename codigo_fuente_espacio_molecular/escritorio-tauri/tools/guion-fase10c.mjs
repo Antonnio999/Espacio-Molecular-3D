@@ -96,9 +96,8 @@ export async function correr(h) {
   /* 6.6 Estabilidad (octeto): ejemplos del carbono y fichas con volumen */
   await irA('enlace', 'octeto');
   await plegar();
-  const caja = await ex(`__em3d.extra.octeto.caja()`);
-  comprobar(Array.isArray(caja) && caja.some((t) => /Box/.test(t)), `Octeto: las fichas son cajas finas (${caja && caja.join(',')})`);
-  comprobar((await ex(`__em3d.extra.octeto.fichas()`)) >= 18, `Octeto: la tabla de fondo tiene ${await ex(`__em3d.extra.octeto.fichas()`)} fichas`);
+  comprobar((await ex(`__em3d.extra.octeto.enTabla()`)) === true, 'Octeto: parte con la tabla en la escena');
+  comprobar((await ex(`__em3d.extra.octeto.fichas()`)) >= 18, `Octeto: la tabla de la escena tiene ${await ex(`__em3d.extra.octeto.fichas()`)} fichas`);
   const EJ = [['ch4', 4, 4], ['c2h6', 4, 4], ['co2', 2, 4], ['ccl4', 4, 4]];
   for (const [id, socios, electrones] of EJ) {
     await js(`__em3d.extra.octeto.elegir('C', 'comparte', ${JSON.stringify(id)})`); await esperar(900);
