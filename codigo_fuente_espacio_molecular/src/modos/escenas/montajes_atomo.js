@@ -109,3 +109,44 @@ export function peanaOrbital(g, guardar) {
   fijo([[torno([[0, y], [1.78, y], [1.9, y + 0.07], [1.9, y + 0.2], [1.76, y + 0.3], [0.95, y + 0.4], [0.42, y + 0.52], [0, y + 0.52]], SEG)]], matMadera(tl, '#A9805A'));
   fijo([[torno([[0.42, y + 0.48], [0.34, y + 0.62], [0.14, y + 0.72], [0.1, y + 0.95], [0, y + 0.95]], 20)]], matMetal(tl));
 }
+
+/* ---------- Demócrito ---------- */
+// Pedestal de mármol, como la base de una columna griega. Mide 1 de radio y su cubierta está en y = 0: la escena lo agranda y lo baja
+// junto con los trozos.
+export function pedestal(padre, guardar) {
+  const g = new THREE.Group(), tl = { raiz: g, guardar }, estrias = LIVIANO ? 30 : 44; padre.add(g);
+  const marmol = guardar(new THREE.MeshStandardMaterial({ color: '#D3CABB', roughness: 0.6, metalness: 0 }));
+  const disco = (r, y0, y1) => torno([[0, y0], [r - 0.012, y0], [r, y0 + 0.012], [r, y1 - 0.012], [r - 0.012, y1], [0, y1]], SEG);
+  g.add(sinToque(new THREE.Mesh(guardar(juntar([[disco(0.985, -0.05, 0)], [disco(1, -0.17, -0.125)],
+    ...Array.from({ length: estrias }, (_, i) => { const a = (i / estrias) * Math.PI * 2; return [new THREE.CylinderGeometry(0.05, 0.05, 0.08, 6, 1, true), [Math.sin(a) * 0.9, -0.088, Math.cos(a) * 0.9]]; })])), marmol)));
+  sombras(tl, 0, [[0, 0, 0.74]]); sombras(tl, -0.18, [[0, 0, 0.98]]);
+  return g;
+}
+// El trozo de materia: una caja de lado 1 con los cantos rebajados (44 caras: caben los 512 trozos). Sigue siendo una BoxGeometry
+export function trozo(bisel = 0.035) {
+  const g = new THREE.BoxGeometry(1, 1, 1), h = 0.5, b = h - bisel, pos = [], nor = [], uv = [], n = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+  const tri = (p, q, r, afuera) => {
+    A.set(...p); B.set(...q); C.set(...r); n.subVectors(B, A).cross(C.clone().sub(A)).normalize();
+    const v = n.dot(afuera) < 0 ? [p, r, q] : [p, q, r]; if (n.dot(afuera) < 0) n.negate();
+    // las vetas corren acostadas por los costados y a lo largo por el techo
+    for (const [x, y, z] of v) { pos.push(x, y, z); nor.push(n.x, n.y, n.z); uv.push(...(Math.abs(n.y) > 0.8 ? [x + h, z + h] : Math.abs(n.x) > Math.abs(n.z) ? [z + h, y + h] : [x + h, y + h])); }
+  };
+  const cuadro = (p, q, r, s, afuera) => { tri(p, q, r, afuera); tri(p, r, s, afuera); };
+  const en = (eje, v, u, w) => { const o = [0, 0, 0]; o[eje] = v; o[(eje + 1) % 3] = u; o[(eje + 2) % 3] = w; return o; };
+  for (let eje = 0; eje < 3; eje++) for (const s of [-1, 1]) {
+    cuadro(en(eje, s * h, -b, -b), en(eje, s * h, b, -b), en(eje, s * h, b, b), en(eje, s * h, -b, b), new THREE.Vector3(...en(eje, s, 0, 0)));
+    // canto entre esta cara y la del eje siguiente
+    for (const t of [-1, 1]) cuadro(en(eje, s * h, t * b, -b), en(eje, s * h, t * b, b), en(eje, s * b, t * h, b), en(eje, s * b, t * h, -b), new THREE.Vector3(...en(eje, s, t, 0)));
+  }
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri([x * h, y * b, z * b], [x * b, y * h, z * b], [x * b, y * b, z * h], new THREE.Vector3(x, y, z));
+  g.setIndex(null);
+  for (const [k, v, m] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, m));
+  return g;
+}
+export const materia = (guardar) => matMadera({ guardar }, '#D8B086');
+// Bajo las familias de átomos, gradas de mármol: dos losas largas, la de abajo más salida. alturas: una grada por cada una
+export function losa(g, guardar, alturas, ancho, fondo) {
+  const a = ancho > 12 ? 0.3 : 0.2; // alto de cada losa
+  for (const y of alturas) sombras({ raiz: g, guardar }, y - 2 * a - 0.02, [[0, 0, ancho * 0.54, fondo * 0.9]]);
+  g.add(sinToque(new THREE.Mesh(guardar(juntar(alturas.flatMap((y) => [[cajita(ancho, a, fondo, 0.06), [0, y - a / 2, 0]], [cajita(ancho * 1.05, a, fondo + 3 * a, 0.06), [0, y - a * 1.5, 0]]]))), guardar(new THREE.MeshStandardMaterial({ color: '#D3CABB', roughness: 0.6, metalness: 0 })))));
+}

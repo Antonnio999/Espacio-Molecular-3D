@@ -7,11 +7,12 @@ import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuad
 import { torno, cajita, geoViga, copias, juntar, manga } from '../piezas.js';
 import { LIVIANO } from '../dispositivo.js';
 import { escenaCuatro } from './escenas/cuatro.js';
+import { esAlta } from './escenas/taller.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
 import { escenaMillikan, escenaChadwick } from './escenas/carga_neutron.js';
 import { tuboRayos } from './escenas/tubo_rayos.js';
-import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, PIE_ORBITAL } from './escenas/montajes_atomo.js';
+import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, PIE_ORBITAL, pedestal, trozo, materia, losa } from './escenas/montajes_atomo.js';
 
 // escenas nuevas que se manejan solas (actualizar, salir)
 const ESCENAS = { cuatro: escenaCuatro, leyes: escenaLeyes, millikan: escenaMillikan, chadwick: escenaChadwick };
@@ -79,16 +80,17 @@ const CORTES = 4, T_CORTE = 2.5, T_LINEA = 0.8, T_PARTIR = 1.5;
 function dividir(app) {
   const g = lienzo({ app, nivel: 0, t: T_CORTE, ini: [], abre: [], fin: [], antes: null, lado: 4 });
   const max = 512;
-  const cubos = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#C9A27A', roughness: 0.7 }), max);
-  const esferas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshStandardMaterial({ color: '#8C7A64', roughness: 0.45 }), max);
+  const cubos = new THREE.InstancedMesh(trozo(), materia(guardar), max);
+  const esferas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, LIVIANO ? 8 : 10, LIVIANO ? 6 : 7), new THREE.MeshStandardMaterial({ color: '#A97F55', roughness: 0.4 }), max);
   const lineas = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#C8102E', transparent: true, depthWrite: false, toneMapped: false }), max * 3);
   for (const m of [cubos, esferas, lineas]) { m.userData.propio = true; m.frustumCulled = false; }
   lineas.userData.corte = true; lineas.count = 0;
   g.add(cubos, esferas, lineas);
   est.cubos = cubos; est.esferas = esferas; est.lineas = lineas;
+  est.base = pedestal(g, guardar);
   const titulo = etq('¿Se puede dividir la materia para siempre?', 0.6);
   titulo.position.set(0, 5.6, 0); g.add(titulo);
-  est.contador = etq('Todavía sin dividir', 0.6, { color: '#7A1020', borde: '#F2C1C4' });
+  est.contador = etq('Todavía sin dividir', 0.6, { color: '#7A1020', borde: '#F2C1C4', depthTest: false, orden: 20 });
   est.contador.position.set(0, -7.2, 0); g.add(est.contador);
   est.titulo = titulo;
   ponerNivel(0);
@@ -112,43 +114,61 @@ function rejilla(n) {
 }
 // los átomos como los imaginaban: distintas formas moviéndose en el vacío
 const FORMAS = [
-  { x: -6.5, color: '#4A90E2', n: 'Lisos y redondos', d: 'Resbalan unos sobre otros: por eso el agua fluye.', arma: () => new THREE.Mesh(GEO.esfera, matColor('#4A90E2')) },
-  { x: 0, color: '#7C8798', n: 'Con ganchos', d: 'Se enganchan entre sí: sólidos duros, como el hierro.', arma: () => {
-    const a = new THREE.Group(); a.add(new THREE.Mesh(GEO.esfera, matColor('#7C8798')));
-    for (let i = 0; i < 5; i++) {
-      const gancho = propia(new THREE.TorusGeometry(0.42, 0.11, 8, 24, Math.PI * 1.35), matColor('#5B667A'));
-      const brazo = new THREE.Group(); gancho.position.x = 1.25; brazo.add(gancho);
-      brazo.rotation.set(0, i * 1.26, (i - 2) * 0.55); a.add(brazo);
-    }
-    return a;
+  { x: -6.5, color: '#4A90E2', n: 'Lisos y redondos', d: 'Resbalan unos sobre otros: por eso el agua fluye.' },
+  { x: 0, color: '#7C8798', n: 'Con ganchos', d: 'Se enganchan entre sí: sólidos duros, como el hierro.', tono: '#5B667A', puntas: () => {
+    const brazo = new THREE.Object3D();
+    return juntar(Array.from({ length: 5 }, (_, i) => {
+      brazo.rotation.set(0, i * 1.26, (i - 2) * 0.55);
+      return [new THREE.TorusGeometry(0.42, 0.11, 8, 20, Math.PI * 1.35), new THREE.Vector3(1.25, 0, 0).applyEuler(brazo.rotation).toArray(), brazo.rotation.toArray().slice(0, 3)];
+    }));
   } },
-  { x: 6.5, color: '#E8822E', n: 'Con puntas', d: 'Pinchan la lengua: así explicaban el sabor ácido.', arma: () => {
-    const a = new THREE.Group(); a.add(new THREE.Mesh(GEO.esfera, matColor('#E8822E')));
-    const v = new THREE.IcosahedronGeometry(1, 0), pos = v.getAttribute('position'), hechos = [];
+  { x: 6.5, color: '#E8822E', n: 'Con puntas', d: 'Pinchan la lengua: así explicaban el sabor ácido.', tono: '#C0601A', puntas: () => {
+    const v = new THREE.IcosahedronGeometry(1, 0), pos = v.getAttribute('position'), hechos = [], puas = [], giro = new THREE.Object3D();
     for (let i = 0; i < pos.count; i++) {
       const d = new THREE.Vector3().fromBufferAttribute(pos, i).normalize();
       if (hechos.some(o => o.distanceTo(d) < 0.2)) continue;
       hechos.push(d);
-      const pua = propia(new THREE.ConeGeometry(0.28, 0.85, 12), matColor('#C0601A'));
-      pua.position.copy(d).multiplyScalar(1.25); pua.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); a.add(pua);
+      giro.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+      puas.push([new THREE.ConeGeometry(0.28, 0.85, 12), d.clone().multiplyScalar(1.25).toArray(), giro.rotation.toArray().slice(0, 3)]);
     }
     v.dispose();
-    return a;
+    return juntar(puas);
   } },
 ];
 function formas(app) {
-  const g = lienzo({ atomos: [] });
+  const g = lienzo({ atomos: [], nombres: [], alta: null, app });
   FORMAS.forEach(f => {
+    const puntas = f.puntas && guardar(f.puntas()); // los ganchos o las púas de un átomo, en una malla que comparten los cinco
     for (let i = 0; i < 5; i++) {
-      const a = f.arma();
-      const base = new THREE.Vector3(f.x + [-1.5, 1.4, -0.2, -1.3, 1.5][i], [1.9, 1.5, 0, -1.6, -1.8][i], [0.3, -0.8, 0.8, -0.4, 0.2][i]);
-      a.scale.setScalar(0.55); a.position.copy(base);
-      g.add(a); est.atomos.push({ a, base, f: i * 1.7 + f.x, forma: f });
+      const a = new THREE.Group(); a.add(new THREE.Mesh(GEO.esfera, matColor(f.color)));
+      if (puntas) a.add(new THREE.Mesh(puntas, matColor(f.tono)));
+      a.scale.setScalar(0.55);
+      g.add(a); est.atomos.push({ a, base: new THREE.Vector3(), f: i * 1.7 + f.x, forma: f, i });
     }
-    const t = etq(f.n, 0.55, { borde: f.color }); t.position.set(f.x, -3.4, 0); g.add(t);
+    const t = etq(f.n, 0.55, { borde: f.color, depthTest: false, orden: 20 }); g.add(t); est.nombres.push(t);
   });
-  const titulo = etq('Entre los átomos solo hay vacío', 0.6); titulo.position.set(0, 3.9, 0); g.add(titulo);
-  encuadrar(app, [-9.6, -3.9, -1], [9.6, 4.4, 1], [0.05, 0.12, 1], 1.02);
+  est.titulo = etq('Entre los átomos solo hay vacío', 0.6); g.add(est.titulo);
+  repartirFormas();
+}
+// las tres familias una al lado de la otra; en un celular vertical, una sobre otra y con sus átomos en fila (se ven al doble de tamaño)
+function repartirFormas() {
+  const alta = esAlta(est.app), g = est.g; if (alta === est.alta) return;
+  est.alta = alta;
+  const y0 = (f) => 4.1 - 4.6 * FORMAS.indexOf(f);
+  est.atomos.forEach(({ a, base, forma: f, i }) => {
+    if (alta) base.set((i - 2) * 1.95, y0(f) + [0.2, -0.3, 0.25, -0.25, 0.1][i], [0.3, -0.5, 0.5, -0.3, 0.2][i]);
+    else base.set(f.x + [-1.5, 1.4, -0.2, -1.3, 1.5][i], [1.9, 1.5, 0, -1.6, -1.8][i], [0.3, -0.8, 0.8, -0.4, 0.2][i]);
+    a.position.copy(base);
+  });
+  // vistas desde arriba, las gradas de más abajo muestran más su cubierta: su nombre va más separado
+  est.nombres.forEach((t, j) => { agrandar(t, alta ? 0.72 : 0.55); t.position.set(alta ? 0 : FORMAS[j].x, alta ? y0(FORMAS[j]) - [2.45, 2.75, 3.1][j] : -5.05, 0); });
+  agrandar(est.titulo, alta ? 0.8 : 0.6); est.titulo.position.set(0, alta ? 6.4 : 3.9, 0);
+  // la base queda abajo: entre los átomos no hay nada
+  if (est.base) g.remove(est.base);
+  est.base = new THREE.Group(); g.add(est.base);
+  losa(est.base, guardar, alta ? FORMAS.map((f) => y0(f) - 1.6) : [-3.45], alta ? 9.8 : 17.4, alta ? 1.2 : 3);
+  if (alta) encuadrar(est.app, [-5.2, -8.6, -1], [5.2, 6.8, 1], [0.05, 0.12, 1], 1.02);
+  else encuadrar(est.app, [-9.6, -5.4, -1], [9.6, 4.4, 1], [0.05, 0.12, 1], 1.02);
 }
 function democrito(app) {
   conPar(app, {
@@ -167,9 +187,10 @@ function democrito(app) {
     },
   });
 }
+const agrandar = (s, alto) => { const k = alto / s.userData.alto; s.userData.alto = alto; s.scale.x *= k; s.scale.y *= k; };
 // medio ancho de lo que se ve en cada nivel: los dos títulos y la cámara crecen junto con los trozos
 const medioNivel = (n) => { const { pos, lado } = rejilla(n); return Math.abs(pos[0].x) + lado / 2; };
-const ARRIBA = (m) => 1.2 * m + 0.75, ABAJO = (m) => -(1.5 * m + 0.9);
+const ARRIBA = (m) => 1.2 * m + 0.75, ABAJO = (m) => -(2.2 * m + 0.15); // el contador va bajo el borde de adelante del pedestal
 function cajaNivel() {
   const m = medioNivel(est.nivel);
   const x = Math.max(m * 1.42, 4.1); // gira: 1,42 es la diagonal; 4,1 es la mitad del título (en un celular vertical manda el ancho)
@@ -178,6 +199,9 @@ function cajaNivel() {
 function ponerTitulos(k) {
   const a = est.medio, b = medioNivel(est.nivel), m = a + (b - a) * k;
   est.titulo.position.y = ARRIBA(m); est.contador.position.y = ABAJO(m);
+  // la cámara se aleja al crecer: los dos letreros crecen con ella (el título, solo hasta donde cabe en un celular vertical)
+  agrandar(est.contador, 0.6 * Math.max(1, m * 0.43)); agrandar(est.titulo, 0.6 * Math.max(1, esAlta(est.app) ? m * 0.345 : m * 0.43));
+  est.base.position.y = -m; est.base.scale.setScalar(m * 1.38); // los trozos de abajo quedan apoyados en el pedestal
   if (k >= 1) est.medio = b;
 }
 function ponerNivel(n) {
@@ -258,6 +282,7 @@ function cortarOtraVez() {
   ponerNivel(est.nivel + 1);
 }
 function actFormas(dt, t) {
+  repartirFormas();
   est.atomos.forEach(o => {
     o.a.position.set(o.base.x + Math.sin(t * 0.7 + o.f) * 0.45, o.base.y + Math.cos(t * 0.55 + o.f * 2) * 0.4, o.base.z);
     o.a.rotation.x += dt * 0.4; o.a.rotation.y += dt * 0.3;

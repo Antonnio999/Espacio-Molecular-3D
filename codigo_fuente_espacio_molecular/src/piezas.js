@@ -240,6 +240,14 @@ export function juntar(piezas) {
   g.setIndex(idx);
   return g;
 }
+/** Igual que juntar(), pero cada forma con su color: [[pieza, '#color'], …]. El material va con vertexColors y sin color propio. */
+export function juntarTonos(lista) {
+  const c = new THREE.Color(), tonos = [];
+  for (const [[geo], tono] of lista) { c.set(tono); for (let i = 0; i < geo.attributes.position.count; i++) tonos.push(c.r, c.g, c.b); }
+  const g = juntar(lista.map(([p]) => p));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(tonos, 3));
+  return g;
+}
 // caja de bordes redondeados con pocas caras (108 triángulos) y un tubo por un camino
 export const cajita = (w, a, d, r = Math.min(w, a, d) * 0.18) => new RoundedBoxGeometry(w, a, d, 1, Math.min(r, w / 2 - 1e-3, a / 2 - 1e-3, d / 2 - 1e-3));
 export const manga = (puntos, r, n = LIVIANO ? 6 : 10, pasos = puntos.length * 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos.map((p) => new THREE.Vector3(...p))), pasos, r, n, false);

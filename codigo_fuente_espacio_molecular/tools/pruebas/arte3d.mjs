@@ -24,7 +24,7 @@ import * as F from '../../src/paisaje.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
-import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital } from '../../src/modos/escenas/montajes_atomo.js';
+import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, pedestal, losa, trozo } from '../../src/modos/escenas/montajes_atomo.js';
 import * as L from '../../src/piezas.js';
 import { nube as bolitasNube } from '../../src/modos/escenas/reac_comun.js';
 import { DE as CENTRAL, POLEA, generador } from '../../src/modos/escenas/centrales.js';
@@ -282,7 +282,8 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
 }
 // los experimentos históricos: cada montaje se suelta entero y deja paso al haz y a los toques. [cómo se arma, dibujos, triángulos]
 for (const [que, armar, maxD, maxT] of [['el tubo de rayos catódicos', tuboRayos, 16, 18000], ['el montaje de Rutherford', montajeRutherford, 14, 15000],
-  ['el espectro del hidrógeno', (g, guardar) => montajeEspectro(g, guardar, guardar(new THREE.MeshStandardMaterial())), 18, 12000], ['las dos rendijas', montajeRendijas, 10, 9000], ['la peana del orbital', peanaOrbital, 3, 2000]]) {
+  ['el espectro del hidrógeno', (g, guardar) => montajeEspectro(g, guardar, guardar(new THREE.MeshStandardMaterial())), 18, 12000], ['las dos rendijas', montajeRendijas, 10, 9000], ['la peana del orbital', peanaOrbital, 3, 2000],
+  ['el pedestal de Demócrito', pedestal, 3, 3000], ['las gradas de las tres familias', (g, guardar) => losa(g, guardar, [0, -4, -8], 9.8, 1.2), 4, 1000]]) {
   const g = new THREE.Group(), des = []; let soltados = 0; armar(g, (x) => { des.push(x); return x; });
   let tris = 0, dibujos = 0; g.traverse((o) => { if (o.isMesh) { dibujos++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } });
   ok(dibujos <= maxD && tris < maxT, `${que}: ${dibujos} dibujos y ${Math.round(tris)} triángulos (topes ${maxD} y ${maxT})`);
@@ -290,6 +291,15 @@ for (const [que, armar, maxD, maxT] of [['el tubo de rayos catódicos', tuboRayo
   const suyos = new Set(des); let sueltos = 0; g.traverse((o) => { if (o.isMesh && (!suyos.has(o.geometry) || !(suyos.has(o.material) || o.userData.derivado))) sueltos++; }); ok(sueltos === 0, `${que}: todo queda anotado para soltarse`);
   des.forEach((x) => { x.addEventListener('dispose', () => soltados++); x.dispose(); }); ok(soltados >= des.length, `${que}: se suelta entero`);
   ok(!des.some((x) => x.color && x.color.getHexString() === 'e5484d') || armar === tuboRayos, `${que}: sin el rojo del calor en lo que no es una carga`);
+}
+{ // el trozo de materia: 512 a la vez, así que con muy pocas caras. Sigue siendo una BoxGeometry de lado 1, cerrada y con las caras hacia afuera
+  const g = trozo(), P = g.attributes.position, N = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3(); let vol = 0, mal = 0;
+  for (let i = 0; i < P.count; i += 3) { a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2); nn.fromBufferAttribute(N, i); const n = b.clone().sub(a).cross(c.clone().sub(a)); vol += a.dot(n) / 6; if (n.dot(nn) <= 0 || nn.dot(a) <= 0) mal++; }
+  g.computeBoundingBox(); const t = g.boundingBox.getSize(new THREE.Vector3());
+  ok(g.type === 'BoxGeometry' && P.count === 132 && [t.x, t.y, t.z].every((x) => Math.abs(x - 1) < 1e-6), `trozo: ${g.type} de lado 1 con ${P.count / 3} caras`); ok(!mal && vol > 0.98 && vol < 1, `trozo: cerrado y con las caras hacia afuera (volumen ${vol.toFixed(3)})`);
+}
+{ // juntarTonos: cada forma conserva su color en la malla común
+  const g = L.juntarTonos([[[new THREE.BoxGeometry(1, 1, 1)], '#ff0000'], [[new THREE.BoxGeometry(1, 1, 1), [2, 0, 0]], '#0000ff']]), C = g.attributes.color; ok(C.count === 48 && C.getX(0) === 1 && C.getZ(0) === 0 && C.getX(47) === 0 && C.getZ(47) === 1, 'juntarTonos: cada forma con su color');
 }
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');
