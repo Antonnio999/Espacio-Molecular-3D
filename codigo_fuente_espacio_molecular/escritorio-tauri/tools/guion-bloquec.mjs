@@ -45,6 +45,49 @@ export async function correr(h) {
     comprobar(d.every((t, i) => t.includes(`${['9,0', '6,0', '3,6', '1,6', '1,1'][i]} s`)) && (await js(`[...document.querySelectorAll('#panel .tablita td:first-child')].map(e=>e.textContent).join()`)) === 'Litio,Sodio,Potasio,Rubidio,Cesio', 'terminan todos y «Lo observado» queda en el orden del grupo');
   }
 
-  const TAREAS = { antes, c1 };
+  // la paleta se cambia como la persona: Ajustes → color
+  const tema = async (nombre) => {
+    const ok = await js(`(()=>{ if (!__em3d.modoId) return 'portada'; document.getElementById('btnAjustes').click(); const b=[...document.querySelectorAll('#ajustes .tema-b')].find(e=>e.querySelector('b').textContent.trim()===${JSON.stringify(nombre)}); if (b) b.click(); document.getElementById('cerrarAjustes').click(); document.activeElement.blur(); return !!b; })()`);
+    if (ok !== true) comprobar(false, `no se pudo poner la paleta ${nombre}: ${ok}`);
+    await esperar(500);
+  };
+  // interruptor (en la barra, el panel o «Capas») por su texto
+  const pon = (texto, v) => js(`(()=>{const e=[...document.querySelectorAll('.interr')].find(x=>x.textContent.includes(${JSON.stringify(texto)})); const i=e.matches('input')?e:e.querySelector('input')||e, si=()=>'checked' in i ? i.checked : (i.getAttribute('aria-checked')||i.getAttribute('aria-pressed'))==='true'; if (si()!==${v}) i.click(); return si();})()`);
+  // gira la cámara 9° en cada cuadro y anota, en cada uno, lo que diga `medir` (el peor)
+  const girando = (medir, cuadros = 40) => js(`new Promise((ok)=>{ const a=__em3d; let n=0, peor=0; const f=()=>{ peor=Math.max(peor, ${medir}); if (++n>${cuadros}) return ok(peor); const v=a.camera.position.clone().sub(a.controls.target).applyAxisAngle(a.camera.up.clone().set(0,1,0), 9*Math.PI/180); a.camera.position.copy(a.controls.target).add(v); a.controls.update(); a.despertar(300); requestAnimationFrame(f); }; f(); })`);
+
+  /* ---------- C2: ángulos sin retraso, electrones quietos y flechas del dipolo por fuera ---------- */
+  async function c2() {
+    const G = '__em3d.extra.geometria';
+    await ir('fuerzas-geometria', 900);
+    for (const t of ['Laboratorio claro', 'Noche']) {
+      const k = t === 'Noche' ? 'noche' : 'claro';
+      await tema(t); await entrar('fuerzas-geometria');
+      await pon('Electrones de valencia', true); await esperar(500);
+      const e0 = await ex(`${G}.electrones()`);
+      await foto(`c2-geometria-lewis-${k}`);
+      const peor = await girando(`${G}.desfase()`, 14);
+      await foto(`c2-geometria-girando-${k}`);
+      await girando(`${G}.desfase()`, 24); await esperar(300);
+      const e1 = await ex(`${G}.electrones()`);
+      comprobar(peor < 1e-6, `${k}: girando 9° por cuadro los ángulos no se separan de su arco (${peor})`);
+      comprobar(e0.length === 32 && JSON.stringify(e0) === JSON.stringify(e1), `${k}: los ${e0.length} electrones quedan exactamente en el mismo lugar al girar`);
+      await js('document.querySelectorAll("table.tablita tr.tocable")[4].click()'); await esperar(1300); await foto(`c2-agua-lewis-${k}`);
+      await sinSolapes(`geometría ${k}`);
+      await entrar('fuerzas-polaridad'); await foto(`c2-polaridad-${k}`);
+      const aire = await ex('__em3d.extra.polaridad.aire()');
+      comprobar(aire.length === 3 && aire.every((x) => x.aire > 0.05), `${k}: flechas por fuera de los átomos: ${aire.map((x) => `${x.nombre} ${x.aire.toFixed(2)}`).join(' · ')}`);
+      const min = -(await girando('-Math.min(9, ...__em3d.extra.polaridad.aire().map(x=>x.aire))+10', 39)) + 10;
+      comprobar(min > 0.02, `${k}: en una vuelta completa la flecha nunca entra en un átomo (mínimo ${min.toFixed(2)})`);
+      await h.girar(130); await foto(`c2-polaridad-girada-${k}`);
+      await pon('Compacto', true); await esperar(600); await foto(`c2-polaridad-compacto-${k}`);
+      await sinSolapes(`polaridad ${k}`);
+    }
+    await tema('Laboratorio claro');
+    // las otras secciones que usan las mismas moléculas, para mirarlas
+    if (!movil) for (const s of ['enlace-prediccion', 'fuerzas-dipolo']) { await entrar(s, 2600); await foto(`c2-${s}`); }
+  }
+
+  const TAREAS = { antes, c1, c2 };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }

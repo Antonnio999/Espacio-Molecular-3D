@@ -10,6 +10,8 @@
 // ve como un salto: se apaga en uno y aparece en el otro.
 // userData.ancla (Vector3, en el mismo espacio que la posición del letrero): el punto del objeto que se nombra. Si el
 // texto queda separado de él, los une una línea de 1 píxel con un punto en la punta, que se ven tanto como el texto.
+// userData.clavado: el letrero es parte del dibujo (el valor de un ángulo junto a su arco): nunca se corre de su punto, ni siquiera un
+// instante al girar rápido. Los demás le hacen lugar; si otro clavado más cercano lo pisa, se apaga.
 import * as THREE from 'three';
 import { leer, escribir } from './almacen.js';
 import { factor, topeAgranda, decidirLugar, fueraDeVista, tapado, pisa, guiaHasta } from './letreros_calc.js';
@@ -279,6 +281,13 @@ export function crearLetreros(app) {
       for (const { s, r, lejos, prio } of datos) {
         const lt = s.userData.lt; lt.rec = null;
         if (lejos < 0.05 || lt.fuera) { lt.dxM = lt.dyM = 0; lt.fMeta = 0; lt.ya = false; continue; } // apagado: no ocupa lugar
+        if (s.userData.clavado) {
+          const c = aCalc(r, s.userData.orilla), libre = !puestos.some((p) => p.clavado && pisa(c, p, ROCE));
+          lt.dxM = lt.dyM = lt.dx = lt.dy = 0; lt.ya = true; lt.ocupadoDesde = lt.casaDesde = null;
+          lt.fMeta = !libre ? 0 : esf && s.userData.ocluible && tapado({ x: c.x + c.w / 2, y: c.y + c.h / 2 }, r.prof, esf) ? lejos * 0.25 : lejos;
+          if (libre) { lt.rec = c; puestos.push({ ...c, umbral: ROCE, clavado: true }); }
+          continue;
+        }
         const base = aCalc(r, s.userData.orilla), ex = base.w / r.w, ey = base.h / r.h; // los corrimientos van en múltiplos de cada rectángulo
         const antes = { lugar: lt.ya ? { kx: lt.dxM / ex, ky: -lt.dyM / ey } : null, ocupadoDesde: lt.ocupadoDesde, casaDesde: lt.casaDesde }; // ky en píxeles: hacia abajo es positivo
         const ahora = (movida ? decidirLugar(base, antes, puestos, null, reloj, ESPERA_HUECO, Math.max(DESVIO, 1.1 * base.h)) : decidirLugar(base, antes, puestos, area, reloj, ESPERA_HUECO)), elegido = ahora.lugar;

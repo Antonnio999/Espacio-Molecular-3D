@@ -16,7 +16,9 @@ export const LIMITE = 45;
 export const ROTULO_ENLACE = 0.021; // alto del rótulo de un enlace, igual en pantalla a cualquier distancia
 const FACT_ORDEN = [1, 0.89, 0.8];
 const PASOS_HISTORIAL = 50; // deshacer y rehacer: hasta 50 pasos por sección (se vacían al cambiar de sección)
-const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3();
+const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3(), _u = new THREE.Vector3(), _g = new THREE.Quaternion();
+const QUIETO = 2e-4; // los pares dejan de acomodarse cuando ninguno se mueve más que esto
+const AIRE_FLECHA = 0.32; // aire entre la flecha del dipolo y lo más salido de la molécula
 // signos de carga parcial (δ+ y δ−): grandes, siempre encima y con 14 píxeles como mínimo
 const estiloDelta = (positivo) => ({ color: positivo ? '#1E5AA8' : '#C8323C', tam: 64, peso: 900, contorno: '#FFFFFF', depthTest: false, orden: 16 });
 
@@ -669,8 +671,7 @@ export class Mundo {
     if (lewis) {
       for (let k = 1; k < n; k++) { sticks[2 * k].visible = sticks[2 * k + 1].visible = false; }
       const puntos = e.g.children.filter(m => m.userData.punto);
-      const vista = _e.subVectors(cam.position, pa).normalize();
-      const w = new THREE.Vector3().crossVectors(dir, vista).normalize();
+      const w = this._perp(e, dir, null); // fijos al enlace: no giran con la cámara
       const mid = pa.clone().lerp(pb, 0.5);
       puntos.forEach((m, i) => {
         const par = Math.floor(i / 2), lado = i % 2 ? 1 : -1;
@@ -698,6 +699,7 @@ export class Mundo {
 
   _reconstruirElectrones() {
     for (const a of this.atomos) {
+      a.elec = null;
       while (a.dots.children.length) a.dots.remove(a.dots.children[0]);
       if (!(this.ver.electrones || this.rep === 'lewis')) continue;
       const { lp, libres } = this.electrones(a);
@@ -715,24 +717,56 @@ export class Mundo {
     if (_d.lengthSq() < 0.09) _d.set(0, 1, 0).applyQuaternion(cam.quaternion);
     a.dlt.position.copy(a.p).addScaledVector(_d.normalize(), r * 1.3);
   }
-  _posElectrones(a, r, cam) {
-    if (!a.dots.children.length) return;
-    const dom = this.dominios(a);
-    const vista = _e.subVectors(cam.position, a.p).normalize().clone();
-    let k = 0;
-    for (const d of dom) {
-      const c = a.p.clone().addScaledVector(d.v, r + 0.18);
-      if (d.tipo === 'par') {
-        const w = new THREE.Vector3().crossVectors(d.v, vista);
-        if (w.lengthSq() < 1e-4) w.set(0, 1, 0).cross(d.v);
-        w.normalize();
-        const m1 = a.dots.children[k++], m2 = a.dots.children[k++];
-        if (m1) m1.position.copy(c).addScaledVector(w, 0.085);
-        if (m2) m2.position.copy(c).addScaledVector(w, -0.085);
-      } else {
-        const m = a.dots.children[k++];
-        if (m) m.position.copy(c);
+  // Los electrones van quietos junto a su átomo, cada par en la dirección que le toca por la repulsión: no miran a la cámara ni se
+  // siguen acomodando solos. Se vuelven a calcular únicamente si un átomo vecino cambió de lugar.
+  paresFijos(a) {
+    const n = a.enl.length;
+    let E = a.elec, cambio = !E;
+    if (!E) E = a.elec = { rel: new Float32Array(n * 3), lista: [], quieto: false };
+    a.enl.forEach((e, i) => {
+      _c.subVectors(otro(e, a).p, a.p);
+      for (let k = 0; k < 3; k++) { const v = _c.getComponent(k); if (Math.abs(E.rel[i * 3 + k] - v) > 1e-4) { E.rel[i * 3 + k] = v; cambio = true; } }
+    });
+    if (!cambio && E.quieto) return E.lista;
+    let vueltas = a.dom ? 1 : 90, corrido = 0, dom;
+    do {
+      const antes = a.dom ? a.dom.map((v) => v.clone()) : null;
+      dom = this.dominios(a);
+      corrido = antes && antes.length === dom.length ? Math.max(0, ...dom.map((d, i) => d.v.distanceTo(antes[i]))) : 1;
+    } while (corrido > QUIETO && --vueltas > 0);
+    E.quieto = corrido <= QUIETO;
+    // marco propio de la molécula: normal = la del plano de sus enlaces (o hacia el frente, si es recta)
+    const normal = new THREE.Vector3(0, 0, 1), V = a.enl.map((e) => new THREE.Vector3().subVectors(otro(e, a).p, a.p).normalize());
+    let giro = null;
+    if (V.length === 1) {
+      const y = otro(a.enl[0], a), eje = V[0], lado = new THREE.Vector3();
+      for (const f of y.enl) { const z = otro(f, y); if (z === a) continue; lado.subVectors(z.p, y.p); lado.addScaledVector(eje, -lado.dot(eje)); if (lado.lengthSq() > 1e-2) break; }
+      if (lado.lengthSq() <= 1e-2) { lado.set(0, 0, 1).cross(eje); if (lado.lengthSq() < 1e-3) lado.set(1, 0, 0); }
+      lado.normalize(); normal.crossVectors(lado, eje).normalize();
+      // alrededor de su único enlace los pares pueden quedar en cualquier ángulo: el primero se deja en el plano de la molécula
+      if (dom.length > 1) {
+        _u.copy(dom[0].v).addScaledVector(eje, -dom[0].v.dot(eje));
+        if (_u.lengthSq() > 1e-3) giro = new THREE.Quaternion().setFromAxisAngle(eje, Math.atan2(_w.crossVectors(_u, lado).dot(eje), _u.dot(lado)));
       }
+    } else if (V.length > 1) {
+      _u.crossVectors(V[0], V[1]);
+      if (_u.lengthSq() > 1e-3) normal.copy(_u).normalize(); else { normal.addScaledVector(V[0], -normal.dot(V[0])); if (normal.lengthSq() < 1e-3) normal.set(0, 1, 0); normal.normalize(); }
+    }
+    E.lista = dom.map(({ v, tipo }) => {
+      const dir = v.clone(); if (giro) dir.applyQuaternion(giro);
+      const w = new THREE.Vector3().crossVectors(normal, dir); // los dos electrones de un par, uno al lado del otro
+      if (w.lengthSq() < 1e-2) w.set(0, 1, 0).cross(dir);
+      if (w.lengthSq() < 1e-2) w.set(1, 0, 0);
+      return { v: dir, w: w.normalize(), tipo };
+    });
+    return E.lista;
+  }
+  _posElectrones(a, r) {
+    const D = a.dots.children;
+    if (!D.length) return;
+    let k = 0;
+    for (const d of this.paresFijos(a)) {
+      for (const s of d.tipo === 'par' ? [0.085, -0.085] : [0]) { const m = D[k++]; if (m) m.position.copy(a.p).addScaledVector(d.v, r + 0.18).addScaledVector(d.w, s); }
     }
   }
 
@@ -758,7 +792,7 @@ export class Mundo {
         this.grupo.add(c.eti);
       }
       if (this.ver.polaridad && !c.ionica && c.atomos.length > 1) {
-        c.flecha = flecha('#E0571F', 0.045);
+        c.flecha = flecha('#E0571F', 0.06);
         this.grupo.add(c.flecha);
       }
     }
@@ -811,7 +845,7 @@ export class Mundo {
       }
       a.dlt.visible = this.ver.polaridad && Math.abs(a.qp) > 0.07;
       if (a.dlt.visible) this._posDelta(a, r, cam);
-      this._posElectrones(a, r, cam);
+      this._posElectrones(a, r);
     }
     for (const e of this.enlaces) this._posEnlace(e, cam);
     for (const c of this.comps) {
@@ -825,22 +859,7 @@ export class Mundo {
         c.eti.position.set(cen.x, ymax + 0.55, cen.z);
       }
       if (c.flecha) {
-        const v = this.dipolo(c);
-        if (v.length() < 0.12) c.flecha.visible = false;
-        else {
-          const cen = this.centroComp(c);
-          const dir = v.clone().normalize().negate();
-          const L = Math.min(3, 1.3 + v.length() * 1.6);
-          // la flecha termina antes de la superficie del átomo más lejano en cada sentido (no se sale de la molécula ni choca con los δ)
-          // y va por delante de los átomos (hacia la cámara) para que se vea en vez de quedar dentro de las esferas
-          const hacia = _e.subVectors(cam.position, cen).normalize();
-          let fw = 0, bw = 0, frente = 0;
-          for (const a of c.atomos) { _d.subVectors(a.p, cen); const k = _d.dot(dir), r = this.radio(a); fw = Math.max(fw, k + r); bw = Math.max(bw, -k + r); frente = Math.max(frente, _d.dot(hacia) + r); }
-          // en las moléculas chicas se corre hacia afuera, hasta el borde del último átomo: así su símbolo no tapa la punta (HCl)
-          const borde = fw - 0.02, punta = borde <= L ? borde : Math.min(L / 2, fw - 0.08), cola = Math.min(L - punta, bw - 0.08);
-          if (punta + cola < 0.4) c.flecha.visible = false;
-          else { c.flecha.visible = true; const base = cen.clone().addScaledVector(hacia, frente + 0.1); ponerFlecha(c.flecha, base.clone().addScaledVector(dir, -cola), base.clone().addScaledVector(dir, punta)); }
-        }
+        this._posFlecha(c, cam);
       }
     }
     if (this.sel) {
@@ -856,6 +875,44 @@ export class Mundo {
       f.m.position.y += Math.sin(Math.PI * s) * 0.5;
       if (k >= 1) { this.grupo.remove(f.m); this.efectos.splice(i, 1); }
     }
+  }
+
+  // La flecha del dipolo va al lado de la molécula, paralela a él, por fuera de los átomos y de sus signos δ: nunca los cruza ni
+  // queda dentro de una esfera. Se elige el lado (visto desde la cámara) donde hay más lugar y no se cambia por poca diferencia.
+  _posFlecha(c, cam) {
+    const v = this.dipolo(c);
+    if (v.length() < 0.12) { c.flecha.visible = false; return; }
+    const cen = this.centroComp(c), dir = v.clone().normalize().negate(), hacia = new THREE.Vector3().subVectors(cam.position, cen).normalize();
+    const lado = new THREE.Vector3().crossVectors(dir, hacia);
+    if (lado.lengthSq() < 1e-4) lado.set(0, 1, 0).applyQuaternion(cam.quaternion); // se la mira de punta
+    lado.normalize();
+    let fw = -Infinity, bw = -Infinity; const sale = [-Infinity, -Infinity];
+    const cuenta = (p, r, largo) => {
+      _d.subVectors(p, cen); const s = _d.dot(lado), k = _d.dot(dir);
+      sale[0] = Math.max(sale[0], s + r); sale[1] = Math.max(sale[1], -s + r);
+      if (largo) { fw = Math.max(fw, k + r); bw = Math.max(bw, -k + r); }
+    };
+    for (const a of c.atomos) { cuenta(a.p, this.radio(a), true); if (a.dlt.visible) cuenta(a.dlt.position, 0.24, false); }
+    for (const e of c.enlaces) if (e.rot && e.rot.visible) cuenta(e.rot.position, 0.24 * (this.app.letraSala || 1), false);
+    // el nombre va arriba (o abajo, en algunas secciones) y, a igual espacio, se prefiere abajo y a la derecha de la pantalla
+    const nombre = c.eti ? (this.nombresAbajo ? -1 : 1) : 0;
+    _w.set(1, -1, 0).applyQuaternion(cam.quaternion);
+    const costo = [1, -1].map((s, i) => sale[i] + 0.9 * Math.max(0, s * lado.y * nombre) - 0.12 * s * Math.sign(lado.dot(_w)));
+    const antes = c.ladoFlecha, i = antes !== undefined && costo[antes] < costo[1 - antes] + 0.3 ? antes : costo[0] <= costo[1] ? 0 : 1;
+    c.ladoFlecha = i;
+    // largo: el de la molécula, sin pasarse; el centro, a la mitad de ella
+    const L = Math.max(0.9, Math.min(2.4, (fw + bw) * 0.86)), medio = (fw - bw) / 2;
+    const base = cen.clone().addScaledVector(lado, (i ? -1 : 1) * (sale[i] + AIRE_FLECHA));
+    c.flecha.visible = true;
+    ponerFlecha(c.flecha, base.clone().addScaledVector(dir, medio - L / 2), base.clone().addScaledVector(dir, medio + L / 2));
+  }
+  /** Para las pruebas: cuánto aire queda entre la flecha y la esfera más cercana de su molécula (negativo: la toca) */
+  aireFlechas() {
+    return this.comps.filter((c) => c.flecha && c.flecha.visible).map((c) => {
+      const { c: cuerpo, p: punta } = c.flecha.userData, seg = (m) => { const q = new THREE.Vector3(0, m.scale.y / 2, 0).applyQuaternion(m.quaternion); return [m.position.clone().sub(q), m.position.clone().add(q)]; };
+      const [ini] = seg(cuerpo), [, fin] = seg(punta), l = new THREE.Line3(ini, fin), q = new THREE.Vector3();
+      return { nombre: c.nombre || c.formula, aire: Math.min(...c.atomos.map((a) => l.closestPointToPoint(a.p, true, q).distanceTo(a.p) - this.radio(a) - punta.scale.x)) };
+    });
   }
 
   /* ---------- consultas ---------- */

@@ -32,14 +32,20 @@ const GIRO_NH3 = (() => {
   const [, x, y] = MOL.nh3.at[1];
   return new THREE.Quaternion().setFromRotationMatrix(base(par, frente).multiply(base(new THREE.Vector3(0, 0, -1), new THREE.Vector3(x, y, 0).normalize()).transpose()));
 })();
-const SOBRE_NUBE = 1.62; // el nombre del amoníaco va sobre la nube de su par libre, no encima de ella
+// El agua, girada un poco sobre su eje: sus dos pares libres (uno adelante y otro atrás de los hidrógenos) se ven los dos.
+const GIROS = { nh3: GIRO_NH3, h2o: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.62) };
+// el nombre del amoníaco va sobre la nube de su par libre y el del agua sobre el valor de su ángulo, no encima de ellos
+const NOMBRE_SOBRE = { nh3: 1.62, h2o: 2.1 };
 function geometria(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true, electrones: false, auto: false } });
-  est = { arcos: [], lobulos: [], lp: true, verArcos: true, items: [], foco: null, firma: '' };
+  est = { arcos: [], lobulos: [], lp: true, verArcos: true, items: [], foco: null, firma: [] };
   // los ángulos que se dibujan se pueden comprobar contra los reales (guion-fase10c)
   app.extra.geometria = {
-    angulosArcos: () => est.arcos.map((a) => ({ dibujado: anguloEntre(a.p0.map((v, i) => v - a.centro[i]), a.p1.map((v, i) => v - a.centro[i])), real: a.real, texto: a.texto, profundidad: a.linea.material.depthTest })),
+    angulosArcos: () => est.arcos.filter((a) => a.linea.visible).map((a) => ({ dibujado: anguloEntre(a.p0.map((v, i) => v - a.centro[i]), a.p1.map((v, i) => v - a.centro[i])), real: a.real, texto: a.texto, profundidad: a.linea.material.depthTest })),
     reconstrucciones: () => est.reconstr || 0, foco: () => est.foco,
+    // cuánto se separó algún rótulo de su lugar junto al arco (0: van juntos) y dónde está cada electrón
+    desfase: () => Math.max(0, ...est.arcos.filter((a) => a.linea.visible).map((a) => Math.hypot(a.et.center.x - 0.5, a.et.center.y - 0.5) + a.et.position.distanceTo(a.lugar))),
+    electrones: () => mundo.atomos.flatMap((a) => a.dots.children.map((m) => m.position.toArray().map((v) => +v.toFixed(4)))),
   };
   // los letreros de ángulo (y δ+ y δ−) bajan a 0,25 si un átomo más cercano los tapa
   app.letreros.esferas = () => (mundo ? mundo.atomos.map((a) => ({ p: a.p, r: mundo.radio(a) })) : []);
@@ -61,7 +67,7 @@ function geometria(app) {
   const capas = menuCapas(app, [
     { id: 'lp', t: 'Pares libres como nubes', v: true, alCambiar: (v) => { est.lp = v; } },
     { id: 'electrones', t: 'Electrones de valencia', v: false, alCambiar: (v) => mundo.setVer('electrones', v) },
-    { id: 'angulos', t: 'Ángulos', v: true, alCambiar: (v) => { est.verArcos = v; est.firma = ''; actGeometria(); } },
+    { id: 'angulos', t: 'Ángulos', v: true, alCambiar: (v) => { est.verArcos = v; actGeometria(); } },
   ]);
   est.volver = h('button', { class: 'btn btn-centro', hidden: true, 'data-reserva': '', onclick: () => enfocar(app, null), html: `${IC.izq}<span>Ver las 5 moléculas</span>` });
   app.centro.append(est.volver);
@@ -112,12 +118,12 @@ function enfocar(app, foco) {
   GEOS.forEach(([k, forma, f], i) => {
     if (foco != null && i !== foco) return;
     const x = foco != null ? 0 : (i - 2) * SEPARACION;
-    const A = mundo.agregarMolecula(k, new THREE.Vector3(x, 0, 0), k === 'nh3' ? { rot: GIRO_NH3 } : {});
+    const A = mundo.agregarMolecula(k, new THREE.Vector3(x, 0, 0), { rot: GIROS[k] });
     const t = etq(foco != null ? `${f} · ${forma}` : forma, foco != null ? 0.42 : 0.5);
     t.position.set(x, foco != null ? -2.2 : -2.6, 0); grupo.add(t);
     est.items.push({ i, c: mundo.compDe(A[0]), t });
   });
-  est.firma = ''; actGeometria();
+  est.firma.length = 0; actGeometria();
   est.filas.forEach((tr, i) => tr.classList.toggle('sel', i === foco));
   est.carrusel.poner(foco != null ? GEOS[foco][0] : null);
   est.volver.hidden = foco == null;
@@ -128,41 +134,51 @@ function enfocar(app, foco) {
     : new THREE.Box3(new THREE.Vector3(-2 * SEPARACION - 1.8, -3, -1), new THREE.Vector3(2 * SEPARACION + 1.8, 2, 1));
   app.encuadrarLibre(caja, new THREE.Vector3(0, 0.15, 1), foco != null ? 1.1 : 1.02);
 }
-// Los arcos y letreros se rehacen solo cuando algo cambió (otra molécula en foco, un átomo movido o una capa): antes se
-// recalculaban 8 veces por segundo aunque nada se moviera.
-function firmaGeometria() {
-  const f = (p) => `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`;
-  return `${est.foco}|${est.lp}|${est.verArcos}|` + est.items.map(({ c }) => { const ce = mundo.centro(c); return f(ce.p) + ';' + ce.enl.map(e => f((e.a === ce ? e.b : e.a).p)).join(';'); }).join('|');
+// Se revisa en cada cuadro, justo antes de dibujar: si un átomo se movió, su arco y su rótulo se ponen en su lugar en ese mismo
+// cuadro (antes se revisaba 8 veces por segundo y quedaban atrás). Si nada cambió, no se calcula nada.
+function cambioGeometria() {
+  const F = est.firma; let n = 0, cambio = false;
+  const ver = (v) => { if (!(Math.abs(F[n] - v) < 1e-5)) { F[n] = v; cambio = true; } n++; };
+  ver(est.foco ?? -1); ver(+est.lp); ver(+est.verArcos);
+  for (const { c } of est.items) { const ce = mundo.centro(c); for (const p of [ce, ...ce.enl.map((e) => (e.a === ce ? e.b : e.a))]) { ver(p.p.x); ver(p.p.y); ver(p.p.z); } }
+  if (F.length !== n) { F.length = n; cambio = true; }
+  return cambio;
+}
+const ARCO_MAT = { color: '#E0571F', depthTest: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+const ANGULO = { color: '#FFFFFF', fondo: '#E0571F', tam: 40, peso: 800, padding: 12, depthTest: false, orden: 9 };
+// el arco y el rótulo número i se reutilizan: moverlos no crea ni borra nada
+function arcoNumero(i) {
+  if (est.arcos[i]) return est.arcos[i];
+  const linea = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial(ARCO_MAT)), et = spriteTexto('0°', 0.34, ANGULO);
+  linea.renderOrder = 6; linea.userData.propio = true; linea.frustumCulled = false;
+  Object.assign(et.userData, { ocluible: true, clavado: true, prio: 1, letrero: true }); // clavado: nunca se corre de su arco
+  grupo.add(linea, et);
+  return (est.arcos[i] = { linea, et, lugar: new THREE.Vector3(), texto: '' });
 }
 function actGeometria() {
-  const firma = firmaGeometria();
-  if (firma === est.firma) return;
-  est.firma = firma; est.reconstr = (est.reconstr || 0) + 1;
-  est.arcos.forEach(a => { grupo.remove(a.linea, a.et); a.linea.geometry.dispose(); a.linea.material.dispose(); a.et.material.dispose(); });
-  est.arcos = [];
-  let li = 0;
+  if (!cambioGeometria()) return;
+  est.reconstr = (est.reconstr || 0) + 1;
+  let li = 0, na = 0;
   for (const { c } of est.items) {
     const ce = mundo.centro(c);
     const vec = ce.enl.map(e => (e.a === ce ? e.b : e.a));
     if (vec.length >= 2 && est.verArcos) {
       // el arco queda justo afuera del átomo central (no dentro de la esfera) y con profundidad: un átomo de adelante lo tapa
-      const R = mundo.radio(ce) + 0.24;
+      const R = mundo.radio(ce) + 0.24, A = arcoNumero(na++);
       const centro = ce.p.toArray(), p0 = vec[0].p.toArray(), p1 = vec[1].p.toArray();
-      const ar = arcoAngulo(centro, p0, p1, R);
-      const linea = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ar.puntos.map(([x, y, z]) => new THREE.Vector3(x, y, z))),
-        new THREE.LineBasicMaterial({ color: '#E0571F', depthTest: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      linea.renderOrder = 6; linea.userData.propio = true;
+      const ar = arcoAngulo(centro, p0, p1, R), plano = ar.puntos.flat(), pos = A.linea.geometry.attributes.position;
+      if (pos && pos.array.length === plano.length) { pos.array.set(plano); pos.needsUpdate = true; }
+      else A.linea.geometry.setAttribute('position', new THREE.Float32BufferAttribute(plano, 3));
       const texto = `${num(ar.angulo, 1)}°`;
-      const et = spriteTexto(texto, 0.34, { color: '#FFFFFF', fondo: '#E0571F', tam: 40, peso: 800, padding: 12, depthTest: false, orden: 9 });
-      et.userData.ocluible = true;
+      if (A.texto !== texto) cambiarTexto(A.et, texto, ANGULO);
       const medio = new THREE.Vector3(...ar.medio);
       // en una molécula recta (180°) el arco pasa por delante del átomo: el rótulo va debajo, para no quedar sobre el enlace
       const haciaR = ar.angulo > 175 ? new THREE.Vector3(...perpendicular(p0, p1, [0, -1, 0])) : medio.clone().sub(ce.p).normalize();
-      et.position.copy(ar.angulo > 175 ? ce.p.clone().addScaledVector(haciaR, R) : medio).addScaledVector(haciaR, 0.45);
-      grupo.add(linea, et);
-      est.arcos.push({ linea, et, centro, p0: ar.puntos[0], p1: ar.puntos[ar.puntos.length - 1], real: anguloEntre(p0.map((v, i) => v - centro[i]), p1.map((v, i) => v - centro[i])), texto });
+      A.lugar.copy(ar.angulo > 175 ? ce.p.clone().addScaledVector(haciaR, R) : medio).addScaledVector(haciaR, 0.45);
+      A.et.position.copy(A.lugar); A.linea.visible = A.et.visible = true;
+      Object.assign(A, { centro, p0: ar.puntos[0], p1: ar.puntos[ar.puntos.length - 1], real: anguloEntre(p0.map((v, i) => v - centro[i]), p1.map((v, i) => v - centro[i])), texto });
     }
-    const dom = mundo.dominios(ce).filter(d => d.tipo === 'par');
+    const dom = mundo.paresFijos(ce).filter(d => d.tipo === 'par'); // las nubes, justo donde van los electrones de la otra capa
     dom.forEach(d => {
       let l = est.lobulos[li];
       if (!l) { l = new THREE.Mesh(GEO.esfera, MAT.lp); grupo.add(l); est.lobulos[li] = l; }
@@ -174,15 +190,17 @@ function actGeometria() {
     });
   }
   for (let i = li; i < est.lobulos.length; i++) est.lobulos[i].visible = false;
+  for (let i = na; i < est.arcos.length; i++) est.arcos[i].linea.visible = est.arcos[i].et.visible = false;
 }
 
 /* ---------- Polaridad ---------- */
 function polaridad(app) {
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true, polaridad: true, auto: false } });
   const filas = [['hcl', 'h2o', 'nh3'], ['co2', 'ch4', 'ccl4']];
-  filas.forEach((f, j) => f.forEach((k, i) => mundo.agregarMolecula(k, new THREE.Vector3((i - 1) * 5.2, j === 0 ? 2.4 : -3, 0))));
+  filas.forEach((f, j) => f.forEach((k, i) => mundo.agregarMolecula(k, new THREE.Vector3((i - 1) * 5.2, j === 0 ? 2.4 : -3, 0), k === 'nh3' ? { rot: GIRO_NH3 } : {}))); // el amoníaco, girado: su dipolo se ve de lado y no de punta
+  app.extra.polaridad = { aire: () => mundo.aireFlechas() };
   app.panel.append(
-    texto('Un enlace es <b>polar</b> cuando un átomo atrae más los electrones compartidos. La flecha naranja (dipolo) apunta hacia el lado con carga parcial negativa (δ−).'),
+    texto('Un enlace es <b>polar</b> cuando un átomo atrae más los electrones compartidos. La flecha naranja (dipolo), al lado de cada molécula, apunta hacia el lado con carga parcial negativa (δ−).'),
     lista(['Arriba: moléculas <b>polares</b>. Sus cargas parciales no se compensan.', 'Abajo: moléculas <b>apolares</b>. El CO₂ y el CCl₄ tienen enlaces polares, pero su forma simétrica hace que se anulen.']),
     seccion('Ver', interruptor('Cargas parciales y dipolo', true, (v) => mundo.setVer('polaridad', v)), interruptor('Compacto', false, (v) => mundo.setRep(v ? 'compacto' : 'kit'))),
     texto('Muchas sustancias de moléculas polares se disuelven bien en agua (“lo semejante disuelve lo semejante”). Las de moléculas apolares, como el aceite, no.', 'suave'),
@@ -336,8 +354,11 @@ export const fuerzas = {
     if (!mundo) return;
     if (sub === 'puentes' || sub === 'dipolo') actInteracciones(app, dt);
     mundo.actualizar(dt);
-    if (sub === 'geometria' && est.lp) est.items.forEach(({ i, c }) => { if (GEOS[i][0] === 'nh3' && c.eti) c.eti.position.y = Math.max(c.eti.position.y, mundo.centro(c).p.y + SOBRE_NUBE); });
-    if (sub === 'geometria') { est.tArco = (est.tArco || 0) + dt; if (est.tArco > 0.12) { est.tArco = 0; actGeometria(); } }
+    if (sub === 'geometria') est.items.forEach(({ i, c }) => {
+      const k = GEOS[i][0], alto = (k === 'nh3' && est.lp) || (k === 'h2o' && est.verArcos) ? NOMBRE_SOBRE[k] : 0;
+      if (alto && c.eti) c.eti.position.y = Math.max(c.eti.position.y, mundo.centro(c).p.y + alto);
+    });
+    if (sub === 'geometria') actGeometria();
   },
   caja() { return mundo ? mundo.caja() : null; },
 };
