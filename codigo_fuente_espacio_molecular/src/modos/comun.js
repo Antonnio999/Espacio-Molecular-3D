@@ -115,12 +115,12 @@ export function letrero(t, alto = 0.5, extra = {}) {
 
 // Capas de electrones de un átomo (modelo de Bohr): cada capa con su color, su etiqueta y sus electrones
 export const COLOR_CAPA = ['#E0571F', '#1E6BFF', '#2E8B57', '#8E44AD', '#C08A00', '#C8323C', '#17202E'];
-export function capasElectrones(g, niveles, radio, { total = niveles.length, conEtiquetas = true, rElectron = 0.16, altoEtq = 0.36, izquierda = false } = {}) {
+export function capasElectrones(g, niveles, radio, { total = niveles.length, conEtiquetas = true, rElectron = 0.16, altoEtq = 0.36, izquierda = false, aroVacio = [0.025, '#C9D1DE'] } = {}) {
   const elec = [];
   for (let k = 0; k < total; k++) {
     const r = radio(k + 1), cant = niveles[k] || 0, c = COLOR_CAPA[k % COLOR_CAPA.length];
     const vacia = cant === 0;
-    const anillo = new THREE.Mesh(new THREE.TorusGeometry(r, vacia ? 0.025 : 0.045, 8, 160), matColor(vacia ? '#C9D1DE' : c, vacia ? {} : { transparent: true, opacity: 0.8 }));
+    const anillo = new THREE.Mesh(new THREE.TorusGeometry(r, vacia ? aroVacio[0] : 0.045, 8, 160), matColor(vacia ? aroVacio[1] : c, vacia ? {} : { transparent: true, opacity: 0.8 }));
     anillo.userData.soloGeo = true; g.add(anillo);
     const mat = matColor(c, { emissive: new THREE.Color(c), emissiveIntensity: 0.18 });
     for (let i = 0; i < cant; i++) {

@@ -12,7 +12,8 @@
 //   - una pieza del laboratorio (src/piezas.js) pasa su tope de triángulos o de dibujos, tiene un número roto, no queda apoyada, o al
 //     salir de la escena deja algo sin soltar; o un líquido se sale de su envase, no hace menisco o marca otra altura,
 //   - en una central del generador algo se mueve, corre o brilla con el imán quieto; la turbina no calza con la correa; o al cambiar de
-//     central queda algo sin soltar; o el tubo de Thomson pasa su tope, se lleva los toques o no se suelta entero,
+//     central queda algo sin soltar; o el montaje de un modelo atómico (Thomson, Rutherford, Bohr, doble rendija, orbital) pasa su tope, se lleva los toques o no se
+//     suelta entero,
 //   - el velo de aire se puede tocar o aleja la cámara, o las copias de una malla no siguen a sus objetos.
 import './sin-navegador.mjs'; // el paisaje pregunta al cargarse si está en un celular
 import * as THREE from 'three';
@@ -23,6 +24,7 @@ import * as F from '../../src/paisaje.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
+import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital } from '../../src/modos/escenas/montajes_atomo.js';
 import * as L from '../../src/piezas.js';
 import { nube as bolitasNube } from '../../src/modos/escenas/reac_comun.js';
 import { DE as CENTRAL, POLEA, generador } from '../../src/modos/escenas/centrales.js';
@@ -278,13 +280,16 @@ ok(!/e5484d/i.test(readFileSync(new URL('piezas.js', RAIZ), 'utf8')), 'el rojo d
   let bien = f.malla.count === 6; for (let i = 0; i < 6; i++) { f.malla.getMatrixAt(i, M); const [x, y] = [M.elements[12], M.elements[13]]; bien = bien && x > -1e-6 && x < 3.001 && y > -1e-6 && y < 2.001; } ok(bien, 'las bolitas corren por el cable, y solo las que se piden');
   const m = L.medidorAguja(t); ok(m.aguja.rotation.z > 0.9, 'el medidor parte en cero'); m.poner(1); ok(m.aguja.rotation.z < -0.9, 'y la aguja llega al otro lado');
 }
-{ // los experimentos históricos: el tubo de Thomson se suelta entero y deja paso al haz
-  const g = new THREE.Group(), des = []; let soltados = 0; tuboRayos(g, (x) => { des.push(x); return x; });
+// los experimentos históricos: cada montaje se suelta entero y deja paso al haz y a los toques. [cómo se arma, dibujos, triángulos]
+for (const [que, armar, maxD, maxT] of [['el tubo de rayos catódicos', tuboRayos, 16, 18000], ['el montaje de Rutherford', montajeRutherford, 14, 15000],
+  ['el espectro del hidrógeno', (g, guardar) => montajeEspectro(g, guardar, guardar(new THREE.MeshStandardMaterial())), 18, 12000], ['las dos rendijas', montajeRendijas, 10, 9000], ['la peana del orbital', peanaOrbital, 3, 2000]]) {
+  const g = new THREE.Group(), des = []; let soltados = 0; armar(g, (x) => { des.push(x); return x; });
   let tris = 0, dibujos = 0; g.traverse((o) => { if (o.isMesh) { dibujos++; tris += o.geometry.index ? o.geometry.index.count / 3 : o.geometry.attributes.position.count / 3; } });
-  ok(dibujos <= 16 && tris < 18000, `el tubo de rayos catódicos: ${dibujos} dibujos y ${Math.round(tris)} triángulos`);
-  const ray = new THREE.Raycaster(); g.updateMatrixWorld(true); let toca = 0; g.traverse((o) => { if (o.isMesh) toca += ray.intersectObject(o, false).length; }); ok(toca === 0, 'el tubo no se lleva los toques');
-  const suyos = new Set(des); let sueltos = 0; g.traverse((o) => { if (o.isMesh && (!suyos.has(o.geometry) || !(suyos.has(o.material) || o.userData.derivado))) sueltos++; }); ok(sueltos === 0, 'todo lo del tubo queda anotado para soltarse');
-  des.forEach((x) => { x.addEventListener('dispose', () => soltados++); x.dispose(); }); ok(soltados >= des.length, 'y se suelta entero');
+  ok(dibujos <= maxD && tris < maxT, `${que}: ${dibujos} dibujos y ${Math.round(tris)} triángulos (topes ${maxD} y ${maxT})`);
+  const ray = new THREE.Raycaster(); g.updateMatrixWorld(true); let toca = 0; g.traverse((o) => { if (o.isMesh) toca += ray.intersectObject(o, false).length; }); ok(toca === 0, `${que}: no se lleva los toques`);
+  const suyos = new Set(des); let sueltos = 0; g.traverse((o) => { if (o.isMesh && (!suyos.has(o.geometry) || !(suyos.has(o.material) || o.userData.derivado))) sueltos++; }); ok(sueltos === 0, `${que}: todo queda anotado para soltarse`);
+  des.forEach((x) => { x.addEventListener('dispose', () => soltados++); x.dispose(); }); ok(soltados >= des.length, `${que}: se suelta entero`);
+  ok(!des.some((x) => x.color && x.color.getHexString() === 'e5484d') || armar === tuboRayos, `${que}: sin el rojo del calor en lo que no es una carga`);
 }
 { // las graduaciones son solo rayas
   const g = L.geoRayas(1, [0.5, 0.7, 0.9]), P = g.attributes.position; ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 1e-6), 'las rayas van pegadas al vidrio');

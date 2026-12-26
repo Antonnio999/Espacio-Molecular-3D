@@ -4,12 +4,14 @@ import { h, aviso, seccion, segmentado, interruptor, boton, num, pestanasTeclado
 import { EL, porZ, configuracion, porNivel } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, ponerCilindro, alFrente } from '../graficos.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, encuadrarVisible, letrero, capasElectrones, COLOR_CAPA, reenviarEscena, guardaRespuesta } from './comun.js';
-import { torno, cajita, geoViga } from '../piezas.js';
+import { torno, cajita, geoViga, copias, juntar, manga } from '../piezas.js';
+import { LIVIANO } from '../dispositivo.js';
 import { escenaCuatro } from './escenas/cuatro.js';
 import { tableroModelos, juegoModelos } from './escenas/comparar_modelos.js';
 import { escenaLeyes } from './escenas/leyes.js';
 import { escenaMillikan, escenaChadwick } from './escenas/carga_neutron.js';
 import { tuboRayos } from './escenas/tubo_rayos.js';
+import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, PIE_ORBITAL } from './escenas/montajes_atomo.js';
 
 // escenas nuevas que se manejan solas (actualizar, salir)
 const ESCENAS = { cuatro: escenaCuatro, leyes: escenaLeyes, millikan: escenaMillikan, chadwick: escenaChadwick };
@@ -28,7 +30,7 @@ const OPT_ETQ = { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5
 const etq = (t, alto = 0.5, extra = {}) => spriteTexto(t, alto, { ...OPT_ETQ, ...extra });
 const suave = (k) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
 
-// Núcleo como racimo de esferas
+// Núcleo como racimo de esferas: protones y neutrones, cada grupo en una sola malla
 function nucleo(Z, N, r = 0.22) {
   const g = new THREE.Group();
   const tot = Z + N;
@@ -40,11 +42,9 @@ function nucleo(Z, N, r = 0.22) {
     pts.push(new THREE.Vector3(Math.sin(phi) * Math.cos(th), Math.sin(phi) * Math.sin(th), Math.cos(phi)).multiplyScalar(rr));
   }
   const orden = pts.map((p, i) => i).sort(() => Math.random() - 0.5);
-  orden.forEach((idx, j) => {
-    const m = new THREE.Mesh(GEO.esfera, matColor(j < Z ? col.proton : col.neutron));
-    m.scale.setScalar(r); m.position.copy(pts[idx]);
-    g.add(m);
-  });
+  for (const [cuales, color] of [[orden.slice(0, Z), col.proton], [orden.slice(Z), col.neutron]]) {
+    if (cuales.length) copias(guardar, new THREE.SphereGeometry(1, LIVIANO ? 14 : 18, LIVIANO ? 10 : 12), matColor(color), cuales.length, g).poner((i) => [...pts[cuales[i]].toArray(), r]);
+  }
   return g;
 }
 
@@ -66,8 +66,9 @@ function conPar(app, { dibujar, extra, antes = [], despues = [] }) {
 }
 // lo que una vista armó con las piezas del laboratorio se suelta antes de cambiar de vista y al salir
 function soltarPiezas() { if (est.des) { est.des.forEach((x) => x.dispose()); est.des = null; } }
+const guardar = (x) => { est.des.push(x); return x; };
 function lienzo(datos) {
-  est = datos;
+  soltarPiezas(); est = datos; est.des = [];
   const g = new THREE.Group(); grupo.add(g); est.g = g;
   return g;
 }
@@ -377,8 +378,7 @@ function dalton(app) {
 function thomsonEscena(app, vistaT) {
   const g = lienzo({ vista: vistaT, placas: false, haz: [] });
   if (vistaT === 'experimento') {
-    est.des = [];
-    tuboRayos(g, (x) => { est.des.push(x); return x; });
+    tuboRayos(g, guardar);
     const pantalla = propia(new THREE.CylinderGeometry(1.62, 1.62, 0.07, 48).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#D9F7D0', emissive: '#7BE07B', emissiveIntensity: 0.25 }));
     pantalla.position.x = 7.4; g.add(pantalla);
     [['Cátodo (−)', -7.3, -2.4], ['Ánodo (+)', -4.8, 2.6], ['Placa +', 0, 2.6], ['Placa −', 0, -2.4], ['Pantalla', 7.4, 2.6]].forEach(([t, x, y]) => { const s = etq(t, 0.42); s.position.set(x, y, 0); g.add(s); });
@@ -468,30 +468,29 @@ function actThomson(dt, t) {
 
 /* ---------- Rutherford ---------- */
 function rutherfordEscena(app, vistaR) {
-  const g = lienzo({ vista: vistaR, thomson: false, part: [], destellos: [], resaltes: [], cuenta: { recto: 0, desv: 0, rebote: 0 }, acum: 0 });
+  const g = lienzo({ vista: vistaR, thomson: false, part: [], resaltes: [], cuenta: { recto: 0, desv: 0, rebote: 0 }, acum: 0 });
   if (vistaR === 'experimento') {
-    const fuente = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), matColor('#6B7280')); fuente.position.x = -11; fuente.userData.propio = true; g.add(fuente);
-    const lam = propia(new THREE.BoxGeometry(0.06, 5, 5), new THREE.MeshStandardMaterial({ color: col.oro, metalness: 0.5, roughness: 0.35, transparent: true, opacity: 0.55 }));
-    g.add(lam);
-    const det = propia(new THREE.CylinderGeometry(8, 8, 7, 64, 1, true), new THREE.MeshStandardMaterial({ color: '#CFE8D2', transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }));
-    g.add(det);
-    const anillo = new THREE.Mesh(GEO.toro, matColor('#9CC9A3')); anillo.scale.setScalar(8); anillo.rotation.x = Math.PI / 2; anillo.position.y = -3.5; g.add(anillo);
-    [['Fuente de partículas alfa (+)', -11, 2], ['Lámina de oro muy delgada', 0, 3.4], ['Pantalla detectora', 7, 4.2]].forEach(([t, x, y]) => { const s = etq(t, 0.45); s.userData.prio = 1; s.position.set(x, y, 0); g.add(s); });
-    const inst = new THREE.InstancedMesh(GEO.esferaB, matColor('#F07A2B', { emissive: new THREE.Color('#F07A2B'), emissiveIntensity: 0.6 }), 160);
-    g.add(inst); est.inst = inst;
+    montajeRutherford(g, guardar);
+    const lam = propia(new THREE.BoxGeometry(0.06, 5.1, 5.1), new THREE.MeshStandardMaterial({ color: col.oro, metalness: 0.55, roughness: 0.3, transparent: true, opacity: 0.5, depthWrite: false }));
+    lam.renderOrder = 1; g.add(lam);
+    [['Fuente de partículas alfa (+)', -12, 3, 0], ['Lámina de oro muy delgada', 0, 4.7, 0], ['Pantalla detectora', 5, 5.1, -6.2]].forEach(([t, ...p]) => { const s = etq(t, 0.6, { depthTest: false, orden: 20 }); s.userData.prio = 1; s.position.set(...p); g.add(s); }); // siempre delante de los marcos
+    const inst = new THREE.InstancedMesh(guardar(new THREE.SphereGeometry(1, LIVIANO ? 8 : 12, LIVIANO ? 6 : 8)), matColor('#F07A2B', { emissive: new THREE.Color('#F07A2B'), emissiveIntensity: 0.6 }), 160); // son muchas y muy chicas
+    inst.frustumCulled = false; g.add(inst); est.inst = inst;
+    est.marcas = Array(MARCAS).fill(null); est.sigue = 0;
+    est.chispas = copias(guardar, new THREE.SphereGeometry(1, LIVIANO ? 6 : 8, LIVIANO ? 4 : 6), guardar(new THREE.MeshBasicMaterial({ color: '#1FC24A', toneMapped: false })), MARCAS, g);
     for (let i = 0; i < 160; i++) est.part.push(nuevaAlfa(rnd(-10, 6)));
-    encuadrar(app, [-12.9, -3.6, -8.1], [8.3, 4.4, 8.1], [0.2, 0.55, 1]); // fuente, lámina y pantalla
+    encuadrar(app, [-12, -3.9, -6.4], [8.9, 4.6, 7.4], [0.25, 0.5, 1], 1, [0.25, 0.8, 1]); // fuente, lámina y pantalla
   } else {
     const nuc = nucleo(4, 4, 0.12); g.add(nuc); est.nuc = nuc;
     est.elec = [];
     for (let i = 0; i < 3; i++) {
-      const orb = new THREE.Mesh(GEO.toro, matColor('#9AA8C2')); orb.scale.setScalar(4.5); orb.rotation.set(rnd(0, 3), rnd(0, 3), 0); g.add(orb);
+      const orb = new THREE.Mesh(GEO.toro, matColor('#7F92B8')); orb.scale.setScalar(4.5); orb.rotation.set(rnd(0, 3), rnd(0, 3), 0); g.add(orb);
       const e = electron(0.18); g.add(e); est.elec.push({ e, orb, f: i * 2.1 });
     }
-    const t1 = etq('Núcleo: casi toda la masa y la carga positiva', 0.45); t1.position.set(0, 1.3, 0);
+    const t1 = etq('Núcleo: casi toda la masa y la carga positiva', 0.45); t1.position.set(0, 5.3, 0); t1.userData.ancla = new THREE.Vector3(0, 0.34, 0); // por fuera de las órbitas, con su línea hasta el núcleo
     const t2 = etq('Mucho espacio vacío', 0.45); t2.position.set(0, -5.4, 0);
     g.add(t1, t2);
-    encuadrar(app, [-4.7, -5.8, -0.5], [4.7, 4.8, 0.5], [0.1, 0.25, 1]); // las tres órbitas, en cualquier inclinación
+    encuadrar(app, [-4.7, -5.8, -0.5], [4.7, 5.8, 0.5], [0.1, 0.25, 1]); // las tres órbitas, en cualquier inclinación
   }
 }
 function nuevaAlfa(x) {
@@ -553,11 +552,8 @@ function actRutherford(dt, t) {
       est.inst.setMatrixAt(i, _m4);
     });
     est.inst.instanceMatrix.needsUpdate = true;
-    for (let i = est.destellos.length - 1; i >= 0; i--) {
-      const d = est.destellos[i]; d.t += dt;
-      d.m.material.opacity = Math.max(0, 1 - d.t / 2.5);
-      if (d.t > 2.5) { est.g.remove(d.m); d.m.material.dispose(); est.destellos.splice(i, 1); }
-    }
+    // cada marca de la pantalla se achica hasta apagarse
+    est.chispas.poner((i) => { const m = est.marcas[i]; if (!m) return null; m.t += dt; if (m.t >= T_MARCA) { est.marcas[i] = null; return null; } return [m.p.x, m.p.y, m.p.z, 0.17 * (1 - (m.t / T_MARCA) ** 2)]; });
     for (let i = est.resaltes.length - 1; i >= 0; i--) {
       const r = est.resaltes[i]; r.t += dt;
       r.g.position.copy(r.p); // sigue a la partícula (y se queda donde ella salió)
@@ -576,7 +572,7 @@ function actRutherford(dt, t) {
     });
   }
 }
-const T_REBOTE = 1;
+const T_REBOTE = 1, T_MARCA = 2.5, MARCAS = 260; // marcas: las que alcanzan a verse a la vez
 const MAT_REBOTE = new THREE.MeshBasicMaterial({ color: '#D6006E', toneMapped: false });
 const MAT_REBOTE_HALO = new THREE.MeshBasicMaterial({ color: '#FF2D95', transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });
 function resaltar(p) {
@@ -588,10 +584,8 @@ function resaltar(p) {
   est.resaltes.push({ g, p, t: 0 });
 }
 function destello(p) {
-  const m = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: '#5BE06A', transparent: true, opacity: 1 }));
-  m.scale.setScalar(0.18); m.position.copy(p);
-  m.userData.soloMat = true; est.g.add(m);
-  est.destellos.push({ m, t: 0 });
+  const k = 7.9 / Math.hypot(p.x, p.z); p.x *= k; p.z *= k; // justo sobre la pantalla, por dentro
+  est.marcas[est.sigue++ % MARCAS] = { p, t: 0 };
 }
 
 /* ---------- Bohr ---------- */
@@ -615,7 +609,7 @@ function bohrEscena(app, z = 1) {
   est.niveles = niveles;
   const maxN = z === 1 ? 5 : niveles.length;
   const dist = radioOrbita(maxN) * 3.1 + 5;
-  est.elec = capasElectrones(g, niveles, radioOrbita, { total: maxN, rElectron: z === 1 ? 0.2 : 0.16, altoEtq: 0.021 * dist });
+  est.elec = capasElectrones(g, niveles, radioOrbita, { total: maxN, rElectron: z === 1 ? 0.2 : 0.16, altoEtq: 0.021 * dist, aroVacio: [0.045, '#93A4C0'] });
   if (z === 1) { est.elec[0].f = 0; est.elec[0].m.material = matColor(col.electron, { emissive: new THREE.Color('#1A3FA0'), emissiveIntensity: 0.3 }); est.elec[0].m.userData.saltarin = true; }
   est.altoRotulo = 0.026 * dist;
   // aro ancho que marca el nivel elegido y el que está bajo el mouse
@@ -634,31 +628,30 @@ function bohrEscena(app, z = 1) {
 const LINEAS_H = [[3, 656], [4, 486], [5, 434], [6, 410]];
 function espectro(app) {
   const g = lienzo({ vista: 'experimento', encendido: true, lineas: [] });
-  const tubo = propia(new THREE.CylinderGeometry(0.5, 0.5, 4.6, 24), new THREE.MeshStandardMaterial({ color: '#F48FB8', emissive: '#E0488C', emissiveIntensity: 0.9, transparent: true, opacity: 0.85 }));
-  tubo.position.x = -9; g.add(tubo); est.tubo = tubo;
-  for (const y of [2.55, -2.55]) { const tapa = new THREE.Mesh(GEO.cil, matColor('#3A3F4A')); tapa.scale.set(0.62, 0.5, 0.62); tapa.position.set(-9, y, 0); g.add(tapa); }
-  for (const y of [1.75, -1.75]) { const r = propia(new THREE.BoxGeometry(0.25, 3.1, 1.6), matColor('#3A3F4A')); r.position.set(-5.6, y, 0); g.add(r); }
-  const prisma = propia(new THREE.CylinderGeometry(1.7, 1.7, 1.6, 3), new THREE.MeshStandardMaterial({ color: '#8FB8E0', transparent: true, opacity: 0.5, roughness: 0.1, metalness: 0.1, depthWrite: false }));
-  prisma.rotation.x = -Math.PI / 2; prisma.position.x = -1.6; g.add(prisma);
+  est.gas = guardar(new THREE.MeshStandardMaterial({ color: '#F48FB8', emissive: '#E0488C', emissiveIntensity: 0.9, transparent: true, opacity: 0.9, depthWrite: false }));
+  const arriba = montajeEspectro(g, guardar, est.gas);
   const luz = new THREE.Group(); g.add(luz); est.luz = luz;
   const rayo = (a, b, color, grosor) => { const m = new THREE.Mesh(GEO.cil, new THREE.MeshBasicMaterial({ color })); m.userData.soloMat = true; ponerCilindro(m, a, b, grosor); luz.add(m); };
-  rayo(new THREE.Vector3(-8.5, 0, 0), new THREE.Vector3(-1.9, 0, 0), '#F7A8C8', 0.09);
-  const placa = propia(new THREE.BoxGeometry(2.8, 7.6, 0.2), matColor('#1B2233')); placa.position.set(5.6, -0.4, -0.15); g.add(placa);
+  // la luz entra por una cara del prisma, adentro se empieza a separar y sale por la otra
+  const entra = new THREE.Vector3(-2.56, 0, 0);
+  rayo(new THREE.Vector3(-8.8, 0, 0), entra, '#F28DB8', 0.08);
   const alturas = [1.9, -0.2, -1.55, -2.9];
   LINEAS_H.forEach(([n, nm], i) => {
     const c = colorOnda(nm), y = alturas[i];
-    rayo(new THREE.Vector3(-1.2, 0, 0), new THREE.Vector3(4.2, y, 0), c, 0.05);
+    const ys = 0.12 - i * 0.11, sale = new THREE.Vector3(-1.6 + 0.577 * (1.67 - ys), ys, 0);
+    rayo(entra, sale, c, 0.035); rayo(sale, new THREE.Vector3(4.42, y, 0.1), c, 0.055);
     const linea = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.1), new THREE.MeshBasicMaterial({ color: c }));
     linea.userData.propio = true; linea.position.set(5.6, y, 0.05); luz.add(linea);
     const t = etq(`${nm} nm`, 0.55, { borde: c }); t.position.set(8.6, y, 0); luz.add(t);
     est.lineas.push({ n, nm, y });
   });
-  [['Tubo con hidrógeno', -9, 3.5], ['Rendija', -5.6, -3.9], ['Prisma', -1.6, -2.6], ['Pantalla', 5.6, 4]].forEach(([t, x, y]) => { const e = etq(t, 0.55); e.position.set(x, y, 0); g.add(e); });
+  [['Tubo con hidrógeno', -9, 3.95], ['Rendija', -5.6, arriba + 0.5], ['Prisma', -1.6, 2.25], ['Pantalla', 5.6, 4.2]].forEach(([t, x, y]) => { const e = etq(t, 0.55); e.position.set(x, y, 0); g.add(e); });
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // por detrás la pantalla del espectro no dice nada
-  encuadrarVisible(app, g, [0.05, 0.1, 1]);
+  encuadrarVisible(app, g, [-0.12, 0.2, 1]);
 }
 function actEspectro(t) {
-  est.tubo.material.emissiveIntensity = est.encendido ? 0.85 + Math.sin(t * 9) * 0.1 : 0;
+  est.gas.emissiveIntensity = est.encendido ? 0.85 + Math.sin(t * 9) * 0.1 : 0;
+  est.gas.opacity = est.encendido ? 0.9 : 0.16; // apagado, el tubo queda transparente
 }
 function verLinea(l) {
   aviso(`Línea de ${l.nm} nm: la emite el electrón del hidrógeno al bajar del nivel ${l.n} al nivel 2.`, 'ok', 4200, { explica: true });
@@ -674,7 +667,7 @@ function elegirNivel(n) {
 function marcarNivel(sobre = 0) {
   if (!est.aros || !est.aros.elegido) return;
   est.aros.elegido.forEach((a, i) => { a.visible = est.z === 1 && i + 1 === est.nivel; });
-  est.aros.sobre.forEach((a, i) => { a.visible = i + 1 === sobre; });
+  est.aros.sobre.forEach((a, i) => { a.visible = i + 1 === sobre || !!est.seq && i + 1 === est.seq.a; }); // mientras salta, también se ve a dónde va
 }
 // nivel cuya órbita está bajo el puntero (0 = ninguno)
 const planoFrontal = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), enPlano = new THREE.Vector3();
@@ -778,6 +771,7 @@ function saltar(n, redibujar) {
   rotulo.userData.prio = 1; rotulo.visible = false;
   est.g.add(foton, rotulo);
   est.seq = { de: ni, a: n, sube, t: 0, foton, rotulo, alLlegar: redibujar };
+  marcarNivel();
   aviso(est.ultimo, 'info', 5000, { explica: true });
   if (redibujar) redibujar();
 }
@@ -809,16 +803,11 @@ function actSalto(dt) {
     if (q.alLlegar) q.alLlegar();
   }
 }
+// una onda corta con su punta de flecha: avanza hacia −x (actSalto la gira hacia donde va)
 function fotonMalla(c) {
-  const pts = [];
-  for (let i = 0; i <= 60; i++) { const x = (i / 60) * 2.4 - 1.2; pts.push(new THREE.Vector3(x, Math.sin(i / 60 * Math.PI * 6) * 0.25, 0)); }
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: c, linewidth: 2 }));
-  l.userData.propio = true;
+  const pts = Array.from({ length: 49 }, (_, i) => { const k = i / 48; return [k * 2.4 - 1.2, Math.sin(k * Math.PI * 8) * 0.34 * Math.sin(k * Math.PI), 0]; });
   const g = new THREE.Group();
-  const brillo = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.75 }));
-  brillo.scale.setScalar(0.22); brillo.userData.soloMat = true;
-  g.add(l, brillo);
+  g.add(propia(juntar([[manga(pts, 0.055, 6, 96)], [new THREE.ConeGeometry(0.17, 0.46, 14).rotateZ(Math.PI / 2), [-1.4, 0, 0]]]), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })));
   return g;
 }
 function actBohr(dt) {
@@ -886,9 +875,11 @@ function muestrear(n, l, m, N = 7000) {
   return { pos: pos.subarray(0, k * 3), col: colr.subarray(0, k * 3), r95 };
 }
 const QN = { n: 2, l: 1, m: 0 }; // números cuánticos elegidos
+const EJE = 5.7, ARRIBA_Y = new THREE.Vector3(0, 1, 0); // medio largo de los ejes
 function dibujarOrbital(app) {
   if (est.g) liberarGrupo(app, est.g);
   const g = lienzo({ vista: 'modelo', ...QN });
+  peanaOrbital(g, guardar);
   const { pos, col: cc, r95 } = muestrear(est.n, est.l, est.m);
   const esc = 5 / r95;
   const geo = new THREE.BufferGeometry();
@@ -896,38 +887,36 @@ function dibujarOrbital(app) {
   for (let i = 0; i < pos.length; i++) p2[i] = pos[i] * esc;
   geo.setAttribute('position', new THREE.BufferAttribute(p2, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cc), 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }));
   pts.userData.propio = true;
   g.add(pts);
   const nuc = new THREE.Mesh(GEO.esfera, matColor(col.proton)); nuc.scale.setScalar(0.16); g.add(nuc);
   // ejes
   const ejes = [['x', new THREE.Vector3(1, 0, 0), '#C8323C'], ['y', new THREE.Vector3(0, 0, -1), '#2E8B57'], ['z', new THREE.Vector3(0, 1, 0), '#1E5AA8']];
   ejes.forEach(([n, v, c]) => {
-    const pts2 = [v.clone().multiplyScalar(-6.5), v.clone().multiplyScalar(6.5)];
-    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts2), new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.5 }));
-    l.userData.propio = true; g.add(l);
-    const s = spriteTexto(n, 0.42, { color: c, tam: 60, contorno: '#FFFFFF' }); s.position.copy(v.clone().multiplyScalar(7)); g.add(s);
+    // una varilla delgada con su punta; la vertical baja hasta la peana
+    const desde = n === 'z' ? PIE_ORBITAL + 0.9 : -EJE, l = propia(juntar([[new THREE.CylinderGeometry(0.022, 0.022, EJE - desde, 6), [0, (EJE + desde) / 2, 0]], [new THREE.ConeGeometry(0.1, 0.34, 12), [0, EJE + 0.1, 0]]]), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.6 }));
+    l.quaternion.setFromUnitVectors(ARRIBA_Y, v); g.add(l);
+    const s = spriteTexto(n, 0.42, { color: c, tam: 60, contorno: '#FFFFFF' }); s.position.copy(v).multiplyScalar(EJE + 0.65); g.add(s);
   });
   const t = letrero(`Orbital ${nombreOrbital(est.n, est.l, est.m)} · n = ${est.n}, l = ${est.l}, m = ${est.m}`, 0.5);
-  t.position.set(0, 6.2, 0); g.add(t); est.titulo = t;
+  t.position.set(0, EJE + 1.45, 0); g.add(t); est.titulo = t; // sobre la letra del eje, sin que la varilla lo cruce
 }
 // doble rendija: los electrones llegan de a uno y entre todos dibujan franjas
 const MAXI = 2600;
 const SALE = 0.12; // fracción del viaje en que se ve cada electrón cuando no se mira la rendija: apenas asoma del cañón
 function rendija(app) {
   const g = lienzo({ vista: 'experimento', mirar: false, n: 0, acum: 0, vuelo: [], marca: null });
-  const canon = propia(new THREE.BoxGeometry(2.2, 1.2, 1.2), matColor('#6B7280')); canon.position.x = -9; g.add(canon);
-  for (const [y, alto] of [[2.5, 2.4], [0, 1.4], [-2.5, 2.4]]) { const m = propia(new THREE.BoxGeometry(0.35, alto, 2), matColor('#3A3F4A')); m.position.set(-3, y, 0); g.add(m); }
-  const placa = propia(new THREE.BoxGeometry(6.4, 7.4, 0.2), matColor('#1B2233')); placa.position.set(5.2, 0, -0.15); g.add(placa);
+  const arriba = montajeRendijas(g, guardar);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXI * 3), 3));
   geo.setDrawRange(0, 0);
   const puntos = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#7CF2A0', size: 0.11 }));
   puntos.userData.propio = true; puntos.frustumCulled = false; g.add(puntos); est.puntos = puntos;
   for (let i = 0; i < 12; i++) { const e = electron(0.12); e.visible = false; g.add(e); est.vuelo.push({ e, t: i / 12, y: i % 2 ? 0.95 : -0.95 }); }
-  [['Cañón de electrones', -9, 1.5], ['Dos rendijas', -3, 4.4], ['Pantalla (vista de frente)', 5.2, 4.4]].forEach(([t, x, y]) => { const s = etq(t, 0.55); s.position.set(x, y, 0); g.add(s); });
+  [['Cañón de electrones', -9.2, 1.45], ['Dos rendijas', -3, arriba + 0.5], ['Pantalla (vista de frente)', 5.2, 4.5]].forEach(([t, x, y]) => { const s = etq(t, 0.55); s.position.set(x, y, 0); g.add(s); });
   app.limitarGiro(new THREE.Vector3(0, 0, 1)); // la pantalla se mira de frente
-  encuadrar(app, [-10.9, -3.9, -0.8], [8.6, 4.9, 0.8], [0.02, 0.08, 1], 1.02);
+  encuadrar(app, [-11.1, -4.95, -1.2], [8.8, 5, 1.2], [-0.12, 0.2, 1], 1.02);
 }
 function caidaY() {
   if (est.mirar) { // sabiendo por dónde pasó: dos bandas, como harían unas bolitas
@@ -978,7 +967,7 @@ function cuantico(app) {
     antes: [texto('Desde 1926, con los aportes de <b>Schrödinger</b>, <b>Heisenberg</b> y <b>De Broglie</b>, el electrón ya no se describe en una órbita. Se habla de <b>orbitales</b>: zonas donde es más probable encontrarlo.')],
     dibujar: (a, v) => {
       if (v === 'experimento') rendija(a);
-      else { dibujarOrbital(a); encuadrar(a, [-3.5, -6.6, -1], [3.5, 7.2, 1], [0.6, 0.35, 1], 1.02); } // los ejes horizontales giran y tienen ancho de sobra
+      else { dibujarOrbital(a); encuadrar(a, [-3.5, PIE_ORBITAL - 0.1, -1], [3.5, EJE + 1.8, 1], [0.6, 0.3, 1], 1.02); } // los ejes horizontales giran y tienen ancho de sobra
     },
     extra: (caja, v) => {
       if (v === 'experimento') {
