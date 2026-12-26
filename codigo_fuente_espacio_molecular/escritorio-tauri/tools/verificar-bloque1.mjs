@@ -149,7 +149,7 @@ try {
     // 4) Formación de enlaces: la ficha no tapa la barra de abajo
     actual = `${tam} formación de enlaces`;
     await c.eval(jsIr('Enlace químico', 'Formación de enlaces (arrastrar átomos)'));
-    await c.eval(jsClicTexto('button.chip', 'H₂O'));
+    await c.eval(`__em3d.carrusel.elegir('H₂O')`);
     await esperar(2500);
     const tapa = await c.eval(`(()=>{
       const card=document.querySelector('.ficha-enlace'); if(!card||card.hidden) return { ficha:false };

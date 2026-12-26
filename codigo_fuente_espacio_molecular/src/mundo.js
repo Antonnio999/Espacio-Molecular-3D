@@ -5,7 +5,7 @@ import {
   contar, formulaTexto, nombreDe, masaMolar, tipoEnlace, EXPANDE, formulaVis, colorDe,
 } from './quimica.js';
 import {
-  GEO, MAT, matElemento, ponerCilindro, spriteTexto, cambiarTexto, texTexto, flecha, ponerFlecha,
+  GEO, MAT, matColor, matElemento, ponerCilindro, spriteTexto, cambiarTexto, texTexto, flecha, ponerFlecha,
   lineaPuntos, ponerLineaPuntos, estiloSimbolo,
 } from './graficos.js';
 import { cargaTexto, formulaHTML, num, sub } from './ui.js';
@@ -16,6 +16,7 @@ export const LIMITE = 45;
 export const ROTULO_ENLACE = 0.021; // alto del rótulo de un enlace, igual en pantalla a cualquier distancia
 const FACT_ORDEN = [1, 0.89, 0.8];
 const PASOS_HISTORIAL = 50; // deshacer y rehacer: hasta 50 pasos por sección (se vacían al cambiar de sección)
+const _RX = new THREE.Vector3(), _RY = new THREE.Vector3();
 const _d = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Vector3(), _u = new THREE.Vector3(), _g = new THREE.Quaternion();
 const QUIETO = 2e-4; // los pares dejan de acomodarse cuando ninguno se mueve más que esto
 const AIRE_FLECHA = 0.32; // aire entre la flecha del dipolo y lo más salido de la molécula
@@ -34,12 +35,15 @@ export function matFuerza(color) {
     transparent: true, depthWrite: false,
   });
 }
+const C_COMPARTIDO = '#18B4D8'; // el mismo celeste de los pares compartidos en Formación de enlaces
 const COL_FUERZA = { cov: '#18B4D8', ion: '#F07A2E' };
 const ESTILO_ROT = {
   ion: { color: '#B23A1E', fondo: 'rgba(255,244,238,0.95)', borde: '#F0A07A' },
   polar: { color: '#1E5AA8', fondo: 'rgba(238,245,255,0.95)', borde: '#9DB8E8' },
   apolar: { color: '#1F7A45', fondo: 'rgba(236,250,241,0.95)', borde: '#8FD0A8' },
 };
+// dos enlaces iguales (O–H y O–H del agua): con `pasoAPaso` el nombre se escribe una sola vez
+const mismoEnlace = (x, e) => textoEnlace(x).txt === textoEnlace(e).txt;
 export function textoEnlace(e) {
   if (e.t === 'ion') return { txt: 'iónico', k: 'ion' };
   const t = tipoEnlace(e.a.s, e.b.s);
@@ -59,6 +63,15 @@ const SEMILLAS = {
   4: [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]],
 };
 
+// n lugares alrededor de un átomo, lo más separados posible entre sí y de los ángulos ya ocupados
+function repartir(ocupa, n) {
+  if (!n) return [];
+  const T = Math.PI * 2, O = ocupa.map((g) => ((g % T) + T) % T).sort((x, y) => x - y);
+  if (!O.length) return Array.from({ length: n }, (_, i) => Math.PI / 4 + i * T / n);
+  const H = O.map((g, i) => ({ g, ancho: (i + 1 < O.length ? O[i + 1] : O[0] + T) - g, n: 0 }));
+  for (let i = 0; i < n; i++) H.reduce((m, x) => (x.ancho / (x.n + 1) > m.ancho / (m.n + 1) + 1e-6 ? x : m)).n++;
+  return H.flatMap((x) => Array.from({ length: x.n }, (_, i) => x.g + x.ancho * (i + 1) / (x.n + 1)));
+}
 export class Mundo {
   constructor(app, opt = {}) {
     this.app = app;
@@ -68,6 +81,10 @@ export class Mundo {
     this.sig = 1;
     this.rep = opt.rep || 'kit';
     this.ver = { simbolos: true, nombres: false, polaridad: false, electrones: false, auto: true, rotulos: false, fuerza: false, ...(opt.ver || {}) };
+    // Enlace covalente e iónico, donde se cuentan los electrones: un rótulo por tipo de enlace, y los pares libres y los electrones
+    // sin pareja repartidos alrededor de su átomo en el plano que se mira de frente (`frente`), para que se vean todos
+    this.matPar = opt.parDe ? matColor(opt.parDe) : MAT.par;
+    this.pasoAPaso = !!opt.pasoAPaso; this.frente = opt.frente || new THREE.Quaternion();
     this.t = 0;
     this.editable = opt.editable !== false;
     this.escalaPaso = opt.escalaPaso || 1; // tamaño de cada paso del reacomodo (1 = normal; menos = los átomos se acomodan despacio)
@@ -245,7 +262,8 @@ export class Mundo {
     const cb = this.compDe(b);
     const hacia = _d.subVectors(b.p, a.p).normalize().clone();
     if (hacia.lengthSq() < 0.5) hacia.set(1, 0, 0);
-    const libre = !this.ver.auto; // geometría libre: se respeta la dirección en que el usuario acercó el átomo
+    // geometría libre: se respeta la dirección en que el usuario acercó el átomo. Paso a paso, también entre iones y en el primer enlace
+    const libre = !this.ver.auto || (this.pasoAPaso && (tipo === 'ion' || !a.enl.length));
     let da = libre ? hacia : this.dirLibre(a, hacia);
     if (libre) {
       // si en esa dirección ya hay otro vecino, se usa la dirección opuesta (así se arman cadenas en línea recta)
@@ -259,7 +277,7 @@ export class Mundo {
         da = mejor.clone();
       }
     }
-    const L = tipo === 'ion' ? radioIon(a.s) + radioIon(b.s) : (radioCov(a.s) + radioCov(b.s));
+    const L = tipo === 'ion' ? this._largoIon(a, b) : (radioCov(a.s) + radioCov(b.s));
     const db = libre ? da.clone().negate() : this.dirLibre(b, da.clone().negate());
     const q = new THREE.Quaternion().setFromUnitVectors(db, da.clone().negate());
     const destino = a.p.clone().addScaledVector(da, L);
@@ -315,8 +333,10 @@ export class Mundo {
     return ex.map((v, i) => ({ v, tipo: i < lp ? 'par' : 'libre' }));
   }
 
+  // paso a paso, la distancia va con el tamaño dibujado: si no, dos iones que se atraen terminaban más lejos que al empezar
+  _largoIon(a, b) { return this.pasoAPaso ? (this._radioDe(a, true) + this._radioDe(b, true)) * 1.5 : radioIon(a.s) + radioIon(b.s); }
   largo(e) {
-    if (e.t === 'ion') return radioIon(e.a.s) + radioIon(e.b.s);
+    if (e.t === 'ion') return this._largoIon(e.a, e.b);
     return (radioCov(e.a.s) + radioCov(e.b.s)) * FACT_ORDEN[Math.min(e.o, 3) - 1];
   }
 
@@ -426,7 +446,7 @@ export class Mundo {
       let covCerca = vecCov.get(x).has(y);
       if (!covCerca) for (const z of vecCov.get(x)) if (vecCov.get(z).has(y)) { covCerca = true; break; }
       if (covCerca) continue;
-      if (mismoSigno) R = (radioIon(x.s) + radioIon(y.s)) * 1.35;
+      if (mismoSigno) R = this.pasoAPaso ? (this.radio(x) + this.radio(y)) * 1.6 : (radioIon(x.s) + radioIon(y.s)) * 1.35;
       else {
         const vx = vec.get(x);
         if (vx.has(y)) continue;
@@ -557,8 +577,10 @@ export class Mundo {
   }
 
   /* ---------- visuales ---------- */
-  radio(a) {
-    const ion = a.q !== 0;
+  radio(a) { return this._radioDe(a, a.q !== 0); }
+  _radioDe(a, conCarga) {
+    // en el OH⁻ el oxígeno conserva su tamaño de átomo unido: con el de ion suelto taparía el par que comparte
+    const ion = conCarga && !(this.pasoAPaso && a.enl.some((e) => e.t === 'cov'));
     if (this.rep === 'compacto') return ion ? radioIon(a.s) : radioVdw(a.s);
     if (this.rep === 'varillas') return 0.15;
     const base = ion ? 0.12 + 0.42 * radioIon(a.s) : 0.16 + 0.42 * radioCov(a.s);
@@ -570,7 +592,7 @@ export class Mundo {
     e.rot = null; e.nube = null;
     // rótulo con el tipo de enlace y nube de atracción (se usan en Enlace químico)
     const enRed = e.red && (e.a.fijo || e.b.fijo); // en las redes cristalinas serían demasiados rótulos
-    if (this.ver.rotulos && !enRed) {
+    if (this.ver.rotulos && !enRed && !(this.pasoAPaso && this.enlaces.some((x) => x !== e && x.rot && mismoEnlace(x, e)))) {
       const { txt, k } = textoEnlace(e);
       e.rot = spriteTexto(txt, ROTULO_ENLACE, { ...ESTILO_ROT[k], tam: 44, peso: 900, padding: 14, depthTest: false, orden: 16 });
       e.rot.material.sizeAttenuation = false; // mismo tamaño en pantalla aunque se acerque la cámara
@@ -599,8 +621,9 @@ export class Mundo {
         e.g.add(m);
       }
     }
-    if (this.rep === 'lewis') {
-      for (let k = 0; k < 2 * n; k++) { const d = new THREE.Mesh(GEO.esferaB, MAT.electron); d.scale.setScalar(0.07); d.userData.punto = true; if (this.lotes) molde(d); e.g.add(d); }
+    const pares = this.ver.pares && this.rep === 'kit'; // los electrones compartidos también se ven sobre la varilla
+    if (this.rep === 'lewis' || pares) {
+      for (let k = 0; k < 2 * n; k++) { const d = new THREE.Mesh(GEO.esferaB, pares ? matColor(C_COMPARTIDO, { emissive: new THREE.Color(C_COMPARTIDO), emissiveIntensity: 0.4 }) : MAT.electron); d.scale.setScalar(pares ? 0.085 : 0.07); d.userData.punto = true; if (this.lotes) molde(d); e.g.add(d); }
     }
   }
 
@@ -623,22 +646,55 @@ export class Mundo {
       e.nube.material.uniforms.a.value = (e.t === 'ion' ? 0.42 : 0.55) * (0.85 + 0.15 * Math.sin(this.t * 3 + e.id)) * crece;
     }
     if (e.rot) {
-      // el rótulo va al lado del enlace, hacia afuera de la molécula, sin tapar los átomos
-      const vista = _e.subVectors(cam.position, pa).normalize();
-      const lado = new THREE.Vector3().crossVectors(dir, vista);
-      if (lado.lengthSq() < 1e-4) lado.set(0, 1, 0);
-      lado.normalize();
-      const cen = e.a.comp ? this.centroComp(e.a.comp) : pa;
-      const mid = pa.clone().lerp(pb, 0.5);
-      if (lado.dot(_c.subVectors(mid, cen)) < 0) lado.negate();
       const sala = this.app.letraSala || 1; // en el Modo docente se lee desde el fondo de la sala
-      e.rot.scale.copy(e.rot.userData.base).multiplyScalar(sala);
-      e.rot.position.copy(mid).addScaledVector(lado, 0.3 * sala);
+      const alto = e.rot.userData.base.y * cam.projectionMatrix.elements[5] * innerHeight / 2; // en píxeles: en el celular vertical quedaba en la mitad
+      e.rot.scale.copy(e.rot.userData.base).multiplyScalar(sala * (this.pasoAPaso ? Math.max(1.3, 22 / alto) : 1));
+      if (this.pasoAPaso) this._rotuloLibre(e, cam);
+      else {
+        // el rótulo va al lado del enlace, hacia afuera de la molécula, sin tapar los átomos
+        const vista = _e.subVectors(cam.position, pa).normalize();
+        const lado = new THREE.Vector3().crossVectors(dir, vista);
+        if (lado.lengthSq() < 1e-4) lado.set(0, 1, 0);
+        lado.normalize();
+        const cen = e.a.comp ? this.centroComp(e.a.comp) : pa;
+        const mid = pa.clone().lerp(pb, 0.5);
+        if (lado.dot(_c.subVectors(mid, cen)) < 0) lado.negate();
+        e.rot.position.copy(mid).addScaledVector(lado, 0.3 * sala);
+      }
       // si el enlace se ve muy corto en pantalla (cámara lejos), el rótulo se oculta para no amontonar textos
       const na = pa.clone().project(cam), nb = pb.clone().project(cam);
       const largoPantalla = Math.hypot((na.x - nb.x) * cam.aspect, na.y - nb.y);
-      e.rot.visible = crece > 0.6 && largoPantalla > 0.12;
+      e.rot.visible = crece > 0.6 && (this.pasoAPaso || largoPantalla > 0.12);
     }
+  }
+  // Un solo rótulo por tipo de enlace: se escribe hacia afuera, junto a cualquiera de los enlaces iguales y del lado donde no
+  // cae sobre un átomo, un electrón ni otro rótulo. Se queda donde está mientras siga despejado: al girar no salta de un lado a otro
+  _rotuloLibre(e, cam) {
+    const der = _RX.set(1, 0, 0).applyQuaternion(cam.quaternion), arr = _RY.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    const bolas = [];
+    for (const a of this.atomos) { bolas.push([a.p.dot(der), a.p.dot(arr), this.radio(a)]); for (const d of a.dots.children) bolas.push([d.position.dot(der), d.position.dot(arr), 0.1]); }
+    for (const x of this.enlaces) if (x.t === 'cov') for (const k of [0.35, 0.65]) bolas.push([THREE.MathUtils.lerp(x.a.p.dot(der), x.b.p.dot(der), k), THREE.MathUtils.lerp(x.a.p.dot(arr), x.b.p.dot(arr), k), 0.12]);
+    const otros = this.enlaces.filter((x) => x !== e && x.rot && x.rot.visible && x.rotCaja).map((x) => x.rotCaja);
+    const probar = ([f, sg, corre, aire]) => { // corre y aire: cuánto se desliza a lo largo del enlace y cuánto se aparta, para dejar libre un par de electrones
+      const pa = f.a.p, pb = f.b.p, x0 = (pa.dot(der) + pb.dot(der)) / 2, y0 = (pa.dot(arr) + pb.dot(arr)) / 2;
+      let ux = pb.dot(der) - pa.dot(der), uy = pb.dot(arr) - pa.dot(arr); const L = Math.hypot(ux, uy); if (L < 1e-3) { ux = 1; uy = 0; } else { ux /= L; uy /= L; }
+      const sx = -uy * sg, sy = ux * sg, lejos = THREE.MathUtils.lerp(0.24, Math.max(this.radio(f.a), this.radio(f.b)) + 0.12, Math.abs(sy)) + aire;
+      const cx = 0.5 - 0.5 * THREE.MathUtils.clamp(sx * 1.5, -1, 1), cy = 0.5 - 0.5 * THREE.MathUtils.clamp(sy * 1.5, -1, 1);
+      const pos = pa.clone().lerp(pb, 0.5).addScaledVector(der, sx * lejos + ux * corre).addScaledVector(arr, sy * lejos + uy * corre);
+      const d = pos.distanceTo(cam.position), w = e.rot.scale.x * d, alto = e.rot.scale.y * d, x = x0 + sx * lejos + ux * corre - cx * w, y = y0 + sy * lejos + uy * corre - cy * alto;
+      const caja = [x, y, x + w, y + alto];
+      let choca = bolas.reduce((k, [bx, by, r]) => k + Math.max(0, r + 0.05 - Math.hypot(bx - THREE.MathUtils.clamp(bx, caja[0], caja[2]), by - THREE.MathUtils.clamp(by, caja[1], caja[3]))), (Math.abs(corre) + aire) * 0.01);
+      // y tampoco se sale de la pantalla
+      _w.copy(pos).project(cam); const an = e.rot.scale.x * cam.projectionMatrix.elements[0], iz = _w.x - cx * an;
+      choca += (Math.max(0, iz + an - 0.97) + Math.max(0, -0.97 - iz)) * d;
+      for (const o of otros) choca += Math.max(0, Math.min(caja[2], o[2]) - Math.max(caja[0], o[0])) * Math.max(0, Math.min(caja[3], o[3]) - Math.max(caja[1], o[1])) * 4;
+      return { f, sg, corre, aire, pos, cx, cy, caja, choca };
+    };
+    const iguales = this.enlaces.filter((x) => x === e || mismoEnlace(x, e));
+    let m = e.rotEn && iguales.includes(e.rotEn[0]) ? probar(e.rotEn) : null;
+    if (!m || m.choca > 0.015) for (const f of iguales) for (const aire of [0, 0.3]) for (const corre of [0, 0.4, -0.4, 0.8, -0.8]) for (const sg of [1, -1]) { const p = probar([f, sg, corre, aire]); if (!m || p.choca < m.choca - 0.02) m = p; }
+    e.rotEn = [m.f, m.sg, m.corre, m.aire]; e.rotCaja = m.caja;
+    e.rot.center.set(m.cx, m.cy); e.rot.position.copy(m.pos);
   }
 
   _posEnlace(e, cam) {
@@ -646,9 +702,9 @@ export class Mundo {
     if (!e.g.visible) return;
     const pa = e.a.p, pb = e.b.p;
     if (e.aparece !== undefined && e.aparece < 1) e.aparece = Math.min(1, e.aparece + (this._dt || 0.016) * 2.2);
-    const crece = e.aparece === undefined ? 1 : e.aparece * e.aparece * (3 - 2 * e.aparece);
-    if (e.rot || e.nube) this._posFuerza(e, cam, crece);
-    if (e.t === 'ion') { const lp = e.g.children.find(m => m.isGroup); ponerLineaPuntos(lp, pa, pb, this.radio(e.a) * 0.9, this.radio(e.b) * 0.9); lp.scale.setScalar(1); lp.children.forEach((m, i) => { m.visible = i / lp.children.length <= crece; }); return; }
+    const avance = e.aparece === undefined ? 1 : e.aparece * e.aparece * (3 - 2 * e.aparece);
+    if (e.rot || e.nube) this._posFuerza(e, cam, avance);
+    if (e.t === 'ion') { const lp = e.g.children.find(m => m.isGroup); ponerLineaPuntos(lp, pa, pb, this.radio(e.a) * 0.9, this.radio(e.b) * 0.9); lp.scale.setScalar(1); lp.children.forEach((m, i) => { m.visible = i / lp.children.length <= avance; }); return; }
     if (this.rep === 'compacto') { e.g.children.forEach(m => { if (m.userData.palito) m.visible = false; }); return; }
     _d.subVectors(pb, pa);
     const L = _d.length() || 1e-6;
@@ -661,16 +717,24 @@ export class Mundo {
     const offs = n === 1 ? [0] : n === 2 ? [-sep, sep] : [-sep, 0, sep];
     const sticks = e.g.children.filter(m => m.userData.palito);
     const lewis = rep === 'lewis';
+    const puntos = lewis || this.ver.pares ? e.g.children.filter(m => m.userData.punto) : [];
+    const alOjo = puntos.length && !lewis ? _u.subVectors(cam.position, pa).addScaledVector(dir, -_u.dot(dir)).normalize().clone() : null;
     for (let k = 0; k < (lewis ? 1 : n); k++) {
+      const crece = k < n - 1 ? 1 : avance; // en un enlace doble o triple crece solo el par nuevo
       const oa = pa.clone().addScaledVector(perp, offs[k] ?? 0), ob = pb.clone().addScaledVector(perp, offs[k] ?? 0);
       const mid = oa.clone().lerp(ob, 0.5);
       ponerCilindro(sticks[2 * k], oa, crece < 1 ? oa.clone().lerp(mid, Math.max(0.02, crece)) : mid, r);
       ponerCilindro(sticks[2 * k + 1], crece < 1 ? ob.clone().lerp(mid, Math.max(0.02, crece)) : mid, ob, r);
       sticks[2 * k].visible = sticks[2 * k + 1].visible = true;
+      // el par compartido: cada electrón sale de su átomo y los dos se encuentran en el medio, por delante de la varilla
+      if (alOjo) [[oa, 1, e.a], [ob, -1, e.b]].forEach(([o, sg, x], i) => {
+        const m = puntos[2 * k + i]; if (!m) return;
+        const ini = this.radio(x) + 0.1, fin = L / 2 + (this.radio(e.a) - this.radio(e.b)) * 0.5 * sg - 0.1;
+        m.position.copy(o).addScaledVector(dir, sg * (ini + (fin - ini) * crece)).addScaledVector(alOjo, r + 0.05);
+      });
     }
     if (lewis) {
       for (let k = 1; k < n; k++) { sticks[2 * k].visible = sticks[2 * k + 1].visible = false; }
-      const puntos = e.g.children.filter(m => m.userData.punto);
       const w = this._perp(e, dir, null); // fijos al enlace: no giran con la cámara
       const mid = pa.clone().lerp(pb, 0.5);
       puntos.forEach((m, i) => {
@@ -703,7 +767,7 @@ export class Mundo {
       while (a.dots.children.length) a.dots.remove(a.dots.children[0]);
       if (!(this.ver.electrones || this.rep === 'lewis')) continue;
       const { lp, libres } = this.electrones(a);
-      for (let i = 0; i < lp * 2; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.par); m.scale.setScalar(0.07); if (this.lotes) molde(m); a.dots.add(m); }
+      for (let i = 0; i < lp * 2; i++) { const m = new THREE.Mesh(GEO.esferaB, this.matPar); m.scale.setScalar(0.07); if (this.lotes) molde(m); a.dots.add(m); }
       for (let i = 0; i < libres; i++) { const m = new THREE.Mesh(GEO.esferaB, MAT.libre); m.scale.setScalar(0.085); if (this.lotes) molde(m); a.dots.add(m); }
     }
   }
@@ -761,9 +825,32 @@ export class Mundo {
     });
     return E.lista;
   }
+  // a.socios (opcional): [[átomo, pares o electrones]] con los que se va a unir; sus electrones sin pareja ya miran hacia ellos
+  _electronesDeFrente(a, r, D) {
+    const der = _RX.set(1, 0, 0).applyQuaternion(this.frente), arr = _RY.set(0, 1, 0).applyQuaternion(this.frente);
+    const hacia = (x) => { _d.subVectors(x.p, a.p); const u = _d.dot(der), v = _d.dot(arr); return Math.hypot(u, v) > 0.25 * _d.length() ? Math.atan2(v, u) : null; };
+    const { lp, libres } = this.electrones(a), ocupa = a.enl.map((e) => hacia(otro(e, a))).filter((g) => g !== null), solos = [], viaja = [];
+    for (const [x, n] of a.socios || []) {
+      const e = a.enl.find((f) => otro(f, a) === x), quedan = n - (e ? e.o : 0), g = hacia(x);
+      if (g !== null) for (let k = 0; k < quedan && solos.length < libres; k++) { viaja.push(!!a.enViaje && x === a.haciaDonde); solos.push(g + (e ? (k % 2 ? -0.62 : 0.62) : (k - (quedan - 1) / 2) * 0.55)); }
+    }
+    ocupa.push(...solos);
+    const sinLugar = libres - solos.length, van = repartir(ocupa, lp + sinLugar);
+    const meta = [...van.slice(0, lp), ...solos, ...van.slice(lp)];
+    // al cambiar algo, cada uno se corre a su lugar nuevo por el camino corto
+    const k = 1 - Math.exp(-(this._dt || 0.016) * 9), A = a.angulos && a.angulos.length === meta.length ? a.angulos : null;
+    a.angulos = meta.map((g, i) => { if (!A) return g; const d = Math.atan2(Math.sin(g - A[i]), Math.cos(g - A[i])); return A[i] + d * k; });
+    let j = 0;
+    a.angulos.forEach((g, i) => {
+      const cs = Math.cos(g), sn = Math.sin(g);
+      for (const s of i < lp ? [0.085, -0.085] : [0]) { const m = D[j++]; if (!m) continue; m.visible = !viaja[i - lp]; // el que va volando no se dibuja también en su átomo
+        m.position.copy(a.p).addScaledVector(der, cs * (r + 0.16) - sn * s).addScaledVector(arr, sn * (r + 0.16) + cs * s); }
+    });
+  }
   _posElectrones(a, r) {
     const D = a.dots.children;
     if (!D.length) return;
+    if (this.pasoAPaso) { this._electronesDeFrente(a, r, D); return; }
     let k = 0;
     for (const d of this.paresFijos(a)) {
       for (const s of d.tipo === 'par' ? [0.085, -0.085] : [0]) { const m = D[k++]; if (m) m.position.copy(a.p).addScaledVector(d.v, r + 0.18).addScaledVector(d.w, s); }

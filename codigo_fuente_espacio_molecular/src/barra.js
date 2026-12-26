@@ -133,6 +133,8 @@ export function barraEnUnaFila(app) {
     if (app.compacto()) tomar('.rp-vel').forEach((f) => f());
     const cola = [...tomar('.rp-vel'), ...tomar('.interr'), () => d.classList.add('corta'), ...tomar('.btn:not(.primario)'), ...tomar('.contador, .chips, select, input, .term-barra, [data-dock]:not([data-junto])'), ...tomar('.seg'), ...tomar('.rp-b:not(.rp-vel)'), () => d.classList.add('solo-n'), ...(fijo ? [] : tomar('[data-junto]'))];
     for (const f of cola) { if (cabe(d)) break; f(); }
+    // con cinco pasos en el celular vertical el nombre quedaba en «Áto…»: mejor solo los números (la frase de la escena dice qué pasa)
+    if (VERTICAL.matches && [...d.querySelectorAll('.rp-t')].some((t) => seVe(t) && t.scrollWidth > t.clientWidth + 1)) d.classList.add('solo-n');
   }
   // sin separadores al principio, al final ni dos seguidos
   function ordenarSeparadores(d) {

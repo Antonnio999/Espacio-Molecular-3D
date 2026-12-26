@@ -204,7 +204,7 @@ export function deslizable(barra) {
 // Con «Leer» en resumen o cerrado, lo que una sección contesta en su línea de estado o de resultado no se vería.
 // Si la persona acaba de tocar algo (y no el reproductor, que va contando solo), esa respuesta sale también sobre la barra.
 export function respuestasALaVista(app) {
-  const LINEA = '.nota-estado[role="status"], .resultado, .tb-aviso';
+  const LINEA = '.nota-estado[role="status"], .resultado:not([data-escena]), .tb-aviso'; // data-escena: la frase de la escena ya lo cuenta
   const seccionDe = () => `${app.modoId}/${app.subId}`;
   let toque = 0, donde = '', x = 0, y = 0;
   const anota = (e) => {
@@ -509,7 +509,7 @@ if (typeof window.addEventListener === 'function') {
 }
 
 /* ---------- carrusel compacto: ◀ H₂O · 6 de 8 ▶, con cuadrícula de miniaturas y teclas , y . ---------- */
-export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opciones', vacio = 'Elija', unidad = 'opciones', compacta = false }) {
+export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opciones', vacio = 'Elija', unidad = 'opciones', compacta = false, repite = false }) {
   let actual = valor;
   const idx = () => items.findIndex(i => i.id === actual);
   const mini = h('span', { class: 'cr-mini', 'aria-hidden': 'true' }), nom = h('b', { class: 'cr-nom' }), cnt = h('small', { class: 'cr-cnt' });
@@ -517,8 +517,8 @@ export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opci
   const sig = h('button', { class: 'cr-f', 'aria-label': 'Siguiente', title: 'Siguiente (tecla .)', html: IC.der, onclick: () => paso(1) });
   const centro = h('button', { class: 'cr-c', title: 'Ver todas' }, mini, h('span', { class: 'cr-t' }, nom, cnt));
   const rejilla = h('div', { class: 'ventanita cr-rejilla' + (compacta ? ' compacta' : ''), role: 'listbox', 'aria-label': etiqueta, hidden: true },
-    ...items.map(it => h('button', { class: 'cr-op', role: 'option', 'data-id': it.id, title: it.corto ? it.t : null, 'aria-label': it.corto ? it.t : null, onclick: () => { cerrarVentanitas(); elegir(it.id); } },
-      compacta ? null : h('span', { class: 'cr-op-m', html: it.mini || '' }), h('b', {}, it.corto || it.t), it.sub ? h('small', {}, it.sub) : null)));
+    ...items.flatMap((it, i) => [it.grupo && it.grupo !== (items[i - 1] || {}).grupo ? h('div', { class: 'cr-g', role: 'presentation' }, it.grupo.t) : null, h('button', { class: 'cr-op', role: 'option', 'data-id': it.id, title: it.corto ? it.t : null, 'aria-label': it.corto ? it.t : null, onclick: () => { cerrarVentanitas(); elegir(it.id); } },
+      compacta ? null : h('span', { class: 'cr-op-m', html: it.mini || '' }), h('b', {}, it.corto || it.t), it.sub ? h('small', {}, it.sub) : null)]));
   rejilla.style.setProperty('--n', String(Math.min(4, items.length)));
   ventanita(centro, rejilla);
   const el = h('div', { class: 'carrusel', role: 'group', 'aria-label': etiqueta }, ant, centro, sig, rejilla);
@@ -527,11 +527,13 @@ export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opci
     mini.innerHTML = it ? (it.mini || '') : '';
     mini.hidden = !it || !it.mini;
     nom.textContent = it ? it.t : vacio;
-    cnt.textContent = it ? `${i + 1} de ${items.length}` : `${items.length} ${unidad}`;
+    const g = it && it.grupo ? items.filter((x) => x.grupo === it.grupo) : items; // con grupos: «Binaria · 2 de 5»
+    cnt.textContent = it ? `${g.indexOf(it) + 1} de ${g.length}` : `${items.length} ${unidad}`;
+    if (it && it.grupo) cnt.prepend(h('span', { class: 'cr-cat' }, `${it.grupo.corto} · `)); // acostado no cabe y se omite
     rejilla.querySelectorAll('.cr-op').forEach(b => b.setAttribute('aria-selected', String(b.dataset.id === String(actual))));
   }
   function elegir(id, avisar = true) {
-    if (id === actual) return;
+    if (id === actual && !(repite && avisar)) return; // repite: tocar el mismo lo arma de nuevo
     actual = id; pintar();
     if (avisar && alCambiar) alCambiar(id);
   }
@@ -827,9 +829,10 @@ export function crearAnuncios(app) {
   caja.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirCaja(false); btn.focus({ preventScroll: true }); } });
 
   anuncios = {
-    guia(html, detalle = '') {
+    // sigue: es el paso siguiente de una misma explicación (si la persona la cerró, no vuelve a salir sola)
+    guia(html, detalle = '', sigue = false) {
       const g = cola.guia; // la misma indicación no parte de nuevo
-      if (!g || g.html !== html || g.detalle !== detalle) cola.guia = { tipo: 'guia', html, detalle };
+      if (!g || g.html !== html || g.detalle !== detalle) cola.guia = { tipo: 'guia', html, detalle, sigue, ...(sigue && g && g.sigue ? { cerrado: g.cerrado, pedido: g.pedido } : null) };
       pintar();
     },
     // La escena pide una pregunta (casi siempre al terminar una animación): se agrega a la lista y el botón da un pulso.

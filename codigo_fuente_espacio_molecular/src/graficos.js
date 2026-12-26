@@ -78,6 +78,7 @@ let temaId = 'claro', tema3d = TEMA3D.claro;
 export function ponerTema3D(id) { temaId = TEMA3D[id] ? id : 'claro'; tema3d = TEMA3D[temaId]; limpiarTexturasTexto(); }
 export function temaActual() { return temaId; }
 export function tema3D() { return tema3d; }
+export const colorPar = () => (tema3d.oscuro ? '#C9D6F2' : '#24324A'); // electrones de un átomo en Enlace químico: sobre un fondo oscuro el azul casi no se veía
 export const colorLetrero = (opt) => estiloLetrero(opt, tema3d);
 
 // Texto como sprite (siempre mira a la cámara): letra con un halo fino, sin caja ni borde.

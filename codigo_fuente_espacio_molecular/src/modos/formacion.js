@@ -2,17 +2,18 @@
 // Fuerzas con flechas, electrones de valencia siempre visibles (la capa mira a la cámara) y enlaces que se forman y se rompen.
 // En vez de avisos flotantes hay una ficha fija con los datos del par que se está moviendo (precalculados) y un historial corto.
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo, panelALaVista, aviso } from '../ui.js';
+import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo, panelALaVista, aviso, carrusel, controlesPantalla } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, radioCov, colorDe, tintaSobre, contar, formulaTexto, nombreDe, mcd, infoMol } from '../quimica.js';
-import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha } from '../graficos.js';
+import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha, colorPar } from '../graficos.js';
 import { paletaElementos, SIMBOLOS_PALETA } from '../panel_lab.js';
-import { cajaMinima } from './comun.js';
+import { cajaMinima, miniAtomos } from './comun.js';
+import { FORMACION, CATEGORIAS } from '../enlace_formacion.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { rotulo, esDeshacer, esRehacer } from '../plataforma.js';
 
 const MAX_ATOMOS = 24;
 const T_SEATRAEN = 2.6; // segundos en que se dibuja la atracción entre los iones recién formados
-const C_PROPIO = '#1B2333', C_GANADO = '#E0A200', C_COMP = '#18B4D8', C_ATRAE = '#1F9E4D', C_REPELE = '#D64545';
+const C_GANADO = '#E0A200', C_COMP = '#18B4D8', C_ATRAE = '#1F9E4D', C_REPELE = '#D64545';
 const C_ANILLO = { libre: '#8C97AB', falta: '#D08A00', completo: '#1F9E4D', noble: '#5AA6C8', metal: '#C9A227' };
 
 /* ================= tabla precalculada: todos los pares de elementos de la paleta ================= */
@@ -113,7 +114,7 @@ function deshacer() {
   const f = pila.pop();
   if (!f) { sinNada('No hay nada que deshacer.'); return; }
   futuro.push(foto()); if (futuro.length > PASOS) futuro.shift();
-  restaurar(f);
+  restaurar(f); sinEjemplo();
   anotar('Se deshizo el último cambio.');
   refrescar();
 }
@@ -121,7 +122,7 @@ function rehacer() {
   const f = futuro.pop();
   if (!f) { sinNada('No hay nada que rehacer.'); return; }
   pila.push(foto()); if (pila.length > PASOS) pila.shift();
-  restaurar(f);
+  restaurar(f); sinEjemplo();
   anotar('Se rehizo el cambio.');
   refrescar();
 }
@@ -143,6 +144,7 @@ function crearAtomo(s, p) {
   return a;
 }
 function borrarAtomo(a) {
+  sinEjemplo();
   [...a.enl].forEach(e => soltarEnlace(e));
   grupo.remove(a.g);
   a.anillo.geometry.dispose(); a.anillo.material.dispose(); a.nube.material.dispose(); a.etq.material.dispose();
@@ -293,12 +295,12 @@ function dibujar(fuerzas, dt) {
     a.capa.quaternion.copy(cam.quaternion);
     a.fase += dt * 0.35;
     const total = opc.electrones ? Math.max(0, c.anillo) : 0;
-    while (a.elec.length < total) { const m = new THREE.Mesh(GEO.esferaB, matColor(C_PROPIO)); m.scale.setScalar(0.09); a.capa.add(m); a.elec.push(m); }
+    while (a.elec.length < total) { const m = new THREE.Mesh(GEO.esferaB, matColor(colorPar())); m.scale.setScalar(0.09); a.capa.add(m); a.elec.push(m); }
     while (a.elec.length > total) a.capa.remove(a.elec.pop());
     a.elec.forEach((m, i) => {
       const ang = a.fase + (i / total) * Math.PI * 2;
       m.position.set(Math.cos(ang) * a.rv, Math.sin(ang) * a.rv, 0.02);
-      m.material = matColor(i >= total - a.gano ? C_GANADO : C_PROPIO);
+      m.material = matColor(i >= total - a.gano ? C_GANADO : colorPar());
     });
     const est = estadoAtomo(a);
     if (est !== a.est) { a.est = est; a.anillo.material.color.set(C_ANILLO[est]); }
@@ -371,7 +373,7 @@ function frasePar(a, b, est) {
 }
 function tarjeta() {
   const T = ui.card; if (!T) return;
-  const fila = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  const fila = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   const chip = (s) => `<span class="fe-s" style="--c:${colorDe(s)};color:${tintaSobre(colorDe(s))}">${s}</span>`;
   const solo = hover && !arrastre ? hover : (!foco && atomos.length === 1 ? atomos[0] : null);
   let html;
@@ -386,7 +388,7 @@ function tarjeta() {
     else {
       const { a, b } = f, P = par(a.s, b.s), [k, txt] = estadoPar(a, b), oculto = !opc.tipo;
       html = `<div class="fe-cab">${chip(a.s)}<span class="fe-linea"></span>${chip(b.s)}<span class="fe-est e-${k}">${txt}</span></div>
-      <dl>${fila('Enlace', oculto ? '🔒 oculto (véalo en Ver)' : P.nombreT)}${fila('Δ electroneg.', P.dEN != null ? num(P.dEN) : '—')}${P.t !== 'nada' && !oculto ? fila('Electrones', P.elec) : ''}${P.dist ? fila('Distancia', `≈ ${P.dist} pm`) : ''}${P.formula ? fila('Compuesto', `${subTxt(P.formula)}${P.nombreC ? ' · ' + P.nombreC : ''}`) : ''}</dl>
+      <dl>${fila('Enlace', oculto ? '🔒 véalo en «Capas»' : P.nombreT)}${fila('Δ electroneg.', P.dEN != null ? num(P.dEN) : '—')}${P.t !== 'nada' && !oculto ? fila('Electrones', P.elec) : ''}${P.dist ? fila('Distancia', `≈ ${P.dist} pm`) : ''}${ejActual && ejActual.nombre ? fila('Compuesto', `${ejActual.f} · ${ejActual.nombre}`) : P.formula ? fila('Compuesto', `${subTxt(P.formula)}${P.nombreC ? ' · ' + P.nombreC : ''}`) : ''}</dl>
       <p class="fe-frase">${frasePar(a, b, k)}</p>`;
     }
   }
@@ -463,6 +465,7 @@ function terminarColocar() { colocando = null; marcar(-1); quitarFantasma(); if 
 function dejar(p) {
   guardar();
   const a = crearAtomo(colocando.s, p);
+  sinEjemplo();
   const cerca = atomos.filter(x => x !== a).sort((x, y) => x.p.distanceTo(a.p) - y.p.distanceTo(a.p))[0];
   foco = cerca ? { a: cerca, b: a } : null;
   terminarColocar();
@@ -540,12 +543,39 @@ function cajaTrabajo() {
 const verTodo = (dir) => app.encuadrarLibre(cajaTrabajo(), dir, AIRE);
 
 /* ---------- panel ---------- */
-function ejemplo(L) {
-  guardar(); limpiarTodo();
-  L.forEach((s, i) => crearAtomo(s, new THREE.Vector3((i - (L.length - 1) / 2) * 3.2, 0, 0)));
-  foco = atomos.length > 1 ? { a: atomos[0], b: atomos[1] } : null;
+// los mismos de Enlace covalente e iónico, por categoría, y tres casos para comparar
+const COMPARAR = { t: 'Para comparar', corto: 'Comparar' };
+const EJEMPLOS = [
+  ...['homo', 'bin', 'ter'].flatMap((k) => FORMACION.filter((m) => m.cat === k && !['KBr', 'CaCl₂', 'Na₂O', 'Al₂O₃'].includes(m.f)).map((m) => ({ ...m, grupo: CATEGORIAS[k] }))),
+  { f: 'Cl + 2 H', sub: 'un H queda solo', at: ['Cl', 'H', 'H'], grupo: COMPARAR, pista: 'Vea cuántos H se unen al Cl.' },
+  { f: 'Metal', sub: 'mar de electrones', at: ['Na', 'Na', 'Na'], grupo: COMPARAR, pista: 'Tres átomos de sodio: vea qué pasa con sus electrones.' },
+  { f: 'Gas noble', sub: 'neón y cloro', at: ['Ne', 'Cl'], grupo: COMPARAR, pista: 'Acérquelos y vea si se unen.' },
+];
+// de a dos, frente a frente; con más, el primero va al centro y los demás alrededor: así ninguno se une con el que no debe
+function lugares({ at, pos, f }) {
+  if (pos) return pos;
+  // dentro del alcance de la atracción (en paso(): 2,1 veces la distancia de contacto), para que se unan solos
+  const lejos = (s) => (rVal(at[0]) + rVal(s)) * 0.86 * 2.1 * 0.88;
+  if (at.length === 2) { const x = f === 'HCl' ? 2.3 : lejos(at[1]) / 2; return [[-x, 0], [x, 0]]; } // el HCl parte lejos: lo une la persona
+  const n = at.length - 1;
+  // en línea recta el agua se quedaba recta: sus dos H llegan desde abajo y quedan en ángulo
+  return at.map((_, i) => { const g = f === 'H₂O' ? Math.PI * (i === 1 ? 1.2 : 1.8) : Math.PI * (n === 3 ? 0.5 : 1) + (i - 1) / n * Math.PI * 2; const d = lejos(at[i]); return i ? [d * Math.cos(g), d * Math.sin(g)] : [0, 0]; });
+}
+let ejActual = null; // el ejemplo puesto, mientras la persona no agregue ni quite átomos
+function sinEjemplo() { ejActual = null; if (ui.car) ui.car.poner(null); }
+function ejemplo(id) {
+  const x = EJEMPLOS.find((e) => e.f === id);
+  guardar(); limpiarTodo(); terminarColocar();
+  ejActual = x; ui.car.poner(id);
+  // en las ternarias se acerca un grupo entero (el O con su H): átomo por átomo se rompería lo que ya está unido
+  opc.herr = x.cat === 'ter' ? 'mol' : 'uno'; ui.herr.poner(opc.herr);
+  const P = lugares(x);
+  x.at.forEach((s, i) => crearAtomo(s, new THREE.Vector3(...P[i], 0)));
+  foco = { a: atomos[0], b: atomos[1] };
   verTodo(new THREE.Vector3(0, 0.1, 1));
-  anotar(`Ejemplo ${L.join(' + ')}: arrastre un átomo hacia otro`);
+  anotar(`Ejemplo ${x.f}`);
+  const pasa = x.sec === 'ionico';
+  instruccion(app, `<b>${x.f}${x.nombre ? ` · ${x.nombre}` : ''}.</b> ${x.pista || (x.f === 'HCl' ? 'Acerque un átomo al otro: comparten 1 par de electrones.' : pasa ? 'Se unen solos: mire los electrones que pasan de un átomo al otro.' : 'Se unen solos: mire los electrones que comparten.')}`);
   refrescar();
 }
 
@@ -565,19 +595,20 @@ export const formacion = {
     ui.estado = h('p', { class: 'fe-estado' });
     ui.paleta = paletaElementos((s) => { if (!colocando || colocando.s !== s) empezarColocar(s, 'clic'); });
     ui.paleta.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('.pal-b'); if (b) empezarColocar(b.dataset.s, 'arrastre'); });
-    const herr = segmentado([['uno', 'Mover átomo'], ['mol', 'Mover molécula'], ['quitar', 'Quitar']], 'uno', (v) => { opc.herr = v; });
-    const ejemplos = h('details', { class: 'fe-mas' }, h('summary', {}, 'Probar con un ejemplo'),
-      h('div', { class: 'chips' }, ...[[['H', 'O', 'H'], 'H₂O'], [['H', 'Cl', 'H'], 'Cl + 2 H'], [['Na', 'Cl'], 'NaCl'], [['Mg', 'Cl', 'Cl'], 'MgCl₂'], [['C', 'O', 'O'], 'CO₂'], [['N', 'N'], 'N₂'], [['C', 'H', 'H', 'H', 'H'], 'CH₄'], [['N', 'H', 'H', 'H'], 'NH₃'], [['Na', 'Na', 'Na'], 'Metal'], [['Ne', 'Cl'], 'Gas noble']].map(([L, t]) => h('button', { class: 'chip', onclick: () => ejemplo(L) }, t))));
+    const herr = ui.herr = segmentado([['uno', 'Mover átomo'], ['mol', 'Mover molécula'], ['quitar', 'Quitar']], 'uno', (v) => { opc.herr = v; });
+    herr.dataset.vistas = ''; // en el celular vertical ocupa su propia fila, bajo los ejemplos
+    ui.car = carrusel(app, { items: EJEMPLOS.map((x) => ({ id: x.f, t: x.f, sub: x.sub, mini: miniAtomos(x.at), grupo: x.grupo })), valor: 'HCl', alCambiar: ejemplo, etiqueta: 'Ejemplos', vacio: 'Su armado', unidad: 'ejemplos', repite: true });
+    controlesPantalla(app, ui.car);
     const ayuda = h('details', { class: 'fe-mas' }, h('summary', {}, '¿Qué significa cada color?'),
-      h('div', { class: 'fe-ley', html: `<p><span class="dot" style="background:${C_PROPIO}"></span>electrón propio <span class="dot" style="background:${C_GANADO}"></span>recibido <span class="dot" style="background:${C_COMP}"></span>compartido</p><p><span class="aro" style="border-color:${C_ANILLO.completo}"></span>capa completa <span class="aro" style="border-color:${C_ANILLO.falta}"></span>puede unirse a más <span class="aro" style="border-color:${C_ANILLO.libre}"></span>sin enlaces</p><p><b style="color:${C_ATRAE}">→ ←</b> se atraen · <b style="color:${C_REPELE}">← →</b> se repelen</p><p class="suave">Lo que atrae o repele son cargas eléctricas: núcleos positivos y electrones negativos. Solo se dibuja la capa de valencia; gira para verse siempre de frente.</p>` }));
+      h('div', { class: 'fe-ley', html: `<p><span class="dot" style="background:${colorPar()}"></span>electrón propio <span class="dot" style="background:${C_GANADO}"></span>recibido <span class="dot" style="background:${C_COMP}"></span>compartido</p><p><span class="aro" style="border-color:${C_ANILLO.completo}"></span>capa completa <span class="aro" style="border-color:${C_ANILLO.falta}"></span>puede unirse a más <span class="aro" style="border-color:${C_ANILLO.libre}"></span>sin enlaces</p><p><b style="color:${C_ATRAE}">→ ←</b> se atraen · <b style="color:${C_REPELE}">← →</b> se repelen</p><p class="suave">Lo que atrae o repele son cargas eléctricas: núcleos positivos y electrones negativos. Solo se dibuja la capa de valencia; gira para verse siempre de frente.</p>` }));
     app.panel.append(
       h('p', { class: 'ptxt' }, 'Arrastre elementos al espacio y acérquelos. La ficha de la derecha explica qué pasa entre ellos. También puede guardar elementos en la barra rápida (abajo) y colocarlos con las teclas 1 a 0.'),
       seccion('Elementos', ui.paleta, ui.estado),
-      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => verTodo(atomos.length ? app.camera.position.clone().sub(app.controls.target) : FRENTE.clone()), '', 'Muestra todos los átomos; sin átomos, vuelve a la vista inicial'))),
+      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; sinEjemplo(); anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => verTodo(atomos.length ? app.camera.position.clone().sub(app.controls.target) : FRENTE.clone()), '', 'Muestra todos los átomos; sin átomos, vuelve a la vista inicial'))),
       seccion('Ver', h('div', { class: 'fe-ver' }, interruptor('Tipo de enlace', false, (v) => { opc.tipo = v; tarjeta(); }), interruptor('Flechas de fuerza', true, (v) => { opc.flechas = v; }), interruptor('Electrones', true, (v) => { opc.electrones = v; }))),
       seccion('Moléculas formadas', ui.cuenta, ui.mol),
       seccion('Últimos cambios', ui.log),
-      ejemplos, ayuda,
+      ayuda,
     );
     window.addEventListener('pointerdown', alBajar, true);
     window.addEventListener('pointermove', alMover, true);
@@ -590,6 +621,7 @@ export const formacion = {
       alCancelar: () => { if (colocando && colocando.modo === 'arrastre') { colocando.modo = 'clic'; ui.estado.textContent = `Toque el espacio para dejar el ${nombre(colocando.s)}.`; } },
     });
     // dos átomos de ejemplo ya puestos, lejos para que no se unan solos (no cuentan para “Deshacer”)
+    ejActual = EJEMPLOS.find((x) => x.f === 'HCl');
     crearAtomo('H', new THREE.Vector3(-2.3, 0, 0));
     crearAtomo('Cl', new THREE.Vector3(2.3, 0, 0));
     verTodo(FRENTE.clone());

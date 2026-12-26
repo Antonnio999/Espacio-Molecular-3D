@@ -1,12 +1,13 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
 import { crearChoques } from '../choques3d_calc.js';
-import { h, alAncho, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
+import { h, alAncho, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
 import { leer, escribir } from '../almacen.js';
-import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
-import { GEO, matColor, spriteTexto, flecha, ponerFlecha } from '../graficos.js';
+import { EL, esMetal, esNoble, valencia, tipoEnlace, regla, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
+import { GEO, matColor, spriteTexto, flecha, ponerFlecha, colorPar } from '../graficos.js';
 import { tramo, seguidorDeGiro } from '../enlace_geom.js';
 import { EJ_VARIOS } from '../enlace_ejemplos.js';
+import { CATEGORIAS, deSeccion, frases, totales } from '../enlace_formacion.js';
 import { Mundo, matFuerza } from '../mundo.js';
 import { mostrarFichaMundo } from '../fichas.js';
 import { paletaElementos } from '../panel_lab.js';
@@ -69,8 +70,9 @@ function procesarCola(dt) {
     // en el enlace iónico se ve viajar el electrón desde el metal hacia el no metal
     if (!p.volado && pasaElectron(p.a, p.b)) {
       const [m, nm] = esMetal(p.a.s) ? [p.a, p.b] : [p.b, p.a];
-      p.volado = true; p.enVuelo = true; p.m = m; p.nm = nm;
-      volarElectron(m.p, nm.p, mundo.radio(m), mundo.radio(nm), () => { p.enVuelo = false; }, p.vuelo || T_ELECTRON, `e⁻ pasa al ${EL[nm.s].n.toLowerCase()}`);
+      p.volado = true; p.enVuelo = p.n || 1; p.m = m; p.nm = nm;
+      if (est.frases) { m.enViaje = true; m.haciaDonde = nm; } // los que van volando ya no se dibujan en el metal
+      for (let i = 0; i < (p.n || 1); i++) volarElectron(m.p, nm.p, mundo.radio(m), mundo.radio(nm), () => { p.enVuelo--; }, p.vuelo || T_ELECTRON, est.frases ? (i ? '' : p.n > 1 ? `${p.n} e⁻` : 'e⁻') : `e⁻ pasa al ${EL[nm.s].n.toLowerCase()}`, i * 0.45);
       return;
     }
     if (p.enVuelo) return;
@@ -91,6 +93,7 @@ function procesarCola(dt) {
     const mueve = p.colocar !== false && mundo.compDe(p.a) !== mundo.compDe(p.b) ? mundo.compDe(p.b).atomos.slice() : null;
     const antes = mueve ? mueve.map((x) => x.p.clone()) : null;
     const r = mundo.enlazar(p.a, p.b, { guardar: false, colocar: p.colocar !== false, efecto: !p.volado });
+    for (let i = 1; i < (p.n || 1) && r.ok; i++) mundo.enlazar(p.a, p.b, { guardar: false, efecto: false }); // el Mg cede sus 2 electrones juntos
     if (mueve && r.ok) {
       const despues = mueve.map((x) => x.p.clone());
       if (mueve.some((x, i) => x.p.distanceTo(antes[i]) > 0.02)) { mueve.forEach((x, i) => x.p.copy(antes[i])); desliz.push({ atomos: mueve, ini: antes, fin: despues, t: 0 }); mundo.compDe(p.a).dormido = true; }
@@ -99,7 +102,7 @@ function procesarCola(dt) {
     desliz.forEach((d) => { if (mundo.atomos.includes(d.atomos[0])) mundo.compDe(d.atomos[0]).dormido = true; });
     if (p.volado && p.campo) { p.campo.resta = SIGUE; p.campo.nube.visible = false; } // la nube del enlace recién hecho la reemplaza
     else quitarCampos(p.a, p.b);
-    if (r.msg && p.avisar !== false && !silencio) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
+    if (r.msg && p.avisar !== false && !silencio && !est.frases) aviso(r.msg, r.ok ? 'ok' : 'alerta', 3200);
     cola.shift();
     if (cola.length && cola[0].tipo !== 'esperar') cola.unshift({ tipo: 'esperar', dur: pausa });
   } else if (p.tipo === 'esperar') {
@@ -108,10 +111,10 @@ function procesarCola(dt) {
 }
 
 // el electrón ya pasó: el metal y el no metal se dibujan como iones (tamaño, electrones y carga) mientras se forma el enlace
-function cargar(p, d) { p.m.qx += d; p.nm.qx -= d; p.m.dom = p.nm.dom = null; mundo.sucio = true; }
+function cargar(p, d) { d *= p.n || 1; p.m.enViaje = false; p.m.qx += d; p.nm.qx -= d; p.m.dom = p.nm.dom = null; mundo.sucio = true; }
 // los dos iones se acercan por la línea que los une (k de 0 a 1); el lugar final lo pone después mundo.enlazar()
 function juntarIones(p, k) {
-  if (!p.cerca) { const d = p.b.p.clone().sub(p.a.p); p.cerca = { de: d.length(), a: Math.min(d.length(), (mundo.radio(p.a) + mundo.radio(p.b)) * 1.12), u: d.normalize() }; }
+  if (!p.cerca) { const d = p.b.p.clone().sub(p.a.p); p.cerca = { de: d.length(), a: Math.min(d.length(), est.frases ? mundo._largoIon(p.a, p.b) : (mundo.radio(p.a) + mundo.radio(p.b)) * 1.12), u: d.normalize() }; }
   const s = Math.min(1, Math.max(0, k)) ** 2;
   p.b.p.copy(p.a.p).addScaledVector(p.cerca.u, p.cerca.de + (p.cerca.a - p.cerca.de) * s); p.b.dom = null;
   ponerIones();
@@ -134,6 +137,7 @@ function rearmar() {
   if (P.cerca || P.etapa) { P.cerca = false; P.etapa = 0; appRef.cambiarEncuadre(P.etapas[0].caja); } // la cámara había cambiado de encuadre en el camino
 }
 const FRENTE = new THREE.Vector3(0.1, 0.25, 1);
+const DE_FRENTE = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(FRENTE, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)));
 const comoda = (caja) => cajaMinima(caja.clone().expandByScalar(-0.15), 3.2, 2.6); // mundo.caja() ya trae 0,4 de aire
 // prepara la película de lo que arme `armar` (devuelve false si no hay nada que animar)
 function pelicula(armar) {
@@ -142,7 +146,8 @@ function pelicula(armar) {
   const ok = armar() !== false;
   let t = 0, tAcercar = null, tEnlazar = null, tDesliz = null;
   // si todos sus enlaces se forman pasando electrones, se cuentan aparte la transferencia, los iones y la atracción
-  const uniones = cola.filter((p) => p.tipo === 'enlazar'), ionica = uniones.length > 0 && uniones.every((p) => pasaElectron(p.a, p.b));
+  const uniones = cola.filter((p) => p.tipo === 'enlazar'), electron = uniones.reduce((k, p) => k + (pasaElectron(p.a, p.b) ? p.n || 1 : 0), 0);
+  const solo = uniones.every((p) => pasaElectron(p.a, p.b)), mixta = !!est.frases && electron > 0 && !solo, ionica = electron > 0 && (mixta || solo); // mixta: NaOH, con un par compartido y un electrón que pasa
   let tPasa = null, conIones = null, tIones = null, tAtraen = null, tUnen = null; // con varios electrones manda el último: ahí ya están todos los iones
   const alto = new THREE.Vector3(0, 1, 0), vistas = []; // qué se recorre y cuándo, para que nada salga de la vista
   const medir = () => { const caja = mundo.caja(); vuelos.forEach((v) => caja.expandByPoint(v.m.position.clone().add(alto))); campos.forEach((c) => { if (c.ion) caja.expandByPoint(c.t.position); }); vistas.push({ t, caja }); };
@@ -167,7 +172,7 @@ function pelicula(armar) {
   silencio = false; omitida = null;
   est.rep.hidden = !ok;
   if (!ok) { est.pel = null; return false; }
-  const d1 = Math.max(0.3, tAcercar ?? Math.min(0.8, tEnlazar ?? 0.8)), d2 = Math.max(0.3, (tEnlazar ?? d1 + 0.8) - d1);
+  const d1 = Math.max(0.3, tAcercar ?? Math.min(0.8, tEnlazar ?? 0.8)), d2 = Math.max(0.3, ((mixta ? tPasa : tEnlazar) ?? d1 + 0.8) - d1);
   let etapas = [{ t: 0, caja: entre(0) }];
   if (ionica) etapas = [{ t: 0, caja: entre(0, tPasa) }, { t: tPasa, caja: entre(tPasa, tUnen ?? Infinity) }, ...(tUnen === null ? [] : [{ t: tUnen, caja: entre(tUnen) }])];
   else if (tDesliz !== null) {
@@ -176,10 +181,10 @@ function pelicula(armar) {
   }
   est.pel = { armar, simT: 0, etapas, etapa: 0, cerca: false };
   rearmar();
-  const pasos = [{ t: 'Átomos separados', dur: d1 }, { t: 'Se acercan', dur: d2 }], hasta = Math.max(0.3, t - d1 - d2);
+  const pasos = [{ t: 'Átomos separados', dur: d1 }, { t: mixta ? 'Comparten un par' : 'Se acercan', dur: d2 }], hasta = Math.max(0.3, t - d1 - d2);
   if (ionica && tIones !== null) {
     const d3 = Math.max(0.3, tIones - d1 - d2), d4 = Math.max(0.3, (tAtraen ?? tIones + QUIETOS * PAUSA_ION) - d1 - d2 - d3);
-    pasos.push({ t: uniones.length > 1 ? 'Se transfieren electrones' : 'Se transfiere el electrón', dur: d3 }, { t: 'Iones formados', dur: d4 }, { t: 'Se atraen', dur: Math.max(0.3, hasta - d3 - d4) });
+    pasos.push({ t: electron > 1 ? 'Se transfieren electrones' : 'Se transfiere el electrón', dur: d3 }, { t: 'Iones formados', dur: d4 }, { t: 'Se atraen', dur: Math.max(0.3, hasta - d3 - d4) });
   } else pasos.push({ t: 'Quedan unidos', dur: hasta });
   est.rep.configurar(pasos);
   appRef.encuadrarLibre(etapas[0].caja, FRENTE);
@@ -200,6 +205,7 @@ function actPelicula(dt) {
   while (k + 1 < P.etapas.length && P.simT >= P.etapas[k + 1].t) k++;
   if (k !== P.etapa) { P.etapa = k; if (!P.cerca) appRef.cambiarEncuadre(P.etapas[k].caja); }
   if (omitida) { const f = omitida; omitida = null; f(); }
+  contar3D(e);
   if (e.fin) for (let g = 0; g < 600 && (cola.length || vuelos.length || desliz.length); g++) avanzarSim(H);
 }
 function quitarPelicula() { est.pel = null; if (est.rep) { est.rep.pausar(); est.rep.hidden = true; } }
@@ -257,7 +263,12 @@ function posCampo(c) {
     // bajo los dos iones (arriba van sus rótulos); si están uno sobre otro, bajo el de abajo
     const bajo = pa.y < pb.y ? pa : pb, v = Math.abs(d.y);
     c.t.position.copy(c.nube.position).lerp(bajo, v); c.t.position.y = Math.min(pa.y - ra, pb.y - rb) - 0.5;
-  } else c.t.position.copy(c.nube.position).add(new THREE.Vector3(0, 0.75 + 0.2 * (1 - cerca), 0));
+  } else {
+    // arriba del tramo; si los átomos están uno sobre otro, al costado de afuera (arriba caía encima del átomo)
+    const l = Math.hypot(d.x, d.y) || 1, lado = Math.abs(d.y) / l, cx = mundo.atomos.reduce((s, a) => s + a.p.x, 0) / mundo.atomos.length;
+    const nx = -d.y / l, s = Math.abs(d.x) / l > 0.35 ? Math.sign(d.x) : Math.sign(nx) * (c.nube.position.x < cx - 0.05 ? -1 : 1);
+    c.t.position.copy(c.nube.position).add(new THREE.Vector3(nx * s, d.x / l * s, 0).multiplyScalar(0.75 + 0.2 * (1 - cerca) + 0.4 * lado));
+  }
 }
 // para las pruebas: qué atracciones se están dibujando y si es entre iones
 const verCampos = () => campos.map((c) => ({ visible: c.f1.visible, hueco: c.k, iones: c.ion, par: [c.a.s, c.b.s], cruza: pasaElectron(c.a, c.b), nube: c.nube.visible }));
@@ -344,9 +355,9 @@ function ponerIones() { iones.forEach((s) => { const a = s.userData.atomo; s.pos
 function quitarIones() { iones.forEach(quitarObjeto); iones = []; }
 const MAT_E = () => new THREE.MeshStandardMaterial({ color: '#FFC83D', emissive: '#FFB000', emissiveIntensity: 1.1, roughness: 0.3 });
 // el electrón viaja en arco, deja una estela y lleva escrito adónde va
-function volarElectron(desde, hasta, rDesde = 0.5, rHasta = 0.5, fin = null, dur = T_ELECTRON, destino = 'e⁻') {
+function volarElectron(desde, hasta, rDesde = 0.5, rHasta = 0.5, fin = null, dur = T_ELECTRON, destino = 'e⁻', espera = 0) {
   const m = new THREE.Mesh(GEO.esferaB, MAT_E()); m.scale.setScalar(0.17);
-  const rot = spriteTexto(destino, 0.46, OPT_ION); rot.userData.prio = true;
+  const rot = destino ? spriteTexto(destino, 0.46, OPT_ION) : null; if (rot) rot.userData.prio = true;
   const estela = Array.from({ length: 9 }, (_, i) => {
     const p = new THREE.Mesh(GEO.esferaB, new THREE.MeshBasicMaterial({ color: '#FFB000', transparent: true, opacity: 0.6 - i * 0.06, depthWrite: false }));
     p.scale.setScalar(0.14 - i * 0.01); grupo.add(p);
@@ -355,8 +366,8 @@ function volarElectron(desde, hasta, rDesde = 0.5, rHasta = 0.5, fin = null, dur
   const d = hasta.clone().sub(desde); const L = d.length() || 1; d.normalize();
   const ini = desde.clone().addScaledVector(d, rDesde * 0.9), finP = hasta.clone().addScaledVector(d, -rHasta * 0.9);
   const altura = Math.max(0.6, L * 0.35);
-  grupo.add(m, rot);
-  const v = { m, rot, estela, ini, finP, altura, t: 0, dur, fin };
+  grupo.add(m); if (rot) grupo.add(rot);
+  const v = { m, rot, estela, ini, finP, altura, t: -espera, dur, fin };
   ponerVuelo(v, 0); vuelos.push(v);
 }
 // dónde va el electrón en la fracción k del viaje
@@ -367,13 +378,13 @@ function puntoVuelo(v, k, p) {
 }
 function ponerVuelo(v, k) {
   puntoVuelo(v, k, v.m.position);
-  v.rot.position.copy(v.m.position); v.rot.position.y += 0.6;
+  if (v.rot) { v.rot.position.copy(v.m.position); v.rot.position.y += 0.6; }
   v.estela.forEach((p, i) => puntoVuelo(v, Math.max(0, k - (i + 1) * 0.028), p.position));
 }
 function actVuelos(dt) {
   vuelos = vuelos.filter(v => {
     v.t += dt;
-    const k = Math.min(1, v.t / v.dur);
+    const k = Math.min(1, Math.max(0, v.t / v.dur));
     ponerVuelo(v, k);
     if (k >= 1) { quitarVuelo(v); if (v.fin) v.fin(); return false; }
     return true;
@@ -530,9 +541,11 @@ function orientarFrente(c) {
   const cam = appRef.camera;
   const der = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), arr = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
   const atras = new THREE.Vector3().crossVectors(der, arr);
+  if (est.frases) mundo.frente = cam.quaternion.clone();
   const src = new THREE.Matrix4().makeBasis(e1, e2, n), dst = new THREE.Matrix4().makeBasis(der, arr, atras);
   const R = dst.multiply(src.transpose());
   const q = new THREE.Quaternion().setFromRotationMatrix(R);
+  if (est.frases) q.premultiply(despejar(P, c.atomos.map((a) => mundo.radio(a)), q, der, arr));
   // antes la molécula giraba de golpe entre un cuadro y el siguiente; ahora gira con suavidad (0,8 s) hasta quedar de frente
   const ini = c.atomos.map(a => a.p.clone());
   mundo.rotarComp(c, q, cen);
@@ -541,6 +554,30 @@ function orientarFrente(c) {
   c.atomos.forEach((a, i) => a.p.copy(ini[i]));
   desliz.push({ atomos: c.atomos.slice(), ini, fin, rig: { cen: cen.clone(), q: q.clone() }, t: 0, dur: 0.8 });
   c.dormido = true; // mientras se desliza no se reacomoda: así los átomos no «dan latigazos» contra el movimiento
+}
+// el giro más chico, sobre la vista de frente, con el que ningún átomo tapa a otro (en el metanol un H quedaba delante del C)
+function despejar(P, R, q, der, arr) {
+  const Q = P.map((p) => p.clone().applyQuaternion(q)), mejor = { v: -Infinity, g: new THREE.Quaternion() }, v = new THREE.Vector3();
+  for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) {
+    const g = new THREE.Quaternion().setFromAxisAngle(arr, i * 0.2).premultiply(new THREE.Quaternion().setFromAxisAngle(der, j * 0.2));
+    const S = Q.map((p) => { v.copy(p).applyQuaternion(g); return [v.dot(der), v.dot(arr)]; });
+    let hueco = 1; // 1: se ven enteros y separados
+    for (let a = 0; a < S.length; a++) for (let b = a + 1; b < S.length; b++) hueco = Math.min(hueco, Math.hypot(S[a][0] - S[b][0], S[a][1] - S[b][1]) / (R[a] + R[b]));
+    const nota = hueco - 0.03 * (Math.abs(i) + Math.abs(j));
+    if (nota > mejor.v) Object.assign(mejor, { v: nota, g });
+  }
+  return mejor.g;
+}
+// el ácido carbónico es plano: cada H gira en torno a su enlace C–O hasta quedar en el plano, del lado del oxígeno con enlace doble
+function aplanar(A, plano) {
+  const [c, o1] = [A[0].p, A[1].p];
+  for (const [io, ih] of plano) {
+    const o = A[io].p, x = A[ih], u = o.clone().sub(c).normalize(), v = x.p.clone().sub(o), w = o1.clone().sub(c), al = v.dot(u);
+    w.addScaledVector(u, -w.dot(u)).normalize();
+    const fin = o.clone().addScaledVector(u, al).addScaledVector(w, v.addScaledVector(u, -al).length());
+    desliz.push({ atomos: [x], ini: [x.p.clone()], fin: [fin], t: 0 });
+  }
+  mundo.compDe(A[0]).dormido = true;
 }
 // caja de la escena como quedará cuando termine todo lo que se está deslizando (la cámara encuadra el final, no el principio)
 function cajaFinal() {
@@ -592,8 +629,9 @@ function construirCompuesto(pr, centro = new THREE.Vector3()) {
     const pasos = [{ tipo: 'esperar', dur: 0.8 }];
     const orden = ionico ? 1 : valencia(lig);
     L.forEach(x => {
-      pasos.push({ tipo: 'acercar', a: x, b: c, dist: (mundo.radio(x) + mundo.radio(c)) * 1.3, dur: 1.5 });
-      for (let i = 0; i < (ionico ? valencia(lig) : orden); i++) pasos.push({ tipo: 'enlazar', a: c, b: x });
+      pasos.push({ tipo: 'acercar', a: x, b: c, dist: (mundo.radio(x) + mundo.radio(c)) * (ionico && est.frases ? 1.55 : 1.3), dur: 1.5 });
+      if (ionico && est.frases) pasos.push({ tipo: 'enlazar', a: c, b: x, n: valencia(lig) });
+      else for (let i = 0; i < (ionico ? valencia(lig) : orden); i++) pasos.push({ tipo: 'enlazar', a: c, b: x });
     });
     pasos.push({ tipo: 'esperar', dur: 0.8 }, { tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
     encolar(pasos);
@@ -630,15 +668,19 @@ function construirPlan(plan) {
   const n = plan.at.length;
   const A = plan.at.map((s, i) => {
     const ang = (i / n) * Math.PI * 2 + 0.3, r = i === 0 ? 0 : 4.2 + (i % 2) * 1.2;
-    return mundo.agregarAtomo(s, new THREE.Vector3(Math.cos(ang) * r, Math.sin(ang) * r * 0.75, (i % 3 - 1) * 0.8));
+    return mundo.agregarAtomo(s, plan.pos ? new THREE.Vector3(...plan.pos[i], 0) : new THREE.Vector3(Math.cos(ang) * r, Math.sin(ang) * r * 0.75, (i % 3 - 1) * 0.8));
   });
   const pasos = [{ tipo: 'esperar', dur: 0.6 }];
   ordenConstruccion(plan).forEach(({ ancla, nuevo, o, t, nuevoAtomo }) => {
     const a = A[ancla], b = A[nuevo];
-    if (nuevoAtomo) pasos.push({ tipo: 'acercar', a: b, b: a, dist: (mundo.radio(a) + mundo.radio(b)) * 1.35, dur: n > 8 ? 0.45 : 0.8 });
-    for (let k = 0; k < o; k++) pasos.push({ tipo: 'enlazar', a, b, colocar: nuevoAtomo && k === 0, avisar: false, vuelo: n > 6 ? 1.2 : T_ELECTRON }); // en compuestos grandes, algo más rápido
+    if (nuevoAtomo) pasos.push({ tipo: 'acercar', a: b, b: a, dist: (mundo.radio(a) + mundo.radio(b)) * (t === 'ion' && est.frases ? 1.55 : 1.35), dur: n > 8 ? 0.45 : 0.8 });
+    if (t === 'ion' && est.frases) pasos.push({ tipo: 'enlazar', a, b, n: o, colocar: nuevoAtomo }); // cada metal cede juntos los que le tocan a ese átomo
+    else for (let k = 0; k < o; k++) pasos.push({ tipo: 'enlazar', a, b, colocar: nuevoAtomo && k === 0, avisar: false, vuelo: n > 6 ? 1.2 : T_ELECTRON }); // en compuestos grandes, algo más rápido
   });
-  pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) }, { tipo: 'esperar', dur: 0.6 }, { tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
+  if (!plan.pos) pasos.push({ tipo: 'fn', f: () => acomodarIones(plan, A) });
+  pasos.push({ tipo: 'esperar', dur: 0.6 });
+  if (plan.plano) pasos.push({ tipo: 'fn', f: () => aplanar(A, plan.plano) }, { tipo: 'esperar', dur: 0.7 });
+  pasos.push({ tipo: 'fn', f: encuadrarMundo, visual: true }, { tipo: 'esperar', dur: 0.9 });
   encolar(pasos);
 }
 // Cada ion metálico se ubica frente a los átomos que recibieron sus electrones, sin encimarse
@@ -676,7 +718,7 @@ function barraDEN(d) {
 }
 function prediccion(app) {
   // el reacomodo de la geometría es lento (se ve cómo los átomos buscan su lugar) y no da un latigazo de un cuadro al siguiente
-  mundo = new Mundo(app, { editable: false, pasosRelajar: 2, escalaPaso: 0.35, ver: { simbolos: true, electrones: true, polaridad: true, auto: true, rotulos: true, fuerza: true } });
+  mundo = new Mundo(app, { editable: false, parDe: colorPar(), pasosRelajar: 2, escalaPaso: 0.35, ver: { simbolos: true, electrones: true, polaridad: true, auto: true, rotulos: true, fuerza: true } });
   est = { lista: ['Na', 'Cl'] };
   // los rótulos (tipo de enlace, δ+ y δ−, «atracción») bajan a 0,25 si un átomo más cercano los tapa
   app.letreros.esferas = () => (mundo ? mundo.atomos.map((a) => ({ p: a.p, r: mundo.radio(a) })) : []);
@@ -787,26 +829,53 @@ function aclaracionIonica(app) {
   };
 }
 
-/* ---------- Covalente e iónico ---------- */
-const EJ_COV = [['H', 'H', 'H₂: enlace simple apolar'], ['Cl', 'Cl', 'Cl₂: enlace simple apolar'], ['O', 'O', 'O₂: enlace doble'], ['N', 'N', 'N₂: enlace triple'], ['H', 'Cl', 'HCl: enlace polar'], ['H', 'O', 'H₂O: dos enlaces polares'], ['H', 'N', 'NH₃: tres enlaces polares'], ['H', 'C', 'CH₄: cuatro enlaces']];
-const EJ_ION = [['Na', 'Cl', 'Cloruro de sodio'], ['K', 'Br', 'Bromuro de potasio'], ['Mg', 'O', 'Óxido de magnesio'], ['Ca', 'Cl', 'Cloruro de calcio'], ['Na', 'O', 'Óxido de sodio'], ['Al', 'O', 'Óxido de aluminio']];
+/* ---------- Covalente e iónico ----------
+   Las moléculas, por categoría (un elemento, dos o tres), y las frases de cada paso salen de src/enlace_formacion.js. */
+const itemsDe = (sec) => deSeccion(sec).map((m) => ({ id: m.id, t: m.f, sub: m.sub, mini: miniAtomos(m.at), grupo: CATEGORIAS[m.cat] }));
+// con tres elementos se arma en su orden (primero el grupo –OH) y desde sus lugares; con uno o dos, por las valencias
+function armarMolecula(m) {
+  mundo.frente = DE_FRENTE;
+  const ok = m.pos ? construirPlan(m) : construirCompuesto(predecir(...(m.at.length === 2 ? m.at : [...new Set(m.at)])));
+  const A = mundo.atomos; // en el mismo orden que m.at
+  A.forEach((a, i) => { a.socios = m.en.filter((e) => e[0] === i || e[1] === i).map((e) => [A[e[0] === i ? e[1] : e[0]], e[2]]); });
+  return ok;
+}
+// la frase de la escena cuenta el paso que se está viendo: qué le falta a cada átomo, qué se comparte o qué pasa, y cómo queda
+function contar3D(e) {
+  const F = est.frases; if (!F || !mundo) return;
+  const q = cola[0], hecho = (t) => mundo.enlaces.reduce((k, x) => k + (x.t === t ? x.o : 0), 0), ion = est.mol.en.some((x) => x[3] === 'ion');
+  const pares = hecho('cov'), van = hecho('ion');
+  let t = F.antes, detalle = '';
+  if (e.fin) { const chico = appRef.compacto(); t = F.fin + (ion && !chico ? ` ${PROPORCION}` : ''); detalle = ion ? `${enLaSal(est.mol.f).slice(chico ? 0 : PROPORCION.length + 1)}.` : ''; }
+  else if (e.paso === 0) t = F.antes;
+  else if (q && q.m && (q.enVuelo || van + (q.n || 1) < est.pasan)) t = F.pasa(q.n || 1, q.m.s, q.nm.s, van + (q.n || 1));
+  else if (q && q.m && !q.campo) t = F.iones;
+  else if (van === est.pasan && van) t = F.atraen;
+  else if (van) t = est.ultima || F.acercan; // entre un electrón y el siguiente
+  else if (q && q.m) t = F.atraen;
+  else t = pares ? F.pares(pares) : F.acercan;
+  if (t === est.ultima) return;
+  est.ultima = t;
+  appRef.anuncio.guia(`<span class="fr-paso">${t}</span>`, detalle, true);
+}
+function verMolecula(m) { est.mol = m; est.frases = frases(m); est.pasan = totales(m).pasan; est.ultima = null; }
 
 function covalente(app) {
-  mundo = new Mundo(app, { editable: false, ver: { simbolos: true, electrones: true, polaridad: false, auto: true, rotulos: true, fuerza: true } });
+  mundo = new Mundo(app, { editable: false, parDe: colorPar(), pasoAPaso: true, frente: DE_FRENTE, ver: { simbolos: true, electrones: true, pares: true, polaridad: false, auto: true, rotulos: true, fuerza: true } });
   est = {};
-  const nota = h('div', { class: 'resultado' });
-  const ir = (x) => {
-    const [a, b, t] = x;
-    const pr = predecir(a, b);
-    const tp = tipoEnlace(a, b);
-    const f = pr.cuenta ? formulaTexto(pr.cuenta) : '';
-    nota.innerHTML = `<b>${formulaHTML(f)} · ${t.split(': ')[1]}</b><p>${a === b ? `Dos átomos iguales: comparten los electrones de forma pareja (apolar).` : `Diferencia de electronegatividad ${num(tp.d)}: ${tp.tipo === 'polar' ? `el ${EL[b === 'H' ? a : (EL[a].en > EL[b].en ? a : b)].n.toLowerCase()} atrae más los electrones compartidos (polar).` : 'se comparten casi de forma pareja (apolar).'}`} Cada línea entre átomos es un par de electrones compartido.</p>${vidaHTML(f)}`;
-    pelicula(() => construirCompuesto(pr));
+  const nota = h('div', { class: 'resultado', 'data-escena': true });
+  const ir = (id) => {
+    const m = deSeccion('covalente').find((x) => x.id === id), [a, b] = [...new Set(m.at)];
+    let que = m.nota;
+    if (!b) que = 'Dos átomos iguales comparten los electrones de forma pareja: enlace apolar.';
+    else if (m.cat === 'bin') { const tp = tipoEnlace(a, b); que = `Diferencia de electronegatividad ${num(tp.d)}: ${tp.tipo === 'polar' ? `el ${EL[EL[a].en > EL[b].en ? a : b].n.toLowerCase()} atrae más los electrones compartidos (polar).` : 'se comparten casi de forma pareja (apolar).'}`; }
+    nota.innerHTML = `<b>${m.f} · ${m.nombre}</b><p>${que}</p>${vidaHTML(formulaTexto(contar(m.at)))}`;
+    verMolecula(m);
+    pelicula(() => armarMolecula(m));
   };
   filaEnlace(app, {
-    items: EJ_COV.map((x, i) => ({ id: i, t: x[2].split(':')[0], sub: x[2].split(': ')[1], mini: miniAtomos([x[0], x[1]]) })), valor: 5, etiqueta: 'Ejemplos',
-    alElegir: (i) => ir(EJ_COV[i]),
-    capas: CAPAS_ENLACE([{ id: 'polaridad', t: 'Polaridad (δ+ y δ−)', v: false, alCambiar: (v) => mundo.setVer('polaridad', v) }, { id: 'electrones', t: 'Electrones de valencia', v: true, alCambiar: (v) => mundo.setVer('electrones', v) }]),
+    items: itemsDe('covalente'), valor: 5, etiqueta: 'Moléculas', alElegir: ir,
+    capas: CAPAS_ENLACE([{ id: 'polaridad', t: 'Polaridad (δ+ y δ−)', v: false, alCambiar: (v) => mundo.setVer('polaridad', v) }, { id: 'electrones', t: 'Electrones de valencia', v: true, alCambiar: verElectrones }]),
   });
   app.panel.append(
     texto('En el enlace covalente dos no metales <b>comparten</b> pares de electrones. Quedan unidos porque los <b>dos núcleos</b> (+) atraen a la vez ese par de electrones (−). Cada par compartido es un enlace: simple (1 par), doble (2) o triple (3). Elija un ejemplo abajo y mire cómo se acercan los átomos.'),
@@ -814,13 +883,16 @@ function covalente(app) {
     lista(['<b>Apolar</b>: átomos iguales o de electronegatividad parecida comparten los electrones de forma pareja.', '<b>Polar</b>: el átomo más electronegativo atrae más el par compartido y queda con carga parcial negativa (δ−).']),
   );
   cajaLewis(app);
-  ir(EJ_COV[5]);
+  app.extra.enlace = { frase: () => est.ultima, atomos: () => mundo.atomos.map((x) => ({ s: x.s, q: x.q, ...mundo.electrones(x) })) };
+  ir(5);
 }
+// los electrones de valencia y los pares compartidos se encienden y se apagan juntos
+function verElectrones(v) { mundo.ver.pares = v; mundo.setVer('electrones', v); mundo.setRep(mundo.rep); }
 
 function ionico(app) {
-  mundo = new Mundo(app, { editable: false, ver: { simbolos: true, electrones: true, auto: true, rotulos: true, fuerza: true } });
-  est = { par: EJ_ION[0] };
-  const nota = h('div', { class: 'resultado t-ionico' }), aclarar = aclaracionIonica(app);
+  mundo = new Mundo(app, { editable: false, parDe: colorPar(), pasoAPaso: true, frente: DE_FRENTE, ver: { simbolos: true, electrones: true, pares: true, auto: true, rotulos: true, fuerza: true } });
+  est = {};
+  const nota = h('div', { class: 'resultado t-ionico', 'data-escena': true });
   app.ganchos.sinRed = () => { if (est.pel && est.pel.roto) rearmar(); }; // Modo docente: volver de la red cristalina al par de átomos
   const btnRed = boton('Ver su red cristalina', () => {
     const [c, a] = est.par;
@@ -828,27 +900,22 @@ function ionico(app) {
     if (est.pel) est.pel.roto = true; // ▶ vuelve a armar la animación
     mundo.limpiar(); cola = []; limpiarVuelos(); quitarCampos(); limpiarLewis(); est.sinLewis = true;
     const vc = valencia(c), va = valencia(a);
-    if (vc === va) redIonica(mundo, new THREE.Vector3(), c, a, vc, 3);
-    else { redIonica(mundo, new THREE.Vector3(), 'Na', 'Cl', 1, 3); aviso(`La red del ${est.par[2].toLowerCase()} tiene otra proporción de iones; como ejemplo se muestra la del cloruro de sodio.`, 'info'); }
+    if (vc === va && est.mol.cat !== 'ter') redIonica(mundo, new THREE.Vector3(), c, a, vc, 3);
+    else { redIonica(mundo, new THREE.Vector3(), 'Na', 'Cl', 1, 3); aviso(`La red del ${est.mol.nombre.toLowerCase()} es distinta; como ejemplo se muestra la del cloruro de sodio.`, 'info'); }
     mundo.setRep('compacto');
     encuadrarMundo();
     aviso('En el cristal no hay moléculas: cada ion queda rodeado por iones de carga opuesta.', 'ok', undefined, { explica: true });
   });
-  const ir = (x) => {
-    est.par = x;
-    const pr = predecir(x[0], x[1]);
-    const f = formulaTexto(pr.cuenta);
-    const vc = valencia(x[0]), va = valencia(x[1]);
-    const nc = pr.cuenta[x[0]], na = pr.cuenta[x[1]];
-    nota.innerHTML = `<b>${x[2]} (${formulaHTML(f)})</b><p>Cada ${EL[x[0]].n.toLowerCase()} cede ${vc} ${vc > 1 ? 'electrones' : 'electrón'} y queda como <b>${x[0]}${cargaTexto(vc)}</b>; cada ${EL[x[1]].n.toLowerCase()} recibe ${va} y queda como <b>${x[1]}${cargaTexto(-va)}</b>.</p><p>Cargas: ${nc} × (+${vc}) + ${na} × (−${va}) = 0, por eso la fórmula es ${formulaHTML(f)}.</p><p>${enLaSal(f)}${verRed()}.</p>${vidaHTML(f)}`;
-    aclarar(f);
-    pelicula(() => { mundo.setRep(lewis3D ? 'lewis' : 'kit'); return construirCompuesto(pr); });
+  const ir = (id) => {
+    const m = deSeccion('ionico').find((x) => x.id === id), c = m.at.find(esMetal), a = m.at.find((s) => !esMetal(s));
+    est.par = [c, a];
+    const vc = valencia(c), va = valencia(a), nc = m.at.filter((s) => s === c).length, na = m.at.filter((s) => s === a).length;
+    const que = m.nota ? `<p>${m.nota}</p>` : `<p>Cada ${EL[c].n.toLowerCase()} cede ${vc} ${vc > 1 ? 'electrones' : 'electrón'} y queda como <b>${c}${cargaTexto(vc)}</b>; cada ${EL[a].n.toLowerCase()} recibe ${va} y queda como <b>${a}${cargaTexto(-va)}</b>.</p><p>Cargas: ${nc} × (+${vc}) + ${na} × (−${va}) = 0, por eso la fórmula es ${m.f}.</p>`;
+    nota.innerHTML = `<b>${m.nombre} (${m.f})</b>${que}<p>${enLaSal(m.f)}${verRed()}.</p>${vidaHTML(formulaTexto(contar(m.at)))}`;
+    verMolecula(m);
+    pelicula(() => { mundo.setRep(lewis3D ? 'lewis' : 'kit'); return armarMolecula(m); });
   };
-  filaEnlace(app, {
-    items: EJ_ION.map((x, i) => ({ id: i, t: formulaVisible(x), sub: x[2], mini: miniAtomos([x[0], x[1]]) })), valor: 0, etiqueta: 'Ejemplos',
-    alElegir: (i) => ir(EJ_ION[i]),
-    capas: CAPAS_ENLACE(),
-  });
+  filaEnlace(app, { items: itemsDe('ionico'), valor: 0, etiqueta: 'Compuestos', alElegir: ir, capas: CAPAS_ENLACE() });
   app.panel.append(
     texto('El <b>enlace iónico</b> es la atracción entre iones de carga opuesta. Esos iones aparecen cuando un metal cede electrones a un no metal. En el sólido, cada ion atrae a todos los que lo rodean, no solo al que le entregó el electrón. Observe el tamaño: el catión se achica y el anión crece.'),
     nota,
@@ -856,11 +923,9 @@ function ionico(app) {
     texto('Los compuestos iónicos forman cristales sólidos con puntos de fusión altos. Disueltos en agua o fundidos conducen la electricidad.', 'suave'),
   );
   cajaLewis(app, 'Pasar el dibujo 3D a Lewis');
-  app.extra.enlace = { flechas: verCampos };
-  ir(EJ_ION[0]);
+  app.extra.enlace = { flechas: verCampos, frase: () => est.ultima, atomos: () => mundo.atomos.map((x) => ({ s: x.s, q: x.q, ...mundo.electrones(x) })) };
+  ir(0);
 }
-// "NaCl", "CaCl₂"… a partir de las valencias
-function formulaVisible([c, a]) { const p = predecir(c, a); return String(formulaTexto(p.cuenta)).split('').map(x => subTxt(x)).join(''); }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = new THREE.Vector3();
 

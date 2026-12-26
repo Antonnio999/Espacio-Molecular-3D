@@ -116,8 +116,8 @@ export async function correr(h) {
     comprobar((await js(`${F}.enlaces().length`)) === 1, 'al arrastrar el H hacia el Cl se unen');
     await captura('formacion-unidos');
     // electrón: con el ejemplo NaCl se mide el viaje
-    await clic('#panel summary', 'Probar con un ejemplo', { pausa: 500 });
-    await clic('#panel .chip', 'NaCl', { pausa: 0 });
+    await clic('#barra .cr-c', '', { pausa: 500 }); // 1.4.1: los ejemplos están en la barra, por categoría
+    await clic('#barra .cr-op[data-id="NaCl"]', '', { pausa: 0 });
     await cronometro(`${F}.enlaces().length===1 && !${F}.enlaces()[0].listo`);
     await partir();
     await esperar(1100); await captura('formacion-electron');
@@ -172,7 +172,7 @@ export async function correr(h) {
     log('\n== Iónico ==');
     await ir('enlace-ionico', 100); await panel('abierto');
     const hay = (cond) => `(()=>{let si=false; __em3d.scene.traverse((o)=>{ if (o.isSprite && (${cond})) si=true; }); return si;})()`;
-    const vuelo = hay(`(o.userData.dice||'').startsWith('e⁻ pasa al')`), ion = (t) => hay(`o.userData.texto === '${t}'`), unidos = hay(`o.userData.dice === 'iónico'`); // 1.4.0: la carga va en el símbolo de cada átomo
+    const vuelo = hay(`o.userData.dice === 'e⁻'`), ion = (t) => hay(`o.userData.texto === '${t}'`), unidos = hay(`o.userData.dice === 'iónico'`); // 1.4.0: la carga va en el símbolo de cada átomo
     await cronometro(vuelo);
     await partir();
     const txt = (await letreros(`t.startsWith('e⁻')`)).map((x) => x.t)[0];

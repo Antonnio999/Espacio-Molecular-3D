@@ -296,6 +296,7 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .etapa.on { background: var(--vivo); color: var(--sobre-vivo); }
 .etapa.ok { background: color-mix(in srgb, var(--ok) 18%, var(--sup)); color: var(--tinta); }
 .ficha-enlace dl { display: grid; grid-template-columns: 112px 1fr; gap: var(--e-1) var(--e-2); margin: 0; }
+.ficha-enlace dl > div { display: contents; }
 .ficha-enlace dt { color: var(--suave); font-weight: 700; }
 .ficha-enlace dd { margin: 0; font-weight: 700; }
 .ficha-enlace.tenue { opacity: 0.35; }
@@ -993,6 +994,8 @@ img, a { -webkit-user-drag: none; }
 .cr-cnt { font-size: var(--t-1); font-weight: 700; color: var(--suave); white-space: nowrap; }
 .cr-rejilla:not([hidden]) { display: grid; grid-template-columns: repeat(var(--n, 4), 112px); gap: var(--e-2); }
 .cr-op { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); border: 2px solid var(--borde-control); border-radius: var(--r-2); background: var(--sup); padding: var(--e-2) var(--e-1); position: relative; text-align: center; }
+.cr-g { grid-column: 1 / -1; font-size: var(--t-1); font-weight: 800; color: var(--suave); padding: var(--e-1) 2px 0; }
+.cr-g:not(:first-child) { border-top: 1px solid var(--borde); margin-top: var(--e-1); padding-top: var(--e-2); }
 .cr-op:hover { border-color: var(--vivo); }
 .cr-rejilla.compacta:not([hidden]) { grid-template-columns: repeat(8, var(--toque)); gap: var(--e-1); }
 .compacta .cr-op { min-height: var(--toque); justify-content: center; padding: 0; }
@@ -1665,6 +1668,7 @@ img, a { -webkit-user-drag: none; }
   #anuncio, #anuncio[data-tipo="guia"] { background: var(--panel); border: 1px solid var(--borde); padding-right: 46px; }
   .relato { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-2); }
   #anuncio .fr-txt, .relato .fr-txt { font-size: var(--t-2); text-shadow: none; }
+  .fr-paso { display: grid; align-content: center; min-height: 2.8em; } /* dos líneas siempre: al cambiar de paso la escena no salta */
   #inferior .ecuacion-fija, .nom-base { margin: 0; padding: 0; }
   .hotbar { margin: 0; gap: 3px; padding: 4px; max-width: 100%; }
   .hb-slot { flex: 1 1 var(--toque); min-width: 0; width: var(--toque); height: var(--toque); }
@@ -1683,8 +1687,9 @@ img, a { -webkit-user-drag: none; }
   /* comparar modelos: fichas de lado a lado que se deslizan; la respuesta va antes, siempre a la vista */
   .tablero.cm:not(.jg) .cp-cols { display: flex; order: 1; gap: var(--e-2); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; padding-bottom: var(--e-1); }
   .tablero.cm:not(.jg) .cp-col { flex: 0 0 min(230px, 66%); scroll-snap-align: start; }
-  .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; width: 212px; padding: var(--e-2); }
-  .ficha-enlace dl { grid-template-columns: 84px 1fr; gap: 2px var(--e-2); }
+  .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; width: 240px; padding: var(--e-2); }
+  .ficha-enlace dl { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); }
+  .ficha-enlace dl > div { display: flex; gap: 6px; }
   /* portada, menú y diálogos: botones de 44 px y letra completa; lo que no cabe se desliza */
   #portada :is(.btn, .chip, .segb, .interr, .pt-buscar, .mp-oa, .mp-sec), .dlg :is(.btn, .segb, .interr, select, input:not([type="checkbox"]):not([type="radio"])), #menu :is(.m-buscar, .mbtn, .msub) { min-height: var(--toque); }
   #portada .pt-temas .tema-p, .dlg-x { width: var(--toque); height: var(--toque); }
@@ -1732,7 +1737,7 @@ img, a { -webkit-user-drag: none; }
   .dock .rp-pasos:not([hidden]) ~ .rp-b, .dock .rp-b:has(~ .rp-pasos:not([hidden])) { order: -2; }
   .dock.mide :is(.rp-pasos, .rp-pasos:not([hidden]) ~ .rp-b, .rp-b:has(~ .rp-pasos:not([hidden]))) { position: absolute; }
   .dock > :has(> .carrusel), .dock .carrusel { flex: 1 1 170px; min-width: 170px; }
-  .dock .cr-c { flex: 1 1 0; min-width: 0; padding: 0 var(--e-2); }
+  .dock .cr-c { flex: 1 1 0; min-width: 0; padding: 0 5px; } /* que quepa «Homonuclear · 3 de 4» */
   .dock .cr-nom, .dock .cr-cnt { overflow: hidden; text-overflow: ellipsis; }
   .dock .cr-mini { display: none; }
   .dock .segb { padding-inline: 6px; }
@@ -1760,6 +1765,8 @@ img, a { -webkit-user-drag: none; }
   .dock .bd-cuenta { display: contents; }
   .dock .bd-cuenta .cnt-n { order: -1; }
   .rp-paso[aria-current], .rp-pasos:not(:has([aria-current])) .rp-paso:first-child { flex: 0 1 auto; min-width: 0; }
+  /* la ficha del enlace va a todo el ancho y en pocas líneas: angosta le quitaba media pantalla a los átomos */
+  .ficha-enlace { left: 8px; right: 8px; width: auto; }
   .dock .rp-pasos { min-width: 0; }
   #desafio { top: calc(58px + var(--st)); left: 8px; right: 8px; }
   .centro-abajo #arribaCentro { top: calc(8px + max(var(--des-alto), 52px + var(--st))); }
@@ -1803,9 +1810,11 @@ img, a { -webkit-user-drag: none; }
   #barra > :is(.dock, .ecuacion) { gap: 6px; }
   .dock .cr-c { min-width: 0; width: 118px; padding: 0 var(--e-2); }
   .dock .cr-nom { overflow: hidden; text-overflow: ellipsis; }
+  .cr-cat { display: none; }
   .dock .cr-mini, .capas-b .capas-f { display: none; }
   .dock .segb { padding-inline: var(--e-2); }
   .dock.solo-n .cr-c { width: 92px; }
+  #app:has(#hotbar:not([hidden])) .dock .cr-c { width: 70px; } /* con la barra rápida al lado, la flecha «siguiente» quedaba bajo «Capas» */
   .dock.solo-n .rp-paso { min-width: 38px; padding: 0 2px; } /* último recurso: que quepan todos los pasos */
   .rp-paso { padding: 0 6px; }
   .rp-t { max-width: 110px; }

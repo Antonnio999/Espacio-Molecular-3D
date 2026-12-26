@@ -26,6 +26,17 @@ export async function correr(h) {
     await esperar(500);
   };
   const sinSolapes = async (que) => { const s = await solapes(); comprobar(!s.length, `sin solapes: ${que}${s.length ? ` → ${s.slice(0, 5).join(' · ')}` : ''}`); };
+  // todos los controles de la barra se pueden tocar (como en guion-bloque5)
+  const nadaTapado = async (que) => {
+    const t = await js(`(()=>[...document.querySelectorAll('#barra button, #hotbar button')].filter((e) => {
+      if (!e.getBoundingClientRect().width || e.closest('.ventanita')) return false;
+      e.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const q = e.getBoundingClientRect(), a = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+      return !(a && (a === e || e.contains(a)));
+    }).map((e) => e.getAttribute('aria-label') || e.textContent.trim()))()`);
+    comprobar(!t.length, `${que}: ningún control de la barra queda tapado${t.length ? `: ${t.join(', ')}` : ''}`);
+    await js(`document.querySelectorAll('#barra .dock').forEach((e) => { e.scrollLeft = 0; })`);
+  };
   const TEMAS = (process.env.BD_TEMAS || 'claro,noche').split(',');
 
   // D1 · la tabla periódica y la vista base de cada sección de Enlace
@@ -84,6 +95,61 @@ export async function correr(h) {
     }
     await tema('claro');
   }
-  const TAREAS = { antes, tablas, base, octeto };
+  // D3 · moléculas por categoría: se eligen en la barra, se ve cada paso y al final todos completan su octeto o dueto
+  const girar = async (dx, dy) => { const c = await js(`(()=>{const r=__em3d.renderer.domElement.getBoundingClientRect(); return {x:r.left+r.width*0.5, y:r.top+r.height*(${movil ? 0.24 : 0.2})};})()`); await h.arrastrar([c.x, c.y], [c.x + dx, c.y + dy], { pausa: 900 }); await h.mouseFuera(); };
+  const armada = () => ex(`(()=>{const L=__em3d.extra.enlace.atomos(); return L.every((a)=>a.libres===0) && L.reduce((k,a)=>k+a.q,0)===0;})()`);
+  async function enlaces() {
+    const COV = (process.env.BD_COV || 'O₂,H₂O,HCN,CH₃OH,H₂CO₃').split(',').filter(Boolean), ION = (process.env.BD_ION || 'NaCl,NaOH').split(',').filter(Boolean);
+    for (const t of TEMAS) {
+      await entrar('tabla-historia', 400); await tema(t);
+      for (const [s, L] of [['enlace-covalente', COV], ['enlace-ionico', ION]]) {
+        if (!L.length) continue;
+        await entrar(s, 900);
+        if (t === TEMAS[0] && !process.env.BD_CORTO) { await h.clic('#barra .cr-c', '', { pausa: 500 }); await foto(`${s.replace('enlace-', '')}-lista`); await js(`document.body.click()`); await js(`document.querySelector('.cr-rejilla').hidden=true`); }
+        for (const f of L) {
+          comprobar(await js(`(()=>{const c=__em3d.carrusel, i=c.items.find((x)=>x.t===${JSON.stringify(f)}); if (!i) return false; if (c.valor()!==i.id) c.elegir(i.id); return true;})()`), `${f} está en ${s}`);
+          await esperar(300);
+          const n = await js(`document.querySelectorAll('.reproductor .rp-paso').length`);
+          for (let i = 0; i < n && t === TEMAS[0] && !process.env.BD_CORTO; i++) {
+            await js(`document.querySelector('.reproductor').tramo(${i}, ${i}, ${i ? 0.6 : 1})`);
+            for (let k = 0; k < 40 && await js(`document.querySelector('.reproductor').estado().andando`); k++) await esperar(300);
+            await esperar(500); log(`    ${f} ${i + 1}/${n}: ${await ex('__em3d.extra.enlace.frase()')}`);
+            await sinSolapes(`${f}, paso ${i + 1}`); await foto(`${f}-paso${i + 1}`);
+          }
+          await js(`document.querySelector('.reproductor').fijar(1e6)`); await esperar(1800);
+          log(`    ${f} final (${t}): ${await ex('__em3d.extra.enlace.frase()')} · ${(await costo()).join(' llamadas, ')} triángulos`);
+          comprobar((await armada()) === true, `${f}: todos los átomos completan su octeto o dueto y la carga total es 0`);
+          await sinSolapes(`${f} terminada, ${t}`); if (t === TEMAS[0]) await nadaTapado(f); await foto(`${f}-${t}`);
+          if (t === TEMAS[0]) for (const [dx, dy] of [[90, 10], [60, 40]]) { await girar(dx, dy); await sinSolapes(`${f} girada`); }
+          if (t === TEMAS[0]) await foto(`${f}-girada`);
+        }
+      }
+    }
+    await tema('claro');
+  }
+  // las ternarias se terminan con la mano: se arrastra el grupo que falta hasta el átomo central
+  async function armar() {
+    const T = TEMAS[0], con = T === 'claro' ? '' : `-${T}`;
+    if (con) { await entrar('tabla-historia', 400); await tema(T); }
+    const F = '__em3d.extra.formacion';
+    const donde = (i) => js(`(()=>{const a=__em3d, v=${F}.atomos()[${i}].p.clone().project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return {x:r.left+(v.x+1)/2*r.width, y:r.top+(1-v.y)/2*r.height};})()`);
+    for (const [f, mueve, meta] of [['H₂O', [], 2], ['CO₂', [], 2], ['HCN', [], 2], ['CH₃OH', [[1, 0]], 5], ['H₂CO₃', [[2, 0], [3, 0]], 5], ['NaOH', [[2, 0]], 2], ['Gas noble', [], 0]].filter(([f]) => !process.env.BD_ARMA || process.env.BD_ARMA.split(',').includes(f))) {
+      await entrar('enlace-formacion', 900);
+      await js(`__em3d.carrusel.elegir(${JSON.stringify(f)})`); await esperar(3200);
+      await sinSolapes(`armar ${f}, al empezar`); await foto(`armar-${f}-0${con}`);
+      for (const [de, a] of mueve) {
+        const p = await donde(de), q = await donde(a);
+        const cerca = f === 'NaOH' ? 0.5 : 0.42; // se suelta cerca, no encima
+        await h.arrastrar([p.x, p.y], [q.x + (p.x - q.x) * cerca, q.y + (p.y - q.y) * cerca], { pausa: 3600 });
+      }
+      await h.mouseFuera(); await esperar(700);
+      const r = await js(`(()=>{const F=${F}, A=F.atomos(); return {n:F.enlaces().filter((e)=>e.listo).length, ok:A.every((a)=>{const c=F.cuentas(a); return c.libres===0 && c.dar===0;}), car:document.querySelector('#barra .cr-c').textContent, o:F.enlaces().map((e)=>e.a.s+e.b.s+(e.o||e.n)).join(' ')};})()`);
+      comprobar(r.n === meta && (f === 'Gas noble' || r.ok), `${f}: quedan ${r.n} enlaces (${r.o}) y todos completos`); comprobar(r.car.includes(f), `${f}: sigue elegida en la barra (${r.car})`);
+      await sinSolapes(`armar ${f}, terminada`); await foto(`armar-${f}-1${con}`);
+    }
+    await entrar('enlace-formacion', 900); await nadaTapado('enlace-formacion'); await h.clic('#barra .cr-c', '', { pausa: 500 }); await foto(`armar-lista${con}`);
+    if (con) await tema('claro');
+  }
+  const TAREAS = { antes, tablas, base, octeto, enlaces, armar };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }

@@ -199,7 +199,7 @@ export const MOMENTOS = {
 
   /* ---------- enlaces ---------- */
   'enlace-formacion': {
-    m: [['Agua', 'H₂O'], ['Sal', 'NaCl'], ['Dióxido de carbono', 'CO₂'], ['Un gas noble', 'Gas noble']].map(([t, b]) => m(t, ['toca', b])),
+    m: [['Agua', 'H₂O'], ['Sal', 'NaCl'], ['Dióxido de carbono', 'CO₂'], ['Un gas noble', 'Gas noble']].map(([t, b]) => m(t, ['ejemplo', b])),
     p: explicar(4, { q: 'El neón está junto al cloro y no se unen. ¿Por qué?', r: 'El neón tiene 8 electrones en su último nivel: es estable sin formar enlaces.' }),
   },
   'enlace-octeto': {
