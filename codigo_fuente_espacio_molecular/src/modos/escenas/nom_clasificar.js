@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { h, boton } from '../../ui.js';
 import { MOLECULAS } from '../../data/moleculas.js';
 import { texto } from '../comun.js';
-import { cierre, cajaDe, v3, esAlta, porForma } from './taller.js';
+import { cierre, cajaDe, v3, altaLibre, porForma } from './taller.js';
 import { montar } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
 import { txFormula, leerFormula } from './estequio_calc.js';
@@ -72,7 +72,7 @@ const TONOS = ['#7F9BC4', '#C09A66', '#86AB90', '#AC8DB4', '#74A5AC', '#B9A768']
 
 export function escenaClasificar(app, grupo) {
   let ronda = 0;
-  const forma = () => (esAlta(app) ? ALTAS[ronda] : ANCHA), caja = () => cajaDe(...forma().caja), DIR = [0, 0.06, 1];
+  const forma = () => (altaLibre(app) ? ALTAS[ronda] : ANCHA), caja = () => cajaDe(...forma().caja), DIR = [0, 0.06, 1];
   let F = forma();
   const tl = montar(app, grupo, caja(), DIR, 25);
   const fin = cierre(app, 'nomenclatura/clasificar', [
@@ -222,7 +222,7 @@ export function escenaClasificar(app, grupo) {
 
   // en el celular vertical cada ronda tiene su propio mueble: la cámara se acomoda
   function cambiar(r) { const antes = F; poner(r); if (F !== antes) app.encuadrarLibre(caja(), v3(...DIR)); }
-  const repartir = porForma(app, [], () => { poner(ronda, true); app.encuadrarLibre(caja(), v3(...DIR)); });
+  const repartir = porForma(app, [], () => { poner(ronda, true); app.encuadrarLibre(caja(), v3(...DIR)); }, undefined, altaLibre);
   repartir(); poner(0);
   app.ganchos.ronda = (r) => cambiar(r);
   app.extra.vida = {

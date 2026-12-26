@@ -161,10 +161,12 @@ export const cajaDe = (x0, y0, x1, y1, z = 1) => new THREE.Box3(v3(x0, y0, -z), 
 
 // en un celular vertical sobra alto: la escena usa otra caja y otros lugares para sus letreros
 export const esAlta = (app) => app.camera.aspect < 0.8;
-export function porForma(app, letreros, alCambiar, alPoner = () => {}) {
+// lo mismo, pero con «Leer» abierto queda una franja baja y ancha: ahí sirve el reparto ancho
+export const altaLibre = (app) => esAlta(app) && !(app.libreCfg && app.libreCfg.franja);
+export function porForma(app, letreros, alCambiar, alPoner = () => {}, forma = esAlta) {
   let antes = null;
   return () => {
-    const alta = esAlta(app); if (alta === antes) return;
+    const alta = forma(app); if (alta === antes) return;
     const primera = antes === null; antes = alta;
     letreros.forEach(([s, ancha, vertical]) => s.position.set(...(alta ? vertical : ancha), s.position.z));
     alPoner(alta);

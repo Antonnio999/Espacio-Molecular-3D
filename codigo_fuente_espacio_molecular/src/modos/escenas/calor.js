@@ -7,6 +7,7 @@ import { GEO, cambiarTexto } from '../../graficos.js';
 import { texto, lista, letrero, rnd } from '../comun.js';
 import { taza as tazaDe, velo, mesa, lupa as lupaKit, copias, juntar, torno, cajita, manga } from '../../piezas.js';
 import { frente, caeLenteja } from '../../calor_calc.js';
+import { altaLibre } from './taller.js';
 
 const MESA = -3;
 export const LEN = 5.2; // largo de cada objeto
@@ -115,12 +116,20 @@ export function escenaCalor(app, grupo, zona = app.panel) {
     o.pintado = null; // los objetos se comparten entre visitas: la malla nueva hay que pintarla de nuevo
     raiz.add(g);
   }
-  const PISO_ET = [0, 1, 0, 3, 2, 1, 0]; // en qué piso de la escalera va cada nombre
+  // En qué piso de la escalera va cada nombre y desde dónde crece (0: hacia la derecha; 1: hacia la izquierda). En un celular vertical los
+  // nombres largos no caben hacia la derecha: crecen hacia la izquierda y el del último objeto va más arriba, así ninguna línea guía cruza otro nombre
+  const ESCALERA = { ancha: [[0, 1, 0, 3, 2, 1, 0], [0.5, 0.5, 0.5, 0.1, 0.1, 0.1, 0.2]], alta: [[0, 1, 0, 2, 3, 4, 5], [0.5, 0.5, 0.5, 0.92, 0.92, 0.92, 0.92]] };
+  let nombresAlta = null;
+  function repartirNombres() {
+    const alta = altaLibre(app); if (alta === nombresAlta) return; nombresAlta = alta;
+    const [pisos, lado] = ESCALERA[alta ? 'alta' : 'ancha'];
+    OBJETOS.forEach((o, i) => { o.et.userData.piso = pisos[i]; o.et.center.x = lado[i]; if (o.et.userData.lt) o.et.userData.lt.centro.x = lado[i]; });
+  }
   OBJETOS.forEach((o, i) => {
     construir(o);
     o.rack = new THREE.Vector3(RX0 + i * RDX, MESA + 0.08, 0);
     // los nombres largos van en escalera, cada uno parte sobre su objeto y una línea fina baja hasta él: así no se pisan
-    o.et = letrero(o.corto, 0.44); o.et.userData.piso = PISO_ET[i]; if (i > 2) o.et.center.x = i < 6 ? 0.1 : 0.2;
+    o.et = letrero(o.corto, 0.44);
     o.et.userData.ancla = new THREE.Vector3(); raiz.add(o.et);
   });
 
@@ -254,6 +263,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
       st.t += dt;
       dt = Math.min(dt, 1 / 20);
       vapor.vivir(t, 1);
+      repartirNombres();
       let nPuntos = 0;
       OBJETOS.forEach(o => {
         // movimiento: la mano o hacia su lugar (taza o soporte)

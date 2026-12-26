@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { h, seccion, segmentado, boton, reproductor, ponerTexto, IC } from '../../ui.js';
 import { GEO } from '../../graficos.js';
 import { texto, liberarGrupo } from '../comun.js';
-import { cierre, cajaDe, v3 } from './taller.js';
+import { cierre, cajaDe, v3, altaLibre, porForma } from './taller.js';
 import { montar, molecula, enTramo } from './reac_comun.js';
 import { torno, juntar, mesa, matMetal, geoViga, geoPlatillo, geoHilos, sinToque } from '../../piezas.js';
 import { TONO, unir, tubo, sol as elSol } from '../../paisaje.js';
@@ -74,8 +74,12 @@ function aligerar(m, chica) {
   return m;
 }
 
+// En un celular vertical sobra alto y falta ancho: los gases suben, y el agua y la glucosa llevan su nombre al lado, en líneas cortas
+const SUBE = 2.25;
+
 export function escenaFotosintesis(app, grupo) {
-  const tl = montar(app, grupo, cajaDe(-7.2, -3.8, 7.2, 3.6), [0, 0.12, 1], 45);
+  const caja = () => (altaLibre(app) ? cajaDe(-7.2, -4.4, 7.2, 6.8) : cajaDe(-7.2, -3.8, 7.2, 3.6)), DIR = [0, 0.12, 1];
+  const tl = montar(app, grupo, caja(), DIR, 45);
   const hechas = new Set();
   const fin = cierre(app, 'estequiometria/fotosintesis', [
     { id: 'origen', q: '¿De dónde sale la masa de la glucosa?', op: ['Del CO₂ del aire y del agua', 'De la tierra', 'De la luz'], ok: 0,
@@ -91,7 +95,7 @@ export function escenaFotosintesis(app, grupo) {
   planta(tl, [0, -0.95, -0.5]);
   const sol = sinToque(tl.malla(tl.guardar(elSol({ r: 0.34 })), tl.basico({ vertexColors: true, toneMapped: false }), -2.3, 2.35, -0.3));
   const rayos = sinToque(tl.malla(tl.guardar(geoRayos([[-2.02, 2.26, -0.45, 1.75, 0.045, 0.13], [-2.05, 2.12, -0.6, 1.05, 0.045, 0.14], [-2.17, 2.04, -1.0, 0.45, 0.045, 0.13]])), tl.basico({ color: '#FFC21F', vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }), 0, 0, 0.05));
-  rotulo(tl, 'Luz', -3.15, 2.45);
+  const lLuz = rotulo(tl, 'Luz', -3.15, 2.45);
 
   // balanza de dos platos, siempre nivelada
   const YB = -2.42, hierro = matMetal(tl);
@@ -101,11 +105,13 @@ export function escenaFotosintesis(app, grupo) {
   const lEntra = rotulo(tl, 'Entra\n— g', -4.4, -3.45, { prio: 2, alto: 0.96 });
   const lSale = rotulo(tl, 'Sale\n— g', 4.4, -3.45, { prio: 2, alto: 0.96 });
 
-  rotulo(tl, txEcuacion(EC), 0, 3.3, { prio: 2, extra: COLOR_FUERTE });
+  const lEc = rotulo(tl, txEcuacion(EC), 0, 3.3, { prio: 2, extra: COLOR_FUERTE });
   const lCO2 = rotulo(tl, 'CO₂\n—', -5.4, 2.5, { prio: 2, alto: 0.96 });
   const lO2 = rotulo(tl, 'O₂\n—', 5.4, 2.5, { prio: 2, alto: 0.96 });
   const lAgua = rotulo(tl, 'Agua por el tallo\n—', -2.95, -1.75, { prio: 2, alto: 0.96 });
   const lGlu = rotulo(tl, 'Glucosa\n—', 5.2, -1.55, { prio: 2, alto: 0.96 });
+  let alta = altaLibre(app);
+  const enLineas = (nombre, cuanto) => (alta ? `${nombre.replace(' por ', ' por\n')}\n${cuanto.replace(' · ', '\n')}` : `${nombre}\n${cuanto}`);
 
   let mol = 1, sub = null, listo = false, mols = [], glucosa = null;
   const rep = reproductor({ pasos: [{ t: 'Fotosíntesis', dur: 6 }], accion: { texto: 'Hacer fotosíntesis', icono: IC.play } });
@@ -140,13 +146,14 @@ export function escenaFotosintesis(app, grupo) {
     const poner = (k, x, y, escala = 0.6, simbolos = !(LIVIANO && mol === 6)) => { const m = aligerar(molecula(k, escala, simbolos), mol === 6 || !simbolos); m.position.set(x, y, 0); sub.add(m); return m; };
     mols = [];
     const talla = mol === 6 ? 0.5 : 0.6; // en dos columnas van un poco más chicas, para que no se topen; en el celular, además, sin letras: no se alcanzan a leer
-    lugares(mol, -6.4, -4.5, FILAS).forEach(([x, y], i) => mols.push({ g: poner('co2', x, y, talla), ini: v3(x, y, 0), meta: v3(-0.6 + (i % 2) * 0.3, 0.4, 0), entra: true, i }));
+    lugares(mol, -6.4, -4.5, FILAS).forEach(([x, y], i) => mols.push({ g: poner('co2', x, y, talla), y, ini: v3(x, y, 0), meta: v3(-0.6 + (i % 2) * 0.3, 0.4, 0), entra: true, i }));
     lugares(mol, -3.4, -2.15, FILAS_AGUA).forEach(([x, y], i) => mols.push({ g: poner('h2o', x, y, talla), ini: v3(x, y, 0), meta: v3(-0.2, 0.2, 0), entra: true, agua: true, i }));
-    lugares(mol, 4.6, 6.2, FILAS).forEach(([x, y], i) => mols.push({ g: poner('o2', x, y), ini: v3(0.6, 0.5, 0), meta: v3(x, y, 0), entra: false, i }));
+    lugares(mol, 4.6, 6.2, FILAS).forEach(([x, y], i) => mols.push({ g: poner('o2', x, y), y, ini: v3(0.6, 0.5, 0), meta: v3(x, y, 0), entra: false, i }));
     glucosa = poner('glucosa', 2.3, -1.1, 0.4, false); // sin símbolos: no hay espacio para dibujarla más grande
+    subirGases();
     const m = masas();
     escribir(tl, lCO2, `CO₂\n${corto(mol)} mol · ${cifra(m.CO2)} g`);
-    escribir(tl, lAgua, `Agua por el tallo\n${corto(mol)} mol · ${cifra(m.H2O)} g`);
+    escribirAgua();
     tabla.poner([
       { lado: 'r', f: 'CO2', mol, g: m.CO2 }, { lado: 'r', f: 'H2O', mol: molAMol(EC, 'CO2', mol, 'H2O'), g: m.H2O },
       { lado: 'p', f: 'C6H12O6', mol: molAMol(EC, 'CO2', mol, 'C6H12O6'), g: m.C6H12O6 }, { lado: 'p', f: 'O2', mol: molAMol(EC, 'CO2', mol, 'O2'), g: m.O2 },
@@ -154,11 +161,18 @@ export function escenaFotosintesis(app, grupo) {
     rep.reiniciar(); listo = false;
     fin.decir('Elija cuántos mol de CO₂ entran y apriete <b>Hacer fotosíntesis</b>.');
   }
-  armar();
+  // el CO₂ de la izquierda y el O₂ de la derecha
+  function subirGases() { mols.forEach((q) => { if (!q.agua) (q.entra ? q.ini : q.meta).y = q.y + (alta ? SUBE : 0); }); }
+  function escribirAgua() { escribir(tl, lAgua, enLineas('Agua por el tallo', `${corto(mol)} mol · ${cifra(masas().H2O)} g`)); }
+  const repartir = porForma(app, [[lEntra, [-4.4, -3.45], [-4.4, -3.75]], [lSale, [4.4, -3.45], [4.4, -3.75]], [lLuz, [-3.15, 2.45], [-2.3, 3.15]], [lEc, [0, 3.3], [0, 6.4]],
+    [lCO2, [-5.4, 2.5], [-4.5, 4.95]], [lO2, [5.4, 2.5], [4.5, 4.95]], [lAgua, [-2.95, -1.75], [-5.5, -0.35]], [lGlu, [5.2, -1.55], [5.35, -0.75]]],
+  () => app.encuadrarLibre(caja(), v3(...DIR)), (a) => { alta = a; subirGases(); escribirAgua(); }, altaLibre);
+  armar(); repartir();
   app.extra.vida = { t: () => rep.estado().t, mol: () => mol, masas, entra, sale };
 
   return {
     actualizar(dt) {
+      repartir();
       const e = rep.actualizar(Math.min(dt, 1 / 20));
       const k = e.total ? e.t / e.total : 0;
       mols.forEach((q) => {
@@ -183,7 +197,7 @@ export function escenaFotosintesis(app, grupo) {
       sol.scale.setScalar(1 + 0.05 * late); rayos.material.opacity = 0.75 + 0.25 * late;
       const m = masas();
       escribir(tl, lO2, e.fin ? `O₂\n${corto(mol)} mol · ${cifra(m.O2)} g` : 'O₂\n? g');
-      escribir(tl, lGlu, e.fin ? `Glucosa\n${cifra(molAMol(EC, 'CO2', mol, 'C6H12O6'), 3)} mol · ${cifra(m.C6H12O6)} g` : 'Glucosa\n? g');
+      escribir(tl, lGlu, e.fin ? enLineas('Glucosa', `${cifra(molAMol(EC, 'CO2', mol, 'C6H12O6'), 3)} mol · ${cifra(m.C6H12O6)} g`) : 'Glucosa\n? g');
       escribir(tl, lEntra, `Entra\n${cifra(entra())} g`);
       escribir(tl, lSale, e.fin ? `Sale\n${cifra(sale())} g` : 'Sale\n? g');
       ponerTexto(estado, e.fin ? `Entran ${cifra(entra())} g y salen ${cifra(sale())} g: la masa se conserva.` : e.nuevo ? 'Todo listo.' : 'La hoja toma CO₂ y agua.');
@@ -197,7 +211,7 @@ export function escenaFotosintesis(app, grupo) {
       }
       if (!e.fin) listo = false;
     },
-    caja: () => cajaDe(-7.2, -3.8, 7.2, 3.6),
+    caja,
     salir() { fin.quitar(); tl.salir(); },
   };
 }

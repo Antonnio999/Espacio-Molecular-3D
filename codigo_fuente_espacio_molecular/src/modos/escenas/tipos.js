@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { alFrente } from '../../graficos.js';
 import { h, seccion, boton, reproductor, carrusel, ponerTexto, IC } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
-import { cierre, taller, cajaDe, v3, esAlta, porForma } from './taller.js';
+import { cierre, taller, cajaDe, v3, altaLibre, porForma } from './taller.js';
 import { montar, enTramo, reordenar, atomosDe, PASOS_ENLACES, relatoEnlaces } from './reac_comun.js';
 import { REACC, ecuacion } from './reac_datos.js';
 import { cajita, juntar, mesa, matMadera, sinToque } from '../../piezas.js';
@@ -58,7 +58,7 @@ function armarBase(tl, F) {
 }
 
 export function escenaTipos(app, grupo) {
-  const forma = () => (esAlta(app) ? ALTA : ANCHA), caja = () => cajaDe(...forma().caja, 1);
+  const forma = () => (altaLibre(app) ? ALTA : ANCHA), caja = () => cajaDe(...forma().caja, 1);
   let F = forma();
   const tl = montar(app, grupo, caja());
   const fin = cierre(app, 'cotidianas/tipos', TIPOS.map((t) => ({ id: t.id, ...t.cambio, no: `Recuerde la forma de cada tipo. Por ejemplo, ${t.n.toLowerCase()}: ${t.forma}.` })));
@@ -74,7 +74,7 @@ export function escenaTipos(app, grupo) {
     texto('La <b>combustión</b> es un caso aparte muy común: algo reacciona con oxígeno y se libera energía, porque formar los enlaces nuevos entrega más de la que cuesta romper los de antes.', 'suave'),
     h('div', { 'data-quedar': '' }, boton('Ver combustión ›', () => app.irModo('cotidianas', 'combustion')), boton('Ver neutralización ›', () => app.irModo('cotidianas', 'neutralizacion'))));
 
-  function poner(id) {
+  function poner(id, seguir = false) {
     tipo = TIPOS.find((t) => t.id === id);
     if (sub) { liberarGrupo(app, sub); tls.salir(); }
     sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
@@ -104,13 +104,14 @@ export function escenaTipos(app, grupo) {
     cuenta.innerHTML = '';
     Object.entries(a).forEach(([s, n]) => cuenta.append(h('div', { class: 'ley' }, s, h('b', {}, `${n} = ${atomosDe(REACC[id].p)[s]}`))));
     ponerTexto(que, tipo.que); ponerTexto(ej, tipo.ej);
+    if (seguir) return; // solo cambió de forma: la reacción sigue donde iba
     rep.configurar(PASOS_ENLACES, { texto: tipo.verbo, icono: IC.play });
     listo = false;
     car.poner(id);
     relato.partir(`<b>${tipo.n}: ${tipo.forma}.</b> Apriete <b>${tipo.verbo}</b>.`);
   }
-  // al girar el celular la escena se arma de nuevo con la otra forma
-  const repartir = porForma(app, [], () => { F = forma(); poner(tipo.id); app.encuadrarLibre(caja(), v3(0, 0.14, 1)); });
+  // al girar el celular, o al abrir «Leer», la escena se arma de nuevo con la otra forma
+  const repartir = porForma(app, [], () => { F = forma(); poner(tipo.id, true); app.encuadrarLibre(caja(), v3(0, 0.14, 1)); }, undefined, altaLibre);
   repartir(); poner(tipo.id);
   app.extra.vida = { tipo: () => tipo.id, t: () => rep.estado().t };
 

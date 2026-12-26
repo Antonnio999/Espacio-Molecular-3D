@@ -725,7 +725,9 @@ app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = 
   let d = 4;
   for (const v of puntas) { const z = v.dot(n); d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z); }
   app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir);
-  Object.assign(app.libreCfg, { llegando: true, ancho: a.x1 - a.x0, alto: a.y1 - a.y0 });
+  // franja: queda un espacio bajo y ancho, o casi nada (en un celular vertical, con «Leer» abierto)
+  const ancho = a.x1 - a.x0, alto = a.y1 - a.y0;
+  Object.assign(app.libreCfg, { llegando: true, ancho, alto, franja: a.entera || alto < ancho || ancho < 240 });
 };
 // ¿la cámara sigue donde la dejó el encuadre? (si la persona la movió, no se la quita de ahí)
 const encuadreIntacto = () => {
