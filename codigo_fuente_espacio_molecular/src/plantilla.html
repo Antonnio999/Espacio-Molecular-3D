@@ -170,14 +170,17 @@ svg text { stroke: none; }
 .biblio { display: flex; flex-direction: column; gap: var(--e-2); }
 select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); font-weight: 700; background: var(--sup); width: 100%; }
 .buscar { border: 1px solid var(--borde-control); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); font-weight: 700; font-size: var(--t-2); width: 100%; }
-.paleta { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--e-1); }
+.paleta { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
 .pal-g { font-size: var(--t-1); font-weight: 800; color: var(--suave); text-align: center; }
-.pal-v { aspect-ratio: 1; }
-.pal-b { aspect-ratio: 1; border: 2px solid transparent; border-radius: var(--r-2); background: var(--c); color: var(--t); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; line-height: 1; box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--dato-tinta) 14%, transparent); }
-.pal-b b { font-size: var(--t-3); font-weight: 900; }
-.pal-b small { font-size: var(--t-1); font-weight: 700; opacity: 0.8; margin-top: 2px; }
-.pal-b:hover { transform: translateY(-1px); }
-.pal-b.sel { border-color: var(--tinta); }
+.pal-v { aspect-ratio: 5 / 6; }
+/* casilla calmada: fondo según su clase, el número arriba, el símbolo grande y abajo una franja del color con que se dibuja su átomo */
+.pal-b { --pc: var(--borde-control); position: relative; aspect-ratio: 5 / 6; min-width: 0; border: 1px solid color-mix(in srgb, var(--pc) 45%, var(--sup)); border-radius: var(--r-2); background: color-mix(in srgb, var(--pc) 13%, var(--sup)); color: var(--tinta); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; padding: 2px 3px 7px; line-height: 1; overflow: hidden; cursor: pointer; transition: background var(--m-1), border-color var(--m-1), transform var(--m-1); }
+.pal-b small { order: -1; font-size: var(--t-1); font-weight: 700; color: var(--tinta); }
+.pal-b b { font-size: var(--t-4); font-weight: 900; text-align: center; }
+.pal-b::before { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--c); border-top: 1px solid color-mix(in srgb, var(--tinta) 25%, transparent); }
+.pal-b:hover { transform: translateY(-2px); border-color: var(--vivo); }
+.pal-b.sel { background: var(--vivo); border-color: var(--vivo); color: var(--sobre-vivo); box-shadow: 0 0 0 2px var(--sup), 0 0 0 4px var(--vivo); }
+.pal-b.sel small { color: var(--sobre-vivo); }
 .leyenda { display: flex; flex-direction: column; gap: var(--e-1); }
 .ley { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-2); font-weight: 700; }
 .ley b { margin-left: auto; font-variant-numeric: tabular-nums; }
@@ -698,14 +701,25 @@ kbd { font-family: inherit; font-weight: 800; font-size: var(--t-1); background:
 .at-carta b { font-size: var(--t-4); font-weight: 800; }
 .at-carta span { font-weight: 700; font-size: var(--t-2); }
 .at-scroll { overflow-x: auto; }
-.at-tabla { display: grid; grid-template-columns: 38px repeat(18, minmax(36px, 1fr)); gap: var(--e-1); min-width: 740px; }
-.at-tabla .at-celda { min-height: 34px; padding: 1px; border-radius: var(--r-1); background: var(--fam); border: 1px solid transparent; color: var(--dato-tinta); }
-.at-tabla .at-celda:not(.ok):not(.fuera) { opacity: 0.55; border: 1px dashed var(--dato-tinta); }
-.at-tabla .at-celda.ok { border: 1px solid var(--dato-tinta); opacity: 1; }
-.at-tabla .at-celda.fuera { opacity: 0.22; }
+.at-tabla { display: grid; grid-template-columns: 38px repeat(18, minmax(36px, 1fr)); gap: 5px; min-width: 740px; }
+/* vacía: apenas teñida del color de su familia; puesta: el color entero, con el número arriba y el símbolo grande */
+.at-tabla .at-celda { position: relative; min-height: 40px; padding: 1px; border-radius: var(--r-2); background: color-mix(in srgb, var(--fam) 26%, var(--sup)); border: 1.5px solid color-mix(in srgb, var(--fam) 62%, var(--borde-control)); color: var(--dato-tinta); transition: background var(--m-1), transform var(--m-1), box-shadow var(--m-1); }
+.at-tabla button.at-celda:not(:disabled):hover { background: color-mix(in srgb, var(--fam) 60%, var(--sup)); transform: translateY(-2px); box-shadow: var(--s-1); }
+.at-tabla .at-celda.ok { background: var(--fam); border-color: color-mix(in srgb, var(--fam) 70%, var(--dato-tinta)); }
+.at-tabla .at-celda.fuera { opacity: 0.3; }
 .at-tabla .at-celda b { font-size: var(--t-3); color: var(--dato-tinta); }
-.at-tabla .at-celda small { font-size: var(--t-1); color: var(--dato-tinta); }
-.at-tabla .at-marca { min-height: 34px; opacity: 0.7; border-style: dotted; cursor: default; }
+.at-tabla .at-celda small { font-size: var(--t-1); line-height: 1; color: var(--dato-tinta); }
+.at-tabla .at-celda.ok small { order: -1; align-self: flex-start; padding-left: 4px; }
+.at-tabla .at-marca { min-height: 40px; border-style: dotted; cursor: default; }
+.at-tabla .at-marca small { color: var(--tinta); }
+/* nivel base (Z = 1 a 20): solo los grupos y períodos que se usan, con casillas grandes; los grupos 3 a 12 quedan como una separación */
+.at-tabla.base { grid-template-columns: 38px repeat(2, minmax(0, 1fr)) repeat(10, 1px) repeat(6, minmax(0, 1fr)); gap: 7px; }
+.at-tabla.base :is(.at-medio, .at-marca, .fuera) { display: none; }
+.at-tabla.base .at-celda { min-height: clamp(56px, 13vh, 112px); }
+.at-tabla.base .at-celda.ok { justify-content: space-between; padding: 6px 4px clamp(6px, 2.6vh, 24px); }
+.at-tabla.base .at-celda b { font-size: var(--t-6); line-height: 1.1; }
+.at-tabla.base .at-celda small { font-size: var(--t-2); }
+.at-tabla.base .at-cab { font-size: var(--t-3); }
 .at-cab-f { grid-column: 1; font-size: var(--t-1); align-self: center; }
 .at-capas { display: inline-flex; gap: var(--e-2); flex-wrap: wrap; }
 .at-capa { display: inline-flex; flex-direction: column; align-items: center; min-width: 44px; padding: 2px var(--e-2); border-radius: var(--r-1); background: var(--sup); border: 1px solid var(--borde); font-style: normal; font-weight: 800; }
@@ -880,16 +894,14 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 .bo-frase { font-weight: 700; }
 /* tabla de elementos: grupos A, tipo de elemento y metales de transición */
 .paleta-cont { display: flex; flex-direction: column; gap: var(--e-2); }
-.pal-b { position: relative; }
-.pal-b::before { content: ''; position: absolute; top: 2px; left: 2px; width: 0; height: 0; border-style: solid; border-width: 7px 7px 0 0; border-color: var(--pc, transparent) transparent transparent transparent; border-top-left-radius: 5px; }
 .pal-b[data-clase="metal"] { --pc: var(--dato-metal); }
-.pal-b[data-clase="metaloide"] { --pc: var(--dato-metaloide); outline: 2px dashed var(--dato-metaloide); outline-offset: 1px; }
+.pal-b[data-clase="metaloide"] { --pc: var(--dato-metaloide); }
 .pal-b[data-clase="nometal"] { --pc: var(--dato-nometal); }
 .pal-b[data-clase="noble"] { --pc: var(--dato-noble); }
 .pal-tr { grid-column: span 3; align-self: center; font-size: var(--t-1); font-weight: 800; color: var(--suave); line-height: 1.15; text-align: right; padding-right: 2px; }
 .pal-ley { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); font-size: var(--t-1); font-weight: 700; color: var(--suave); }
 .pal-ley span { display: inline-flex; align-items: center; gap: var(--e-1); }
-.pal-ley i { width: 0; height: 0; border-style: solid; border-width: 8px 8px 0 0; border-color: var(--pc) transparent transparent transparent; }
+.pal-ley i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--pc) 60%, var(--sup)); background: color-mix(in srgb, var(--pc) 24%, var(--sup)); }
 .pl-metal { --pc: var(--dato-metal); }
 .pl-metaloide { --pc: var(--dato-metaloide); }
 .pl-nometal { --pc: var(--dato-nometal); }
@@ -1663,6 +1675,8 @@ img, a { -webkit-user-drag: none; }
   .at-tabla.base { grid-template-columns: 26px repeat(2, minmax(0, 1fr)) repeat(10, 0) repeat(6, minmax(0, 1fr)); gap: 3px 2px; min-width: 0; }
   .at-tabla.base :is(.at-medio, .at-marca, .fuera) { display: none; }
   .at-tabla .at-celda { min-height: var(--toque); }
+  .at-tabla.base .at-celda { min-height: clamp(var(--toque), 7.6vh, 72px); }
+  .at-tabla.base .at-celda.ok { padding: 4px 2px 6px; }
   .at-tabla:not(.base) { grid-template-columns: 38px repeat(18, var(--toque)); min-width: 0; width: max-content; }
   .at-tabla:not(.base) .at-per { position: sticky; left: 0; z-index: 1; align-self: stretch; display: grid; place-items: center; background: var(--panel); }
   /* comparar modelos: fichas de lado a lado que se deslizan; la respuesta va antes, siempre a la vista */

@@ -8,12 +8,12 @@ export const SIN_DATO = '#D5DBE3';
 
 export const PALETA = {
   serie: {
-    'Metal alcalino': '#FF6B6B', 'Metal alcalinotérreo': '#FF922B', 'Metal de transición': '#FFE066', 'Metal del bloque p': '#91A7FF',
-    'Metaloide': '#63E6BE', 'No metal': '#94D82D', 'Halógeno': '#22B8CF', 'Gas noble': '#E599F7', 'Lantánido': '#F06595', 'Actínido': '#FFA8A8',
+    'Metal alcalino': '#FF7F73', 'Metal alcalinotérreo': '#FFA94D', 'Metal de transición': '#FFE08A', 'Metal del bloque p': '#9DB2FF',
+    'Metaloide': '#5FDDBB', 'No metal': '#A3DB5C', 'Halógeno': '#38BCD4', 'Gas noble': '#D9A2F5', 'Lantánido': '#F27BA5', 'Actínido': '#FFB9B4',
   },
-  est: { 'sólido': '#FF8787', 'líquido': '#339AF0', 'gas': '#FFD43B', 'desconocido': '#DEE2E6' },
-  b: { s: '#FF8787', p: '#4DABF7', d: '#FFD43B', f: '#69DB7C' },
-  clase: { metal: '#91A7FF', nometal: '#94D82D', metaloide: '#63E6BE', noble: '#E599F7' },
+  est: { 'sólido': '#FF9A8F', 'líquido': '#4AA3F2', 'gas': '#FFD75E', 'desconocido': '#DEE2E6' },
+  b: { s: '#FF9A8F', p: '#66B5F7', d: '#FFDC73', f: '#77DB8C' },
+  clase: { metal: '#9DB2FF', nometal: '#A3DB5C', metaloide: '#5FDDBB', noble: '#D9A2F5' },
 };
 
 // Paleta "Colores seguros" (daltonismo): sin rojos ni verdes, y las categorías vecinas cambian también de claridad.

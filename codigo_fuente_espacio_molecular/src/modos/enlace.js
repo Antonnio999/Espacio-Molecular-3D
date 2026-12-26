@@ -17,8 +17,9 @@ import { formacion } from './formacion.js';
 import { octeto } from './octeto.js';
 import { escenaCompuestos } from './escenas/compuestos.js';
 import { escenaMetalico, crearMartillo, MAZO } from './escenas/metalico.js';
+import { crearEstudio } from './escenas/estudio.js';
 
-let sub = null, mundo = null, grupo = null, est = {}, cola = [], appRef = null, pausa = 0.45;
+let sub = null, mundo = null, grupo = null, estudio = null, est = {}, cola = [], appRef = null, pausa = 0.45;
 
 /* ---------- animación de formación: acercar y enlazar ---------- */
 const T_ELECTRON = 2.5, PAUSA_ION = 0.8; // segundos: viaje del electrón y pausa para ver los dos iones
@@ -1073,6 +1074,7 @@ function entrarSub(app, s) {
   else if (s === 'metalico') est.esc = escenaMetalico(app, grupo);
   else if (s === 'redes') redes(app);
   else if (s === 'propiedades') est.esc = escenaCompuestos(app, grupo);
+  if (s !== 'propiedades') estudio = crearEstudio(app); // (las propiedades tienen su propio mesón)
   if (mundo && s !== 'redes') {
     app.interaccion.activar(mundo, { herramientas: ['girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
   }
@@ -1085,6 +1087,7 @@ export const enlace = {
   cambiarSub(app, s) { this.salir(app); reiniciarUI(app); entrarSub(app, s); app.refrescarBarra(); },
   salir(app) {
     app.controls.autoRotate = false;
+    if (estudio) { estudio.salir(); estudio = null; }
     if (sub === 'formacion') formacion.salir(app);
     if (est.oct) est.oct.salir();
     if (est.esc) est.esc.salir();
@@ -1108,6 +1111,7 @@ export const enlace = {
     if (sub === 'formacion') formacion.actualizar(app, dt);
     if (sub === 'octeto' && est.oct) est.oct.actualizar(dt);
     if (est.esc) est.esc.actualizar(dt, t);
+    if (estudio) estudio.actualizar(dt);
   },
   vistaRedonda: () => sub === 'redes',
   cajaViva() { return sub === 'formacion' ? formacion.cajaViva() : null; },
