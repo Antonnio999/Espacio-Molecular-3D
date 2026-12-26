@@ -104,7 +104,7 @@ export function compararCalor(app, fin) {
         for (let i = 0; i < 56; i++) {
           const der = i % 2, f = (st.t * 0.14 + Math.floor(i / 2) / 28) % 1, a = f * Math.PI * 2, r = i % 4 < 2 ? 1 : 0.62;
           const cx = der ? 1.02 : -1.02, x = cx + (der ? -1 : 1) * Math.cos(a) * 0.86 * r, y = -0.6 + Math.sin(a) * 0.78 * r;
-          m4.makeTranslation(x, y, Math.sin(i * 7.3) * 0.7); nube.setMatrixAt(i, m4);
+          m4.makeTranslation(x, y, -0.25 + Math.sin(i * 7.3) * 0.45); nube.setMatrixAt(i, m4); // por detrás de la cuchara
           nube.setColorAt(i, col.copy(FRIO).lerp(CALIENTE, Math.max(0, 1 - Math.abs(x) / 2) * 0.85 + (y < -1 ? 0.15 : 0)));
         }
         nube.instanceMatrix.needsUpdate = true;

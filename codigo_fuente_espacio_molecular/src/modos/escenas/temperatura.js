@@ -1,5 +1,6 @@
 // Temperatura y calor: equilibrio térmico con gráfico en vivo, escalas °C · K · °F y aislantes
 import * as THREE from 'three';
+import { crearChoques, crearApartar } from '../../choques3d_calc.js';
 import { h, seccion, boton, segmentado, reproductor, ponerTexto, IC } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, D, cociente, producto, suma } from '../../notacion_vista.js';
 import { texto } from '../comun.js';
@@ -53,27 +54,31 @@ function vasitos() {
 function enjambre(tl, n, x, y, ancho, alto, padre) {
   const m = enLiquido(tl.mat({ color: '#FFFFFF', roughness: 0.35 }));
   const col = Math.ceil(Math.sqrt(n * ancho / alto)), fil = Math.ceil(n / col), bolas = bolitasSueltas(tl, n, m, padre);
-  const lugar = Array.from({ length: n }, (_, i) => [x - ancho / 2 + (i % col + 0.5) * ancho / col, y - alto / 2 + (Math.floor(i / col) + 0.5) * alto / fil, i * 1.7]);
+  // unas un poco más adelante que sus vecinas: así tienen espacio para agitarse sin meterse una en otra
+  const lugar = Array.from({ length: n }, (_, i) => [x - ancho / 2 + (i % col + 0.5) * ancho / col, y - alto / 2 + (Math.floor(i / col) + 0.5) * alto / fil, i * 1.7, (i % col + Math.floor(i / col)) % 2 ? 0.38 : 0.02]);
+  const p = lugar.map(() => ({ x: 0, y: 0, z: 0 })), apartar = crearApartar(p, 0.15);
   let fase = 0;
   return (dt, T) => {
     const v = rapidez(T);
     fase += dt * 7 * v;
     tono(m.color, T);
-    bolas.poner((i) => { const [bx, by, f] = lugar[i]; return [bx + Math.sin(fase + f) * 0.14 * v, by + Math.cos(fase * 1.3 + f * 2) * 0.14 * v, 0.2, 0.15]; });
+    lugar.forEach(([bx, by, f, z], i) => { p[i].x = bx + Math.sin(fase + f) * 0.14 * v; p[i].y = by + Math.cos(fase * 1.3 + f * 2) * 0.14 * v; p[i].z = z; });
+    apartar();
+    bolas.poner((i) => [p[i].x, p[i].y, p[i].z, 0.15]);
   };
 }
-// partículas de un gas: van libres por todo el envase y rebotan en las paredes. A 0 K quedan quietas donde estaban
+// partículas de un gas: van libres por todo el envase y rebotan en las paredes y entre ellas. A 0 K quedan quietas donde estaban
 function gasLibre(tl, n, [w, a, d], padre) {
   const m = tl.mat({ color: '#FFFFFF', roughness: 0.35 }), bolas = bolitasSueltas(tl, n, m, padre), R = 0.15;
   const hasta = [w / 2 - R, a / 2 - R, d / 2 - R], az = azar(41);
-  // va y vuelve entre −L y L a velocidad pareja
-  const rebota = (s, L) => { const k = (((s + L) % (4 * L)) + 4 * L) % (4 * L); return (k < 2 * L ? k : 4 * L - k) - L; };
-  const q = Array.from({ length: n }, () => { const v = [0, 1, 2].map(() => az() * 2 - 1), V = (0.8 + 0.5 * az()) / Math.hypot(...v); return hasta.map((L, i) => [(az() * 2 - 1) * L, v[i] * V]); });
-  let fase = 0;
+  const q = Array.from({ length: n }, () => { const v = [0, 1, 2].map(() => az() * 2 - 1), V = (0.8 + 0.5 * az()) / Math.hypot(...v), p = hasta.map((L) => (az() * 2 - 1) * L);
+    return { p: { x: p[0], y: p[1], z: p[2] }, v: { x: v[0] * V, y: v[1] * V, z: v[2] * V }, m: 1, bolas: [[0, 0, 0, R]] }; });
+  const pared = (s) => ({ x: s * w / 2, y: s * a / 2, z: s * d / 2 }), choques = crearChoques({ cuerpos: q, min: pared(-1), max: pared(1) });
+  choques.acomodar();
   return (dt, T) => {
-    fase += dt * 2.6 * rapidez(T);
+    choques.avanzar(dt * 2.6 * rapidez(T));
     tono(m.color, T);
-    bolas.poner((i) => [...q[i].map(([p, v], j) => rebota(p + v * fase, hasta[j])), R]);
+    bolas.poner((i) => [q[i].p.x, q[i].p.y, q[i].p.z, R]);
   };
 }
 

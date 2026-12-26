@@ -1,5 +1,6 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
+import { crearChoques } from '../choques3d_calc.js';
 import { h, alAncho, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, sub as subTxt, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
 import { leer, escribir } from '../almacen.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, regla, nobleCercano, configuracion, configTexto, configAbreviada, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
@@ -299,15 +300,15 @@ function construirMetal(a, b) {
   const t2 = spriteTexto('iones positivos en un mar de electrones (azul)', 0.36, { color: '#1E5AA8', contorno: '#FFFFFF', tam: 42, peso: 800, depthTest: false, orden: 20 });
   t2.position.set(0, -caja.y - 1.1, 0);
   g.add(brillo, inst, t, t2);
-  mar = { g, inst, el, caja, brillo };
+  // los electrones pasan entre los iones, sin atravesarlos
+  const cuerpos = [...el.map((e) => ({ ...e, m: 1, bolas: [[0, 0, 0, 0.11]] })), ...mundo.atomos.map((a) => ({ p: a.p, v: { x: 0, y: 0, z: 0 }, fijo: true, bolas: [[0, 0, 0, mundo.radio(a) + 0.03]] }))];
+  const borde = caja.clone().addScalar(0.11), choques = crearChoques({ cuerpos, min: borde.clone().negate(), max: borde }); choques.acomodar();
+  mar = { g, inst, el, caja, brillo, choques };
 }
 function actMar(dt) {
   if (!mar) return;
-  const c = mar.caja;
+  mar.choques.avanzar(dt, (h) => { for (const { v } of mar.el) { v.x += rnd(-1, 1) * h * 6; v.y += rnd(-1, 1) * h * 6; v.z += rnd(-1, 1) * h * 6; v.clampLength(0, 2.6); } });
   mar.el.forEach((e, i) => {
-    e.v.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(dt * 6)).clampLength(0, 2.6);
-    e.p.addScaledVector(e.v, dt);
-    for (const k of ['x', 'y', 'z']) if (Math.abs(e.p[k]) > c[k]) { e.p[k] = Math.sign(e.p[k]) * c[k]; e.v[k] *= -1; }
     _m.compose(e.p, _q, _sv.setScalar(0.11)); mar.inst.setMatrixAt(i, _m);
   });
   mar.inst.instanceMatrix.needsUpdate = true;

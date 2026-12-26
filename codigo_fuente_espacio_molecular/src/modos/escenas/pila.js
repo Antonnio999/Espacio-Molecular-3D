@@ -51,7 +51,8 @@ const MONTAJES = {
     const zn = Array.from({ length: 4 }, () => { const a = atomo('Zn', 0.24); g.add(a); return a; });
     const cu = Array.from({ length: 4 }, () => { const a = atomo('Cu', 0.24); g.add(a); return a; });
     const sal = tl.mat({ color: '#8E6BB8', roughness: 0.4 }), sal2 = tl.mat({ color: '#2E9E7A', roughness: 0.4 });
-    const anion = fila(tl, u, 5, sal, { r: 0.13, padre: g }), cation = fila(tl, u, 5, sal2, { r: 0.13, padre: g });
+    // van en sentido contrario, cada uno por su lado del tubo: así no se atraviesan
+    const anion = fila(tl, u, 5, sal, { r: 0.095, padre: g, corre: [0, 0, 0.1] }), cation = fila(tl, u, 5, sal2, { r: 0.095, padre: g, corre: [0, 0, -0.1] });
     rotulo(tl, 'zinc (−)', -4.85, 0.55, { padre: g, prio: 3 });
     rotulo(tl, 'cobre (+)', 4.9, 0.55, { padre: g, prio: 3 });
     const eIzq = rotulo(tl, 'el zinc pasa\na la solución\n(Zn²⁺)', -5.35, -1.6, { padre: g, prio: 2 });

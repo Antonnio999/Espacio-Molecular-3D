@@ -696,10 +696,10 @@ export const geoAlambre = (camino, r = 0.06, n = LIVIANO ? 5 : 8, paso = LIVIANO
 export const geoPinza = (e = 1) => juntar([-1, 1].flatMap((s) => [[cajita(0.07 * e, 0.42 * e, 0.16 * e, 0.02 * e), [s * 0.055 * e, 0.17 * e, 0], [0, 0, s * 0.16]], [cajita(0.1 * e, 0.3 * e, 0.2 * e, 0.035 * e), [s * 0.07 * e, 0.48 * e, 0], [0, 0, -s * 0.2]]]));
 /** Columna torneada con su pie redondo, para sostener un aparato a la altura que haga falta. El origen, en el mesón */
 export const geoPoste = (alto, { r = 0.085, pie = 0.5 } = {}) => torno([[0, 0], [pie * 0.94, 0], [pie, 0.03], [pie, 0.08], [pie * 0.9, 0.13], [pie * 0.36, 0.18], [r * 1.5, 0.28], [r, 0.42], [r, alto - 0.16], [r * 1.7, alto - 0.13], [r * 1.7, alto], [0, alto]], LIVIANO ? 14 : 22);
-/** n bolitas repartidas por un camino, en una sola malla. poner(fase, cuántas se ven) */
-export function fila(tl, camino, n, material, { r = 0.12, padre = tl.raiz, orden = 0 } = {}) {
+/** n bolitas repartidas por un camino, en una sola malla. corre: cuánto van al lado del camino. poner(fase, cuántas se ven) */
+export function fila(tl, camino, n, material, { r = 0.12, padre = tl.raiz, orden = 0, corre = [0, 0, 0] } = {}) {
   const N = 220, P = camino.getSpacedPoints(N), c = copias(tl.guardar, new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), material, n, padre), p = new THREE.Vector3(); c.malla.renderOrder = orden;
-  return { malla: c.malla, poner(fase, ven = n) { c.poner((i) => { if (i >= ven) return null; const u = ((((fase + i / n) % 1) + 1) % 1) * N, j = Math.min(N - 1, Math.floor(u)); p.lerpVectors(P[j], P[j + 1], u - j); return [p.x, p.y, p.z, r]; }); } };
+  return { malla: c.malla, poner(fase, ven = n) { c.poner((i) => { if (i >= ven) return null; const u = ((((fase + i / n) % 1) + 1) % 1) * N, j = Math.min(N - 1, Math.floor(u)); p.lerpVectors(P[j], P[j + 1], u - j); return [p.x + corre[0], p.y + corre[1], p.z + corre[2], r]; }); } };
 }
 
 /* ---------- medidor de aguja ---------- */

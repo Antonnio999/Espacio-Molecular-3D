@@ -5,7 +5,7 @@ import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from
 import { texto, lista } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { graficoVivo } from './grafico_vivo.js';
-import { simular, productosEn, superficie, CAJA, DURA, PASO, RADIO, LADO, cubos } from './choques_calc.js';
+import { simular, productosEn, superficie, CAJA, DURA, PASO, RADIO, UNION, LADO, cubos } from './choques_calc.js';
 
 const NOMBRE = { fria: 'fría', templada: 'templada', caliente: 'caliente' };
 
@@ -95,10 +95,10 @@ function montaje(app, fin, tipo) {
           b.position.set(x, y, 0);
           if (est !== 2) return;
           // unido es más ancho que una partícula sola: junto a la pared se dibuja un poco más adentro, para no atravesarla
-          const M = RADIO * 1.8, xu = Math.max(CAJA.x0 + M, Math.min(CAJA.x1 - M, x));
-          b.position.x = xu - RADIO * 0.65; halos[i].position.set(xu, y, -RADIO - 0.03); // detrás: así no tiñe a A ni a B
+          const M = RADIO * (1 + UNION), xu = Math.max(CAJA.x0 + M, Math.min(CAJA.x1 - M, x));
+          b.position.x = xu - RADIO * UNION; halos[i].position.set(xu, y, -RADIO - 0.03); // detrás: así no tiñe a A ni a B
           if (gas) socios[i].material = eraB ? mA : mB;
-          socios[i].position.set(xu + RADIO * (gas ? 0.65 : 0.85), y, 0.05);
+          socios[i].position.set(xu + RADIO * (gas ? UNION : 0.85), y, gas ? 0 : 0.05);
         });
         piezas.forEach((c, k) => { c.visible = f.vivos ? f.vivos[k] : true; });
         fondo.opacity = st.temp === 'caliente' ? 0.12 : 0;

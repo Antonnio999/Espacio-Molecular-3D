@@ -21,6 +21,8 @@ export function enUna(modelo, sencilla = false, esfera = CHICA.esfera) {
   const armar = (esf, cil) => unir(piezas.map(({ g, M, tono }) => ({ geo: (g === GEO.esfera ? esf : cil && g === GEO.cil ? cil : g).clone().applyMatrix4(M), tono })));
   const una = armar(bola, sencilla && CHICA.cil), esferas = piezas.filter((p) => p.g === GEO.esfera);
   if (!esferas.length) return una;
+  // dónde queda cada átomo y su radio: para que no se atraviesen (choques3d.js) y para las pruebas
+  una.userData.bolas = esferas.map((p) => { const e = p.M.elements; return [e[12], e[13], e[14], p.M.getMaxScaleOnAxis()]; });
   // de cerca se rehace con más caras (finas.js)
   return conReceta(una, { lados: bola.parameters.widthSegments, radio: Math.max(...esferas.map((p) => p.M.getMaxScaleOnAxis())), esferas: esferas.length, hacer(n) {
     const e = new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), c = new THREE.CylinderGeometry(1, 1, 1, Math.max(12, Math.round(n * 0.6)), 1), g = armar(e, c);

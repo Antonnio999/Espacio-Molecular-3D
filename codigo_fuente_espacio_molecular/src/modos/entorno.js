@@ -1,5 +1,6 @@
 // Tema 1 · Elementos químicos en el entorno
 import * as THREE from 'three';
+import { crearChoques } from '../choques3d_calc.js';
 import { h, aviso, seccion, interruptor, num, formulaHTML, carrusel, controlesPantalla, sepDock, boton } from '../ui.js';
 import { EL, MOL, MOLECULAS, colorDe, radioCov } from '../quimica.js';
 import { GEO, matElemento, matColor, spriteTexto, cambiarTexto, spriteSimbolo, alFrente, ponerCilindro } from '../graficos.js';
@@ -89,6 +90,8 @@ const CENTRO = ['glucosa', 'ch4', 'nh3', 'etanol', 'urea', 'paracetamol'];
 const POS_CENTRO = new THREE.Vector3(0, -0.8, 0);
 let centroClave = 'glucosa', atomosCentro = [], fraseCentro = null;
 let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);
+const PARED = { min: new THREE.Vector3(), max: new THREE.Vector3() };
+let choques = null;
 let PX = 1.5, PY = 1.5; // separación en la tabla de 10 × 10
 const Q_TABLA = new THREE.Quaternion(); // en la tabla, cada molécula queda horizontal
 
@@ -113,6 +116,8 @@ function particula(clave) {
   g.userData.v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(0.6, 1.4));
   g.userData.w = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(0.8);
   g.userData.clave = clave;
+  g.userData.bolas = g.children.filter((o) => o.geometry === GEO.esfera).map((o) => [...o.position.toArray(), o.scale.x]);
+  g.userData.rapidez = g.userData.v.length();
   g.position.set(rnd(-1, 1) * (CAJA.x - 1), rnd(-1, 1) * (CAJA.y - 1), rnd(-1, 1) * (CAJA.z - 1));
   return g;
 }
@@ -140,6 +145,14 @@ function nube(app, d) {
     p.scale.setScalar(p.userData.escGas);
     parts.push(p); grupo.add(p);
   }
+  // chocan entre ellas y con las paredes: ninguna se mete en otra (choques3d_calc.js). Las más grandes son más pesadas y se corren menos
+  const cuerpos = parts.map((p) => {
+    const { v, w, bolas } = p.userData;
+    return { p: p.position, q: bolas.length > 1 ? p.quaternion : null, v, w, bolas, m: bolas.reduce((s, b) => s + b[3] ** 3, 0), get k() { return p.scale.x; } };
+  });
+  PARED.min.copy(CAJA).negate(); PARED.max.copy(CAJA);
+  choques = crearChoques({ cuerpos, min: PARED.min, max: PARED.max });
+  choques.acomodar();
   let yAnt = Infinity;
   // al ordenar: una tabla de 10 × 10 ("de cada 100"), cada tipo con su color y su cantidad al costado
   const claves = Object.keys(d.cuenta);
@@ -351,13 +364,17 @@ export const entorno = {
     if (tablero) { tablero.quitar(); tablero = null; }
     if (esc) { esc.salir(); esc = null; }
     if (lotes) { lotes.quitar(); lotes = null; }
-    liberarGrupo(app, grupo); grupo = null; parts = [];
+    liberarGrupo(app, grupo); grupo = null; parts = []; choques = null;
     if (mundo) { app.interaccion.desactivar(); mundo.destruir(); mundo = null; }
     atomosCentro = []; fraseCentro = null;
   },
   actualizar(app, dt, t) {
     if (esc) { esc.actualizar(dt, t); return; }
     if (mundo) mundo.actualizar(dt);
+    if (parts.length) {
+      PARED.max.copy(CAJA).multiplyScalar(agrupar ? 9 : 1); PARED.min.copy(PARED.max).negate(); // al ordenar, la caja no se dibuja
+      if (!agrupar) choques.avanzar(dt * (sub === 'aire' ? 2.4 : 1.2), (h) => { for (const { userData: { v, w, rapidez } } of parts) { v.multiplyScalar(1 + (rapidez / Math.max(v.length(), 0.05) - 1) * Math.min(1, h * 0.8)); w.clampLength(0, 1.4); } });
+    }
     for (const p of parts) {
       const u = p.userData;
       if (agrupar && u.destino) {
@@ -366,16 +383,10 @@ export const entorno = {
         p.quaternion.slerp(Q_TABLA, 1 - Math.exp(-dt * 4));
         p.scale.setScalar(THREE.MathUtils.lerp(p.scale.x, u.escTabla, 1 - Math.exp(-dt * 4)));
       } else {
-        p.position.addScaledVector(u.v, dt * (sub === 'aire' ? 2.4 : 1.2));
-        for (const k of ['x', 'y', 'z']) {
-          const lim = CAJA[k] - 0.8;
-          if (p.position[k] > lim) { p.position[k] = lim; u.v[k] = -Math.abs(u.v[k]); }
-          if (p.position[k] < -lim) { p.position[k] = -lim; u.v[k] = Math.abs(u.v[k]); }
-        }
-        p.rotation.x += u.w.x * dt; p.rotation.y += u.w.y * dt;
         if (u.escGas && Math.abs(p.scale.x - u.escGas) > 1e-3) p.scale.setScalar(THREE.MathUtils.lerp(p.scale.x, u.escGas, 1 - Math.exp(-dt * 4)));
       }
     }
+    if (parts.length && agrupar) choques.acomodar(1); // camino a su casillero se esquivan
     if (sub === 'chon') {
       const g = guardaRespuesta(app); if (g !== guardado) { guardado = g; grandes.forEach((m) => m.userData.guardar(g)); }
       grandes.forEach((m, i) => { m.parent.position.y = CHON[m.userData.chon].pos[1] + Math.sin(t * 0.8 + i) * 0.12; });

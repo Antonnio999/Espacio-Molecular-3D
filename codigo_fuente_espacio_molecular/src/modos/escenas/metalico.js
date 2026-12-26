@@ -1,6 +1,7 @@
 // Enlace metálico: la red de iones con su mar de electrones, la pila y “golpear el metal” paso a paso.
 // El golpe se dibuja según el instante que pide el reproductor: se puede pausar, retroceder y repetir.
 import * as THREE from 'three';
+import { crearChoques } from '../../choques3d_calc.js';
 import { h, seccion, segmentado, interruptor, reproductor, cargaTexto, aviso, notaEstado, destinoAvisos } from '../../ui.js';
 import { EL, colorDe } from '../../quimica.js';
 import { GEO, matElemento, matColor, spriteSimbolo, spriteTexto, alFrente, flecha, ponerFlecha } from '../../graficos.js';
@@ -70,13 +71,16 @@ export function escenaMetalico(app, grupo) {
     inst.userData.mar = true; inst.frustumCulled = false; g.add(inst);
     const el = Array.from({ length: n }, (_, i) => {
       const y0 = (i % NY - (NY - 1) / 2) * PASO;
-      return { y0, x: new THREE.Vector3(), p: new THREE.Vector3(rnd(-1, 1) * CAJA.x, y0 + rnd(-0.95, 0.95), rnd(-1, 1) * CAJA.z), v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(2.5) };
+      return { y0, m: 1, bolas: [[0, 0, 0, 0.12]], min: { y: y0 - 1.07 }, max: { y: y0 + 1.07 }, x: new THREE.Vector3(), p: new THREE.Vector3(rnd(-1, 1) * CAJA.x, y0 + rnd(-0.95, 0.95), rnd(-1, 1) * CAJA.z), v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(2.5) };
     });
     // líneas suaves entre cada ion y los dos electrones que tiene más cerca
     const geoL = new THREE.BufferGeometry(); geoL.setAttribute('position', new THREE.BufferAttribute(new Float32Array(iones.length * 4 * 3), 3));
     const matL = new THREE.LineBasicMaterial({ color: '#2B6FE0', transparent: true, opacity: 0, depthWrite: false });
     const lineas = new THREE.LineSegments(geoL, matL); lineas.frustumCulled = false; lineas.visible = false; g.add(lineas);
-    red = { g, mats, iones, inst, el, lineas, geoL, matL, base: matElemento(s).color };
+    // los electrones pasan entre los iones, sin atravesarlos (los iones vibran un poco: por eso el margen)
+    const fijos = iones.map((m) => ({ p: m.userData.base, v: new THREE.Vector3(), fijo: true, bolas: [[0, 0, 0, radio + 0.05]] }));
+    const choques = crearChoques({ cuerpos: [...el, ...fijos] }); choques.acomodar();
+    red = { choques, g, mats, iones, inst, el, lineas, geoL, matL, base: matElemento(s).color };
   }
   function quitarRed() {
     if (!red) return;
@@ -203,12 +207,11 @@ export function escenaMetalico(app, grupo) {
     });
 
     // el mar de electrones: se mueve al azar (o hacia el polo +) y se corre junto con las capas
+    red.choques.avanzar(dt, (h) => { for (const q of red.el) q.v.add(_p.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(h * 6)).clampLength(0, 3); });
     red.el.forEach((q, i) => {
-      q.v.add(_p.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(dt * 6)).clampLength(0, 3);
-      q.p.addScaledVector(q.v, dt); q.p.x += (st.pila ? 2.2 : 0) * dt;
+      q.p.x += (st.pila ? 2.2 : 0) * dt;
       if (q.p.x > CAJA.x) { if (st.pila) q.p.x = -CAJA.x; else { q.p.x = CAJA.x; q.v.x *= -1; } }
       if (q.p.x < -CAJA.x) { q.p.x = -CAJA.x; q.v.x = Math.abs(q.v.x); }
-      if (Math.abs(q.p.y - q.y0) > 0.95) { q.p.y = q.y0 + Math.sign(q.p.y - q.y0) * 0.95; q.v.y *= -1; }
       if (Math.abs(q.p.z) > CAJA.z) { q.p.z = Math.sign(q.p.z) * CAJA.z; q.v.z *= -1; }
       q.x.copy(q.p); q.x.x += corrida(q.p.y, s);
       red.inst.setMatrixAt(i, _m.compose(q.x, _q, _sv.setScalar(0.12)));

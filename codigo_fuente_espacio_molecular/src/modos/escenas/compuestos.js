@@ -1,5 +1,6 @@
 // Compuestos iónicos y covalentes en la práctica: disolver, probar si conducen la electricidad y calentar.
 import * as THREE from 'three';
+import { crearChoques } from '../../choques3d_calc.js';
 import { h, seccion, boton, aviso, controlesPantalla } from '../../ui.js';
 import { GEO, cambiarTexto, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
 import { texto, lista, letrero, encuadrar, rnd, liberarGrupo } from '../comun.js';
@@ -155,7 +156,9 @@ export function escenaCompuestos(app, grupo) {
 
   const zonaMuestra = zonaToque(kit, 1.2, 0.9, 1.2, raiz); raiz.remove(zonaMuestra); zonaMuestra.position.set(0, 0.2, 0);
   zonaMuestra.userData.toca = () => disolver();
+  let choques = null;
   function limpiarLupa() {
+    choques = null;
     parts.forEach(p => liberarGrupo(app, p.o)); parts = [];
     while (muestraVaso.children.length) muestraVaso.remove(muestraVaso.children[0]);
   }
@@ -170,18 +173,21 @@ export function escenaCompuestos(app, grupo) {
         // la carga va pegada a la cara del ion que se ve (como los símbolos de los átomos): no choca con las de sus vecinos
         const grande = s === 'so4', sg = alFrente(spriteTexto(q, grande ? 0.42 : q.length > 1 ? 1.15 : 1.35, estiloSimbolo(colorDe(grande ? 'S' : s))), grande ? 0.6 : 1.06);
         sg.userData.minPx = 13; o.add(sg);
-        const base = new THREE.Vector3(LX - 1.0 + (i % 4) * 0.68, LY - 1.0 + Math.floor(i / 4) * 0.68, 0);
+        const base = new THREE.Vector3(LX - 1.14 + (i % 4) * 0.76, LY - 1.14 + Math.floor(i / 4) * 0.76, 0);
         o.position.copy(base); lupa.add(o);
-        parts.push({ o, tipo: s, base, libre: base.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0)), v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: q.includes('+') ? 1 : -1 });
+        parts.push({ o, tipo: s, base, libre: base.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0)), v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0), q: q.includes('+') ? 1 : -1 });
       }
     } else {
       for (let i = 0; i < 6; i++) {
-        const o = new THREE.Object3D(); cuerpoDe(d.mol, () => miniMolecula(d.mol, d.mol === 'glucosa' ? 0.26 : 0.34));
-        const base = d.solido ? new THREE.Vector3(LX - 0.75 + (i % 3) * 0.75, LY - 0.5 + Math.floor(i / 3) * 0.95, 0) : new THREE.Vector3(LX + rnd(-1.6, 1.6), LY + rnd(-1.6, 1.6), 0);
+        const o = new THREE.Object3D(); cuerpoDe(d.mol, () => miniMolecula(d.mol, d.mol === 'glucosa' ? 0.22 : 0.34));
+        const base = d.solido ? new THREE.Vector3(LX - 1.15 + (i % 3) * 1.15, LY - 0.68 + Math.floor(i / 3) * 1.36, 0) : new THREE.Vector3(LX + rnd(-1.6, 1.6), LY + rnd(-1.6, 1.6), 0);
         o.position.copy(base); o.rotation.set(rnd(0, 3), rnd(0, 3), 0); lupa.add(o);
-        parts.push({ o, tipo: d.mol, base, v: new THREE.Vector2(rnd(-1, 1), rnd(-1, 1)), q: 0 });
+        parts.push({ o, tipo: d.mol, base, v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0), q: 0 });
       }
     }
+    // iones y moléculas se hacen lugar: ninguno se mete en otro
+    choques = crearChoques({ cuerpos: parts.map(({ o, tipo, v }) => { const bolas = cuerpos[tipo].malla.geometry.userData.bolas; return { p: o.position, v, q: bolas.length > 1 ? o.quaternion : null, m: 1, k: o.scale.x, bolas }; }) });
+    choques.acomodar();
     // la muestra entera, sobre el vaso (antes de disolver)
     const mv = new THREE.Mesh(muestras[st.sel].geo, muestras[st.sel].mat); mv.renderOrder = ORDEN_DENTRO; st.talla = d.solido ? 1 : 0.32;
     mv.scale.setScalar(st.talla); mv.position.set(VX, Y0 + 3.5, 0); muestraVaso.add(mv); st.mv = mv;
@@ -286,15 +292,17 @@ export function escenaCompuestos(app, grupo) {
           const pos = p.o.position;
           const objetivo = new THREE.Vector3(pos.x + p.v.x * dt, pos.y + p.v.y * dt, 0);
           const rel = objetivo.clone().sub(new THREE.Vector3(LX, LY, 0));
-          if (rel.length() > LR - 0.45) { rel.setLength(LR - 0.45); p.v.multiplyScalar(-0.6); }
+          const tope = LR - (d.mol === 'glucosa' ? 0.8 : 0.45); // la molécula entera queda dentro de la lupa
+          if (rel.length() > tope) { rel.setLength(tope); p.v.multiplyScalar(-0.6); }
           const fin = rel.add(new THREE.Vector3(LX, LY, 0));
           pos.lerp(fin, Math.min(1, libre));
           if (st.conduciendo && libre >= 1 && p.q && Math.abs(pos.x - LX) > LR - 0.8) { pos.x = LX - Math.sign(pos.x - LX) * (LR - 0.9); }
         } else if (!d.solido) {
           p.o.position.x += Math.sin(t * 1.3 + p.base.y * 3) * dt * 0.3; p.o.position.y += Math.cos(t * 1.1 + p.base.x * 3) * dt * 0.3;
         } else p.o.position.copy(p.base).add(new THREE.Vector3(Math.sin(t * 6 + p.base.x * 5) * 0.03, Math.cos(t * 7 + p.base.y * 5) * 0.03, 0));
-        p.o.rotation.z += dt * 0.6;
+        p.o.rotation.z += dt * 0.6; p.o.position.z *= 1 - Math.min(1, dt * 3);
       });
+      if (choques) choques.acomodar(d.mol === 'glucosa' ? 4 : 1); // las moléculas grandes necesitan más ajuste
       seguirCuerpos();
       // conductividad
       const enc = st.conduciendo && st.disuelto >= 1 && d.conduce ? Math.min(1, st.k * 2) : 0;

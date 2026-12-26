@@ -6,6 +6,7 @@
 // Es una parte más de «Reactivo limitante» (estequiometria/limitante, vía conPartes): 1 unidad = 1 cm. Cada molécula de O₂
 // dibujada vale 0,01 mol. Rótulos con letrero() de taller (userData.letrero = true) y toques con alPasar / alTocar (interaccion.js).
 import * as THREE from 'three';
+import { crearChoques } from './choques3d_calc.js';
 import { h, seccion, segmentado, reproductor, ponerTexto, num, IC } from './ui.js';
 import { texto } from './modos/comun.js';
 import { cajaDe, v3 } from './modos/escenas/taller.js';
@@ -65,6 +66,10 @@ export function macroLimitante(app, fin) {
       a: j * 1.7, b: j * 0.9, w: 0.6 + (j % 5) * 0.2,
       meta: new THREE.Vector3(0, 1.8 + ((j * 0.37) % 1) * 5.5, 0.6),
     }));
+    // chocan entre ellas y con las paredes; la que ya viaja a la valla deja su lugar
+    mol.forEach((M, j) => { M.c = { p: M.p, v: M.v, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(M.a, M.b, 0)), w: new THREE.Vector3(0.8, 0.5, 0), m: 1, bolas: [[-0.4, 0, 0, 0.46], [0.4, 0, 0, 0.46]], fuera: true }; });
+    const orilla = (s) => ({ x: s < 0 ? CAJA_O2.x0 - 0.7 : CAJA_O2.x1 + 0.7, y: s < 0 ? CAJA_O2.y0 - 0.7 : CAJA_O2.y1 + 0.7, z: s * (CAJA_O2.z + 0.5) });
+    const choques = crearChoques({ cuerpos: mol.map((M) => M.c), min: orilla(-1), max: orilla(1) });
     // marco transparente de la zona de O₂ (para que se entienda que es un gas en un recipiente)
     const caja = new THREE.LineSegments(P.guardar(new THREE.EdgesGeometry(new THREE.BoxGeometry(CAJA_O2.x1 - CAJA_O2.x0 + 1.4, CAJA_O2.y1 - CAJA_O2.y0 + 1.4, CAJA_O2.z * 2 + 1))),
       P.guardar(new THREE.LineBasicMaterial({ color: '#8C9BB8', transparent: true, opacity: 0.55 })));
@@ -93,6 +98,7 @@ export function macroLimitante(app, fin) {
       escribirG(tl, lO2, `Oxígeno (O₂)\n${coma(est.nO2)} mol`);
       est.nMol = Math.round(Number(est.nO2.replace(',', '.')) * 100);
       est.nGasta = Math.round(r.n.necesario * r.n.avance * 100);   // moléculas que se gastan en total
+      turnos.length = 0; mol.forEach((M, j) => { M.c.fuera = j >= est.nMol; }); choques.acomodar();
       // la cadena g Fe → mol Fe → mol O₂ con la notación elegida, y la comparación con lo que hay
       ponerCalculo(bCadena, exprO2Necesario(est.gFe), { d: 3, titulo: `O₂ que necesitan ${num(est.gFe, 0)} g de hierro` });
       rep.reiniciar(); est.listo = false;
@@ -101,19 +107,27 @@ export function macroLimitante(app, fin) {
       app.despertar(400);
     }
 
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), esc = new THREE.Vector3(), eje = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), esc = new THREE.Vector3(), eje = new THREE.Vector3(), tmp = new THREE.Vector3();
+    const turnos = []; // en qué orden se van las moléculas
     // dibuja la nube y la valla para un avance k de la reacción (0 a 1)
     function dibujar(k) {
       const r = est.r, n = est.nMol, nG = est.nGasta;
       if (actual) actual.userData.poner(r.n.avance * k);
       atomos.count = n * 2;
+      // se gastan nG, una tras otra. Parte siempre la que está más cerca de la valla: tiene el camino libre y no cruza por dentro de otra
+      while (turnos.length < Math.min(nG, Math.ceil(k * nG))) {
+        let cual = -1;
+        for (let j = 0; j < n; j++) if (!turnos.includes(j) && (cual < 0 || mol[j].p.x < mol[cual].p.x)) cual = j;
+        if (cual < 0) break;
+        turnos.push(cual);
+      }
       for (let j = 0; j < n; j++) {
-        const M = mol[j];
-        // la molécula j se gasta cuando el avance llega a su turno (las primeras nG viajan a la valla, una tras otra)
-        const u = j < nG ? suave(k * nG - j) : 0;
-        pos.copy(M.p).lerp(tmp.set(X_VALLA + 3.5, M.meta.y, M.meta.z), u);
+        const M = mol[j], turno = turnos.indexOf(j);
+        const u = turno < 0 ? 0 : suave(k * nG - turno);
+        // primero sale derecho hacia la valla y después toma su altura
+        pos.set(M.p.x + (X_VALLA + 3.5 - M.p.x) * u, M.p.y + (M.meta.y - M.p.y) * u * u, M.p.z + (M.meta.z - M.p.z) * u * u);
         const s = 0.46 * (1 - u * u);
-        e.set(M.a, M.b, 0); q.setFromEuler(e);
+        M.c.fuera = u > 0; q.copy(M.c.q);
         eje.set(0.4, 0, 0).applyQuaternion(q);
         for (const lado of [1, -1]) {
           esc.setScalar(Math.max(0.0001, s));
@@ -152,14 +166,9 @@ export function macroLimitante(app, fin) {
         for (let j = 0; j < est.nMol; j++) {
           const M = mol[j];
           M.v.x += Math.sin(app.t * M.w + j) * tt * 2; M.v.y += Math.cos(app.t * M.w * 1.3 + j) * tt * 2; M.v.z += Math.sin(app.t * M.w * 0.7 + j * 2) * tt * 2;
-          M.v.clampLength(0.5, 1.6);
-          M.p.addScaledVector(M.v, tt);
-          if (M.p.x < CAJA_O2.x0 || M.p.x > CAJA_O2.x1) M.v.x *= -1;
-          if (M.p.y < CAJA_O2.y0 || M.p.y > CAJA_O2.y1) M.v.y *= -1;
-          if (Math.abs(M.p.z) > CAJA_O2.z) M.v.z *= -1;
-          M.p.x = Math.min(CAJA_O2.x1, Math.max(CAJA_O2.x0, M.p.x)); M.p.y = Math.min(CAJA_O2.y1, Math.max(CAJA_O2.y0, M.p.y)); M.p.z = Math.max(-CAJA_O2.z, Math.min(CAJA_O2.z, M.p.z));
-          M.a += tt * 0.8; M.b += tt * 0.5;
+          M.v.clampLength(0.5, 1.6); M.c.w.clampLength(0.2, 1.2);
         }
+        choques.avanzar(tt);
         const [corto, rojo, largo] = textoEstado(k, t.fin || est.r.sinHierro || est.r.sinO2);
         lEstado.userData.extra = rojo ? COLOR_ROJO : {};
         escribirG(tl, lEstado, corto);

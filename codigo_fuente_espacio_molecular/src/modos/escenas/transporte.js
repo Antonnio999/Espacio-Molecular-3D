@@ -1,6 +1,7 @@
 // Transferencia de calor, en una sola pestaña de cuatro partes: conducción (calor.js), convección (en un líquido),
 // radiación (a través del vacío) y comparar las tres (calor_comparar.js)
 import * as THREE from 'three';
+import { crearApartar } from '../../choques3d_calc.js';
 import { LIVIANO } from '../../dispositivo.js';
 import { h, seccion, boton, interruptor, segmentado } from '../../ui.js';
 import { texto } from '../comun.js';
@@ -63,6 +64,9 @@ function conveccion(app, fin) {
     const estela = bolitasSueltas(tl, 40, tl.basico({ color: '#8E24AA', transparent: true, opacity: 0.6 })), rastro = estela.bolas;
     rastro.forEach(b => { b.scale.setScalar(0.09); b.visible = false; });
     const pt = { x: 0, y: 0 };
+    // las porciones de agua se hacen lugar unas a otras, y también a la gota de colorante
+    const z0 = part.map((q) => q.z), gotaTinta = { p: tinta.position, bolas: [[0, 0, 0, 0.28]], get fuera() { return !tinta.visible; } };
+    const apartar = crearApartar(part, 0.13, { min: { x: -ANCHO / 2 + 0.05, y: BASE + 0.05, z: -0.95 }, max: { x: ANCHO / 2 - 0.05, y: BASE + ALTO - 0.05, z: 0.95 }, fijos: [gotaTinta] });
     let nr = 0, tr = 0;
 
     const sw = interruptor('Mechero encendido', true, (v) => { st.llama = v; });
@@ -101,13 +105,15 @@ function conveccion(app, fin) {
         part.forEach((q, i) => {
           const [u, v] = corriente(q.x, q.y);
           q.x += (u + Math.sin(st.t * 3 + i) * 0.12) * dt; q.y += (v + Math.cos(st.t * 2.6 + i * 2) * 0.12) * dt;
+          q.z += (z0[i] - q.z) * Math.min(1, dt * 2);
           limitar(q);
           const r = (q.y - BASE) / ALTO;
           if (st.llama && r < 0.22 && Math.abs(q.x - st.bx) < 1.4) q.T = Math.min(1, q.T + dt * 1.8);
           q.T = Math.max(0.05, q.T - dt * (r > 0.78 ? 0.45 : 0.07));
-          m4.makeTranslation(q.x, q.y, q.z); nube.setMatrixAt(i, m4);
           nube.setColorAt(i, col.copy(FRIO).lerp(CALIENTE, q.T));
         });
+        apartar();
+        part.forEach((q, i) => { m4.makeTranslation(q.x, q.y, q.z); nube.setMatrixAt(i, m4); });
         nube.instanceMatrix.needsUpdate = true;
         if (nube.instanceColor) nube.instanceColor.needsUpdate = true;
         if (st.tinta >= 0) {

@@ -1,6 +1,7 @@
 // Transferencia de calor (conducción) con objetos de la vida diaria: cucharas, reglas, un clip y un alambre de cobre.
 // Se arrastran a una taza con agua caliente; el calor sube por el objeto y derrite una gotita de mantequilla con una lenteja.
 import * as THREE from 'three';
+import { crearApartar } from '../../choques3d_calc.js';
 import { LIVIANO } from '../../dispositivo.js';
 import { h, seccion, boton, interruptor, aviso } from '../../ui.js';
 import { GEO, cambiarTexto } from '../../graficos.js';
@@ -145,8 +146,9 @@ export function escenaCalor(app, grupo, zona = app.panel) {
   const bolitas = copias(kit.guardar, new THREE.SphereGeometry(1, LIVIANO ? 12 : 18, LIVIANO ? 8 : 12), mat({ color: '#FFFFFF', roughness: 0.4 }), 36, lupa);
   const parts = [];
   for (let f = 0; f < 4; f++) for (let c = 0; c < 9; c++) {
-    parts.push({ base: new THREE.Vector3(-1.6 + c * 0.4, -0.6 + f * 0.4, 0.12), lugar: new THREE.Vector3(), s: 0.15 + (c / 8) * 0.8, fase: rnd(0, 6) });
+    parts.push({ base: new THREE.Vector3(-1.6 + c * 0.4, -0.6 + f * 0.4, (f + c) % 2 ? 0.34 : 0.02), lugar: new THREE.Vector3(), s: 0.15 + (c / 8) * 0.8, fase: rnd(0, 6) });
   }
+  const apartar = crearApartar(parts.map((p) => p.lugar), 0.19); // al vibrar se empujan, sin meterse una en otra
   const etLupa = letrero('Partículas del objeto', 0.42); etLupa.position.set(LX, LY + 2.75, 0); raiz.add(etLupa);
   const etLupa2 = letrero('← más caliente      más frío →', 0.32, { color: '#5B667A' }); etLupa2.position.set(LX, LY - 2.65, 0.2); raiz.add(etLupa2);
 
@@ -351,6 +353,7 @@ export function escenaCalor(app, grupo, zona = app.panel) {
         p.lugar.set(p.base.x + Math.sin(t * 23 + p.fase) * amp + Math.sin(i * 7.1) * irregular, p.base.y + Math.cos(t * 19 + p.fase * 1.3) * amp + Math.cos(i * 3.3) * irregular, p.base.z);
         bolitas.malla.setColorAt(i, colorTermico(T, _t));
       });
+      apartar();
       bolitas.poner((i) => [parts[i].lugar.x, parts[i].lugar.y, parts[i].lugar.z, 0.19]); bolitas.malla.instanceColor.needsUpdate = true;
       if (o && st.particulas) cambiarTexto(etLupa, `Partículas: ${o.nombre.toLowerCase()}`, OPT);
       else if (!o) cambiarTexto(etLupa, 'Partículas del objeto', OPT);

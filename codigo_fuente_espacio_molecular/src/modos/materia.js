@@ -11,6 +11,8 @@ import { crearMacroMezcla } from '../macro_mezcla.js';
 import { ponerAvisoModelo } from '../avisos_modelo.js';
 import { termometro } from '../piezas.js';
 import { LIVIANO } from '../dispositivo.js';
+import { crearChoques } from '../choques3d_calc.js';
+import { crearAgua, CAJA } from './escenas/agua_calc.js';
 import { reiniciarUI, liberarGrupo, propia, texto, lista, rnd, encuadrar, letrero } from './comun.js';
 
 let grupo = null, sub = null, est = {}, lotes = null;
@@ -51,12 +53,13 @@ function particula(tipo, forma = NORMAL) {
     pts.forEach(p => esfera(g, 'C', p, 0.85));
     for (let i = 0; i < 4; i++) palito(g, pts[i], pts[i + 1], 'C', 'C');
   }
-  g.userData = { v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), w: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) };
+  // sus esferas (lugar y radio), para que choque con las demás
+  const bolas = g.children.filter((m) => m.geometry === forma.atomo).map((m) => [...m.position.toArray(), m.scale.x]);
+  g.userData = { bolas, v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), w: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) };
   return g;
 }
 
 /* ---------- Estados de la materia ---------- */
-const CAJA = { x: 4.6, y: 4.2, z: 3.2 };
 const SEP = 5.9; // centro de cada caja: lo que vemos a la izquierda, las moléculas a la derecha
 function recipiente(g) {
   const marco = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(CAJA.x * 2, CAJA.y * 2, CAJA.z * 2)), new THREE.LineBasicMaterial({ color: '#8C9BB8' }));
@@ -83,19 +86,12 @@ function estados(app) {
   lin.computeLineDistances(); lin.userData.propio = true;
   lupa.add(cuadro, lin);
   grupo.add(t1, t2, lupa);
-  const N = 48;
-  const sitios = [];
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++) sitios.push(new THREE.Vector3((i - 1.5) * 1.5, -CAJA.y + 0.75 + j * 1.45, (k - 1.5) * 1.42));
-  for (let i = 0; i < N; i++) {
-    const g = particula('H2O', DE_ESTADOS);
-    g.position.copy(sitios[i]).add(new THREE.Vector3(rnd(-0.3, 0.3), rnd(0, 1.5), rnd(-0.3, 0.3)));
-    g.userData.sitio = sitios[i];
-    g.userData.q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler((i % 2) * Math.PI, (i % 4) * Math.PI / 2, 0));
-    micro.add(g); est.parts.push(g);
-  }
-  // puesto de cada molécula de abajo hacia arriba: abajo queda lo sólido, arriba lo gaseoso
-  est.orden = new Array(N);
-  sitios.map((s, i) => i).sort((a, b) => sitios[a].y - sitios[b].y || a - b).forEach((i, k) => { est.orden[i] = k; });
+  // las 48 moléculas se mueven según agua_calc.js: aquí solo se dibujan
+  for (let i = 0; i < 48; i++) { const g = particula('H2O', DE_ESTADOS); micro.add(g); est.parts.push(g); }
+  let i = 0, j = 0;
+  est.agua48 = crearAgua({ bolas: est.parts[0].userData.bolas, semilla: 1 + Math.floor(Math.random() * 1e6),
+    // cada molécula simulada usa directamente el lugar y el giro de su dibujo
+    lugar: (x, y, z) => est.parts[i++].position.set(x, y, z), giro: (x, y, z, w) => est.parts[j++].quaternion.set(x, y, z, w) });
   est.term = etq('25 °C', 0.78);
   est.term.position.set(0, CAJA.y + 2.3, 0);
   grupo.add(est.term);
@@ -318,50 +314,10 @@ function avisarTramo(tramo, sentido) {
   const k = sentido ? tramo + sentido : null;
   if (k && CAMBIOS[k] && k !== est.avisado) { est.avisado = k; aviso(CAMBIOS[k], 'ok', 3200, { explica: true }); }
 }
-const _f = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+// cuánto de la muestra es hielo, agua o vapor lo dice la curva; cómo se mueve cada molécula, agua_calc.js
 function actEstados(dt) {
-  const P = est.parts, T = est.T, M = est.macro;
-  // cada molécula está en un estado, según cuánto de la muestra es hielo, agua o vapor
-  const nH = Math.round(M.fr.h * P.length), nV = Math.round(M.fr.v * P.length);
-  const faseDe = (i) => (est.orden[i] < nH ? 'solido' : est.orden[i] >= P.length - nV ? 'gas' : 'liquido');
-  const ag = Math.max(0.05, (T + 60) / 200);
-  const fr = (k) => Math.pow(k, dt * 60);
-  for (const p of P) p.userData.f = (p.userData.f || new THREE.Vector3()).set(0, 0, 0);
-  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
-    _f.subVectors(P[j].position, P[i].position);
-    const d = _f.length();
-    const dmin = faseDe(i) === 'gas' && faseDe(j) === 'gas' ? 1.1 : 1.35;
-    if (d < dmin && d > 1e-4) { _f.multiplyScalar((dmin - d) * 160 / d); P[i].userData.f.sub(_f); P[j].userData.f.add(_f); }
-  }
-  P.forEach((p, i) => {
-    const u = p.userData, e = faseDe(i);
-    if (e === 'solido') {
-      _f.subVectors(u.sitio, p.position).multiplyScalar(14);
-      u.f.add(_f);
-      u.v.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(ag * 9 * dt));
-      u.v.multiplyScalar(fr(0.86));
-      p.quaternion.slerp(u.q0, Math.min(1, dt * 5));
-      _e.set(rnd(-1, 1) * ag * 0.15, rnd(-1, 1) * ag * 0.15, 0); _q.setFromEuler(_e); p.quaternion.multiply(_q);
-    } else if (e === 'liquido') {
-      u.f.y -= 6;
-      u.v.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(ag * 14 * dt));
-      u.v.multiplyScalar(fr(0.93));
-      _e.set(u.w.x * dt * 1.5, u.w.y * dt * 1.5, u.w.z * dt * 1.5); _q.setFromEuler(_e); p.quaternion.multiply(_q);
-    } else {
-      const vel = 3 + ag * 4;
-      u.v.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(dt * 2));
-      if (u.v.length() < 0.1) u.v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1));
-      u.v.setLength(u.v.length() + (vel - u.v.length()) * Math.min(1, dt * 2));
-      _e.set(u.w.x * dt * 3, u.w.y * dt * 3, u.w.z * dt * 3); _q.setFromEuler(_e); p.quaternion.multiply(_q);
-    }
-    u.v.addScaledVector(u.f, dt);
-    p.position.addScaledVector(u.v, dt);
-    for (const k of ['x', 'y', 'z']) {
-      const lim = CAJA[k] - 0.6;
-      if (p.position[k] > lim) { p.position[k] = lim; u.v[k] = -Math.abs(u.v[k]) * (e === 'gas' ? 1 : 0.3); }
-      if (p.position[k] < -lim) { p.position[k] = -lim; u.v[k] = Math.abs(u.v[k]) * (e === 'gas' ? 1 : 0.3); }
-    }
-  });
+  const { h, v } = est.macro.fr, n = est.agua48.cuerpos.length;
+  est.agua48.avanzar(dt, { nH: Math.round(h * n), nV: Math.round(v * n), T: est.T });
 }
 
 /* ---------- Sustancias puras y mezclas ---------- */
@@ -394,7 +350,14 @@ function mezclas(app) {
     g.add(t1, t3);
     const parts = [];
     c.parts.forEach(([tipo, n]) => { for (let k = 0; k < n; k++) { const p = particula(tipo); p.scale.setScalar(0.72); p.userData.tipo = tipo; p.position.set(rnd(-1, 1) * (LADO - 0.5), rnd(-1, 1) * (LADO - 0.5), rnd(-1, 1) * (LADO - 0.5)); if (c.id === 'aceite') p.position.y = tipo === 'aceite' ? rnd(0.4, LADO - 0.5) : rnd(-LADO + 0.5, -0.4); g.add(p); parts.push(p); } });
-    est.cajas.push({ c, g, vid, parts });
+    const cuerpos = parts.map((p) => {
+      const { bolas, v, w, tipo } = p.userData, aceite = c.id === 'aceite';
+      return { p: p.position, q: bolas.length > 1 ? p.quaternion : null, v, w, bolas, k: 0.72, m: bolas.reduce((s, b) => s + b[3] ** 3, 0),
+        min: aceite && tipo === 'aceite' ? { x: -LADO, y: 0.02, z: -LADO } : null, max: aceite && tipo !== 'aceite' ? { x: LADO, y: -0.02, z: LADO } : null };
+    });
+    const choques = crearChoques({ cuerpos, min: { x: -LADO, y: -LADO, z: -LADO }, max: { x: LADO, y: LADO, z: LADO } });
+    choques.acomodar();
+    est.cajas.push({ c, g, vid, parts, cuerpos, choques });
   });
   app.panel.append(
     texto('La materia se clasifica según cuántos tipos de partículas tiene y cómo se combinan. Toque cada caja para ver por qué está en su grupo.'),
@@ -422,22 +385,14 @@ function mezclas(app) {
   }));
   encuadrar(app, [-7.8, -8.3, -2.6], [7.8, 7.6, 2.3], [0, 0.12, 1]);
 }
-function actMezclas(dt) {
-  for (const { c, parts } of est.cajas) {
-    for (const p of parts) {
-      const u = p.userData;
-      u.v.add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(dt * 3)).clampLength(0, 1.4);
-      p.position.addScaledVector(u.v, dt);
-      _e.set(u.w.x * dt, u.w.y * dt, u.w.z * dt); _q.setFromEuler(_e); p.quaternion.multiply(_q);
-      const lim = LADO - (u.tipo === 'aceite' ? 1.0 : 0.45);
-      let yMin = -lim, yMax = lim;
-      if (c.id === 'aceite') { if (u.tipo === 'aceite') yMin = 0.35; else yMax = -0.35; }
-      for (const k of ['x', 'z']) { if (p.position[k] > lim) { p.position[k] = lim; u.v[k] *= -1; } if (p.position[k] < -lim) { p.position[k] = -lim; u.v[k] *= -1; } }
-      if (p.position.y > yMax) { p.position.y = yMax; u.v.y *= -1; }
-      if (p.position.y < yMin) { p.position.y = yMin; u.v.y *= -1; }
-    }
+// las partículas chocan entre ellas y con las paredes; el agua y el aceite, además, no cruzan la superficie que los separa
+function agitar(parts, h) {
+  for (const { v, w } of parts) {
+    v.x += rnd(-1, 1) * h * 3; v.y += rnd(-1, 1) * h * 3; v.z += rnd(-1, 1) * h * 3; v.clampLength(0, 1.4);
+    w.clampLength(0, 1.6);
   }
 }
+function actMezclas(dt) { for (const { cuerpos, choques } of est.cajas) choques.avanzar(dt, (h) => agitar(cuerpos, h)); }
 
 function entrarSub(app, s) {
   sub = s; est = {};

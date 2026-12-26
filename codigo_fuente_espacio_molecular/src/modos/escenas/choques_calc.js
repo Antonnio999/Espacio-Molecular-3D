@@ -1,10 +1,14 @@
-// Modelo de choques (sin three.js, para poder probarlo): partículas que rebotan en una caja y reaccionan si chocan
+// Modelo de choques (sin three.js, para poder probarlo): partículas que rebotan en una caja y entre ellas (choques3d_calc.js) y reaccionan si chocan
 // “con suficiente fuerza” (una probabilidad que crece con la temperatura y con el catalizador). Se calcula entera
 // de una vez, con azar repetible: así el reproductor puede pausar, retroceder y comparar.
+import { crearChoques } from '../../choques3d_calc.js';
+
 export const CAJA = { x0: -5.6, x1: 5.6, y0: -3, y1: 2.6 };
 export const DURA = 16;      // segundos que dura la mezcla
 export const PASO = 1 / 30;  // cada cuánto se guarda una foto
 export const RADIO = 0.24;
+export const UNION = 0.65;   // en el producto, cada una queda a 0,65 radios del centro
+const SOLA = [[0, 0, 0, RADIO]], PAR = [[-UNION * RADIO, 0, 0, RADIO], [UNION * RADIO, 0, 0, RADIO]];
 const TEMP = { fria: { v: 1.2, p: 0.12 }, templada: { v: 2.1, p: 0.3 }, caliente: { v: 3.3, p: 0.62 } };
 
 // estados: 0 = partícula A, 1 = partícula B, 2 = producto, 3 = ya no está
@@ -49,57 +53,40 @@ export function simular({ tipo = 'gas', temp = 'templada', muchas = true, catali
   for (let i = 0; i < n; i++) {
     let x, y, intentos = 0;
     do { x = CAJA.x0 + RADIO + azar() * (CAJA.x1 - CAJA.x0 - 2 * RADIO); y = CAJA.y0 + RADIO + azar() * (CAJA.y1 - CAJA.y0 - 2 * RADIO); intentos++; }
-    while (intentos < 200 && (enSolido(x, y) || q.some((o) => (o.x - x) ** 2 + (o.y - y) ** 2 < 4 * RADIO * RADIO)));
+    while (intentos < 200 && (enSolido(x, y) || q.some((o) => (o.p.x - x) ** 2 + (o.p.y - y) ** 2 < 4 * RADIO * RADIO)));
     const a = azar() * Math.PI * 2, v = T.v * (0.7 + 0.6 * azar());
-    q.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, e: solido || i % 2 === 0 ? 0 : 1 });
+    q.push({ p: { x, y, z: 0 }, v: { x: Math.cos(a) * v, y: Math.sin(a) * v, z: 0 }, m: 1, bolas: SOLA, fuera: false, e: solido || i % 2 === 0 ? 0 : 1 });
   }
+  const mundo = crearChoques({ cuerpos: q, min: { x: CAJA.x0, y: CAJA.y0 }, max: { x: CAJA.x1, y: CAJA.y1 } });
   const pasos = Math.round(DURA / PASO), fotos = [];
   let choques = 0, efectivos = 0;
   const foto = () => {
     const pos = new Float32Array(n * 2), est = new Uint8Array(n);
-    q.forEach((o, i) => { pos[2 * i] = o.x; pos[2 * i + 1] = o.y; est[i] = o.e; });
+    q.forEach((o, i) => { pos[2 * i] = o.p.x; pos[2 * i + 1] = o.p.y; est[i] = o.e; });
     fotos.push({ pos, est, productos: efectivos, choques, vivos: vivo ? vivo.slice() : null });
   };
   foto();
   for (let s = 0; s < pasos; s++) {
-    q.forEach((o) => {
-      if (o.e === 3) return;
-      o.x += o.vx * PASO; o.y += o.vy * PASO;
-      if (o.x < CAJA.x0 + RADIO && o.vx < 0) o.vx = -o.vx;
-      if (o.x > CAJA.x1 - RADIO && o.vx > 0) o.vx = -o.vx;
-      if (o.y < CAJA.y0 + RADIO && o.vy < 0) o.vy = -o.vy;
-      if (o.y > CAJA.y1 - RADIO && o.vy > 0) o.vy = -o.vy;
-      if (!solido) return;
-      for (let k = 0; k < solido.length; k++) {
+    mundo.avanzar(PASO, null, (a, b) => {
+      if (solido || a.e + b.e !== 1) return; // solo cuenta una A con una B
+      choques++;
+      if (azar() < p) { a.e = 2; a.bolas = PAR; a.p.x = (a.p.x + b.p.x) / 2; a.p.y = (a.p.y + b.p.y) / 2; b.e = 3; b.fuera = true; efectivos++; } // quedan unidas donde chocaron
+    });
+    if (solido) q.forEach((o) => {
+      for (const [bx] of o.bolas) for (let k = 0; k < solido.length; k++) {
         if (!vivo[k]) continue;
-        const c = solido[k], dx = o.x - c.x, dy = o.y - c.y, m = LADO / 2 + RADIO;
-        if (Math.abs(dx) >= m || Math.abs(dy) >= m || !expuesto(solido, vivo, k)) continue;
-        if (Math.abs(dx) > Math.abs(dy)) o.vx = Math.sign(dx || 1) * Math.abs(o.vx); else o.vy = Math.sign(dy || 1) * Math.abs(o.vy);
+        const c = solido[k], dx = o.p.x + bx - c.x, dy = o.p.y - c.y, m = LADO / 2 + RADIO, hx = m - Math.abs(dx), hy = m - Math.abs(dy);
+        if (hx <= 0 || hy <= 0 || !expuesto(solido, vivo, k)) continue;
+        // rebota en la cara por donde entró y vuelve a quedar afuera
+        if (hx < hy) { o.v.x = Math.sign(dx || 1) * Math.abs(o.v.x); o.p.x += Math.sign(dx || 1) * hx; } else { o.v.y = Math.sign(dy || 1) * Math.abs(o.v.y); o.p.y += Math.sign(dy || 1) * hy; }
         if (o.e === 0) {
           choques++;
-          if (azar() < p) { o.e = 2; vivo[k] = false; efectivos++; }
+          if (azar() < p) { o.e = 2; o.bolas = PAR; vivo[k] = false; efectivos++; }
         }
         break;
       }
     });
-    for (let i = 0; i < n; i++) {
-      const a = q[i];
-      if (a.e === 3) continue;
-      for (let j = i + 1; j < n; j++) {
-        const b = q[j];
-        if (b.e === 3) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
-        if (d2 >= 4 * RADIO * RADIO || d2 === 0) continue;
-        const d = Math.sqrt(d2), ux = dx / d, uy = dy / d;
-        const v = (b.vx - a.vx) * ux + (b.vy - a.vy) * uy;
-        if (v >= 0) continue; // ya se están separando
-        a.vx += v * ux; a.vy += v * uy; b.vx -= v * ux; b.vy -= v * uy;
-        if (a.e + b.e === 1) { // una A y una B
-          choques++;
-          if (azar() < p) { a.e = 2; b.e = 3; efectivos++; }
-        }
-      }
-    }
+    if (efectivos) mundo.acomodar(8); // lo recién unido es más ancho: sus vecinas le hacen lugar
     foto();
   }
   return { n, fotos, p, maximo: solido ? 40 : n / 2 };
