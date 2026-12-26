@@ -1,7 +1,7 @@
-// Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 92 secciones.
+// Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 92 secciones. También vigila el carácter: suave, sin graves ni filo.
 //   node --no-warnings tools/pruebas/sonido.mjs
 import fs from 'node:fs';
-import { crearSonido, sonido, GOLPES, CAPAS, TOPE_VOCES, TOPE_CAPAS, VOLUMEN, FUNDIDO } from '../../src/sonido.js';
+import { crearSonido, sonido, GOLPES, CAPAS, TOPE_VOCES, TOPE_CAPAS, VOLUMEN, FUNDIDO, FUNDIDO_CAPA, GRAVES, AGUDOS, ATAQUE, TECHO, CODO, curvaTecho } from '../../src/sonido.js';
 import { MAPA, GRUPOS_SONIDO, sonidosDelPaso, sonidosDe } from '../../src/sonido_mapa.js';
 import { SECCIONES } from '../../escritorio-tauri/tools/edge.mjs';
 
@@ -23,7 +23,7 @@ es('sin audio nada lanza un error', cayo === null, String(cayo));
 es('un nombre que no existe no molesta', sonido.tocar('no-existe') === false && sonido.mantener('no-existe') === false);
 
 /* ---------- 2 · un AudioContext de mentira que lleva la cuenta ---------- */
-const cuenta = { fuentes: [], ctx: 0 };
+const cuenta = { fuentes: [], ganancias: [], filtros: [], ctx: 0 };
 class Param {
   constructor(v = 0) { this.value = v; this.ev = []; }
   ok(...x) { if (!x.every(Number.isFinite)) throw new Error('parámetro que no es número'); }
@@ -43,10 +43,11 @@ class CtxFalso {
   constructor() { cuenta.ctx++; this.currentTime = 0; this.sampleRate = 8000; this.state = 'suspended'; this.destination = new Nodo(this); }
   resume() { this.state = 'running'; return Promise.resolve(); }
   suspend() { this.state = 'suspended'; return Promise.resolve(); }
-  createGain() { const g = new Nodo(this); g.gain = new Param(1); return g; }
+  createGain() { const g = new Nodo(this); g.gain = new Param(1); cuenta.ganancias.push(g); return g; }
   createOscillator() { return new Fuente(this); }
   createBufferSource() { return new Fuente(this); }
-  createBiquadFilter() { const f = new Nodo(this); f.frequency = new Param(350); f.Q = new Param(1); return f; }
+  createBiquadFilter() { const f = new Nodo(this); f.frequency = new Param(350); f.Q = new Param(1); cuenta.filtros.push(f); return f; }
+  createWaveShaper() { const t = new Nodo(this); cuenta.techo = t; return t; }
   createConvolver() { return new Nodo(this); }
   createDynamicsCompressor() { const d = new Nodo(this); for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release']) d[k] = new Param(); cuenta.limitador = d; return d; }
   createBuffer(c, l) { const d = Array.from({ length: c }, () => new Float32Array(l)); return { getChannelData: (i) => d[i] }; }
@@ -71,12 +72,16 @@ es('apagado: no abre el audio aunque le pidan sonar', s.tocar('clic') === false 
 let avisos = 0; s.alCambiar(() => avisos++);
 s.activar();
 es('al activar abre el audio y lo recuerda', cuenta.ctx === antes + 1 && caja.sonido === true && s.activo && avisos === 1);
-es('hay un limitador al final', cuenta.limitador.ratio.value >= 8 && [...cuenta.limitador.a].some((x) => x.a.has(ctx.destination)));
-es('volumen maestro agradable', VOLUMEN > 0.2 && VOLUMEN <= 0.4);
+const sigue = (x) => [...x.a][0], camino = []; for (let x = cuenta.filtros[0]; x && x !== ctx.destination; x = sigue(x)) camino.push(x);
+es('la mezcla pasa por los filtros, el limitador y el techo antes de salir', camino.indexOf(cuenta.limitador) > 2 && camino.at(-1) === cuenta.techo && cuenta.limitador.ratio.value >= 8);
+es('sin retumbo ni filo: pasa-altos de 120 a 160 Hz y pasa-bajos de 1.600 a 2.600 Hz', GRAVES >= 120 && GRAVES <= 160 && AGUDOS >= 1600 && AGUDOS <= 2600 && camino.filter((x) => x.type === 'highpass' && x.frequency.value === GRAVES).length === 2 && camino.some((x) => x.type === 'lowpass' && x.frequency.value === AGUDOS));
+const curva = curvaTecho(2001);
+es('el techo: nunca sale más de 0,38, bajo el codo no cambia nada y no tiene escalones', TECHO <= 0.38 && Math.max(...curva) <= TECHO && Math.min(...curva) >= -TECHO && curva[1000] === 0 && curva.every((y, i) => { const x = (i - 1000) / 1000; return (Math.abs(x) > CODO || Math.abs(y - x) < 1e-6) && (!i || (y >= curva[i - 1] && y - curva[i - 1] < 0.00101)); }));
+es('volumen maestro bajo', VOLUMEN > 0.1 && VOLUMEN <= 0.25);
 es('activado, un clic suena', s.tocar('clic') === true && s.estado().voces === 1);
 s.silenciar();
 es('al silenciar lo recuerda y deja de sonar', caja.sonido === false && s.tocar('gota') === false && s.estado().voces === 0);
-pasar(200);
+pasar(450);
 es('tras el fundido no queda ninguna fuente viva', vivas() === 0, `${vivas()}`);
 es('silenciado, el audio se duerme', ctx.state === 'suspended');
 caja.sonido = true; s = nuevo();
@@ -89,19 +94,25 @@ const VARIANTES = { clic: ['si', 'no'], marcha: ['inicio', 'pausa', 'reinicio'],
 for (const [g, R] of Object.entries(GOLPES)) {
   for (const v of ['', ...(VARIANTES[g] || [])]) for (const x of [0, 0.5, 1]) {
     pasar(3000);
-    const f0 = cuenta.fuentes.length, ok = s.tocar(v ? `${g}:${v}` : g, { x, n: 3, i: 7 });
+    const f0 = cuenta.fuentes.length, g0 = cuenta.ganancias.length, k0 = cuenta.filtros.length, ok = s.tocar(v ? `${g}:${v}` : g, { x, n: 3, i: 7 });
     const mias = cuenta.fuentes.slice(f0), dura = Math.max(...mias.map((f) => f.para)) - ctx.currentTime;
-    es(`${g}${v ? ':' + v : ''} (x=${x}) suena y termina solo`, ok && mias.length > 0 && mias.every((f) => f.ini !== null && f.para < Infinity) && dura < (v === 'rayo' ? 3 : 1.9), `ok=${ok} dura=${dura}`);
+    es(`${g}${v ? ':' + v : ''} (x=${x}) suena y termina solo`, ok && mias.length > 0 && mias.every((f) => f.ini !== null && f.para < Infinity) && dura < (v === 'rayo' ? 3 : 2), `ok=${ok} dura=${dura}`);
+    // carácter: nada empieza de golpe, nada retumba y nada chilla
+    const suben = cuenta.ganancias.slice(g0).map((z) => z.gain.ev).filter((e) => e[0] && e[0][0] === 'valor' && e[1] && e[1][0] === 'recta').map((e) => e[1][2] - e[0][2]);
+    es(`${g}${v ? ':' + v : ''} (x=${x}) aparece en 8 a 25 ms`, suben.length === mias.length && suben.every((d) => d >= ATAQUE - 1e-9 && d <= 0.0251), `${suben.map((d) => (d * 1000).toFixed(1))}`);
+    const notas = mias.flatMap((f) => f.frequency.ev.map((e) => e[1])), roces = cuenta.filtros.slice(k0).flatMap((f) => f.frequency.ev.map((e) => e[1]));
+    es(`${g}${v ? ':' + v : ''} (x=${x}) sin notas graves ni agudas de más`, notas.every((f) => f >= 190 && f <= 2700) && roces.every((f) => f >= 200 && f <= 2400), `${Math.min(...notas)} a ${Math.max(...notas)} · ${Math.min(...roces)} a ${Math.max(...roces)}`);
   }
-  es(`${g} tiene nombre, nivel y espera`, !!R.t && R.nivel > 0 && R.nivel <= 0.7 && R.cada >= 30);
+  es(`${g} tiene nombre, nivel y espera`, !!R.t && R.nivel > 0 && R.nivel <= 0.7 && R.cada >= 80);
 }
+es('la app responde en calma: deslizador cada 100 ms o más, choques y detector cada 160 o más', GOLPES.tic.cada >= 100 && GOLPES.choque.cada >= 160 && GOLPES.detector.cada >= 160);
 es('entre 20 y 25 golpes, más las capas que duran', Object.keys(GOLPES).length >= 20 && Object.keys(GOLPES).length <= 25 && Object.keys(CAPAS).length === 6, `${Object.keys(GOLPES).length}`);
 
 /* ---------- 5 · espera entre iguales y tope de voces ---------- */
 pasar(3000);
 let sonaron = 0;
 for (let i = 0; i < 100; i++) { if (s.tocar('tic', { x: i / 100 })) sonaron++; pasar(5); }
-es('un deslizador que se mueve 100 veces en medio segundo hace unos pocos tics', sonaron >= 7 && sonaron <= 10, `${sonaron}`);
+es('un deslizador que se mueve 100 veces en medio segundo hace unos pocos tics', sonaron >= 4 && sonaron <= 5, `${sonaron}`);
 pasar(3000);
 sonaron = 0; for (let i = 0; i < 50; i++) if (s.tocar('choque')) sonaron++;
 es('50 choques en el mismo instante son uno solo', sonaron === 1, `${sonaron}`);
@@ -118,24 +129,25 @@ es('con todo ocupado, un acierto le gana el lugar a un clic', s.tocar('acierto')
 s.callar(); pasar(3000);
 for (let i = 0; i < 60; i++) { s.mantener('turbina', 0.6); pasar(16); }
 es('la turbina se mantiene mientras se la pide', s.estado().capas.join() === 'turbina' && vivas() > 0);
+es('un ambiente entra y sale en 250 a 400 ms', FUNDIDO_CAPA >= 0.25 && FUNDIDO_CAPA <= 0.4 && cuenta.ganancias.some((g) => { const [a, b] = g.gain.ev.slice(-2); return a && b && a[0] === 'hacia' && b[0] === 'hacia' && a[1] > 0 && b[1] === 0 && Math.abs(a[3] * 3 - FUNDIDO_CAPA) < 1e-9 && Math.abs(b[3] * 4 - FUNDIDO_CAPA) < 1e-9; }));
 pasar(1000);
 es('si nadie la vuelve a pedir, el hilo de audio la apaga solo', vivas() === 0, `${vivas()} fuentes vivas`);
 for (let i = 0; i < 20; i++) { s.mantener('agua', 0.6); pasar(16); }
-s.mantener('agua', 0); pasar(FUNDIDO * 1000 + 160);
-es('con nivel 0 se apaga de inmediato (imán quieto)', s.estado().capas.length === 0 && vivas() === 0, `${vivas()}`);
+s.mantener('agua', 0); pasar(FUNDIDO_CAPA * 1600 + 60);
+es('con nivel 0 se apaga (imán quieto)', s.estado().capas.length === 0 && vivas() === 0, `${vivas()}`);
 for (let i = 0; i < 20; i++) { s.mantener('llama', 0.6); s.mantener('burbujas', 0.6); pasar(16); }
-s.callarCapas(); pasar(400);
+s.callarCapas(); pasar(600);
 es('al pausar se callan las capas', s.estado().capas.length === 0 && vivas() === 0, `${vivas()}`);
 for (const c of Object.keys(CAPAS)) { for (const x of [0, 0.5, 1]) { let ok = true; for (let i = 0; i < 40; i++) { ok = s.mantener(c, 0.5, x) && ok; pasar(16); } es(`${c} (x=${x}) anda`, ok); } s.callar(); pasar(600); }
 
 /* ---------- 7 · silencio inmediato ---------- */
 for (let i = 0; i < 20; i++) { s.mantener('viento', 0.6); s.tocar('acierto'); pasar(16); }
 const t0 = ctx.currentTime; s.callar();
-es('callar corta todo en menos de 0,12 s', cuenta.fuentes.every((f) => f.para <= t0 + 0.12) && s.estado().voces === 0 && s.estado().capas.length === 0);
+es('callar apaga los golpes en 0,1 s y los ambientes, sin cortarlos, en 0,33 s', FUNDIDO <= 0.1 && cuenta.fuentes.every((f) => f.para <= t0 + 0.33) && cuenta.fuentes.some((f) => f.para > t0 + 0.05 && f.para <= t0 + 0.11) && s.estado().voces === 0 && s.estado().capas.length === 0);
 es('después de callar, el sonido siguiente sale de inmediato', s.tocar('seccion') === true);
 s.ocultar(true);
 es('con la pestaña oculta no suena nada', s.tocar('gota') === false && s.mantener('agua', 1) === false && s.estado().voces === 0);
-pasar(300); es('y el audio se duerme', ctx.state === 'suspended');
+pasar(450); es('y el audio se duerme', ctx.state === 'suspended');
 s.ocultar(false); pasar(500);
 es('al volver, suena de nuevo', s.tocar('gota') === true && ctx.state === 'running');
 pasar(30000); es('sin usar nada por un rato, también se duerme', ctx.state === 'suspended');

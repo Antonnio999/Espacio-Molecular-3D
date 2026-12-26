@@ -1,20 +1,25 @@
 // Motor de sonido (1.4.1): 100 % procedural, sin archivos y sin depender de la app (lo usan igual la app, el probador y Node).
 //   sonido.tocar('gota')                 un golpe; 'marcha:pausa' pide una variante; { x, n, i } lo matizan
 //   sonido.mantener('turbina', 0.6)      una capa que dura mientras se la siga pidiendo en cada cuadro
-//   sonido.callar()                      silencio en 80 ms (cambio de sección, pestaña oculta, botón apagado)
+//   sonido.callar()                      silencio: los golpes en 80 ms y los ambientes en 300 (cambio de sección, pestaña oculta, botón apagado)
+// Carácter: papel, tela y fieltro. Todo pasa por dos filtros —sin graves que retumben ni agudos filosos— y nada empieza de golpe.
 // Seguridad:
 //   - Parte apagado. Se recuerda la elección. El audio se abre recién con un gesto de la persona, como exige el navegador.
 //   - Sin Web Audio (Node) o bloqueado (pruebas), todo responde false y nada falla.
 //   - Nada queda pegado: cada pedido de una capa agenda también su propio apagado. Si la escena se pausa, descansa o el
 //     programa se traba, el hilo de audio la baja solo.
-//   - Tope de voces, un mínimo de tiempo entre sonidos iguales y un limitador al final: nunca satura.
+//   - Tope de voces, un mínimo de tiempo entre sonidos iguales y un techo suave al final: ni con todo junto se pasa de 0,36.
 import { GOLPES, CAPAS } from './sonido_paleta.js';
 
-export const VOLUMEN = 0.35, TOPE_VOCES = 8, TOPE_CAPAS = 3, FUNDIDO = 0.08;
-const VIDA = 0.35;      // segundos que dura una capa si nadie la vuelve a pedir
+export const VOLUMEN = 0.22, TOPE_VOCES = 6, TOPE_CAPAS = 3;
+export const FUNDIDO = 0.08, FUNDIDO_CAPA = 0.3; // segundos en apagarse: un golpe suelto y un ambiente
+export const GRAVES = 140, AGUDOS = 2200;        // Hz: bajo el primero no queda retumbo; sobre el segundo todo se va opacando
+export const ATAQUE = 0.008;                     // segundos: lo mínimo que demora en aparecer cualquier sonido
+const VIDA = 0.3;       // segundos que dura una capa si nadie la vuelve a pedir
 const RENUEVA = 90;     // milisegundos entre dos avisos al hilo de audio por la misma capa
 const DORMIR = 20000;   // sin sonar nada, el audio se duerme y no gasta
-const AJUSTE = 1.4;     // después del limitador: deja los sonidos sueltos cómodos y todos juntos bajo el máximo
+const AJUSTE = 1.32;    // después del limitador, para que un sonido suelto quede en su volumen
+export const TECHO = 0.36, CODO = 0.24; // lo máximo que sale (de 0 a 1). Bajo el codo, el sonido pasa intacto; sobre él se va aplanando suave
 const CLAVE = 'sonido';
 
 // La elección se guarda igual que el resto de la app (almacen.js), pero sin importarla: así el motor anda solo en cualquier parte
@@ -49,35 +54,39 @@ function crearRuidos(ctx) {
   return r;
 }
 
+// La curva del techo: recta hasta el codo y después cada vez más plana, sin esquinas (una esquina se oiría como un chasquido)
+export function curvaTecho(n = 4097) {
+  const c = new Float32Array(n), m = (n - 1) / 2, resto = TECHO - CODO;
+  for (let i = 0; i < n; i++) { const x = (i - m) / m, a = Math.abs(x); c[i] = a <= CODO ? x : Math.sign(x) * (CODO + resto * Math.tanh((a - CODO) / resto)); }
+  return c;
+}
+
 /* ---------- la «mesa» con que se arma cada receta ---------- */
 function crearMesa(ctx, ruidos, salida, inicio) {
   const fuentes = [], fijas = []; // las que se apagan solas y las que siguen andando (capas)
   let base = inicio, fin = inicio;
   const azar = (a, b) => a + (b - a) * Math.random();
   const echar = (f, desde, hasta) => { f.start(desde); f.stop(hasta); fuentes.push(f); fin = Math.max(fin, hasta); };
-  const sobre = (nivel, ataque, cae, en) => { // sube parejo y se apaga como un objeto que vibra
-    const g = ctx.createGain(), t0 = base + en;
+  const sobre = (nivel, ataque0, cae, en) => { // sube parejo, sin sobresalto, y se apaga solo
+    const g = ctx.createGain(), t0 = base + en, ataque = Math.max(ATAQUE, ataque0);
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(nivel, t0 + ataque); g.gain.setTargetAtTime(0, t0 + ataque, cae / 4.6);
     g.connect(salida);
-    return { g, t0, t1: t0 + ataque + cae * 1.5 };
+    return { g, t0, t1: t0 + ataque + cae * 1.8 }; // se detiene cuando ya no se oye: sin corte
   };
   const mesa = {
     azar,
-    tono({ f, hasta = null, baja = 0.05, tipo = 'sine', nivel = 0.5, ataque = 0.004, cae = 0.2, en = 0 }) {
+    tono({ f, hasta = null, baja = 0.05, tipo = 'sine', nivel = 0.5, ataque = 0.012, cae = 0.2, en = 0 }) {
       const o = ctx.createOscillator(), { g, t0, t1 } = sobre(nivel, ataque, cae, en);
       o.type = tipo; o.frequency.setValueAtTime(f, t0);
       if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t0 + baja);
       o.connect(g); echar(o, t0, t1);
     },
-    ruido({ color = 'blanco', paso = 'bandpass', f = 1000, hasta = null, baja = 0.1, q = 1, nivel = 0.5, ataque = 0.002, cae = 0.1, en = 0 }) {
+    ruido({ color = 'blanco', paso = 'bandpass', f = 1000, hasta = null, baja = 0.1, q = 1, nivel = 0.5, ataque = 0.012, cae = 0.1, en = 0 }) {
       const s = ctx.createBufferSource(), k = ctx.createBiquadFilter(), { g, t0, t1 } = sobre(nivel, ataque, cae, en);
       s.buffer = ruidos[color]; s.loop = true; s.loopStart = Math.random() * 1.2;
       k.type = paso; k.Q.value = q; k.frequency.setValueAtTime(f, t0);
       if (hasta) k.frequency.exponentialRampToValueAtTime(hasta, t0 + baja);
       s.connect(k); k.connect(g); echar(s, t0, t1);
-    },
-    modos(f, lista, { nivel = 0.5, cae = 0.4, ataque = 0.003, en = 0 } = {}) {
-      for (const [razon, peso, dura] of lista) if (f * razon < 15000) mesa.tono({ f: f * razon, nivel: nivel * peso, cae: cae * dura, ataque, en });
     },
     // — para las capas: fuentes que siguen andando —
     fondo({ color = 'blanco', paso = 'bandpass', f, q = 1, nivel, vaiven = null, corre = null }) {
@@ -102,7 +111,7 @@ function crearMesa(ctx, ruidos, salida, inicio) {
 
 export function crearSonido({ Contexto, ahora = () => performance.now(), poner = (f, ms) => setTimeout(f, ms), quitar = (id) => clearTimeout(id), guardado = LOCAL } = {}) {
   let activo = guardado.leer(CLAVE, false) === true; // apagado la primera vez
-  let ctx = null, ruidos = null, maestro = null, bus = null, oculto = false, roto = false, siesta = null;
+  let ctx = null, ruidos = null, maestro = null, bus = null, aire = null, oculto = false, roto = false, siesta = null;
   let mudo = false;               // mientras una escena se arma, sus pedidos no cuentan ni suenan
   let voces = [];                 // { nombre, peso, fin, salida, fuentes }
   const capas = new Map();        // nombre → { salida, fuentes, poner, ultimo, lleno, muere }
@@ -122,23 +131,30 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
       ctx = new C({ latencyHint: 'interactive' });
       ruidos = crearRuidos(ctx);
       const lim = ctx.createDynamicsCompressor();
-      lim.threshold.value = -16; lim.knee.value = 14; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.22;
+      lim.threshold.value = -24; lim.knee.value = 10; lim.ratio.value = 14; lim.attack.value = 0.004; lim.release.value = 0.28;
       maestro = ctx.createGain(); maestro.gain.value = VOLUMEN;
+      const filtro = (tipo, f, q) => { const k = ctx.createBiquadFilter(); k.type = tipo; k.frequency.value = f; k.Q.value = q; return k; };
+      const limpio = [filtro('highpass', GRAVES, -3), filtro('highpass', GRAVES, -3), filtro('lowpass', AGUDOS, -5)]; // Q en dB: sin realce en la esquina
       const ajuste = ctx.createGain(); ajuste.gain.value = AJUSTE;
-      maestro.connect(lim); lim.connect(ajuste); ajuste.connect(ctx.destination);
+      const techo = ctx.createWaveShaper(); techo.curve = curvaTecho();
+      [...limpio, lim, ajuste, techo, ctx.destination].reduce((a, b) => (a.connect(b), b), maestro);
       return true;
     } catch (_) { ctx = null; roto = true; return false; }
   }
-  // Todo pasa por un «bus»: para callar se baja ese bus y el siguiente sonido estrena otro, sin colas ni restos
-  function elBus() {
-    if (bus) return bus;
+  // Todo pasa por un «bus» —uno para los golpes y otro, de aire, para los ambientes—: para callar se baja ese bus y el
+  // siguiente sonido estrena otro, sin colas ni restos
+  function elBus(deAire) {
+    const ya = deAire ? aire : bus;
+    if (ya) return ya;
     const entrada = ctx.createGain(), sala = ctx.createGain(), eco = ctx.createConvolver(), salida = ctx.createGain();
     eco.buffer = ruidos.eco;
     entrada.connect(salida); sala.connect(eco); eco.connect(salida); salida.connect(maestro);
-    return (bus = { entrada, sala, salida });
+    const nuevo = { entrada, sala, salida };
+    if (deAire) aire = nuevo; else bus = nuevo;
+    return nuevo;
   }
-  function salidaDe(nivel, sala) {
-    const b = elBus(), g = ctx.createGain(), e = ctx.createGain();
+  function salidaDe(nivel, sala, deAire = false) {
+    const b = elBus(deAire), g = ctx.createGain(), e = ctx.createGain();
     g.gain.value = nivel; e.gain.value = sala;
     g.connect(b.entrada); g.connect(e); e.connect(b.sala);
     return g;
@@ -149,7 +165,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     if (ctx.state === 'suspended') promesa(ctx.resume());
   };
   function dormir() { siesta = null; if (ctx && ctx.state === 'running') seguro(() => promesa(ctx.suspend())); }
-  const pronto = () => { if (siesta !== null) quitar(siesta); siesta = poner(dormir, FUNDIDO * 1000 + 80); }; // se duerme apenas termina de bajar
+  const pronto = () => { if (siesta !== null) quitar(siesta); siesta = poner(dormir, FUNDIDO_CAPA * 1000 + 80); }; // se duerme apenas termina de bajar
   const puede = () => activo && !oculto && !!ctx && ctx.state !== 'closed';
   const parar = (fuentes, t) => fuentes.forEach((f) => seguro(() => f.stop(t)));
   const barrer = () => { const t = ctx.currentTime; voces = voces.filter((v) => v.fin > t || (seguro(() => v.salida.disconnect()), false)); for (const [n, x] of [...capas]) if (x.muere <= t) { seguro(() => x.salida.disconnect()); capas.delete(n); } }; // lo que ya terminó deja su lugar
@@ -158,10 +174,10 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     const i = voces.reduce((m, v, k) => (v.peso <= peso && (m < 0 || v.peso < voces[m].peso) ? k : m), -1); // la de menos peso; entre iguales, la más antigua
     if (i < 0) return false;
     const [v] = voces.splice(i, 1), t = ctx.currentTime;
-    v.salida.gain.setTargetAtTime(0, t, 0.008); parar(v.fuentes, t + 0.05);
+    v.salida.gain.setTargetAtTime(0, t, 0.014); parar(v.fuentes, t + 0.1);
     return true;
   }
-  function soltarCapa(nombre, seg = FUNDIDO) {
+  function soltarCapa(nombre, seg = FUNDIDO_CAPA) {
     const c = capas.get(nombre); if (!c) return;
     capas.delete(nombre);
     seguro(() => { const t = ctx.currentTime; c.salida.gain.cancelScheduledValues(t); c.salida.gain.setTargetAtTime(0, t, seg / 4); parar(c.fuentes, t + seg * 1.6); poner(() => seguro(() => c.salida.disconnect()), seg * 1600 + 60); });
@@ -176,13 +192,14 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
       pedidos++; registro.push(id); if (registro.length > 60) registro.shift();
       if (!puede()) return false;
       return seguro(() => {
-        const ms = ahora();
-        if (ms - (ultimos.has(nombre) ? ultimos.get(nombre) : -Infinity) < R.cada) return false;
+        const ms = ahora(), hace = ms - (ultimos.has(nombre) ? ultimos.get(nombre) : -Infinity);
+        if (hace < R.cada) return false;
+        const calma = R.peso <= 2 && hace < R.cada * 2.5 ? 0.7 : 1; // lo que se repite seguido se va al fondo
         barrer();
         if (!hacerLugar(R.peso)) return false;
         ultimos.set(nombre, ms);
         despierto();
-        const salida = salidaDe(R.nivel * (op.nivel === undefined ? 1 : Math.min(1.4, Math.max(0, op.nivel))), R.sala);
+        const salida = salidaDe(R.nivel * calma * (op.nivel === undefined ? 1 : Math.min(1, Math.max(0, op.nivel))), R.sala);
         const { mesa, fuentes, fin } = crearMesa(ctx, ruidos, salida, ctx.currentTime + 0.004);
         R.hacer(mesa, { ...op, v });
         voces.push({ nombre, peso: R.peso, fin: fin(), salida, fuentes });
@@ -204,7 +221,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         if (c && ms - c.ultimo < RENUEVA) return true;
         if (!c) {
           if (capas.size >= TOPE_CAPAS || !hacerLugar(9)) return false;
-          const salida = salidaDe(0, R.sala), hecha = crearMesa(ctx, ruidos, salida, t + 0.004);
+          const salida = salidaDe(0, R.sala, true), hecha = crearMesa(ctx, ruidos, salida, t + 0.004);
           c = { salida, hecha, fuentes: hecha.fijas, poner: R.hacer(hecha.mesa), lleno: t, muere: Infinity };
           capas.set(id, c);
         }
@@ -214,22 +231,22 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         c.poner(Math.min(1, Math.max(0, x)), t, dt);
         // sube suave… y deja agendado su propio apagado, que el próximo pedido corre más allá
         const g = c.salida.gain;
-        g.cancelScheduledValues(t); g.setTargetAtTime(R.nivel * Math.min(1, nivel), t, 0.1); g.setTargetAtTime(0, t + VIDA, FUNDIDO / 4);
-        c.muere = t + VIDA + 0.3; parar(c.fuentes, c.muere);
+        // (la raíz acerca lo tenue y lo intenso: un ambiente es siempre un susurro, nunca un salto)
+        g.cancelScheduledValues(t); g.setTargetAtTime(R.nivel * Math.sqrt(Math.min(1, nivel)), t, FUNDIDO_CAPA / 3); g.setTargetAtTime(0, t + VIDA, FUNDIDO_CAPA / 4);
+        c.muere = t + VIDA + FUNDIDO_CAPA * 1.8; parar(c.fuentes, c.muere);
         return true;
       });
     },
-    /** Silencio con un bajón de 80 ms: golpes, capas y eco */
+    /** Silencio: golpes y eco bajan en 80 ms; los ambientes, en 300, para que no se corten */
     callar() {
-      const b = bus; bus = null;
-      const fuentes = [...voces.flatMap((v) => v.fuentes), ...[...capas.values()].flatMap((c) => c.fuentes)];
-      voces = []; capas.clear();
-      if (!b || !ctx) return;
-      seguro(() => {
+      const lista = [[bus, voces.flatMap((v) => v.fuentes), FUNDIDO], [aire, [...capas.values()].flatMap((c) => c.fuentes), FUNDIDO_CAPA]];
+      bus = aire = null; voces = []; capas.clear();
+      if (!ctx) return;
+      for (const [b, fuentes, seg] of lista) if (b) seguro(() => {
         const t = ctx.currentTime, g = b.salida.gain;
-        g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + FUNDIDO);
-        parar(fuentes, t + FUNDIDO + 0.02);
-        poner(() => seguro(() => b.salida.disconnect()), FUNDIDO * 1000 + 120);
+        g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + seg);
+        parar(fuentes, t + seg + 0.02);
+        poner(() => seguro(() => b.salida.disconnect()), seg * 1000 + 120);
       });
     },
     /** Solo lo que dura (al pausar una animación): los golpes ya dados terminan solos */
