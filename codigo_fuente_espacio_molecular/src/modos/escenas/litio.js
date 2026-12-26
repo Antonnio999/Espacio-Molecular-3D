@@ -13,7 +13,7 @@ import { aparatoPlanta, aparatoBateria, caminoCable } from './litio_aparatos.js'
 
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const CONC = [0.2, 0.6, 1.5, 3.0, 4.5, 6.0]; // % de litio al comenzar cada etapa (y al final)
-const COL_CONC = [[0.2, '#3F9BE0'], [1.0, '#3FB7C9'], [2.5, '#5CC79A'], [4.0, '#A9D35E'], [6.0, '#E3C93F']];
+const COL_CONC = [[0.2, '#1FB9DC'], [1.0, '#12B3AE'], [2.5, '#1FA763'], [4.0, '#9FC22C'], [6.0, '#F5C518']]; // turquesa → verde esmeralda → amarillo
 const PRODUCCION = [['Australia', 61000], ['Chile', 39000], ['China', 19000], ['Argentina', 6200], ['Brasil', 2200]];
 // Gráfico de barras de la producción mundial de litio: eje en toneladas (marcas cada 20 000) y la unidad escrita.
 const TOPE_PROD = 70000, MARCAS_PROD = [0, 20000, 40000, 60000];
@@ -49,7 +49,7 @@ export function escenaLitio(app, grupo) {
 
   /* ===================== 1. salar y piscinas ===================== */
   const gS = new THREE.Group(); raiz.add(gS);
-  const { piscinas, ponerSal, balancin, camion, elSol, liberar } = maquetaSalar(app, K, gS); // cómo se ve (salar.js)
+  const { piscinas, ponerSal, balancin, camion, elSol, brisa, liberar } = maquetaSalar(app, K, gS); // cómo se ve (salar.js)
   piscinas.forEach((p, i) => { const et = letrero(`Piscina ${i + 1}`, 0.6); et.position.set(p.x, 0.1, PD / 2 + 1.0); gS.add(et); });
   const etPozo = letrero('Se bombea salmuera', 0.62); etPozo.position.set(-13.4, 3.8, 0); gS.add(etPozo);
   // camión que lleva la salmuera concentrada a la planta
@@ -58,7 +58,7 @@ export function escenaLitio(app, grupo) {
   const etCamion = letrero('', 0.62); gS.add(etCamion);
   // flujo de salmuera y vapor
   const geoGota = new THREE.SphereGeometry(1, 8, 6); des.push(geoGota);
-  const flujo = new THREE.InstancedMesh(geoGota, mat({ color: '#3F9BE0', roughness: 0.2 }), 40); flujo.count = 0; gS.add(flujo);
+  const flujo = new THREE.InstancedMesh(geoGota, mat({ color: COL_CONC[0][1], roughness: 0.2 }), 40); flujo.count = 0; gS.add(flujo);
   const vapor = [];
   for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaSuave(), color: '#FFFFFF', transparent: true, opacity: 0, depthWrite: false })); des.push(s.material); s.raycast = () => {}; s.userData = { f: i / 6, x: ((i * 5) % 6 - 2.5) * 0.5, z: ((i * 2) % 5 - 2) * 0.45 }; gS.add(s); vapor.push(s); }
   const etMes = letrero('Mes 0', 1.05); etMes.position.set(PX(2), 6.1, -0.6); gS.add(etMes);
@@ -269,6 +269,7 @@ export function escenaLitio(app, grupo) {
         etCamion.visible = etapa >= 5;
         if (etapa >= 5) { cambiarTexto(etCamion, 'Salmuera con 6 % de litio → planta química', { ...OPT, color: '#1F7A3A' }); etCamion.position.copy(camion.position).add(new THREE.Vector3(0, 3.2, 0)); }
         elSol.quaternion.copy(app.camera.quaternion); // siempre de frente
+        brisa(t);
       }
       if (gP.visible) {
         if (st.mezclando) st.mezcla = Math.min(1, st.mezcla + dt / 4);

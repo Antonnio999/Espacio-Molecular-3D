@@ -9,6 +9,7 @@
 //   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más,
 //   - una figura del paisaje (src/paisaje.js) pasa su tope de triángulos, no queda apoyada, sale distinta cada vez o lleva un color
 //     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados,
+//   - lo mismo, para las figuras del altiplano (src/altiplano.js),
 //   - una persona (src/personas.js) pasa su tope, no mide lo que debe, no se distingue del fondo o lo que se señala en su cuerpo queda en el aire,
 //   - una pieza del laboratorio (src/piezas.js) pasa su tope de triángulos o de dibujos, tiene un número roto, no queda apoyada, o al
 //     salir de la escena deja algo sin soltar; o un líquido se sale de su envase, no hace menisco o marca otra altura,
@@ -23,6 +24,7 @@ import { azar, PERFILES, pared, MATERIAL, acabado, orillar, ponerOrilla, deAtomo
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
 import * as H from '../../src/personas.js';
+import * as Z from '../../src/altiplano.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
@@ -129,6 +131,9 @@ const FIGURAS = {
   auto: [(f) => F.auto({}, f), 2400, 1400, true], camion: [(f) => F.camion({}, f), 2600, 1600, true], vaca: [(f) => F.vaca(f), 2500, 1500, true],
   terreno: [(f) => F.terreno({ ancho: 30, fondo: 16, relieve: (x, z) => 0.2 * Math.sin(x) * Math.cos(z), trama: () => true }, f), 5800, 1900, false],
   cordillera: [(f) => F.cordillera({}, f), 3100, 1200, false],
+  // el altiplano de la maqueta del litio (src/altiplano.js)
+  volcan: [(f) => Z.volcan({}, f), 2400, 640, false], cerros: [(f) => Z.cerros({}, f), 3500, 720, false], acopio: [(f) => Z.acopio({}, f), 260, 100, false], caseta: [(f) => Z.caseta(f), 320, 280, true],
+  bomba: [(f) => Z.bomba(f), 190, 120, true], paneles: [() => Z.paneles(), 400, 400, true], manga: [(f) => Z.manga(f), 290, 170, false], senal: [() => Z.senal(), 170, 170, true], pasarela: [(f) => Z.pasarela({}, f), 250, 180, false],
 };
 const datos = (g) => ['position', 'normal', 'color'].map((k) => Array.from(g.attributes[k].array));
 const hsl = {}, col = new THREE.Color();
@@ -182,7 +187,7 @@ for (const t of TEMAS) {
 }
 ok(!/e5484d/i.test(readFileSync(new URL('personas.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en la ropa');
 ok(F.triangulos(F.sol({}, true)) <= 1200 && F.triangulos(F.sol({}, false)) <= 600, 'el Sol no pasa su tope');
-ok(!/e5484d/i.test(readFileSync(new URL('paisaje.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en el decorado');
+for (const f of ['paisaje.js', 'altiplano.js']) ok(!/e5484d/i.test(readFileSync(new URL(f, RAIZ), 'utf8')), `${f}: el rojo del calor (#E5484D) no se usa en el decorado`);
 
 /* ---------- 6. lo que arma cada escena con esas figuras ---------- */
 {

@@ -496,8 +496,8 @@ export function crearPaisaje(app) {
     mate: () => mat('mate', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })),
     brillo: () => mat('brillo', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.08, envMapIntensity: 0.9 })),
     suelo: () => mat('suelo', () => sinOrilla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }))), // visto casi de lado, la orilla lo mancharía
-    // mate con una textura de suelo encima (se multiplica por el color de cada vértice)
-    trama: (textura) => mat(`trama|${textura.uuid}`, () => sinOrilla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: textura }))),
+    // mate con una textura de suelo encima (se multiplica por el color de cada vértice). relieve: la misma textura hace de alto y bajo ante la luz
+    trama: (textura, relieve = 0) => mat(`trama|${textura.uuid}|${relieve}`, () => sinOrilla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: textura, ...(relieve ? { bumpMap: textura, bumpScale: relieve } : {}) }))),
     /** Una geometría de FORMAS hecha malla, puesta en su lugar */
     malla(geo, { en = [0, 0, 0], giro = 0, escala = 1, brillo = false, material = null, padre = null } = {}) {
       const m = new THREE.Mesh(guardar(geo), material || (brillo ? K.brillo() : K.mate()));
