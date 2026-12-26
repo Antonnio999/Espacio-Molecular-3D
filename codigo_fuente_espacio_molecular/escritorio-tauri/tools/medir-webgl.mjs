@@ -41,6 +41,10 @@ const ESCENAS = [
   ...['agua', 'viento', 'vapor', 'nuclear', 'geotermica'].map((n, i) => ['gen-' + n, 'generacion', 'generador', i, 'Hacer girar']),
   ['panel', 'generacion', 'panel', 0, 'Pasar el día'], ['pila', 'generacion', 'pila', 0, 'Conectar la pila'], ['limones', 'generacion', 'pila', 2, 'Conectar la pila'],
   ['fotosintesis', 'estequiometria', 'fotosintesis', 0, 'Hacer fotosíntesis'], ['thomson', 'modelos', 'thomson', 0], ['millikan', 'modelos', 'millikan', 0], ['chadwick', 'modelos', 'chadwick', 0, 'Lanzar'],
+  // modelos atómicos, Demócrito, tipos de reacción, clasificar y calor (1.4.1). Un «=» al comienzo: en vez de tocar un botón, corre eso
+  ['rutherford', 'modelos', 'rutherford', 0], ['rutherford-mod', 'modelos', 'rutherford', 0, 'Modelo'], ['bohr', 'modelos', 'bohr', 0], ['bohr-mod', 'modelos', 'bohr', 0, 'Modelo'],
+  ['cuantico', 'modelos', 'cuantico', 0], ['cuantico-mod', 'modelos', 'cuantico', 0, 'Modelo'], ['democrito', 'modelos', 'democrito', 0], ['democrito-max', 'modelos', 'democrito', 0, '=__em3d.ganchos.cortar(); __em3d.ganchos.completar();'],
+  ['democrito-mod', 'modelos', 'democrito', 0, 'Modelo'], ['tipos', 'cotidianas', 'tipos', 0], ['clasificar', 'nomenclatura', 'clasificar', 0], ['calor', 'experimentos', 'calor', 0],
 ].filter(([n]) => !SOLO.length || SOLO.includes(n));
 
 // Los números solo sirven con el PC libre: si otro programa usa la tarjeta de video, no se mide (--forzar para saltarlo).
@@ -142,7 +146,8 @@ for (const [w, h] of TAMANOS) {
     // si todavía se ve la escena anterior, se espera: si no, los números serían los de ella
     for (let i = 0; i < 40 && !(await c.eval(`(()=>{const a=__em3d, r=a.renderer.info.render, f=r.frame; if(a.despertar) a.despertar(); __paso(1); return r.frame>f;})()`)); i++) await esperar(100);
     if (pasos) { await c.eval(`(()=>{__paso(3); for(let i=0;i<${pasos};i++) __em3d.carrusel.paso(1);})()`); await esperar(300); }
-    if (toca) await c.eval(`(()=>{const b=[...document.querySelectorAll('#barra button, #panel button')].find((x)=>x.textContent.trim()===${JSON.stringify(toca)}); b.click(); __paso(3);})()`);
+    if (toca && toca[0] === '=') await c.eval(`(()=>{${toca.slice(1)} __paso(3);})()`);
+    else if (toca) await c.eval(`(()=>{const b=[...document.querySelectorAll('#barra button, #panel button')].find((x)=>x.textContent.trim()===${JSON.stringify(toca)}); b.click(); __paso(3);})()`);
     await c.eval('__paso(360)');
     await esperar(400);
     await c.eval('__paso(2)');
