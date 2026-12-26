@@ -88,6 +88,76 @@ export async function correr(h) {
     if (!movil) for (const s of ['enlace-prediccion', 'fuerzas-dipolo']) { await entrar(s, 2600); await foto(`c2-${s}`); }
   }
 
-  const TAREAS = { antes, c1, c2 };
+  /* ---------- C3: globos que se toman con la mano y globo que cuelga de verdad ---------- */
+  const enPantalla = (x, y, z = 0) => js(`(()=>{const a=__em3d, q=a.camera.position.clone().set(${x},${y},${z}).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return [r.left+(q.x+1)/2*r.width, r.top+(1-q.y)/2*r.height];})()`);
+  const raton = (type, x, y, buttons = 1) => h.c.enviar('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1 });
+  const dedo = (type, x, y) => h.c.enviar('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  // toma algo en `desde` y lo lleva por los lugares `camino` (puntos de la escena); en cada paso anota lo que diga `medir`
+  async function llevar(desde, camino, { medir = null, pasos = 8, soltar = true, conDedo = movil } = {}) {
+    let [x, y] = await enPantalla(...desde), peor = Infinity;
+    await (conDedo ? dedo('touchStart', x, y) : raton('mousePressed', x, y));
+    for (const p of camino) {
+      const [x1, y1] = await enPantalla(...p), x0 = x, y0 = y;
+      for (let i = 1; i <= pasos; i++) { x = x0 + (x1 - x0) * i / pasos; y = y0 + (y1 - y0) * i / pasos; await (conDedo ? dedo('touchMove', x, y) : raton('mouseMoved', x, y)); await esperar(25); if (medir) peor = Math.min(peor, await ex(medir)); }
+    }
+    const fin = async () => { await (conDedo ? dedo('touchEnd', x, y) : raton('mouseReleased', x, y, 0)); };
+    if (soltar) await fin();
+    return { peor, fin };
+  }
+  const camara = () => js('__em3d.camera.position.toArray().map(v=>+v.toFixed(3)).join()');
+
+  async function c3a() { // Fuerzas eléctricas
+    const E = '__em3d.extra.electrica';
+    await tema('Laboratorio claro'); await entrar('experimentos-electrica'); await foto('c3-electrica');
+    log(`costo eléctrica ${(await costo()).join(' / ')}`); await sinSolapes('eléctrica');
+    const c0 = await camara();
+    let d = await llevar(await ex(`${E}.centro()`), [[1.2, -0.1, 0.1], [-1.2, -0.1, 0.1], [1.2, -0.1, 0.1], [-1.2, -0.1, 0.1], [1.1, -0.1, 0.1]], { soltar: false, pasos: 12, medir: `${E}.aire()` });
+    comprobar(await ex(`${E}.tomado()`), 'el globo se toma con ' + (movil ? 'el dedo' : 'el mouse'));
+    await foto('c3-electrica-frotar-a-mano');
+    comprobar((await ex(`${E}.carga()`)) <= -2 && d.peor >= 0, `frotado a mano: carga ${await ex(`${E}.carga()`)}, sin meterse en la lana`);
+    await d.fin(); await esperar(1500);
+    comprobar((await camara()) === c0, 'la cámara no se movió mientras se llevaba el globo');
+    const [cx, cy] = await enPantalla(-3.6, 3.2); const g0 = await camara(); await h.arrastrar([cx, cy], [cx + 90, cy + 10]);
+    comprobar((await camara()) !== g0, 'al soltarlo, la cámara vuelve a girar');
+    await entrar('experimentos-electrica');
+    for (const [boton, b2, n] of [['Papelitos', 'Frotar y acercar', 'papelitos'], ['Dos globos', 'Frotar los dos globos', 'dos-globos'], ['Globo y lana', 'Frotar', 'globo-y-lana']]) {
+      await js(`(()=>{const q=(t)=>[...document.querySelectorAll('#barra button, #panel button')].find(b=>b.textContent.trim()===t); q(${JSON.stringify(boton)}).click(); q(${JSON.stringify(b2)})?.click();})()`);
+      await esperar(boton === 'Papelitos' ? 5200 : 3800); await foto(`c3-electrica-${n}`); await sinSolapes(`eléctrica, ${boton}`);
+      if (boton === 'Papelitos') comprobar((await ex(`${E}.papeles()`)) > 5, 'los papelitos saltan al globo');
+      if (boton === 'Dos globos') {
+        const p = await ex(`${E}.centro(0)`), q = await ex(`${E}.centro(1)`);
+        d = await llevar(p, [[q[0], q[1], 0], [4, 1.5, 0]], { soltar: false, medir: `${E}.aire()` }); await foto('c3-electrica-dos-globos-empuje');
+        const [a, b] = [await ex(`${E}.centro(0)`), await ex(`${E}.centro(1)`)];
+        comprobar(d.peor >= 0 && a[0] < b[0], `empujando uno contra otro no se cruzan (aire ${d.peor.toFixed(3)})`);
+        await d.fin(); await esperar(2500);
+      }
+    }
+  }
+
+  async function c3b() { // Electricidad estática
+    const G = '__em3d.extra.globo';
+    await tema('Laboratorio claro'); await entrar('experimentos-globo'); await foto('c3-estatica');
+    log(`costo estática ${(await costo()).join(' / ')}`); await sinSolapes('estática');
+    const lejos = async () => { const p = await ex(`${G}.centro('azul')`); return Math.hypot(p[0] - 3, p[1] - 1.3); };
+    // el rojo sube al extremo de arriba a la derecha empujando al azul: antes lo atravesaba
+    let d = await llevar(await ex(`${G}.centro('rojo')`), [[1, 2, 0], [2.4, 4.4, 0], [6.4, 4.6, 0]], { soltar: false, pasos: 12, medir: `${G}.aire()` });
+    await esperar(300); await foto('c3-estatica-choque-arriba');
+    const [r, a] = [await ex(`${G}.centro('rojo')`), await ex(`${G}.centro('azul')`)];
+    comprobar(d.peor >= 0 && a[0] > r[0], `al extremo de arriba no se atraviesan ni se cruzan (aire ${d.peor.toFixed(3)}; rojo x ${r[0].toFixed(1)}, azul x ${a[0].toFixed(1)})`);
+    comprobar((await lejos()) > 1, 'el rojo empuja al azul');
+    comprobar((await ex(`${G}.atrasoCargas()`)) < 0.05, 'las cargas van pegadas a su globo');
+    // y al lado contrario
+    await d.fin(); await llevar(await ex(`${G}.centro('rojo')`), [[-2, 4, 0], [-6, 3, 0]]); await esperar(6500);
+    comprobar((await lejos()) < 0.3, `al alejarse, el azul vuelve por su peso (${(await lejos()).toFixed(2)})`);
+    if (!movil) {
+      d = await llevar(await ex(`${G}.centro('azul')`), [[1, 3.4, 0], [1.6, 4, 0]], { soltar: false, medir: `${G}.aire()` }); await esperar(200); await foto('c3-estatica-hilo-flojo');
+      comprobar(d.peor >= 0, 'el azul tomado con la mano tampoco atraviesa nada'); await d.fin();
+      for (const t of ['Noche', 'Pizarra', 'Papel', 'Alto contraste', 'Colores seguros']) { await tema(t); await entrar('experimentos-globo', 900); await js(`(__em3d.ganchos.momento(3), 1)`); await esperar(1300); await foto(`c3-estatica-${t.split(' ')[0].toLowerCase()}`); }
+      await tema('Laboratorio claro');
+    }
+    await entrar('experimentos-globo', 900); await js('(__em3d.ganchos.momento(3), 1)'); await esperar(2600); await foto('c3-estatica-se-repelen'); await sinSolapes('estática con carga');
+  }
+
+  const TAREAS = { antes, c1, c2, c3a, c3b };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }

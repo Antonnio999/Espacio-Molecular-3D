@@ -1,99 +1,68 @@
 // Electricidad estática para explorar con el mouse: se arrastran los globos y la lana.
 // Al frotar, pasan electrones de la lana al globo; las cargas se atraen o se repelen solas.
 import * as THREE from 'three';
-import { h, seccion, boton, interruptor, aviso, controlesPantalla } from '../../ui.js';
-import { GEO, matColor, spriteTexto, cambiarTexto, ponerCilindro } from '../../graficos.js';
-import { texto, lista, letrero, encuadrarVisible, rnd } from '../comun.js';
+import { seccion, boton, interruptor, aviso, controlesPantalla } from '../../ui.js';
+import { cambiarTexto } from '../../graficos.js';
+import { texto, lista, letrero, encuadrar, rnd } from '../comun.js';
 import { suave } from './util.js';
+import { taller } from './taller.js';
+import { mesa } from '../../piezas.js';
+import { crearColgantes, curvaHilo } from '../../pendulo_calc.js';
+import { RB, MESA, PIVOTE, LARGO, POSTE_X, ALTO_POSTE, LANA, LUGAR, BARRAS, LIMITES, FRENO } from '../../globos_datos.js';
+import { VIVO, NUDO, globo, cuerda, lana as crearLana, soporteDePie, papelitos, cargas, lugarGlobo } from './kit_globos.js';
 
 const N = 8; // electrones (y protones) de cada objeto neutro
 const MAX_EXTRA = 7;
-const RB = 1.15; // radio de choque de un globo
-const MESA = -3;
 const K = 1.25, K2 = 0.55, G = 9.8;
 const FMAX = 12; // fuerza eléctrica máxima: así nada sale disparado
-const LD = 1.0; // medio fondo de la lana
-const ZMAX = 1.4; // hasta dónde se puede llevar un objeto hacia adelante o hacia atrás
-const fib = (i, n, rx, ry, rz, y0, fase) => { const k = (i + 0.5) / n, phi = Math.acos(1 - 2 * k), th = 2.39996 * i + fase; return new THREE.Vector3(Math.sin(phi) * Math.cos(th) * rx, Math.cos(phi) * ry + y0, Math.sin(phi) * Math.sin(th) * rz); };
+const PAPELES = 18, COLA = 1.3; // cuánto hilo le cuelga al globo rojo
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 16, depthTest: false, orden: 20 };
 const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0); // el globo azul solo se mueve en este plano (cuelga de un hilo)
 
 export function escenaGlobo(app, grupo) {
-  const raiz = new THREE.Group(); grupo.add(raiz);
-  const des = [];
-  const mat = (o) => { const m = new THREE.MeshStandardMaterial(o); des.push(m); return m; };
-  const st = { t: 0, acc: {}, arrastre: null, cargas: true, pista: 0, descargaT: 0, frota: null };
+  const tl = taller(grupo), raiz = tl.raiz;
+  const st = { t: 0, acc: {}, arrastre: null, cargas: true, pista: 0, descargaT: 0, frota: null, incl: 0 };
 
   /* mesa y soporte metálico */
-  const mesa = new THREE.Mesh(new THREE.BoxGeometry(20, 0.4, 5), mat({ color: '#D9C2A0', roughness: 0.75 })); des.push(mesa.geometry);
-  mesa.position.set(0, MESA - 0.2, 0); raiz.add(mesa);
-  const matMetal = mat({ color: '#9AA6B8', metalness: 0.75, roughness: 0.3 });
-  const POSTE_X = 6.6, PIVOTE = new THREE.Vector3(3.0, 5.3, 0), L = 4.0;
-  const poste = new THREE.Mesh(GEO.cil, matMetal); ponerCilindro(poste, new THREE.Vector3(POSTE_X, MESA, 0), new THREE.Vector3(POSTE_X, 5.5, 0), 0.09); raiz.add(poste);
-  const brazo = new THREE.Mesh(GEO.cil, matMetal); ponerCilindro(brazo, new THREE.Vector3(POSTE_X, 5.35, 0), new THREE.Vector3(PIVOTE.x - 0.2, 5.35, 0), 0.07); raiz.add(brazo);
-  const pie = new THREE.Mesh(GEO.cil, matMetal); pie.scale.set(0.9, 0.12, 0.9); pie.position.set(POSTE_X, MESA + 0.06, 0); raiz.add(pie);
+  mesa(tl, { ancho: 20, fondo: 5, alto: 0.4, y: MESA, tono: VIVO.madera, apoyos: [[POSTE_X, 0, 1.25], [-3.1, 0, 1.9, 1.3]] });
+  soporteDePie(tl, { x: POSTE_X, suelo: MESA, alto: ALTO_POSTE, clavo: PIVOTE });
   const etPoste = letrero('Soporte de metal', 0.38); etPoste.position.set(POSTE_X + 1.25, -1.6, 0.3); raiz.add(etPoste);
 
-  /* objetos */
-  function crearGlobo(color) {
-    const g = new THREE.Group();
-    const m = mat({ color, roughness: 0.18, metalness: 0.05, transparent: true, opacity: 0.95 });
-    const cuerpo = new THREE.Mesh(GEO.esfera, m); cuerpo.scale.set(1.05, 1.32, 1.05); g.add(cuerpo);
-    const nudo = new THREE.Mesh(GEO.cono, m); nudo.scale.set(0.15, 0.22, 0.15); nudo.position.y = -1.38; nudo.rotation.x = Math.PI; g.add(nudo);
-    g.userData.cuerpo = cuerpo;
-    raiz.add(g);
-    return g;
-  }
-  const rojo = { id: 'rojo', nombre: 'Globo rojo', tipo: 'globo', g: crearGlobo('#E5484D'), p: new THREE.Vector3(-1.4, 1.0, 0), v: new THREE.Vector3(), e: [] };
-  const azul = { id: 'azul', nombre: 'Globo azul', tipo: 'globo', g: crearGlobo('#2B6FE0'), p: new THREE.Vector3(), v: new THREE.Vector3(), e: [], th: 0, w: 0 };
-  // el globo rojo se sostiene con la mano; el azul cuelga de un hilo
-  const hiloRojo = new THREE.Mesh(GEO.cil, matColor('#5B667A')); raiz.add(hiloRojo);
-  const hiloAzul = new THREE.Mesh(GEO.cil, matColor('#5B667A')); raiz.add(hiloAzul);
-  // lana
-  const gl = new THREE.Group(); raiz.add(gl);
-  const matLana = mat({ color: '#D8C8A6', roughness: 1 });
-  const pano = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.42, 2.0), matLana); des.push(pano.geometry); gl.add(pano);
-  for (let i = 0; i < 46; i++) { const b = new THREE.Mesh(GEO.esferaB, matLana); b.scale.setScalar(rnd(0.12, 0.2)); b.position.set(rnd(-1.5, 1.5), rnd(-0.1, 0.2), rnd(-0.9, 0.9)); gl.add(b); }
-  const LW = 1.6, LH = 0.26; // medio ancho y medio alto de la lana (para los choques)
-  const lana = { id: 'lana', nombre: 'Lana', tipo: 'lana', g: gl, p: new THREE.Vector3(-7.4, MESA + LH, 0), v: new THREE.Vector3(), e: [] };
+  /* objetos: el globo rojo se sostiene con la mano; el azul cuelga de un hilo. La física (peso, hilo y choques) está en pendulo_calc.js */
+  const objeto = (id, nombre, g, extra) => ({ id, nombre, tipo: 'globo', g, r: RB, p: new THREE.Vector3().copy(LUGAR[id]), v: new THREE.Vector3(), e: [], mano: null, ...LIMITES[id], ...extra });
+  const rojo = objeto('rojo', 'Globo rojo', globo(tl, VIVO.rojo));
+  const azul = objeto('azul', 'Globo azul', globo(tl, VIVO.azul), { plano: true, cuerda: { p: PIVOTE, L: LARGO } });
+  const lana = objeto('lana', 'Lana', crearLana(tl, LANA), { tipo: 'lana', ...LANA, piso: LUGAR.lana.y });
+  const hiloRojo = cuerda(tl), hiloAzul = cuerda(tl);
   const OBJ = [rojo, azul, lana];
+  const fisica = crearColgantes({ cuerpos: [rojo, azul], barras: BARRAS, cajas: [lana], g: G, freno: FRENO });
 
-  // protones fijos (+) en cada objeto
-  const SIGNO = { tam: 80, peso: 900 };
-  // las cargas se reparten por toda la superficie (también por detrás), como puntos de Fibonacci
-  const slotGlobo = (i) => fib(i, 16, 1.08, 1.36, 1.08, 0, 0.6);
-  const slotLana = (i) => fib(i, 16, 1.72, 0.42, 1.12, 0.02, 1.1);
-  const masSprites = [];
-  OBJ.forEach(o => {
-    for (let i = 0; i < N; i++) {
-      const s = spriteTexto('+', 0.36, { color: '#C8323C', contorno: '#FFFFFF', ...SIGNO });
-      const pos = o.tipo === 'lana' ? slotLana(i * 2 + 1) : slotGlobo(i * 2 + 1);
-      s.position.copy(pos); s.userData.base = pos; o.g.add(s); masSprites.push(s);
-    }
-  });
-  // electrones: cada uno tiene dueño y lugar
-  // sin escribir profundidad: así el signo (−) no queda tapado por su propia esfera y los de atrás los tapa el globo
-  const matE = matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.5, transparent: true, depthWrite: false });
-  const electrones = [];
-  // cada electrón es hijo del grupo de su objeto (posición local): se mueve con él en el mismo cuadro, sin atraso
+  // las cargas se reparten por toda la superficie (también por detrás): los protones (+) en los lugares impares y los electrones
+  // (−) en los pares. Van en el sistema del objeto (`off`), así se mueven con él en el mismo cuadro, sin atraso.
+  const slotLana = (i) => new THREE.Vector3(-1.38 + (i % 8) * 0.395, LANA.h + 0.12, i < 8 ? 0.62 : -0.3);
+  const lugares = (o) => Array.from({ length: 2 * (N + MAX_EXTRA) + 2 }, (_, i) => (o.tipo === 'lana' ? slotLana(i % 16) : lugarGlobo(i % 16, 16, i < 16 ? 0.6 : 1.9)));
+  OBJ.forEach((o) => { o.lugar = lugares(o); });
+  const masP = cargas(tl, app, '+', 3 * N), menosP = cargas(tl, app, '−', 3 * N);
+  const electrones = [], _w = new THREE.Vector3();
   function nuevoE(dueño, desdeMundo) {
-    const m = new THREE.Mesh(GEO.esferaB, matE); m.scale.setScalar(0.14);
-    const s = spriteTexto('−', 0.3, { color: '#FFFFFF', contorno: 'rgba(20,40,90,0.8)', depthTest: true, orden: 12, ...SIGNO }); s.scale.multiplyScalar(1 / 0.14); m.add(s);
-    if (desdeMundo) { m.position.copy(desdeMundo); raiz.add(m); dueño.g.attach(m); } else dueño.g.add(m);
-    const e = { m, dueño }; dueño.e.push(e); electrones.push(e);
+    const e = { dueño, off: new THREE.Vector3() }; dueño.e.push(e); electrones.push(e);
+    if (desdeMundo) e.off.copy(dueño.g.worldToLocal(_w.copy(desdeMundo))); else e.off.copy(slotDe(dueño, dueño.e.length - 1));
     return e;
   }
-  const slotDe = (o, i) => (o.tipo === 'lana' ? slotLana(i * 2) : slotGlobo(i * 2));
+  const slotDe = (o, i) => o.lugar[i * 2];
   const carga = (o) => N - o.e.length;
+  function pintarCargas() {
+    OBJ.forEach((o) => o.g.updateMatrixWorld(true));
+    masP.poner((i) => (st.cargas ? _w.copy(OBJ[Math.floor(i / N)].lugar[(i % N) * 2 + 1]).applyMatrix4(OBJ[Math.floor(i / N)].g.matrix) : null));
+    menosP.poner((i) => { const e = electrones[i]; if (!e || (!st.cargas && e.dueño)) return null; _w.copy(e.off); return e.dueño ? _w.applyMatrix4(e.dueño.g.matrix) : _w; });
+  }
 
   // papelitos
-  const matPapel = mat({ color: '#FFFFFF', roughness: 0.9 });
-  const geoPapel = new THREE.BoxGeometry(0.4, 0.025, 0.3); des.push(geoPapel);
-  const papeles = [];
-  for (let i = 0; i < 16; i++) {
-    const m = new THREE.Mesh(geoPapel, matPapel);
+  const papel = papelitos(tl, PAPELES), papeles = [];
+  for (let i = 0; i < PAPELES; i++) {
+    const m = papel.objs[i];
     const p0 = new THREE.Vector3(rnd(-4.3, -1.9), MESA + 0.02, rnd(-1.3, 1.3));
-    m.position.copy(p0); m.rotation.y = rnd(0, 3); raiz.add(m);
+    m.position.copy(p0); m.rotation.y = rnd(0, 3);
     papeles.push({ m, p0, estado: 'mesa', k: 0, de: null, off: new THREE.Vector3(), desde: new THREE.Vector3(), vy: 0 });
   }
   const etPapel = letrero('Papelitos', 0.38); etPapel.position.set(-3.1, -2.2, 1.6); raiz.add(etPapel);
@@ -110,123 +79,109 @@ export function escenaGlobo(app, grupo) {
   function ponerEtiquetas() {
     OBJ.forEach(o => {
       const q = carga(o);
-      const t = q === 0 ? `${o.nombre}: neutro` : `${o.nombre}: ${q > 0 ? '+' : '−'}${Math.abs(q)}`;
+      const t = q === 0 ? `${o.nombre}: ${o === lana ? 'neutra' : 'neutro'}` : `${o.nombre}: ${q > 0 ? '+' : '−'}${Math.abs(q)}`;
       cambiarTexto(etq[o.id], t, { ...OPT, color: q < 0 ? '#1E5BC6' : q > 0 ? '#C8323C' : '#17202E' });
     });
   }
 
   function reiniciar() {
-    electrones.splice(0).forEach(e => { if (e.m.parent) e.m.parent.remove(e.m); });
-    OBJ.forEach(o => { o.e = []; o.v.set(0, 0, 0); });
+    electrones.length = 0; st.frota = null; soltar();
+    OBJ.forEach(o => { o.e = []; o.v.set(0, 0, 0); o.p.copy(LUGAR[o.id]); });
     OBJ.forEach(o => { for (let i = 0; i < N; i++) nuevoE(o); });
-    rojo.p.set(-1.4, 1.0, 0); azul.th = 0; azul.w = 0; lana.p.set(-7.4, MESA + LH, 0); st.frota = null; st.arrastre = null;
     papeles.forEach(p => { p.estado = 'mesa'; p.de = null; p.m.position.copy(p.p0); p.m.rotation.set(0, rnd(0, 3), 0); });
     st.acc = {}; st.pista = 0;
     cambiarTexto(pista, TXT_PISTA, { ...OPT, color: '#1E5AA8', borde: '#9DB8E8' });
-    colocar(); ponerEtiquetas();
-    electrones.forEach(e => { const o = e.dueño; e.m.position.copy(slotDe(o, o.e.indexOf(e))); });
+    colocar(); ponerEtiquetas(); pintarCargas(); papel.pintar();
   }
 
   /* panel y controles */
   app.panel.append(
     texto('Hace más de 2500 años, <b>Tales de Mileto</b> notó que el ámbar frotado atraía pelusas. En griego, ámbar se dice <i>élektron</i>.'),
-    seccion('Pruebe con el mouse', lista([
+    seccion('Pruebe con el mouse o el dedo', lista([
       'Frote un globo contra la lana (arrastrándolo, o con el botón «Frotar»): pasan <b>electrones</b> de la lana al globo.',
       'Acerque el globo cargado a los papelitos.',
       'Cargue los dos globos y acérquelos. Después acerque la lana.',
       'Toque el soporte de metal con un globo cargado.',
+      'Empuje el globo azul con el rojo y aléjelo: su peso lo devuelve a su lugar.',
     ])),
     texto('Cargas iguales se repelen y distintas se atraen. Un objeto cargado también atrae a uno neutro, porque reordena un poco sus cargas. En 1874, George Stoney llamó <b>electrones</b> a estas partículas.', 'suave'),
   );
   controlesPantalla(app,
     interruptor('Ver las cargas (+ y −)', true, (v) => { st.cargas = v; }),
-    boton('Frotar el globo rojo', () => { st.frota = { t: 0 }; st.arrastre = null; app.despertar(4000); }),
+    boton('Frotar el globo rojo', () => { soltar(); st.frota = { t: 0 }; app.despertar(4000); }),
     boton('Reiniciar', () => reiniciar()));
 
-  /* geometría de choques */
-  const enLana = (p, margen = 0) => { // distancia en 3D del punto p a la caja de la lana
-    const dx = Math.max(Math.abs(p.x - lana.p.x) - LW, 0), dy = Math.max(Math.abs(p.y - lana.p.y) - LH, 0), dz = Math.max(Math.abs(p.z - lana.p.z) - LD, 0);
-    return Math.hypot(dx, dy, dz) - margen;
-  };
-  function separarDeLana(o) { // empuja un globo fuera de la lana
-    const dx = o.p.x - lana.p.x, dy = o.p.y - lana.p.y, dz = o.p.z - lana.p.z;
-    const cx = THREE.MathUtils.clamp(dx, -LW, LW), cy = THREE.MathUtils.clamp(dy, -LH, LH), cz = THREE.MathUtils.clamp(dz, -LD, LD);
-    let nx = dx - cx, ny = dy - cy, nz = dz - cz; let d = Math.hypot(nx, ny, nz);
-    if (d < 1e-4) { nx = 0; ny = 1; nz = 0; d = 0; } else { nx /= d; ny /= d; nz /= d; }
-    if (d < RB) return new THREE.Vector3(nx, ny, nz).multiplyScalar(RB - d);
-    return null;
-  }
+  const soltar = () => { st.arrastre = null; OBJ.forEach((o) => { o.mano = null; }); };
+  // distancia de un punto a la lana
+  const enLana = (p) => Math.hypot(Math.max(Math.abs(p.x - lana.p.x) - LANA.w, 0), Math.max(Math.abs(p.y - lana.p.y) - LANA.h, 0), Math.max(Math.abs(p.z - lana.p.z) - LANA.d, 0));
+  const enMetal = (p) => Math.min(...BARRAS.map(({ a, b, r }) => Math.hypot(Math.max(a.x - p.x, p.x - b.x, 0), Math.max(a.y - p.y, p.y - b.y, 0), p.z) - r));
 
+  const _r = new THREE.Vector3(), _n = new THREE.Vector3();
   function colocar() {
-    // globo azul colgando: el nudo apunta al pivote
-    azul.p.set(PIVOTE.x + Math.sin(azul.th) * L, PIVOTE.y - Math.cos(azul.th) * L, 0);
     OBJ.forEach(o => o.g.position.copy(o.p));
-    azul.g.rotation.z = Math.PI + azul.th;
-    rojo.g.rotation.z = THREE.MathUtils.clamp(-rojo.v.x * 0.03, -0.25, 0.25);
-    const nudoAzul = azul.p.clone().add(new THREE.Vector3(-Math.sin(azul.th), Math.cos(azul.th), 0).multiplyScalar(1.45));
-    ponerCilindro(hiloAzul, PIVOTE, nudoAzul, 0.018);
-    const nudoRojo = rojo.p.clone().add(new THREE.Vector3(0, -1.48, 0));
-    ponerCilindro(hiloRojo, nudoRojo, nudoRojo.clone().add(new THREE.Vector3(Math.sin(st.t * 1.3) * 0.08 - rojo.v.x * 0.04, -1.4, 0)), 0.016);
-    OBJ.forEach(o => { etq[o.id].position.copy(o.p).add(new THREE.Vector3(0, o.tipo === 'lana' ? 0.95 : 2.05, 0.4)); });
-    if (azul.th < -0.05 || azul.th > 0.05) etq.azul.position.y = azul.p.y + 2.05;
+    // globo azul: con el hilo tirante, el nudo apunta al clavo; con el hilo flojo se endereza
+    _r.copy(PIVOTE).sub(azul.p); const d = _r.length(), tenso = suave(THREE.MathUtils.clamp((d / LARGO - 0.7) / 0.3, 0, 1));
+    _r.normalize().multiplyScalar(tenso).add(_n.set(0, 1.0001 - tenso, 0)).normalize();
+    azul.g.rotation.z = Math.PI + Math.atan2(-_r.x, _r.y);
+    hiloAzul.poner(curvaHilo(PIVOTE, _n.copy(azul.p).addScaledVector(_r, NUDO), LARGO - NUDO, hiloAzul.n));
+    rojo.g.rotation.z = st.incl;
+    _r.set(Math.sin(st.incl), -Math.cos(st.incl), 0).multiplyScalar(NUDO).add(rojo.p);
+    hiloRojo.poner(curvaHilo(_r, _n.set(_r.x + st.incl * 1.2, _r.y - COLA, _r.z), COLA + 0.02, hiloRojo.n));
+    etq.lana.position.set(lana.p.x, lana.p.y + 1.0, lana.p.z + 0.4);
+    etq.rojo.position.set(rojo.p.x, rojo.p.y + 1.75, rojo.p.z + 0.4);
+    etq.azul.position.set(azul.p.x, azul.p.y - 1.75, 0.4);
   }
 
-  function fuerzaSobre(a) {
-    const F = new THREE.Vector3();
+  function fuerzaSobre(a, F) {
     const qa = carga(a);
+    _n.set(0, 0, 0);
     for (const b of OBJ) {
       if (b === a) continue;
       const qb = carga(b);
-      const r = a.p.clone().sub(b.tipo === 'lana' ? b.p.clone().setY(b.p.y + LH) : b.p);
-      const d = Math.max(r.length(), 1.7);
-      r.normalize();
-      if (qa && qb) F.addScaledVector(r, K * qa * qb / (d * d));
-      else if (qa || qb) F.addScaledVector(r, -K2 * (qa || qb) ** 2 / (d * d * d));
+      _r.copy(a.p).sub(b.p); if (b === lana) _r.y -= LANA.h;
+      const d = Math.max(_r.length(), 1.7);
+      _r.normalize();
+      if (qa && qb) _n.addScaledVector(_r, K * qa * qb / (d * d));
+      else if (qa || qb) _n.addScaledVector(_r, -K2 * (qa || qb) ** 2 / (d * d * d));
     }
-    return F.clampLength(0, FMAX);
+    _n.clampLength(0, FMAX); F.x = _n.x; F.y = _n.y; F.z = _n.z;
   }
 
   function transferir(globo) {
     if (lana.e.length <= 1 || globo.e.length >= N + MAX_EXTRA) return false;
     const e = lana.e.pop();
+    lana.g.updateMatrixWorld(true); globo.g.updateMatrixWorld(true);
+    globo.g.worldToLocal(lana.g.localToWorld(e.off)); // sigue en el mismo lugar del espacio y de ahí viaja hasta su sitio en el globo
     e.dueño = globo; globo.e.push(e);
-    globo.g.attach(e.m); // sigue en el mismo lugar del espacio y de ahí viaja hasta su sitio en el globo
     return true;
   }
 
   reiniciar();
-  encuadrarVisible(app, raiz, [0, 0.1, 1]);
+  encuadrar(app, [-10, MESA - 0.4, -1.2], [10, 7.6, 1.2], [0, 0.1, 1], 1.03);
 
   const _pt = new THREE.Vector3(), _dir = new THREE.Vector3();
+  const _caja = new THREE.Box3();
+  // qué hay bajo el puntero o el dedo: el más cercano a quien mira
   const tocar = (ray) => {
-    const mallas = [rojo.g.userData.cuerpo, azul.g.userData.cuerpo, pano, ...gl.children];
-    const hit = ray.intersectObjects(mallas, false)[0];
-    if (!hit) return null;
-    if (hit.object === rojo.g.userData.cuerpo) return rojo;
-    if (hit.object === azul.g.userData.cuerpo) return azul;
-    return lana;
-  };
-  const limitar = (v, o) => { // dónde puede estar cada objeto
-    v.x = THREE.MathUtils.clamp(v.x, o === lana ? -9 : -9.5, o === lana ? 9 : 9.5);
-    v.y = THREE.MathUtils.clamp(v.y, o === lana ? MESA + LH : MESA + 1.45, 8);
-    v.z = THREE.MathUtils.clamp(v.z, -ZMAX, ZMAX);
-    return v;
+    let mejor = null, cerca = Infinity;
+    for (const o of [rojo, azul]) if (ray.ray.distanceToPoint(o.p) < RB * 1.12) { const d = _r.copy(o.p).sub(ray.ray.origin).dot(ray.ray.direction); if (d < cerca) { cerca = d; mejor = o; } }
+    _caja.min.set(lana.p.x - LANA.w, lana.p.y - LANA.h - 0.1, lana.p.z - LANA.d); _caja.max.set(lana.p.x + LANA.w, lana.p.y + LANA.h + 0.3, lana.p.z + LANA.d);
+    if (ray.ray.intersectBox(_caja, _r) && _r.distanceTo(ray.ray.origin) < cerca) mejor = lana;
+    return mejor;
   };
   // lugar del espacio (en el mundo) donde cae el rayo, sobre el plano del arrastre
   const puntoEn = (ray, plano) => ray.ray.intersectPlane(plano, _pt);
 
   app.extra.globo = {
     centro: (id = 'rojo') => { const o = OBJ.find((x) => x.id === id) || rojo; return o.g.getWorldPosition(new THREE.Vector3()).toArray(); },
-    // distancia media entre cada carga y el lugar del globo (o la lana) donde tiene que estar, en unidades: con las cargas
-    // como hijas del objeto debe ser casi cero aun en pleno arrastre
+    // distancia media entre cada carga y el lugar del globo (o la lana) donde tiene que estar: casi cero aun en pleno arrastre
     atrasoCargas: () => {
-      raiz.updateMatrixWorld(true);
-      let suma = 0, n = 0; const a = new THREE.Vector3(), b = new THREE.Vector3();
-      electrones.forEach((e) => { if (!e.dueño) return; e.m.getWorldPosition(a); b.copy(slotDe(e.dueño, e.dueño.e.indexOf(e))); e.dueño.g.localToWorld(b); suma += a.distanceTo(b); n++; });
-      return n ? suma / n : 0;
+      const con = electrones.filter((e) => e.dueño);
+      return con.reduce((s, e) => s + e.off.distanceTo(slotDe(e.dueño, e.dueño.e.indexOf(e))), 0) / Math.max(1, con.length);
     },
     carga: (id) => carga(OBJ.find((x) => x.id === id) || rojo),
     frotando: () => !!st.frota,
+    aire: () => 0 - fisica.masMetido(), // lo que falta para que algo se toque (nunca negativo)
   };
 
   // «Frotar» en el Modo docente deja siempre la misma carga; después los dos globos cargados se acercan
@@ -252,79 +207,34 @@ export function escenaGlobo(app, grupo) {
       app.camera.getWorldDirection(_dir);
       const plano = o === azul ? PLANO : new THREE.Plane().setFromNormalAndCoplanarPoint(_dir.clone(), o.p);
       if (!puntoEn(ray, plano)) return false;
-      st.frota = null;
-      st.arrastre = { o, plano, off: o.p.clone().sub(_pt), meta: o.p.clone() };
+      st.frota = null; soltar();
+      st.arrastre = { o, plano, off: o.p.clone().sub(_pt) };
+      o.mano = { p: o.p.clone(), k: 18 };
       app.despertar(1500);
       return true;
     },
     alArrastrar(ray) {
       if (!st.arrastre || !puntoEn(ray, st.arrastre.plano)) return;
-      st.arrastre.meta.copy(_pt).add(st.arrastre.off);
+      const { o, off } = st.arrastre;
+      o.mano.p.copy(_pt).add(off).clamp(o.min, o.max);
       app.despertar(1500);
     },
-    alSoltar() { st.arrastre = null; app.despertar(1500); },
+    alSoltar() { soltar(); app.despertar(1500); },
     actualizar(dt, t) {
       st.t += dt;
       pista.visible = st.pista < 2 && !app.ajustes.docente; // en la sala mandan los momentos
       dt = Math.min(dt, 0.05); // si la pestaña estuvo detenida, nada se teletransporta
       const arr = st.arrastre;
-      const antesR = rojo.p.clone(), antesL = lana.p.clone();
       // «Frotar»: el globo rojo va a la lana y la recorre de un lado a otro
-      let guia = null;
       if (st.frota && !arr) {
         st.frota.t += dt;
-        if (st.frota.t > 3) { if (st.frota.hasta) cargar(rojo, st.frota.hasta); st.frota = null; }
-        else guia = { p: new THREE.Vector3(lana.p.x + Math.sin(st.frota.t * 5.5) * 1.05, lana.p.y + LH + RB - 0.05, lana.p.z), k: st.frota.t < 0.7 ? 5 : 18 };
+        if (st.frota.t > 3) { if (st.frota.hasta) cargar(rojo, st.frota.hasta); st.frota = null; rojo.mano = null; }
+        else rojo.mano = { p: _pt.set(lana.p.x + Math.sin(st.frota.t * 5.5) * 1.05, lana.p.y + LANA.h + RB - 0.05, lana.p.z).clamp(rojo.min, rojo.max), k: st.frota.t < 0.7 ? 5 : 18 };
       }
-      // globo rojo: lo mueve la mano (o la guía de «Frotar»)
-      if (arr && arr.o === rojo) rojo.p.lerp(limitar(arr.meta.clone(), rojo), Math.min(1, dt * 18));
-      else if (guia) rojo.p.lerp(limitar(guia.p, rojo), Math.min(1, dt * guia.k));
-      else rojo.p.y += Math.sin(st.t * 1.4) * dt * 0.05;
-      limitar(rojo.p, rojo);
-      const emp = separarDeLana(rojo); if (emp) rojo.p.add(emp);
-      { // el poste de metal es un cilindro vertical: se rodea en el plano horizontal
-        const dxp = rojo.p.x - POSTE_X, dzp = rojo.p.z, dp = Math.hypot(dxp, dzp);
-        if (dp < RB && rojo.p.y < 5.6) { const nx = dp > 1e-3 ? dxp / dp : -1, nz = dp > 1e-3 ? dzp / dp : 0; rojo.p.x = POSTE_X + nx * RB; rojo.p.z = nz * RB; }
-      }
-      // lana: la mueve la mano o cae a la mesa
-      if (arr && arr.o === lana) {
-        lana.p.lerp(limitar(arr.meta.clone(), lana), Math.min(1, dt * 18));
-      } else { lana.v.y -= G * dt; lana.p.y = Math.max(MESA + LH, lana.p.y + lana.v.y * dt); if (lana.p.y <= MESA + LH) lana.v.y = 0; }
-      limitar(lana.p, lana);
-      // globo azul: péndulo con fuerzas eléctricas, o lo mueve la mano a lo largo del arco del hilo
-      const thAntes = azul.th;
-      if (arr && arr.o === azul) {
-        const d = arr.meta.clone().sub(PIVOTE);
-        const meta = Math.atan2(d.x, -d.y);
-        azul.th += THREE.MathUtils.clamp(meta - azul.th, -0.25, 0.25) * Math.min(1, dt * 14);
-        azul.w = (azul.th - thAntes) / Math.max(dt, 1e-4);
-      } else {
-        const F = fuerzaSobre(azul);
-        const tan = new THREE.Vector3(Math.cos(azul.th), Math.sin(azul.th), 0);
-        const a = (-G * Math.sin(azul.th) + F.dot(tan)) / L - 1.4 * azul.w;
-        azul.w += a * dt; azul.th += azul.w * dt;
-      }
-      azul.th = THREE.MathUtils.clamp(azul.th, -1.35, 1.35);
-      // choques del globo azul con el rojo, la lana y el poste (esferas de radio real, sin atravesarse; el choque amortigua 0,4)
-      const pAzul = () => new THREE.Vector3(PIVOTE.x + Math.sin(azul.th) * L, PIVOTE.y - Math.cos(azul.th) * L, 0);
-      for (let it = 0; it < 12; it++) {
-        const p = pAzul();
-        let push = 0;
-        const dr = p.clone().sub(rojo.p); if (dr.length() < RB * 2) push = Math.sign(dr.x || 1);
-        else if (enLana(p) < RB) push = Math.sign(p.x - lana.p.x || 1);
-        else if (Math.abs(p.x - POSTE_X) < RB) push = -1;
-        if (!push) break;
-        azul.th += push * 0.02; azul.w *= 0.4;
-      }
-      { // si el hilo ya no deja correr al azul, el rojo es el que cede
-        const dr = rojo.p.clone().sub(pAzul()), dd = dr.length();
-        if (dd < RB * 2 && dd > 1e-4) { rojo.p.add(dr.multiplyScalar((RB * 2 - dd) / dd)); limitar(rojo.p, rojo); const e2 = separarDeLana(rojo); if (e2) rojo.p.add(e2); }
-      }
-      rojo.v.copy(rojo.p).sub(antesR).divideScalar(Math.max(dt, 1e-4));
-      lana.v.copy(lana.p).sub(antesL).divideScalar(Math.max(dt, 1e-4));
-      azul.v.set(Math.cos(azul.th), Math.sin(azul.th), 0).multiplyScalar(azul.w * L);
+      fisica.avanzar(dt, { fuerza: fuerzaSobre });
+      st.incl += (THREE.MathUtils.clamp(-rojo.v.x * 0.03, -0.25, 0.25) - st.incl) * Math.min(1, dt * 10);
       colocar();
-      if (arr || st.frota || azul.th !== thAntes || Math.abs(azul.w) > 0.01) app.despertar(400);
+      if (st.frota || fisica.vivo() || Math.abs(st.incl) > 0.002) app.despertar(400);
 
       // frotar: globo en contacto con la lana y moviéndose respecto de ella (la carga sube con el camino recorrido en contacto)
       let paso = false;
@@ -336,12 +246,12 @@ export function escenaGlobo(app, grupo) {
           if (st.acc[b.id] > 1.4) { st.acc[b.id] = 0; if (!(st.frota && carga(b) <= -st.frota.hasta) && transferir(b)) paso = true; }
         }
         // tocar el metal descarga el globo (los electrones se van por el soporte)
-        const tocaMetal = Math.hypot(b.p.x - POSTE_X, b.p.z) < RB + 0.12 && b.p.y < 5.6;
+        const tocaMetal = enMetal(b.p) < RB + 0.06;
         if (tocaMetal && carga(b) !== 0) {
           st.descargaT += dt;
           if (st.descargaT > 0.22) {
             st.descargaT = 0;
-            if (carga(b) < 0) { const e = b.e.pop(); e.huye = new THREE.Vector3(POSTE_X, MESA, 0); e.dueño = null; raiz.attach(e.m); }
+            if (carga(b) < 0) { const e = b.e.pop(); e.huye = new THREE.Vector3(POSTE_X, MESA, 0.2); e.dueño = null; b.g.localToWorld(e.off); }
             else nuevoE(b, new THREE.Vector3(POSTE_X, MESA, 0));
             ponerEtiquetas();
             if (carga(b) === 0) aviso('El metal conduce: las cargas del globo se fueron por el soporte y quedó neutro.', 'info', 4000, { explica: true });
@@ -359,29 +269,27 @@ export function escenaGlobo(app, grupo) {
       for (let i = electrones.length - 1; i >= 0; i--) {
         const e = electrones[i];
         if (!e.dueño) {
-          e.m.position.lerp(e.huye, Math.min(1, dt * 4));
-          if (e.m.position.distanceTo(e.huye) < 0.2) { raiz.remove(e.m); electrones.splice(i, 1); }
+          e.off.lerp(e.huye, Math.min(1, dt * 4)); app.despertar(300);
+          if (e.off.distanceTo(e.huye) < 0.2) electrones.splice(i, 1);
           continue;
         }
-        const o = e.dueño, idx = o.e.indexOf(e);
-        e.m.position.lerp(slotDe(o, idx), Math.min(1, dt * 18));
-        e.m.visible = st.cargas;
+        e.off.lerp(slotDe(e.dueño, e.dueño.e.indexOf(e)), Math.min(1, dt * 18));
       }
-      masSprites.forEach(s => { s.visible = st.cargas; });
+      pintarCargas();
 
       // papelitos: los atrae un objeto cargado que pasa cerca
       papeles.forEach(p => {
         if (p.estado === 'mesa') {
           for (const o of OBJ) {
             const q = Math.abs(carga(o));
-            if (q < 2 || (o.tipo === 'lana' && o.p.y < MESA + LH + 0.4)) continue;
+            if (q < 2 || (o.tipo === 'lana' && o.p.y < MESA + LANA.h + 0.4)) continue;
             const pegados = papeles.filter(x => x.de === o && x.estado !== 'cae').length;
             if (pegados >= 7) continue;
             const dist = o.tipo === 'lana' ? enLana(p.m.position) : p.m.position.distanceTo(o.p) - RB;
             if (dist < 0.45 + q * 0.24) {
               p.estado = 'vuela'; p.de = o; p.k = 0; p.desde.copy(p.m.position);
               const dir = p.m.position.clone().sub(o.p).normalize();
-              p.off.copy(o.tipo === 'lana' ? new THREE.Vector3(rnd(-1.2, 1.2), -LH - 0.04, rnd(-0.6, 0.6)) : dir.multiplyScalar(RB * 0.98).add(new THREE.Vector3(rnd(-0.2, 0.2), 0, rnd(-0.2, 0.3))));
+              p.off.copy(o.tipo === 'lana' ? new THREE.Vector3(rnd(-1.2, 1.2), -LANA.h - 0.04, rnd(-0.6, 0.6)) : dir.multiplyScalar(RB * 0.98).add(new THREE.Vector3(rnd(-0.2, 0.2), 0, rnd(-0.2, 0.3))));
               break;
             }
           }
@@ -394,9 +302,11 @@ export function escenaGlobo(app, grupo) {
           p.vy -= G * dt; p.m.position.y += p.vy * dt;
           if (p.m.position.y <= MESA + 0.02) { p.m.position.y = MESA + 0.02; p.estado = 'mesa'; p.de = null; p.m.rotation.x = 0; }
         }
+        if (p.estado === 'cae' || p.estado === 'vuela') app.despertar(300);
       });
+      papel.pintar();
     },
-    salir() { des.forEach(x => x.dispose()); if (app.letreros) app.letreros.esferas = null; app.extra.globo = null; },
+    salir() { tl.salir(); if (app.letreros) app.letreros.esferas = null; app.extra.globo = null; },
     caja() { return new THREE.Box3().setFromObject(raiz); },
   };
   return escena;
