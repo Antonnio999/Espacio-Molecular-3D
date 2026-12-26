@@ -9,7 +9,8 @@ import { moleculas } from './enjambre.js';
 import { ecuacion } from './reac_datos.js';
 import { vidrio } from './util.js';
 import { mechero as mecheroKit, humo as humoDe, mesa, torno, juntar, cajita, manga, sombras } from '../../piezas.js';
-import { persona, unir } from '../../paisaje.js';
+import { unir } from '../../paisaje.js';
+import { personaQuieta } from '../../personas.js';
 
 const AIRE = {
   mucho: { eq: 'completa', t: 'Combustión completa', color: ['#2458E6', '#4F8CFF', '#A9D4FF'], alto: 1.1, hollin: 0,
@@ -222,7 +223,7 @@ function calefactor(app, fin) {
       caja(1.7, 1.75, 0.8, LATA, -0.4, PISO + 1.0, -0.45), caja(1.84, 0.12, 0.92, '#4A5568', -0.4, PISO + 1.92, -0.42), caja(1.44, 0.94, 0.05, '#39424F', -0.4, PISO + 0.95, -0.04),
       ...[-1.1, 0.3].flatMap((x) => [-0.75, -0.15].map((z) => caja(0.14, 0.14, 0.14, '#39424F', x, PISO + 0.07, z))), { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), tono: '#D5DBE5', en: [0.27, PISO + 1.6, -0.02], giro: [Math.PI / 2, 0, 0] },
       ...[-0.42, -0.21, 0, 0.21, 0.42].map((dx) => ({ geo: new THREE.CylinderGeometry(0.022, 0.022, 0.92, 6), tono: '#C3CAD4', en: [-0.4 + dx * 1.45, PISO + 0.95, 0.12] }))])), tl.mat({ vertexColors: true, roughness: 0.75 }));
-    sombras(tl, PISO, [[-0.4, -0.4, 1, 0.55], [2.3, 0, 0.45, 0.32]]);
+    sombras(tl, PISO, [[-0.4, -0.4, 1, 0.55], [2.95, -0.2, 0.45, 0.32], [1.75, 0.14, 0.45, 0.32]]);
     // ventana: una hoja se desliza al abrirla
     const marco = tl.mat({ color: MADERA, roughness: 0.8 }), cielo = tl.mat({ color: '#9FD3F5', emissive: new THREE.Color('#5FA8D8'), emissiveIntensity: 0.25 });
     tl.caja(2.6, 2, 0.1, cielo, -4.6, 0.7, -1.28);
@@ -237,9 +238,8 @@ function calefactor(app, fin) {
     tl.malla(tl.guardar(juntar([-0.44, 0, 0.44].map((x) => [cajita(0.4, 0.78, 0.05, 0.02), [x, 0, 0]]))), rejilla, -0.4, PISO + 0.95, 0.0);
     const llama = fuego(tl, ['#2458E6', '#4F8CFF', '#A9D4FF'], -0.4, PISO + 0.62, 0.06, 0.5);
     tl.cartel('Calefactor a gas', 0.4, -0.4, PISO - 0.6, 0.9);
-    // persona
-    const adulto = persona({ ropa: '#4F7CA6', alto: 3 }), quien = tl.malla(tl.guardar(unir([{ geo: adulto.cuerpo }, { geo: adulto.brazoI, en: [-adulto.hombro[0], adulto.hombro[1], 0], giro: [0, 0, -0.1] }, { geo: adulto.brazoD, en: [adulto.hombro[0], adulto.hombro[1], 0], giro: [0, 0, 0.1] }])), tl.mat({ vertexColors: true, roughness: 0.85 }), 2.3, PISO, 0);
-    quien.rotation.y = -0.5;
+    // quienes están en la pieza: una sola malla para los dos
+    tl.malla(tl.guardar(unir([{ geo: personaQuieta({ quien: 'hombre', prenda: 'chaqueta', ropa: '#4C82AE', alto: 3 }), en: [2.95, PISO, -0.25], giro: [0, -0.55, 0] }, { geo: personaQuieta({ quien: 'mujer', alto: 2.8 }), en: [1.75, PISO, 0.1], giro: [0, -0.35, 0] }])), tl.mat({ vertexColors: true, roughness: 0.78 }));
     // detector y barras
     const det = tl.malla(tl.guardar(torno([[0, 0], [0.36, 0], [0.36, 0.08], [0.3, 0.16], [0.12, 0.2], [0, 0.2]], 28)), tl.mat({ color: '#E9EDF3', roughness: 0.6 }), 1.9, 2.1, -1.32); det.rotation.x = Math.PI / 2;
     const luz = tl.mat({ color: '#2E8B57', emissive: new THREE.Color('#2E8B57'), emissiveIntensity: 0.8 });

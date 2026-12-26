@@ -1,5 +1,5 @@
 // Paisaje (1.4.1): la maqueta que comparten las escenas de la naturaleza y la industria. Terreno cortado con sus capas, cordillera,
-// agua, árboles, plantas, nubes, fábrica, autos y personas, todo hecho por código (ni un modelo ni una imagen).
+// agua, árboles, plantas, nubes, fábrica y autos, todo hecho por código (ni un modelo ni una imagen).
 //   - FORMAS: geometrías puras, sin navegador. Cada figura es UNA sola malla: sus colores van en los vértices, así que un árbol
 //     entero (tronco, ramas y copa) se dibuja de una vez y con el mismo material que los demás.
 //   - crearPaisaje(app): los materiales, las mallas listas para poner y la limpieza al salir (K.dispose()).
@@ -20,7 +20,7 @@ export const TONO = {
   salar: '#C9B48E', costra: '#EDE8DC', arena: '#D3C29C', hojaClara: '#6FA564', hoja: '#4F8A52', hojaOscura: '#3D7048', seco: '#A08A5E',
   tronco: '#8A694D', raiz: '#D9CBB2', monte: '#A48C78', monteOscuro: '#836D5E', nieve: '#F6F8FB', nube: '#F1F4F8', nubeGris: '#8C96A8',
   hormigon: '#B9B6AD', muro: '#D9CFBC', techo: '#8C5F52', metal: '#8A93A3', metalOscuro: '#4A5568', ventana: '#5E7A8C', goma: '#2B2E35',
-  llanta: '#C3CAD4', camion: '#5B7FA3', auto: '#6C8DA8', naranjo: '#BE8E68', carbon: '#33363D', piel: '#E2B48C',
+  llanta: '#C3CAD4', camion: '#5B7FA3', auto: '#6C8DA8', naranjo: '#BE8E68', carbon: '#33363D',
 };
 
 /* ---------- unir piezas en una sola malla ---------- */
@@ -446,7 +446,7 @@ export function camion({ tono = TONO.camion, estanque = '#B8C0CA' } = {}, fino =
   return unir(P);
 }
 
-/* ---------- animal y persona ---------- */
+/* ---------- animal (las personas están en personas.js) ---------- */
 /** Vaca de 2,2 de largo, mirando a +x. */
 export function vaca(fino = FINO) {
   const piel = '#F1EDE6', mancha = '#5B4E45', rosado = '#DDAFA6', negro = '#26262B', d = fino ? 2 : 1, P = [], claro = lineal(piel), oscuro = lineal(mancha);
@@ -463,31 +463,6 @@ export function vaca(fino = FINO) {
   P.push(pieza(new THREE.SphereGeometry(0.15, 10, 7), rosado, { en: [-0.3, 0.6, 0], escala: [1.1, 0.75, 0.9] }));
   P.push(pieza(tubo([[-0.84, 1.18, 0, 0.035], [-0.98, 0.95, 0.03, 0.026], [-0.98, 0.62, 0.02, 0.022]], 5, 5), piel), pieza(new THREE.SphereGeometry(0.075, 8, 6), mancha, { en: [-0.98, 0.56, 0.02], escala: [0.8, 1.4, 0.8] }));
   return unir(P);
-}
-/**
- * Persona de proporciones de adulto (alto en unidades de la escena), apoyada en y = 0 y mirando a +z.
- * Devuelve { cuerpo, brazoI, brazoD, hombro }: tres geometrías; las de los brazos nacen en el hombro (hombro = [±x, y]).
- */
-export function persona({ ropa = '#5B7F9E', pantalon = '#4B566B', piel = TONO.piel, pelo = '#4A382D', alto = 1.8, sentada = false } = {}, fino = FINO) {
-  const s = alto / 1.8, n = fino ? 9 : 6, P = [], B = (r, k = n + 3) => new THREE.SphereGeometry(r, k, Math.ceil(k * 0.75));
-  if (!sentada) for (const l of [-1, 1]) { // sentada: las piernas quedan escondidas en el asiento
-    P.push(pieza(tubo([[l * 0.078, 0.96, 0.004, 0.093], [l * 0.09, 0.74, 0.008, 0.087], [l * 0.1, 0.48, 0.012, 0.062], [l * 0.1, 0.3, 0, 0.06], [l * 0.1, 0.07, 0, 0.052]], n, fino ? 7 : 4), pantalon));
-    P.push(pieza(racimo([[l * 0.104, 0.05, 0, 0.066, 0.8], [l * 0.11, 0.045, 0.11, 0.06, 0.72]], { detalle: 1, base: 0.002, abolladura: 0 }), '#33363D'));
-  }
-  // tronco torneado y aplastado: cadera, cintura, pecho y hombros en una sola curva
-  P.push(pieza(torno([[0, 0.835], [0.06, 0.838], [0.13, 0.87], [0.165, 0.92], [0.17, 0.95]], n + 5), pantalon, { escala: [1, 1, 0.55] }));
-  P.push(pieza(torno([[0.176, 0.92], [0.172, 1.0], [0.168, 1.1], [0.184, 1.25], [0.2, 1.38], [0.186, 1.46], [0.13, 1.515], [0.055, 1.54]], n + 5), ropa, { escala: [1.08, 1, 0.68] }));
-  P.push(pieza(cilindro(0.046, 0.14, n, 0.054), piel, { en: [0, 1.56, 0] }), pieza(B(1), piel, { en: [0, 1.685, 0.005], escala: [0.092, 0.118, 0.103] }));
-  P.push(pieza(new THREE.SphereGeometry(1, n + 5, n, 0, Math.PI * 2, 0, Math.PI * 0.56), pelo, { en: [0, 1.7, -0.008], escala: [0.104, 0.12, 0.116], giro: [-0.24, 0, 0] }));
-  for (const l of [-1, 1]) P.push(pieza(B(0.011, 5), '#26262B', { en: [l * 0.036, 1.685, 0.104] }), pieza(B(0.02, 5), piel, { en: [l * 0.093, 1.675, 0], escala: [0.6, 1.1, 0.8] }));
-  P.push(pieza(B(0.014, 5), piel, { en: [0, 1.66, 0.108] }));
-  const brazo = (l) => { // manga con el hombro redondo, antebrazo y mano
-    const g = unir([pieza(tubo([[-l * 0.05, 0.03, 0, 0.012], [-l * 0.012, 0, 0, 0.054], [l * 0.012, -0.1, 0, 0.052], [l * 0.02, -0.29, 0.01, 0.046]], n, fino ? 7 : 4), ropa),
-      pieza(tubo([[l * 0.022, -0.26, 0.008, 0.038], [l * 0.022, -0.42, 0.03, 0.035], [l * 0.016, -0.57, 0.062, 0.028]], n, 3), piel), pieza(B(0.044, n - 1), piel, { en: [l * 0.014, -0.62, 0.072], escala: [0.75, 1.25, 0.95] })]);
-    return g.scale(s, s, s);
-  };
-  const cuerpo = unir(P); cuerpo.scale(s, s, s);
-  return { cuerpo, brazoI: brazo(-1), brazoD: brazo(1), hombro: [0.212 * s, 1.44 * s] };
 }
 
 /* ---------- la fábrica de cada escena ---------- */
@@ -566,13 +541,6 @@ export function crearPaisaje(app) {
       o.position.set(...en); o.raycast = () => {}; o.userData.decorado = true;
       if (padre) padre.add(o);
       return o;
-    },
-    /** Persona lista: { g, brazoI, brazoD, alto }. Los brazos giran en el hombro (rotation.x / rotation.z). */
-    persona({ sombra = true, alto = 1.8, ...o } = {}) {
-      const f = persona({ alto, ...o }), g = new THREE.Group(); g.add(K.malla(f.cuerpo, { brillo: true }));
-      const [brazoI, brazoD] = [-1, 1].map((l) => { const b = new THREE.Group(); b.position.set(l * f.hombro[0], f.hombro[1], 0); b.rotation.z = l * 0.06; b.add(K.malla(l < 0 ? f.brazoI : f.brazoD, { brillo: true })); g.add(b); return b; });
-      if (sombra) { const s = alto / 1.8; K.sombras([[0, 0.012 * s, 0.02 * s, 0.3 * s, 0.22 * s]], g); }
-      return { g, brazoI, brazoD, alto };
     },
     dispose() { des.forEach((x) => x.dispose()); des.length = 0; mats.clear(); },
   };

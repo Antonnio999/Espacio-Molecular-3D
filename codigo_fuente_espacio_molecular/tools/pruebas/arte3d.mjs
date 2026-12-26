@@ -9,6 +9,7 @@
 //   - la orilla no entra en el programa de dibujo, o hay materiales con un programa propio de más,
 //   - una figura del paisaje (src/paisaje.js) pasa su tope de triángulos, no queda apoyada, sale distinta cada vez o lleva un color
 //     demasiado vivo para ser decorado; o el terreno no queda cerrado por todos lados,
+//   - una persona (src/personas.js) pasa su tope, no mide lo que debe, no se distingue del fondo o lo que se señala en su cuerpo queda en el aire,
 //   - una pieza del laboratorio (src/piezas.js) pasa su tope de triángulos o de dibujos, tiene un número roto, no queda apoyada, o al
 //     salir de la escena deja algo sin soltar; o un líquido se sale de su envase, no hace menisco o marca otra altura,
 //   - en una central del generador algo se mueve, corre o brilla con el imán quieto; la turbina no calza con la correa; o al cambiar de
@@ -21,6 +22,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { azar, PERFILES, pared, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
+import * as H from '../../src/personas.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
@@ -157,13 +159,28 @@ for (const forma of [{ ancho: 4, fondo: 3 }, { contorno: (a) => 2 + 0.3 * Math.s
   ok(o.includes(1) && o.includes(0) && o.every((x) => x === 0 || x === 1), 'el agua sabe dónde está su orilla');
   ok(Array.from({ length: b.count }, (_, i) => b.getY(i)).every((y) => y === 0) && F.triangulos(g) <= 1000, `agua plana, con ${F.triangulos(g)} triángulos`);
 }
-// personas: las usan dos escenas; los brazos nacen en el hombro
-for (const f of [true, false]) {
-  const p = F.persona({ alto: 1.8 }, f), t = F.triangulos(p.cuerpo) + F.triangulos(p.brazoI) + F.triangulos(p.brazoD); p.cuerpo.computeBoundingBox(); p.brazoD.computeBoundingBox();
-  ok(t <= (f ? 2100 : 1350), `persona: ${t} triángulos`);
-  ok(Math.abs(p.cuerpo.boundingBox.min.y) < 0.01 && Math.abs(p.cuerpo.boundingBox.max.y - 1.8) < 0.05, `persona de 1,8: va de ${p.cuerpo.boundingBox.min.y.toFixed(2)} a ${p.cuerpo.boundingBox.max.y.toFixed(2)}`);
-  ok(p.brazoD.boundingBox.max.y < 0.12 && p.brazoD.boundingBox.min.y < -0.6, 'el brazo cuelga del hombro');
+// personas (src/personas.js): hombre y mujer, con polera o chaqueta; los brazos nacen en el hombro
+const cajaGeo = (g) => { g.computeBoundingBox(); return g.boundingBox; };
+for (const quien of ['hombre', 'mujer']) for (const prenda of ['polera', 'chaqueta']) for (const f of [true, false]) {
+  const p = H.persona({ quien, prenda }, f), n = `${quien} con ${prenda}${f ? '' : ' (celular)'}`, G = [p.cuerpo, p.brazoI, p.brazoD], t = G.reduce((k, g) => k + F.triangulos(g), 0), c = cajaGeo(p.cuerpo), b = cajaGeo(p.brazoD);
+  ok(t <= (f ? 7400 : 3000), `${n}: ${t} triángulos`);
+  ok(G.every((g) => datos(g).flat().every(Number.isFinite)), `${n}: sin números rotos`);
+  ok(Math.abs(c.min.y) < 0.01 && Math.abs(c.max.y - 1.8) < 0.05, `${n}: de 1,8, va de ${c.min.y.toFixed(2)} a ${c.max.y.toFixed(2)}`);
+  ok(b.max.y < 0.12 && b.min.y < -0.6, `${n}: el brazo cuelga del hombro`);
+  // lo que se señala en Elementos traza está en el mismo lugar en los dos: boca, cuello y pecho por delante, y el antebrazo del brazo que cuelga
+  const quieta = new THREE.Mesh(H.personaQuieta({ quien, prenda }, f), new THREE.MeshBasicMaterial()), toca = (x, y) => new THREE.Raycaster(new THREE.Vector3(x, y, 3), new THREE.Vector3(0, 0, -1)).intersectObject(quieta).length > 0, M = H.MARCAS;
+  ok([M.boca, M.cuello, M.pecho].every((y) => toca(0, y)) && [-0.02, 0, 0.02, 0.04].some((d) => toca(M.antebrazo[0] + d, M.antebrazo[1])), `${n}: las marcas del cuerpo caen sobre la figura`);
 }
+ok(datos(H.persona({ quien: 'mujer' }).cuerpo)[0].join() !== datos(H.persona({ quien: 'hombre' }).cuerpo)[0].join(), 'el hombre y la mujer son figuras distintas');
+// en las 6 paletas, la piel y cada prenda se separan del fondo (cuerpo u orilla, 3 a 1), y la ropa se distingue de lo que tiene al lado
+for (const t of TEMAS) {
+  const T = TEMA3D[t.id], fondo = c3(T.fondo), orilla = c3(T.orilla.tono), color = (tono) => ver(tono, TECHO, T.luz).map((v, i) => (v + ver(tono, FRENTE, T.luz)[i]) / 2);
+  for (const [quien, traje] of Object.entries(H.TRAJES)) {
+    for (const k of ['ropa', 'abajo', 'piel', 'pelo', 'zapato']) { const c = color(traje[k]), m = Math.max(contraste(c, fondo), contraste(c.map((v, i) => v + (orilla[i] - v) * T.orilla.objetos), fondo)); ok(m >= 3, `${t.nombre}: ${k} de ${quien} se distingue del fondo (${f1(m)} a 1, pide 3)`); }
+    for (const [x, y] of [['ropa', 'piel'], ['ropa', 'abajo'], ['piel', 'pelo'], ['piel', 'abajo']]) { const k = contraste(color(traje[x]), color(traje[y])); ok(k >= 1.25, `${t.nombre}: ${quien}, ${x} se distingue de ${y} (${f1(k)} a 1)`); }
+  }
+}
+ok(!/e5484d/i.test(readFileSync(new URL('personas.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en la ropa');
 ok(F.triangulos(F.sol({}, true)) <= 1200 && F.triangulos(F.sol({}, false)) <= 600, 'el Sol no pasa su tope');
 ok(!/e5484d/i.test(readFileSync(new URL('paisaje.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en el decorado');
 

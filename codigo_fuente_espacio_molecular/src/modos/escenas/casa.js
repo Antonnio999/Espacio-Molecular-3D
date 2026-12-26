@@ -7,6 +7,7 @@ import { bloqueCalculo, ponerCalculo, D, cociente, producto } from '../../notaci
 import { texturaSuave, vidrio } from './util.js';
 import { taller, cierre, cajaDe, v3, dec } from './taller.js';
 import { crearPiezas } from '../../piezas.js';
+import { persona as figuraPersona } from '../../personas.js';
 import * as CD from './casa_datos.js';
 import {
   CIRCUITOS_CASA, GENERAL, FUGA_MAX, APARATOS, VOLTAJE_CASA, porCircuito, fuga, cortocircuito, saltan, gastoDelMes, fraseBoleta, costo,
@@ -35,7 +36,7 @@ function suavizar(pts, r = 0.14) {
   out.push(limpio[limpio.length - 1]);
   return out;
 }
-const PERSONA_RUTA = [[2.95, -1.55], [3.75, -1.55], [3.9, -1.9], [3.9, -3.35]];
+const PERSONA_RUTA = [[2.95, -1.52], [3.85, -1.36], [4.1, -1.75], [4.1, -3.35]];
 
 /* ---------- las tres situaciones guiadas ---------- */
 const SITUACIONES = {
@@ -184,7 +185,7 @@ export function escenaCasa(app, grupo) {
   // la tierra del hervidor: del tablero al aparato (el tronco y la bajada), contada al revés para que la fuga vaya del hervidor a la tierra
   const trayectoTierra = ['tierra_1', 'tierra_2', 'tierra_3', 'tierra_hervidor'].flatMap((id, i) => (i ? cablesTierra[id].pts.slice(1) : cablesTierra[id].pts));
   const flujoTierra = corriente3D([...trayectoTierra].reverse(), '#E5262B', 0, 0.07);
-  const flujoPersona = corriente3D(PERSONA_RUTA.map(([x, y]) => v3(x, y, 1.18)), '#E5262B', 0.12, 0.11);
+  const flujoPersona = corriente3D(PERSONA_RUTA.map(([x, y]) => v3(x, y, 1.5)), '#E5262B', 0.12, 0.11);
   function mover(c, dt, I) {
     c.fase += dt * (0.7 + Math.min(I, 18) * 0.28);
     const paso = I <= 0 ? 0 : I < 0.5 ? 4 : I < 3 ? 3 : I < 8 ? 2 : 1;
@@ -300,13 +301,14 @@ export function escenaCasa(app, grupo) {
   tl.cartel('Tierra', 0.5, -6.6, -3.24, 0.4, { color: '#14632B' });
 
   /* ---------- lo que solo aparece en las situaciones ---------- */
-  const persona = new THREE.Group(); tl.raiz.add(persona);
-  const piel = tl.mat({ color: '#3B4A66', roughness: 0.6 });
-  tl.varilla(v3(3.72, -3.4, 0.95), v3(3.9, -2.55, 0.95), 0.14, piel, persona); tl.varilla(v3(4.12, -3.4, 0.95), v3(3.9, -2.55, 0.95), 0.14, piel, persona);
-  tl.varilla(v3(3.9, -2.6, 0.95), v3(3.9, -1.55, 0.95), 0.27, piel, persona);
-  tl.bola(0.27, piel, 3.9, -1.55, 0.95, persona); tl.bola(0.33, piel, 3.9, -1.05, 0.95, persona);
-  tl.varilla(v3(3.85, -1.55, 0.95), v3(3, -1.55, 0.75), 0.11, piel, persona);
-  const rotPeligro = tl.cartel('⚠ Peligro', 0.62, 4.15, -2.35, 1.5, { color: '#FFFFFF', fondo: '#C8323C', borde: '#FFFFFF' });
+  // quien toca el hervidor: mira hacia el mesón y su mano llega a la carcasa
+  const persona = new THREE.Group(), ALTO = 2.75, GIRO = -0.85, cuerpo = figuraPersona({ quien: 'hombre', alto: ALTO }), tela = tl.mat({ vertexColors: true, roughness: 0.74 });
+  persona.position.set(4.12, -3.4, 0.86); persona.rotation.y = GIRO; tl.raiz.add(persona);
+  const brazo = (geo, l) => tl.malla(tl.guardar(geo), tela, l * cuerpo.hombro[0], cuerpo.hombro[1], 0, persona);
+  tl.malla(tl.guardar(cuerpo.cuerpo), tela, 0, 0, 0, persona); brazo(cuerpo.brazoD, 1).rotation.z = 0.08;
+  const estirado = brazo(cuerpo.brazoI, -1), alHervidor = v3(2.92, -1.5, 0.72).sub(persona.position).applyAxisAngle(v3(0, 1, 0), -GIRO).sub(estirado.position).normalize();
+  estirado.quaternion.setFromUnitVectors(v3(0, -1, 0), alHervidor);
+  const rotPeligro = tl.cartel('⚠ Peligro', 0.62, 5.2, -2.45, 1.5, { color: '#FFFFFF', fondo: '#C8323C', borde: '#FFFFFF' });
   rotPeligro.userData.prio = 2;
   const chispa = halo(0, 0, 0.3, '#FFD21F');
   const rotFalla = tl.cartel('⚠ Falla aquí', 0.55, 0, 0, 0.9, { color: '#A4262E', fondo: '#FDECEC', borde: '#E5989B' });

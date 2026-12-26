@@ -6,7 +6,8 @@ import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { enTramo, azar } from './reac_comun.js';
 import { bolitas, moleculas } from './enjambre.js';
 import { suave } from './util.js';
-import { TONO, crearPaisaje, terreno, cordillera, arbol, nube, sol, fabrica, edificio, auto, persona, bloque, unir, ruido } from '../../paisaje.js';
+import { TONO, crearPaisaje, terreno, cordillera, arbol, nube, sol, fabrica, edificio, auto, bloque, unir, ruido } from '../../paisaje.js';
+import { persona } from '../../personas.js';
 import { ecuacion } from './reac_datos.js';
 
 const PISO = -3, MIRA = v3(0, 0.2, 1);
@@ -109,7 +110,7 @@ function lluvia(app, fin) {
     const NUBE = { claro: '#DCE1E9', oscuro: '#A4AEBD' };
     K.malla(unir([{ geo: nube(NUBE), en: [-0.2, 2.05, -0.5], escala: 0.95 }, { geo: nube({ ...NUBE, semilla: 9 }), en: [5.4, 2, -0.7], escala: [1.15, 0.6, 0.9] }]), { padre: tl.raiz });
     // estatua de mármol en su pedestal, lago y árboles
-    const MARMOL = '#F4F2EC', marmol = tl.mat({ color: MARMOL, roughness: 0.45 }), h0 = persona({ ropa: MARMOL, pantalon: MARMOL, piel: MARMOL, pelo: MARMOL, alto: 2 });
+    const MARMOL = '#F4F2EC', marmol = tl.mat({ color: MARMOL, roughness: 0.45 }), h0 = persona({ alto: 2 }); // el tono del mármol va encima de su ropa
     K.malla(unir([{ geo: bloque(1.3, 0.16, 1.1, 0.03), tono: '#E4E0D6', en: [1.6, PISO + 0.08, 0] }, { geo: bloque(1, 0.42, 0.82, 0.04), tono: MARMOL, en: [1.6, PISO + 0.36, 0] }, { geo: bloque(1.12, 0.09, 0.94, 0.025), tono: '#E4E0D6', en: [1.6, PISO + 0.6, 0] }]), { brillo: true, padre: tl.raiz });
     const estatua = K.malla(unir([{ geo: h0.cuerpo, tono: MARMOL }, { geo: h0.brazoI, tono: MARMOL, en: [-h0.hombro[0], h0.hombro[1], 0], giro: [0.1, 0, -0.12] }, { geo: h0.brazoD, tono: MARMOL, en: [h0.hombro[0], h0.hombro[1], 0], giro: [-1.9, 0, 0.15] }]), { en: [1.6, PISO + 0.64, 0], brillo: true, padre: tl.raiz });
     const migas = bolitas(tl, 26, marmol);

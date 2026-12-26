@@ -1,7 +1,7 @@
 // OA 15 · Elementos traza: se necesitan muy poco, pero se necesitan. Cuerpo, órgano donde actúa cada uno y
 // una curva (esquemática) de cuánta salud hay según la cantidad que se consume.
 import * as THREE from 'three';
-import { h, carrusel, ponerTexto } from '../../ui.js';
+import { h, carrusel, segmentado, ponerTexto } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
 import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, atomo, enTramo, azar } from './reac_comun.js';
@@ -9,22 +9,23 @@ import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequ
 import { graficoVivo } from './grafico_vivo.js';
 import { TRAZA, zona, salud } from './atomos_datos.js';
 import { crearPaisaje } from '../../paisaje.js';
+import { pareja, PERSONAS, MARCAS } from '../../personas.js';
 import { copias } from './enjambre.js';
 
 const ZONA = { poco: 'Falta', justo: 'Lo justo', mucho: 'De más' };
 // la figura: 5,6 de alto, de pie en y = -2,75. S: cuánto crece respecto de una persona de 1,8
 const FX = -3.7, PIES = -2.75, ALTO_FIGURA = 5.6, S = ALTO_FIGURA / 1.8;
-// dónde actúa cada elemento, sobre la figura: la sangre (en el pecho), la tiroides (en el cuello), los dientes y la piel del brazo
-const SITIO = { Fe: [FX + 0.22, 1.12], I: [FX, 2], F: [FX, 2.3], Zn: [FX + 0.73, 0.4] };
+// dónde actúa cada elemento, sobre la figura: la sangre (en el pecho), la tiroides (en el cuello), los dientes y la piel del brazo.
+// Son las marcas que comparten el hombre y la mujer: al cambiar de figura, el aro y su línea siguen en el mismo lugar
+const alto = (y) => PIES + y * S, SITIO = { Fe: [FX + 0.22, alto(MARCAS.pecho)], I: [FX, alto(MARCAS.cuello)], F: [FX, alto(MARCAS.boca)], Zn: [FX + MARCAS.antebrazo[0] * S, alto(MARCAS.antebrazo[1])] };
 const FRENTE = 0.56; // el aro va casi pegado a la figura: así marca el mismo lugar desde cualquier ángulo
 const VX = 1.9, VR = 2.55; // ventana de aumento
 
-function figura(tl, K) {
+function figura(tl, K) { // el hombre y la mujer sobre la misma base; se ve uno de los dos
   const g = new THREE.Group(); g.position.set(FX, PIES, 0); tl.raiz.add(g);
-  const per = K.persona({ alto: ALTO_FIGURA, ropa: '#7E9BB5' }); per.brazoI.rotation.z = -0.1; per.brazoD.rotation.z = 0.1; g.add(per.g);
+  const dos = pareja(K, { alto: ALTO_FIGURA }); g.add(dos.g);
   K.malla(new THREE.LatheGeometry([[0, 0], [1.02, 0], [1.08, -0.03], [1.1, -0.08], [1.1, -0.2], [1.06, -0.24]].reverse().map(([x, y]) => new THREE.Vector2(x, y)), 48), { padre: g, material: K.guardar(new THREE.MeshStandardMaterial({ color: '#C3C8D1', roughness: 0.9 })) }).raycast = () => {};
-  tl.bola(1, tl.mat({ color: '#8A3B3B', roughness: 0.6 }), 0, 1.632 * S, 0.1 * S, g).scale.set(0.075, 0.022, 0.03); // la boca: ahí se busca el flúor
-  return g;
+  return dos;
 }
 // glóbulo rojo: un disco hundido al medio, más oscuro donde es más delgado
 function globulo() {
@@ -102,7 +103,7 @@ export function escenaTraza(app, grupo) {
       si: 'Se agrega a un alimento que casi todos consumen, en pequeñas cantidades.', no: 'Elija yodo y deje la cantidad baja.' },
   ], { unaVez: true });
 
-  figura(tl, K);
+  const quien = figura(tl, K);
   const mAnillo = tl.mat({ color: '#F59E0B', emissive: new THREE.Color('#7A4A00') });
   const anillo = tl.toro(0.24, 0.05, mAnillo, 0, 0, FRENTE);
   const linea = tl.malla(tl.guardar(new THREE.CylinderGeometry(1, 1, 1, 8)), mAnillo);
@@ -121,7 +122,7 @@ export function escenaTraza(app, grupo) {
   const efecto = h('p', { class: 'nota-estado', role: 'status' });
   app.panel.append(
     texto('Del cuerpo, <b>96 %</b> es O, C, H y N. Otros elementos están en cantidades muy pequeñas: se llaman <b>traza</b>.'),
-    h('div', { 'data-dock': '' }, car), des, efecto, datos,
+    h('div', { 'data-dock': '' }, car), des, h('div', { 'data-dock': '' }, segmentado(PERSONAS, quien.quien(), (v) => { quien.poner(v); app.despertar(400); })), efecto, datos,
     h('table', { class: 'tablita compacta', 'data-quedar': '' }, h('tbody', {},
       h('tr', {}, h('td', {}, h('b', {}, 'Primarios')), h('td', {}, 'O, C, H, N (y P, S)')),
       h('tr', {}, h('td', {}, h('b', {}, 'Secundarios')), h('td', {}, 'Ca, K, Na, Cl, Mg')),

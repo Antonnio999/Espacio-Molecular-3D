@@ -10,14 +10,15 @@ import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js'
 import { vidrio } from './util.js';
 import { RIESGOS, frasesDe } from './cargas_calc.js';
 import { crearPiezas } from '../../piezas.js';
+import { ponerPersona } from '../../personas.js';
 import { crearPaisaje, TONO, terreno, arbol, nube, auto, cabina, volante } from '../../paisaje.js';
 
 const SUELO = -2.9;
 const signo = (s, tam = 0.42) => spriteTexto(s, tam, { color: s === '+' ? '#C8323C' : '#1E5BC6', tam: 80, peso: 900, contorno: '#FFFFFF', depthTest: false, orden: 12 });
 
 // una persona de pie, mirando al frente. brazo = el derecho (el que se levanta)
-function persona(K, g, x, ropa = '#2F6B9A') {
-  const { g: p, brazoD } = K.persona({ ropa, alto: 2.3 });
+function persona(K, g, x, traje) {
+  const { g: p, brazoD } = ponerPersona(K, { alto: 2.3, ...traje });
   p.position.set(x, SUELO, 0.4); g.add(p);
   return { p, brazo: brazoD };
 }
@@ -83,7 +84,7 @@ const MONTAJES = {
     tl.caja(0.9, 0.08, 0.34, tl.mat({ color: '#B8B2A6', roughness: 0.9 }), 1.35, SUELO + 0.1, 1.05, g);
     // árbol con una persona debajo
     K.malla(arbol(), { en: [-3.6, SUELO, -0.25], escala: [1.06, 1.1, 0.95], padre: g });
-    persona(K, g, -2.75, '#C87A4A');
+    persona(K, g, -2.75, { quien: 'mujer', prenda: 'chaqueta', falda: false, ropa: '#C08457' });
     rotulo(tl, 'bajo un árbol: peligro', -3.6, SUELO + 3.85, { padre: g, prio: 2, extra: COLOR_ROJO });
     // pararrayos y su cable
     const acero = tl.mat({ color: '#C9D1DE', metalness: 0.8, roughness: 0.25 }), cobre = tl.mat({ color: '#C87A4A', metalness: 0.6 });
@@ -134,7 +135,7 @@ const MONTAJES = {
     tl.malla(tl.guardar(cabina()), tl.guardar(vidrio()), 0, 0, 0, a).renderOrder = 4;
     K.sombras([[0, 0.01, 0, 2.1, 0.95]], a);
     // quien va dentro, con las manos en el volante
-    const q = K.persona({ alto: 2.05, ropa: '#2F6B9A', sentada: true, sombra: false }); q.g.position.set(0.02, 0, -0.26); q.g.rotation.y = Math.PI / 2; a.add(q.g);
+    const q = ponerPersona(K, { quien: 'mujer', alto: 2.05, sentada: true, sombra: false }); q.g.position.set(0.02, 0, -0.26); q.g.rotation.y = Math.PI / 2; a.add(q.g);
     q.brazoI.rotation.x = q.brazoD.rotation.x = -1.05;
     K.malla(volante(), { en: [0.6, 1.6, -0.26], material: P.mat.plastico('#2B2E35'), padre: a });
     const r = rayo(tl, g, [0.6, 3.1, 0.3], [-0.2, SUELO + 2.55, 0.5]);
@@ -174,7 +175,7 @@ const MONTAJES = {
     g.add(P.cable(ruta, 0.085, P.mat.plastico('#23262E')));
     tl.varilla(v3(...ruta[ruta.length - 1]), v3(...boca), 0.1, metal, g);
     const vapores = Array.from({ length: 8 }, () => tl.bola(0.16, tl.mat({ color: '#C9C27A', transparent: true, opacity: 0.45, depthWrite: false }), 0, 0, 0, g));
-    const { p, brazo } = persona(K, g, -2.4, '#8E6BB8');
+    const { p, brazo } = persona(K, g, -2.4, { quien: 'hombre', ropa: '#8A72AC' });
     p.position.z = 1.15; // delante del auto, para que no quede metida dentro de la carrocería
     const cargas = [[-0.3, 1.5], [0.25, 1.25], [-0.22, 0.95], [0.18, 1.85], [-0.12, 2.3], [0.1, 0.55]].map(([x, y]) => { const s = signo('−', 0.36); s.position.set(x, y, 0.45); p.add(s); return s; });
     const chispa = tl.bola(0.28, tl.mat({ color: '#FFE08A', emissive: new THREE.Color('#FFB000'), emissiveIntensity: 1 }), 0.12, SUELO + 1.35, 1.3, g);

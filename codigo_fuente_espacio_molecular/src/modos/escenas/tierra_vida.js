@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { h, segmentado } from '../../ui.js';
 import { texto } from '../comun.js';
+import { ponerPersona } from '../../personas.js';
 import { crearPaisaje, nube, rocas, terreno, bloque, unir } from '../../paisaje.js';
 import { cierre, cajaDe, v3, esAlta, porForma } from './taller.js';
 import { montar, atomo, enTramo } from './reac_comun.js';
@@ -115,7 +116,7 @@ export function escenaTierra(app, grupo) {
   // arriba de la grada: el lugar (roca, gota o nube) y, al lado, una persona
   const iconos = {};
   for (const [v] of LUGARES) { const ic = iconoLugar(K, v); ic.position.set(4.1, GRADA.y, GRADA.z); ic.visible = false; tl.raiz.add(ic); iconos[v] = ic; }
-  const per = K.persona({ alto: 3.8 });
+  const per = ponerPersona(K, { alto: 3.8 });
   per.g.position.set(8.4, GRADA.y, GRADA.z + 0.1); tl.raiz.add(per.g);
 
   let lugar = 'corteza', t = 0, listo = false;
