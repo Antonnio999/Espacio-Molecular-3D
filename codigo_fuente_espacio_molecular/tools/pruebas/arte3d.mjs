@@ -27,6 +27,7 @@ import * as H from '../../src/personas.js';
 import * as Z from '../../src/altiplano.js';
 import * as G from '../../src/modos/escenas/tierra_piezas.js';
 import { lugarCifras, alturaBarra, cifraPct } from '../../src/modos/escenas/tierra_vida.js';
+import * as Q from '../../src/modos/escenas/recursos.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
@@ -233,6 +234,15 @@ for (const f of [true, false]) {
   }
   ok(!pisa && !tapa, `las cifras de una pareja no se pisan ni tapan su barra (${pisa} y ${tapa} de ${V.length ** 2 * 2})`);
   ok(Math.abs(alturaBarra(80) - 80 * alturaBarra(1)) < 1e-9 && cifraPct(0) === '0 %' && cifraPct(0.02) === '<0,1 %' && cifraPct(9.5) === '9,5 %' && cifraPct(65) === '65 %', 'el alto de una barra es proporcional a su porcentaje y su cifra se escribe con coma');
+}
+
+/* ---------- 6c. Recursos de Chile: el anillo que marca el paso no toca ni el mapa ni la pieza ---------- */
+for (const [n, S] of Object.entries(Q.REPARTO)) {
+  const R = Q.ANILLO * S.k, g = Q.GRUESO * S.k, z0 = Q.FRENTE * S.k - g, p = Q.PORTE[1] * S.k, libre = Math.min(...S.x.map((x) => Math.max(x - R - g - Q.PLANCHA.x1, Q.PLANCHA.y0 - (S.y + R + g))));
+  ok(libre > 0.2 && z0 > 0.25, `recursos (${n}): el anillo queda fuera de la plancha del mapa (${libre.toFixed(2)}) y por delante de sus regiones (${z0.toFixed(2)})`);
+  const dy = Q.APOYO.y * p, dentro = Math.sqrt((R - g) ** 2 - dy ** 2), apoyo = Math.sqrt(Math.max(0, (Q.APOYO.radio * p) ** 2 - z0 ** 2));
+  ok(dentro > apoyo, `recursos (${n}): el apoyo de la pieza no cruza el anillo (${apoyo.toFixed(2)} < ${dentro.toFixed(2)})`);
+  ok(S.x.slice(1).every((x, i) => x - S.x[i] > 2 * (R + g)), `recursos (${n}): un anillo no toca la pieza de al lado`);
 }
 
 /* ---------- 7. los instrumentos del laboratorio ---------- */

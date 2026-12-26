@@ -9,7 +9,7 @@ import { texto } from '../comun.js';
 import { pareja, PERSONAS } from '../../personas.js';
 import { crearPaisaje, terreno, bloque, unir } from '../../paisaje.js';
 import { corteza, mar, cielo, pedestal, PEDESTAL } from './tierra_piezas.js';
-import { cierre, cajaDe, v3, esAlta, porForma } from './taller.js';
+import { cierre, cajaDe, v3, esAlta, esBaja, porForma } from './taller.js';
 import { montar, atomo, enTramo } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
 import { ELEMENTOS_BARRA, COMPOSICION, valorBarra } from './atomos_datos.js';
@@ -30,7 +30,7 @@ export const alturaBarra = (v) => (v <= 0 ? 0.001 : Math.max(0.04, (v / TOPE) * 
 /**
  * Dónde van las dos cifras de una pareja: encima de su barra. alto: alto que ocupa una cifra; anchos: lo que miden; separa: distancia
  * entre las dos. Si se pisan, la de la barra más alta sube lo justo para dejar libre a la otra.
- * juntas (celular vertical, donde no caben una al lado de la otra): si una barra es baja, las dos van centradas sobre la más alta, la
+ * juntas (celular, donde no caben una al lado de la otra): si una barra es baja, las dos van centradas sobre la más alta, la
  * del ser humano arriba. Devuelve { y: [izquierda, derecha], dx: [izquierda, derecha] }, con dx desde el centro de la pareja
  */
 export function lugarCifras([a, b], { alto = ALTO_CIFRA, anchos = [1, 1], separa = 2 * DESV, juntas = false } = {}) {
@@ -64,7 +64,7 @@ function barras(K, padre, m, xs) {
 }
 
 export function escenaTierra(app, grupo) {
-  const DIR = [0, 0.12, 1], caja = () => (esAlta(app) ? cajaDe(-11.4, -4.9, 10.6, 18.2) : cajaDe(-15.3, -4.5, 15.5, 4.3)), tl = montar(app, grupo, caja(), DIR, 35);
+  const DIR = [0, 0.12, 1], caja = () => (esAlta(app) ? cajaDe(-11.4, -4.9, 10.6, 18.2) : cajaDe(-15.3, -4.5, 15.5, 4.6)), tl = montar(app, grupo, caja(), DIR, 35);
   const K = crearPaisaje(app);
   const fin = cierre(app, 'vida/tierra', [
     { id: 'oxigeno', q: '¿Qué elemento es muy abundante en la corteza y también en el ser humano?', op: ['El oxígeno', 'El carbono', 'El silicio'], ok: 0,
@@ -99,7 +99,7 @@ export function escenaTierra(app, grupo) {
     const cifra = (dx, color) => { const s = rotulo(tl, ' ', x + dx, 0, { alto: ALTO_CIFRA, prio: 2, z: ANCHO / 2 + 0.05, extra: { color: '#FFFFFF', fondo: color, borde: color } }); s.userData.letrero = false; s.userData.minPx = 23; return s; };
     return { el, x, cifras: [cifra(-DESV, COLOR.cuerpo), cifra(DESV, COLOR.corteza)], de: [0, 0], ahora: [0, 0] };
   });
-  const titulo = rotulo(tl, ' ', 0, 3.75, { prio: 3 });
+  const titulo = rotulo(tl, ' ', 0, 4.05, { prio: 3 });
 
   // a los lados: la persona y un trozo de lo que se compara, cada uno en su pedestal, con su nombre abajo
   const lados = {}, nombres = {}, GIRO = -0.32;
@@ -115,7 +115,7 @@ export function escenaTierra(app, grupo) {
 
   // en un celular vertical los pedestales suben y el gráfico queda abajo, con todo el ancho para sus cifras
   let alta = false, estira = 1;
-  const repartir = porForma(app, [[titulo, [0, 3.75], [0, 17.7]]], () => app.encuadrarLibre(caja(), v3(...DIR)), (v) => {
+  const repartir = porForma(app, [[titulo, [0, 4.05], [0, 17.7]]], () => app.encuadrarLibre(caja(), v3(...DIR)), (v) => {
     alta = v; estira = v ? ESTIRA : 1; eje.scale.y = estira; marcas.forEach(([m, y]) => { m.position.y = BASE + y * estira; });
     for (const k in lados) lados[k].position.set(...LADO[k][v ? 1 : 0]);
     for (const k in nombres) nombres[k].position.y = v ? -1.35 : -0.95;
@@ -154,14 +154,14 @@ export function escenaTierra(app, grupo) {
     actualizar(dt) {
       repartir();
       t += Math.min(dt, 1 / 20);
-      const k = enTramo(t, 0, 0.9);
+      const k = enTramo(t, 0, 0.9), juntas = alta || esBaja(app); // en un celular no caben una al lado de la otra
       columnas.forEach((c, n) => {
         const metas = [valorBarra('cuerpo', c.el), valorBarra(lugar, c.el)];
         const altos = metas.map((v, i) => { c.ahora[i] = c.de[i] + (v - c.de[i]) * k; return alturaBarra(c.ahora[i]) * estira; });
         dosBarras.forEach((m, i) => m.subir(n, altos[i]));
         // el tamaño que la cifra tiene de verdad ahora (de lejos se agranda para poder leerse), así nunca se pisan
         const [w, a] = [c.cifras.map((s) => s.scale.x), Math.max(...c.cifras.map((s) => s.scale.y)) * 0.92];
-        const l = lugarCifras(altos, { alto: a, anchos: w, juntas: alta });
+        const l = lugarCifras(altos, { alto: a, anchos: w, juntas });
         c.cifras.forEach((s, i) => { s.position.x = c.x + l.dx[i]; s.position.y = l.y[i]; });
       });
       if (!listo && t > 2.2) { listo = true; fin.preguntar(lugar === 'corteza' ? 'oxigeno' : 'carbono'); }

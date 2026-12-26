@@ -1,9 +1,11 @@
 // OA 15 · Recursos de Chile: cobre, litio, salitre y yodo. Un mapa de todo Chile (silueta y 16 regiones reales de la BCN) con dónde
 // está cada recurso y tres pasos del mineral al uso. Fase 10B: mapa completo, rótulo de la región al pasar o tocar y gráfico del litio.
+// 1.4.1: las regiones donde está el recurso van pintadas, con su contorno, y una flecha sale de cada lugar hacia su nombre. Las tres
+// estaciones quedan fuera de la maqueta del mapa (en un celular vertical, debajo de él) y el anillo que marca el paso va por delante.
 import * as THREE from 'three';
 import { h, boton, carrusel, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
-import { cierre, taller, cajaDe, v3 } from './taller.js';
+import { cierre, taller, cajaDe, v3, esAlta, esBaja } from './taller.js';
 import { montar, enTramo, azar } from './reac_comun.js';
 import { rotulo, escribir, flecha, COLOR_FUERTE } from './estequio_comun.js';
 import { RECURSOS } from './atomos_datos.js';
@@ -12,16 +14,24 @@ import MAPA from '../../data/mapa_chile_datos.js';
 import { ubicar, proyector, CAJA } from '../../mapa_chile_calc.js';
 import { crearPaisaje, bloque, racimo, unir } from '../../paisaje.js';
 
-const MX = -3.6, ALTO_MAPA = 7.3, LON0 = -71; // dónde está el mapa y cuánto mide de alto (el proyector lo hace llenar ese alto)
+const MX = -3.55, ALTO_MAPA = 7.3, LON0 = -71; // dónde está el mapa y cuánto mide de alto (el proyector lo hace llenar ese alto)
 const proy = proyector(ALTO_MAPA, LON0);
 const enMapa = (lon, lat) => { const [x, y] = proy(lon, lat); return v3(MX + x, y, 0); };
 // el camino de vuelta: punto del plano del mapa → [lon, lat]
 const desdeMapa = (x, y) => { const k = ALTO_MAPA / (CAJA.lat1 - CAJA.lat0); return [(x - MX) / (k * Math.cos(30 * Math.PI / 180)) + LON0, y / k + (CAJA.lat0 + CAJA.lat1) / 2]; };
 const CORTO = { 15: 'Arica y Parinacota', 1: 'Tarapacá', 2: 'Antofagasta', 3: 'Atacama', 4: 'Coquimbo', 5: 'Valparaíso', 13: 'Metropolitana', 6: 'O’Higgins', 7: 'Maule', 16: 'Ñuble', 8: 'Biobío', 9: 'La Araucanía', 14: 'Los Ríos', 10: 'Los Lagos', 11: 'Aysén', 12: 'Magallanes' };
 const TINTAS = ['#E3C89A', '#D9BC86', '#EAD3AB', '#D2B478']; // vecinas con tinta distinta
-const COLOR = { cobre: '#C87A4A', litio: '#4FA9C9', salitre: '#D9D3C4', yodo: '#5B3A7A' };
+const PINTA = { cobre: '#B5521F', litio: '#17709E', salitre: '#3F7A4A', yodo: '#6A3D96' }; // con qué se pinta la región de cada recurso
 const ELEM = { cobre: ['Cu', 'Cu'], litio: ['Li', 'Li'], salitre: ['N', 'O', 'Na'], yodo: ['I', 'I'] };
-const X = [-0.9, 2.15, 5.2]; // las tres estaciones
+// la plancha de mar del mapa: hasta dónde llega
+export const PLANCHA = { x0: MX - 1.75, x1: MX + 1.35, y0: -3.85, y1: 3.85, frente: -0.34, alto: 0.26 };
+// las tres estaciones: dónde van, de qué porte y dónde quedan sus textos (la prueba arte3d.mjs revisa que el anillo no toque nada)
+export const REPARTO = {
+  ancha: { x: [-0.45, 2.85, 6.15], y: 0.3, k: 1, pie: -1.45, titulo: [2.85, 2.75], caja: [-7.9, -3.85, 7.5, 3.85] },
+  alta: { x: [-7.25, -4.95, -2.65], y: -5.3, k: 0.72, pie: -6.65, titulo: [-4.95, 4.5], caja: [-8.25, -7.3, -1.65, 4.85] },
+};
+const DIR = [0, 0.08, 1];
+export const ANILLO = 1.25, GRUESO = 0.085, FRENTE = 0.6, PORTE = [0.82, 0.87], APOYO = { radio: 1.17, y: -0.83 }; // el anillo va FRENTE delante de la pieza: nunca toca ni el mapa ni la pieza
 const [CARA, CANTO] = ['#CDB083', '#A98A5C'].map((q) => { const k = new THREE.Color(q); return [k.r, k.g, k.b]; }); // la silueta: por delante y de canto
 
 // varias piezas de un mismo color en una sola malla
@@ -94,8 +104,10 @@ const DIBUJOS = {
 };
 
 export function escenaRecursos(app, grupo) {
-  const caja = cajaDe(-8.15, -3.85, 6.6, 3.85);
-  const tl = montar(app, grupo, caja, [0, 0.08, 1], 35);
+  // en una pantalla muy baja (celular acostado) la letra ocupa más del mapa: ahí los nombres van sin su región, para quedar junto a su flecha
+  const forma = () => `${esAlta(app)}|${esBaja(app)}`;
+  let alta = esAlta(app), cual = forma(); const sitio = () => REPARTO[alta ? 'alta' : 'ancha'], caja = () => cajaDe(...sitio().caja);
+  const tl = montar(app, grupo, caja(), DIR, 35);
   const fin = cierre(app, 'vida/recursos', [
     { id: 'salitre', q: 'El salitre del norte de Chile, ¿es un elemento?', op: ['No: es un compuesto (nitrato de sodio y de potasio)', 'Sí, es el elemento nitrógeno', 'Sí, es un metal'], ok: 0,
       si: 'Lleva nitrógeno, oxígeno y sodio o potasio unidos. Por eso sirve de fertilizante.', no: 'Mire su fórmula en el panel: ¿cuántos elementos tiene?' },
@@ -107,7 +119,7 @@ export function escenaRecursos(app, grupo) {
   // el mapa es una maqueta: el mar con su canto, la orilla clara, la silueta de Chile con canto y las 16 regiones encima, cada una
   // con su borde biselado y una línea fina. El bisel va hacia adentro: el contorno oficial no cambia
   const K = crearPaisaje(app);
-  K.malla(bloque(3.9, 7.7, 0.26, 0.09), { en: [MX - 0.25, 0, -0.47], material: K.guardar(new THREE.MeshStandardMaterial({ color: '#BBD8F0', roughness: 0.35 })), padre: tl.raiz }).raycast = () => {};
+  K.malla(bloque(PLANCHA.x1 - PLANCHA.x0, PLANCHA.y1 - PLANCHA.y0, PLANCHA.alto, 0.09), { en: [(PLANCHA.x0 + PLANCHA.x1) / 2, 0, PLANCHA.frente - PLANCHA.alto / 2], material: K.guardar(new THREE.MeshStandardMaterial({ color: '#BBD8F0', roughness: 0.35 })), padre: tl.raiz }).raycast = () => {};
   const aShape = (anillo) => new THREE.Shape(anillo.map(([lon, lat]) => { const p = enMapa(lon, lat); return new THREE.Vector2(p.x, p.y); }));
   const siluetas = MAPA.silueta.map(aShape);
   tl.malla(tl.guardar(new THREE.ExtrudeGeometry(siluetas, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.075, bevelSegments: 1 })), tl.mat({ color: '#E3F0FA', roughness: 0.6 }), 0, 0, -0.338);
@@ -126,14 +138,14 @@ export function escenaRecursos(app, grupo) {
   const contornos = new THREE.LineSegments(tl.guardar(new THREE.BufferGeometry().setFromPoints(lineas)), tl.guardar(new THREE.LineBasicMaterial({ color: '#7A6745' })));
   contornos.raycast = () => {}; tl.raiz.add(contornos);
   const ref = tl.mat({ color: '#5B667A' });
-  [['Arica', -70.3, -18.5], ['Santiago', -70.65, -33.45]].forEach(([n, lon, lat]) => {
-    const p = enMapa(lon, lat); tl.bola(0.07, ref, p.x, p.y, 0.1);
-    rotulo(tl, n, p.x - 0.3, p.y, { prio: 1, lado: 'der' }).userData.ancla = v3(p.x, p.y, 0.1);
+  [['Arica', -70.3, -18.5, 0], ['Santiago', -70.65, -33.45, 0.32]].forEach(([n, lon, lat, sube]) => { // Santiago sube un poco: deja pasar la flecha de El Teniente
+    const p = enMapa(lon, lat); tl.bola(0.05, ref, p.x, p.y, 0.1);
+    rotulo(tl, n, p.x - 0.3, p.y + sube, { prio: 1, lado: 'der' }).userData.ancla = v3(p.x, p.y, 0.1);
   });
   // rótulo de la región: uno solo, que aparece al pasar o tocar (no todos a la vez); queda arriba del punto para no tapar la marca
   const rotRegion = rotulo(tl, ' ', MX, 0, { prio: 4, z: 0.7, extra: { color: '#FFFFFF', fondo: '#8A5A2E', borde: '#8A5A2E' } });
   rotRegion.visible = false;
-  let sobre = null, fijo = null;
+  let fijo = null, tocada = null;
   const plano = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.05), _p = new THREE.Vector3();
   const regionBajo = (ray) => {
     if (!ray.ray.intersectPlane(plano, _p)) return null;
@@ -143,6 +155,7 @@ export function escenaRecursos(app, grupo) {
   function marcar(hit) {
     const cod = hit ? hit.cod : null;
     regiones.forEach((r) => { r.mat.emissiveIntensity = r.codigo === cod ? 0.45 : 0; });
+    tocada = cod;
     rotRegion.visible = !!hit;
     if (hit) { escribir(tl, rotRegion, CORTO[cod] || ''); rotRegion.userData.minPx = 20; rotRegion.position.set(hit.x - 0.1, hit.y + 0.62, 0.7); }
     if (app.despertar) app.despertar(400);
@@ -159,70 +172,92 @@ export function escenaRecursos(app, grupo) {
     h('div', { 'data-dock': '' }, car, rep), estado, datos, grafLitio, verLitio,
     texto('Participación mundial según el Servicio Geológico de EE. UU. (USGS), datos de 2024. Mapa simplificado de la capa oficial de regiones de la BCN. Toque una región para ver su nombre.', 'suave'));
 
-  function poner(id) {
-    actual = RECURSOS.find((r) => r.id === id);
+  // una región pintada: una lámina oscura que sobresale (el contorno) y encima la región, con su color, más alta que las demás
+  function pintar(cod, color) {
+    const formas = MAPA.regiones.find((r) => r.codigo === cod).anillos.map(aShape), mat = tls.mat({ color, roughness: 0.7, emissive: new THREE.Color(color), emissiveIntensity: 0 });
+    tls.malla(tls.guardar(new THREE.ExtrudeGeometry(formas, { depth: 0.09, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.036, bevelSegments: 1 })), tls.mat({ color: '#17202E', roughness: 0.9 }), 0, 0, 0.03);
+    tls.malla(tls.guardar(new THREE.ExtrudeGeometry(formas, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 1 })), mat, 0, 0, 0.11);
+    return { cod, mat };
+  }
+  // de un lugar del mapa hacia afuera, hasta su nombre
+  function flechaFuera(p, hasta, mat) {
+    const a = v3(p.x, p.y, 0.24), b = v3(hasta[0], hasta[1], 0.24), d = b.clone().sub(a).normalize(), largo = 0.26, q = new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), d), giro = new THREE.Euler().setFromQuaternion(q);
+    const cuerpo = a.distanceTo(b) - largo, medio = a.clone().addScaledVector(d, cuerpo / 2), punta = a.clone().addScaledVector(d, cuerpo + largo / 2), en = (v) => [v.x, v.y, v.z], g = [giro.x, giro.y, giro.z];
+    const m = tls.malla(tls.guardar(unir([{ geo: new THREE.CylinderGeometry(0.028, 0.028, cuerpo, 10), tono: '#FFFFFF', en: en(medio), giro: g }, { geo: new THREE.ConeGeometry(0.1, largo, 16), tono: '#FFFFFF', en: en(punta), giro: g }])), mat);
+    m.userData.deLetrero = true; // con los letreros en «Ninguno» el mapa queda limpio, solo con sus regiones pintadas
+    tls.bola(0.045, tls.mat({ color: '#FFFFFF', roughness: 0.5 }), a.x, a.y, a.z).userData.deLetrero = true;
+  }
+
+  function dibujar() {
+    const id = actual.id, S = sitio(), [xNombre, xPunta] = [MX - 1.86, MX - 1.68];
     if (sub) { liberarGrupo(app, sub); tls.salir(); }
     sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
-    // lugares en el mapa, con su nombre a la izquierda y una línea que los une
-    const pin = tls.mat({ color: COLOR[id], emissive: new THREE.Color(COLOR[id]), emissiveIntensity: 0.35 });
-    const borde = tls.mat({ color: '#17202E' });
-    const lugares = [...actual.lugares].sort((a, b) => b[2] - a[2]);
-    let yAnt = 9;
-    const pines = lugares.map(([n, lon, lat]) => {
-      const p = enMapa(lon, lat);
-      const g = new THREE.Group(); g.position.set(p.x, p.y, 0.15); tls.raiz.add(g);
-      tls.bola(0.2, borde, 0, 0, -0.03, g); tls.bola(0.17, pin, 0, 0, 0.05, g);
-      const y = Math.min(p.y, yAnt - 0.72); yAnt = y;
-      rotulo(tls, n, -5.05, y, { prio: 2, lado: 'der' }).userData.ancla = v3(p.x, p.y, 0.15); // el punto del mapa hace de ancla: tapa la punta de la línea
-      return g;
+    const lugares = [...actual.lugares].sort((a, b) => b[2] - a[2]).map(([n, lon, lat]) => ({ n, lat, p: enMapa(lon, lat), cod: ubicar(MAPA, lon, lat, 0.04) }));
+    const pintadas = [...new Set(lugares.map((l) => l.cod))].map((cod) => pintar(cod, PINTA[id])), tinta = tls.mat({ color: PINTA[id], roughness: 0.7 });
+    let techo = 9; // cada nombre queda más abajo que el anterior
+    lugares.forEach(({ n, lat, p, cod }) => {
+      // el nombre largo va en dos renglones y debajo, entre paréntesis, su región (si el nombre no es ya el de la región)
+      const dice = (n.length > 13 ? n.replace(/ (?=\S+$)/, '\n') : n) + (n === CORTO[cod] || esBaja(app) ? '' : `\n(${CORTO[cod]})`), medio = dice.split('\n').length * (esBaja(app) ? 0.36 : 0.22);
+      const y = Math.min(p.y - (lat < -30 ? 0.35 : 0), techo - medio); techo = y - medio - 0.2;
+      flechaFuera(p, [xPunta, y], tinta);
+      rotulo(tls, dice, xNombre, y, { prio: 3, lado: 'der' }).userData.ancla = v3(xPunta, y, 0.24);
     });
-    // las tres estaciones, cada una sobre su apoyo
-    const peana = tls.guardar(torno([[1.14, -0.13], [1.17, -0.1], [1.17, -0.03], [1.14, 0], [0, 0]], 48)), matPeana = tls.mat({ color: '#C3C8D1', roughness: 0.9 });
-    const est = X.map((x, i) => {
-      const g = new THREE.Group(); g.position.set(x, 0.3, 0); tls.raiz.add(g);
+    // las tres estaciones, cada una sobre su apoyo, y su anillo: amarillo con borde oscuro, por delante de todo
+    const peana = tls.guardar(torno([[1.14, -0.13], [APOYO.radio, -0.1], [APOYO.radio, -0.03], [1.14, 0], [0, 0]], 48)), matPeana = tls.mat({ color: '#C3C8D1', roughness: 0.9 });
+    const R = ANILLO * S.k, geoAro = tls.guardar(unir([{ geo: new THREE.TorusGeometry(R, 0.05 * S.k, 12, 72), tono: '#FFFFFF' }])), geoBorde = tls.guardar(new THREE.TorusGeometry(R, GRUESO * S.k, 10, 72));
+    const matAro = tls.mat({ color: '#FFB81C', emissive: new THREE.Color('#F59E0B'), emissiveIntensity: 0.55, roughness: 0.4 }), matBorde = tls.mat({ color: '#3A2A08', roughness: 0.9 });
+    const est = S.x.map((x, i) => {
+      const g = new THREE.Group(); g.position.set(x, S.y, 0); tls.raiz.add(g);
       const m = new THREE.Group(); g.add(m);
       DIBUJOS[id][i](tls, m);
       tls.malla(peana, matPeana, 0, -0.7, 0, g);
-      rotulo(tls, actual.pasos[i], x, -1.45, { prio: 2 });
-      const aro = tls.toro(1.25, 0.05, tls.mat({ color: '#F59E0B', emissive: new THREE.Color('#7A4A00') }), x, 0.3, -0.4);
+      const dice = alta ? actual.pasos[i].replace(' de ', '\nde ') : actual.pasos[i];
+      rotulo(tls, dice, x, S.pie - (dice.includes('\n') ? 0.24 : 0), { prio: 2 }); // con dos renglones baja, para no tocar el anillo
+      const aro = new THREE.Group(); aro.position.set(x, S.y, FRENTE * S.k); tls.raiz.add(aro);
+      tls.malla(geoAro, matAro, 0, 0, 0.05 * S.k, aro); tls.malla(geoBorde, matBorde, 0, 0, 0, aro);
       return { g, m, aro };
     });
-    const flechas = [0, 1].map((i) => flecha(tls, [X[i] + 1.3, 0.3, 0], [X[i + 1] - 1.3, 0.3, 0], { deLetrero: true })); // con los letreros en «Ninguno» el mapa queda limpio
-    rotulo(tls, `${actual.n} · ${actual.tipo}`, X[1], 2.75, { prio: 3, extra: COLOR_FUERTE });
-    obj = { pines, est, flechas };
+    const flechas = alta ? [] : [0, 1].map((i) => flecha(tls, [S.x[i] + 1.5, S.y, 0], [S.x[i + 1] - 1.35, S.y, 0], { deLetrero: true }));
+    rotulo(tls, `${actual.n} · ${actual.tipo}`, ...S.titulo, { prio: 3, extra: COLOR_FUERTE });
+    obj = { lugares, pintadas, est, flechas, k: S.k };
+  }
+  function poner(id) {
+    actual = RECURSOS.find((r) => r.id === id);
+    dibujar();
     datos.innerHTML = `<b>${actual.n}.</b> Chile: ${actual.parte}.<br><b>Dónde:</b> ${actual.donde}<br><b>Para qué:</b> ${actual.uso}<br><b>Cuidado:</b> ${actual.cuidado}`;
     verLitio.hidden = id !== 'litio'; grafLitio.style.display = id === 'litio' ? '' : 'none';
     rep.reiniciar(); listo = false;
     car.poner(id);
-    fin.decir(`<b>${actual.n}.</b> Busque los puntos en el mapa y apriete <b>Del mineral al uso</b>.`);
+    fin.decir(`<b>${actual.n}.</b> Mire ${obj.pintadas.length > 1 ? 'las regiones pintadas' : 'la región pintada'} en el mapa y apriete <b>Del mineral al uso</b>.`);
     if (app.despertar) app.despertar(600);
   }
   poner(actual.id);
-  app.extra.vida = { recurso: () => actual.id, paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso), pines: () => obj.pines.length };
+  app.extra.vida = { recurso: () => actual.id, paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso), pines: () => obj.lugares.length, pintadas: () => obj.pintadas.map((p) => p.cod) };
   // para las pruebas: regiones dibujadas, qué región hay bajo un punto y dónde cae un punto en el espacio
   app.extra.recursos = { regiones: () => regiones.length, ubicar: (lon, lat) => ubicar(MAPA, lon, lat, 0.04), punto: (lon, lat) => enMapa(lon, lat).toArray(), fijo: () => fijo, rotulo: () => (rotRegion.visible ? rotRegion.userData.dice : ''), fuente: () => MAPA.fuente };
   let reloj = 0;
   return {
     actualizar(dt) {
+      if (forma() !== cual) { cual = forma(); alta = esAlta(app); dibujar(); app.encuadrarLibre(caja(), v3(...DIR)); } // se giró el celular
       const e = rep.actualizar(Math.min(dt, 1 / 20));
       reloj += dt;
       const paso = e.nuevo ? -1 : e.paso;
       obj.est.forEach((s, i) => {
         s.aro.visible = paso === i;
         s.m.rotation.y = paso === i ? Math.sin(reloj * 1.6) * 0.45 : 0;
-        s.g.scale.setScalar(paso === i ? 1 + 0.12 * enTramo(e.k, 0, 0.3) : 1);
+        s.g.scale.setScalar(obj.k * (paso === i ? PORTE[0] + (PORTE[1] - PORTE[0]) * enTramo(e.k, 0, 0.3) : PORTE[0]));
       });
       obj.flechas.forEach((f, i) => f.encender(paso > i));
-      obj.pines.forEach((p, i) => p.scale.setScalar(1 + 0.14 * Math.sin(reloj * 3.5 + i)));
+      obj.pintadas.forEach((p) => { p.mat.emissiveIntensity = p.cod === tocada ? 0.7 : 0.12 + 0.12 * Math.sin(reloj * 2.6); }); // laten apenas
       ponerTexto(estado, e.nuevo ? 'Tres pasos: del mineral al uso.' : `${e.paso + 1} de 3 · ${actual.pasos[e.paso]}`);
       estado.hidden = false;
       if (e.fin && !listo) { listo = true; if (actual.id === 'salitre' || actual.id === 'yodo') fin.preguntar(actual.id); }
       if (!e.fin && listo) { listo = false; fin.ocultar(); }
     },
     // al pasar el mouse: la región se ilumina y muestra su nombre; al tocar, se queda hasta tocar otra cosa
-    alPasar(ray) { const hit = regionBajo(ray); sobre = hit; marcar(hit || (fijo && fijo.cod != null ? fijo : null)); return hit ? 'pointer' : false; },
+    alPasar(ray) { const hit = regionBajo(ray); marcar(hit || (fijo && fijo.cod != null ? fijo : null)); return hit ? 'pointer' : false; },
     alTocar(ray) { const hit = regionBajo(ray); fijo = hit; marcar(hit); return !!hit; },
-    caja: () => caja,
+    caja,
     salir() { if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); K.dispose(); fin.quitar(); },
   };
 }
