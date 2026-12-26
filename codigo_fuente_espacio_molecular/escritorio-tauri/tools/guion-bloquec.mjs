@@ -158,6 +158,60 @@ export async function correr(h) {
     await entrar('experimentos-globo', 900); await js('(__em3d.ganchos.momento(3), 1)'); await esperar(2600); await foto('c3-estatica-se-repelen'); await sinSolapes('estática con carga');
   }
 
-  const TAREAS = { antes, c1, c2, c3a, c3b };
+  /* ---------- C4: La casa más grande, limpia y liviana ---------- */
+  async function c4a() {
+    const C = '__em3d.extra.casa', nombres = () => js('__em3d.letreros.medir().filter(l=>l.op>0.1).map(l=>l.t)');
+    const boton = (t) => js(`(()=>{const b=[...document.querySelectorAll('#barra button, #panel button, .capas button')].find(b=>b.textContent.trim()===${JSON.stringify(t)}); if (!b) return false; b.click(); return true;})()`);
+    const mirar = async (que, n) => { const [a, t] = await costo(); log(`  ${que}: ${a} llamadas, ${t} triángulos`); comprobar(a <= 100 && t <= 60000, `${que}: ${a} llamadas y ${t} triángulos (tope 100 y 60.000)`); await foto(n); await sinSolapes(que); };
+    await tema('Laboratorio claro'); await entrar('circuitos-casa', 2200);
+    comprobar((await ex(`${C}.revisar()`)).length === 0, `nada flota y los cables llegan: ${JSON.stringify(await ex(`${C}.revisar()`))}`);
+    const [p, q, b, t] = [await enPantalla(-7.4, 0, 0), await enPantalla(8.6, 0, 0), await enPantalla(0, -3.4, 0), await enPantalla(0, 3.78, 0)], libre = await js('__em3d.areaLibre()');
+    log(`  la casa mide ${Math.round(q[0] - p[0])} × ${Math.round(b[1] - t[1])} px; ${((q[0] - p[0]) / 16).toFixed(1)} px por unidad; zona libre ${Math.round(libre.x1 - libre.x0)} × ${Math.round(libre.y1 - libre.y0)}`);
+    let L = await nombres(); comprobar(L.length <= 3, `al entrar, vista limpia: ${L.join(' · ')}`);
+    await mirar('vista limpia', 'c4-casa-limpia');
+    if (movil) {
+      const [x, y] = await enPantalla(5, 1.5, 0.6); await dedo('touchStart', x, y); await dedo('touchEnd', x, y); await esperar(700);
+      L = await nombres(); comprobar(L.includes('● Lavadora'), `al tocar la lavadora sale su nombre: ${L.join(' · ')}`); await foto('c4-casa-toque');
+      await dedo('touchStart', x, y); await dedo('touchEnd', x, y); await esperar(700); L = await nombres(); comprobar(L.includes('○ Lavadora'), 'al apagarla, el nombre queda un momento'); await esperar(3600);
+      comprobar(!(await nombres()).some((s) => /Lavadora/.test(s)), 'y después se va');
+    } else {
+      const pasar = async (x, y, z) => { const [a, c] = await enPantalla(x, y, z); await raton('mouseMoved', a, c, 0); await esperar(500); return nombres(); };
+      L = await pasar(5, 1.5, 0.6); comprobar(L.includes('○ Lavadora'), `al pasar por la lavadora sale su nombre: ${L.join(' · ')}`); await foto('c4-casa-pasar');
+      L = await pasar(-6.85, -2.1, -0.6); comprobar(['Cocina 16 A', '○ Hervidor', '○ Microondas', '○ Lavadora'].every((n) => L.includes(n)), `al pasar por una palanca sale su nombre y lo que alimenta: ${L.join(' · ')}`); await foto('c4-casa-pasar-palanca'); await sinSolapes('palanca');
+      await h.mouseFuera(); await esperar(400);
+    }
+    for (const [x, y] of [[0.2, -0.45], [-1.4, 2.4], [-2.55, -2.15], [2.7, -1.6]]) { const [a, c] = await enPantalla(x, y, 0.6); await h.clicEn(a, c); await esperar(200); }
+    await h.mouseFuera(); await esperar(4200); L = await nombres();
+    comprobar(['● LED', '● Incandescente', '● Televisor', '● Hervidor', '● Refrigerador'].every((n) => L.includes(n)) && L.length <= 7, `encendidos con su nombre: ${L.join(' · ')}`);
+    await mirar('cinco encendidos', 'c4-casa-encendidos');
+    comprobar(await boton('Mostrar nombres'), 'está el botón «Mostrar nombres»'); await esperar(900);
+    L = await nombres(); comprobar(L.length >= 20, `con «Mostrar nombres» se ven ${L.length}`); await mirar('todos los nombres', 'c4-casa-nombres');
+    comprobar(await boton('Ocultar nombres'), 'y el mismo botón los quita'); await esperar(600);
+  }
+  async function c4s() { // las tres situaciones, paso a paso, y dos paletas más
+    const boton = (t) => js(`(()=>{const b=[...document.querySelectorAll('#barra button, #panel button, .capas button')].find(b=>b.textContent.trim()===${JSON.stringify(t)}); if (!b) return false; b.click(); return true;})()`);
+    await entrar('circuitos-casa', 1500);
+    for (const s of ['Sobrecarga', 'Cortocircuito', 'Fuga a tierra']) {
+      await boton(s); await esperar(400); const n = s === 'Fuga a tierra' ? 4 : 3;
+      for (let i = 1; i <= n; i++) { await js(`document.querySelector('#barra .rp-paso[data-paso="${i}"]')?.click()`); await esperar(500); await sinSolapes(`${s}, paso ${i}`); if (i > 1) await foto(`c4-casa-${s.slice(0, 4).toLowerCase()}-${i}`); }
+    }
+    if (!movil) for (const t of ['Noche', 'Alto contraste']) { await tema(t); await entrar('circuitos-casa', 1500); await boton('Mostrar nombres'); await esperar(700); await foto(`c4-casa-${t.slice(0, 5).toLowerCase()}`); }
+    await tema('Laboratorio claro');
+  }
+  async function c4b() { // Calor: la escala de la lupa, despejada con los objetos en la taza
+    // qué mallas caen, en la pantalla, sobre el letrero
+    const encima = () => js(`(()=>{const a=__em3d, l=a.letreros.medir().find(l=>/más frío/.test(l.t)); if (!l) return ['no está']; const V=a.camera.position.clone(), r=a.renderer.domElement.getBoundingClientRect(), w=l.w||130, o=[];
+      a.scene.traverseVisible(m=>{ if (!m.isMesh || m.isInstancedMesh || !m.geometry.attributes.position) return; let e=m, dec=false; while (e) { if (e===a.fondo||e.userData.decorado) dec=true; e=e.parent; } if (dec) return;
+        const P=m.geometry.attributes.position, paso=Math.max(1, Math.floor(P.count/300)); for (let i=0;i<P.count;i+=paso) { V.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld).project(a.camera); const x=(V.x+1)/2*r.width, y=(1-V.y)/2*r.height; if (Math.abs(x-l.x)<w/2 && Math.abs(y-l.y)<l.h/2) { o.push(m.geometry.type+' '+Math.round(x)+','+Math.round(y)); break; } } });
+      return o;})()`);
+    await tema('Laboratorio claro'); await entrar('experimentos-calor'); await foto('c4-calor'); await sinSolapes('calor');
+    log('  letrero: ' + JSON.stringify(await js("__em3d.letreros.medir().find(l=>/más frío/.test(l.t))")));
+    let e = await encima(); comprobar(!movil || !e.length, `nada cruza la escala de la lupa al entrar: ${e.join(' · ') || 'despejada'}`);
+    await js("[...document.querySelectorAll('#barra button, #panel button')].find(b=>b.textContent.trim()==='Meter todos a la taza').click()"); await esperar(3200);
+    await foto('c4-calor-taza'); await sinSolapes('calor, todos en la taza');
+    e = await encima(); comprobar(!movil || !e.length, `con todos en la taza tampoco: ${e.join(' · ') || 'despejada'}`);
+  }
+
+  const TAREAS = { antes, c1, c2, c3a, c3b, c4a, c4s, c4b };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }

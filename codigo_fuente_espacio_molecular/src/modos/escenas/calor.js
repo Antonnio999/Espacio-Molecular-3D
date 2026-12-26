@@ -124,6 +124,8 @@ export function escenaCalor(app, grupo, zona = app.panel) {
   function repartirNombres() {
     const alta = altaLibre(app); if (alta === nombresAlta) return; nombresAlta = alta;
     const [pisos, lado] = ESCALERA[alta ? 'alta' : 'ancha'];
+    // en el celular vertical la escala de la lupa va arriba del aro, bajo su título: abajo la cruzaban el mango y los objetos de la taza
+    etLupa.position.y = LY + (alta ? 4.15 : 2.75); etLupa2.position.y = LY + (alta ? 3.2 : -2.65);
     OBJETOS.forEach((o, i) => { o.et.userData.piso = pisos[i]; o.et.center.x = lado[i]; if (o.et.userData.lt) o.et.userData.lt.centro.x = lado[i]; });
   }
   OBJETOS.forEach((o, i) => {

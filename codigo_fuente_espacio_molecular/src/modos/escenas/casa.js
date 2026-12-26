@@ -1,14 +1,17 @@
 // La casa en corte: cinco zonas con sus cables, el tablero con cinco palancas, tres situaciones guiadas
-// (sobrecarga, cortocircuito y fuga a tierra) y la boleta del mes (Física OA 10)
+// (sobrecarga, cortocircuito y fuga a tierra) y la boleta del mes (Física OA 10).
+// Los nombres no estorban: cada uno sale al pasar el puntero, al tocar o al encender su aparato; «Mostrar nombres» los pone todos.
+// Las piezas van fundidas en pocas mallas (kit_casa.js).
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, interruptor, reproductor, panelDerecho, quitarPanelDer, ponerTexto, aviso, IC } from '../../ui.js';
 import { texto } from '../comun.js';
 import { bloqueCalculo, ponerCalculo, D, cociente, producto } from '../../notacion_vista.js';
-import { texturaSuave, vidrio } from './util.js';
-import { taller, cierre, cajaDe, v3, dec } from './taller.js';
-import { crearPiezas } from '../../piezas.js';
+import { texturaSuave } from './util.js';
+import { taller, cierre, v3, dec } from './taller.js';
+import { copias, cajita, juntar, sombras, zonaToque } from '../../piezas.js';
 import { persona as figuraPersona } from '../../personas.js';
 import * as CD from './casa_datos.js';
+import * as K from './kit_casa.js';
 import {
   CIRCUITOS_CASA, GENERAL, FUGA_MAX, APARATOS, VOLTAJE_CASA, porCircuito, fuga, cortocircuito, saltan, gastoDelMes, fraseBoleta, costo,
 } from './circuito_calc.js';
@@ -20,22 +23,6 @@ const ACELERADO = 'En la realidad una sobrecarga puede tardar minutos; aquí va 
 // color de cada cable y de cada circuito
 const COLOR = { luz: '#E2AC00', enchufes: '#2F6BE0', cocina: '#EE7D1B', tierra: '#2E9E4B', neutro: '#5AAFDD' };
 // (los cables, los bornes y los apoyos de la casa están en casa_datos.js: la prueba fase10d.mjs los revisa sin abrir la escena)
-// el tubo del cable pasa por sus puntos (spline): cada esquina se cambia por dos puntos cerca de ella, para que doble redondeada sin pasarse
-function suavizar(pts, r = 0.14) {
-  const limpio = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1], q[2] - pts[i - 1][2]) > 1e-6);
-  const out = [limpio[0]];
-  for (let i = 1; i < limpio.length - 1; i++) {
-    const a = limpio[i - 1], v = limpio[i], b = limpio[i + 1];
-    const ua = [a[0] - v[0], a[1] - v[1], a[2] - v[2]], ub = [b[0] - v[0], b[1] - v[1], b[2] - v[2]];
-    const la = Math.hypot(...ua), lb = Math.hypot(...ub);
-    const cos = (ua[0] * ub[0] + ua[1] * ub[1] + ua[2] * ub[2]) / (la * lb);
-    if (cos < -0.98) { out.push(v); continue; } // va derecho
-    const ra = Math.min(r, la / 2.2) / la, rb = Math.min(r, lb / 2.2) / lb;
-    out.push([v[0] + ua[0] * ra, v[1] + ua[1] * ra, v[2] + ua[2] * ra], [v[0] + ub[0] * rb, v[1] + ub[1] * rb, v[2] + ub[2] * rb]);
-  }
-  out.push(limpio[limpio.length - 1]);
-  return out;
-}
 const PERSONA_RUTA = [[2.95, -1.52], [3.85, -1.36], [4.1, -1.75], [4.1, -3.35]];
 
 /* ---------- las tres situaciones guiadas ---------- */
@@ -96,34 +83,23 @@ export function escenaCasa(app, grupo) {
       si: 'Misma luz con menos potencia: es más eficiente y gasta menos en la boleta.', no: 'Compare los watts de cada una y el costo mensual en la boleta.' },
   ]);
 
-  /* ---------- materiales ---------- */
-  const oscuro = tl.mat({ color: '#2A3242', roughness: 0.5 });
-  const blanco = tl.mat({ color: '#EEF1F5', roughness: 0.4 });
-  const madera = tl.mat({ color: '#C9A27A', roughness: 0.8 });
-  const gris = tl.mat({ color: '#9BA4B0', metalness: 0.6, roughness: 0.4 });
-  const pared = tl.mat({ color: '#B9AE9B', roughness: 0.9 });
-  const techo = tl.mat({ color: '#B8574A', roughness: 0.7 });
-  const invisible = () => tl.basico({ transparent: true, opacity: 0, depthWrite: false });
+  /* ---------- la casa: un muro de color por zona, pisos, tabiques, techo y muebles (kit_casa.js) ---------- */
+  const Y_PALANCA = (i) => 1.5 - i * 0.9;
+  const cuerpo = tl.mat({ vertexColors: true, roughness: 0.55 });
+  const matMuros = tl.mat({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }); // translúcidos si se mira la casa desde atrás: así se ven los cables
+  tl.malla(tl.guardar(K.geoMuros()), matMuros);
+  tl.malla(tl.guardar(K.geoCascaron([0, 1, 2, 3, 4].map(Y_PALANCA))), cuerpo);
+  K.ponerSuelo(tl);
+  sombras(tl, CD.Y_SUELO + 0.006, [[CD.POS.tv[0], 0, 1.1, 0.5], [CD.POS.estufa[0], 0, 0.62, 0.36], [3.95, -0.25, 2.1, 0.75], [CD.POS.refri[0], 0, 0.8, 0.62]]);
+  sombras(tl, CD.Y_LOSA + 0.006, [[-2.9, 0.1, 1.15, 0.5], [CD.POS.lavadora[0], 0, 0.7, 0.58]]);
+  sombras(tl, CD.Y_MESON + 0.006, [[CD.POS.hervidor[0], 0, 0.55, 0.5], [CD.POS.micro[0], 0, 0.88, 0.44]]);
 
-  /* ---------- la casa: un muro de color por zona, pisos, tabiques y techo ---------- */
-  const matsZona = []; // los muros del fondo se ponen translúcidos si se mira la casa desde atrás: así se ven los cables
-  const zona = (x0, x1, y0, y1, color) => { const m = tl.mat({ color, roughness: 0.95, side: THREE.DoubleSide }); matsZona.push(m); return tl.caja(x1 - x0, y1 - y0, 0.3, m, (x0 + x1) / 2, (y0 + y1) / 2, -1.25); };
-  zona(-9.1, -4.4, -3.4, 3.8, '#E3E9F2'); // entrada
-  zona(-4.4, 1.6, -3.4, 0.6, '#FBEBD3');  // living
-  zona(1.6, 8.6, -3.4, 0.6, '#E3F2E5');   // cocina
-  zona(-4.4, 1.6, 0.6, 3.8, '#ECE6F7');   // dormitorio
-  zona(1.6, 8.6, 0.6, 3.8, '#DEEFF8');    // lavadero
-  // los pisos llegan hasta adelante: todo lo que va en el centro de la casa (z = 0) se apoya en algo
-  tl.caja(18, 0.24, 2.8, madera, -0.25, -3.52, 0);                 // suelo (arriba: y = -3,40)
-  tl.caja(13, 0.16, 2.8, pared, 2.1, 0.6, 0);                      // entre los dos pisos (arriba: 0,68 · abajo: 0,52)
-  tl.caja(17.9, 0.16, 2.8, pared, -0.25, 3.86, 0);                 // cielo (abajo: 3,78)
-  [[-9.12, 7.4, 0.14], [-4.4, 7.2, 0.14], [1.6, 3.2, 0.12], [8.62, 7.4, 0.14]].forEach(([x, alto, ancho], i) => tl.caja(ancho, alto, 0.8, pared, x, i === 2 ? 2.2 : 0.2, -0.95));
-  tl.varilla(v3(-9.3, 3.95, -0.9), v3(-0.25, 5.15, -0.9), 0.16, techo); tl.varilla(v3(-0.25, 5.15, -0.9), v3(8.8, 3.95, -0.9), 0.16, techo);
-  const gris2 = { color: '#414C61', fondo: 'rgba(255,255,255,0.86)', borde: null };
-  [['Dormitorio', -3, 3.15], ['Living', -3.1, 0.02], ['Cocina', 3.05, 0.34], ['Lavadero', 2.95, 3.15]].forEach(([n, x, y]) => tl.cartel(n, 0.46, x, y, 0.3, gris2));
-  // muebles de ambientación
-  tl.caja(2.3, 0.4, 1, tl.mat({ color: '#8E7BC4', roughness: 0.8 }), -2.9, 0.93, -0.3); tl.caja(0.6, 0.22, 0.9, blanco, -3.7, 1.22, -0.25);
-  tl.caja(4.3, 0.18, 1.5, gris, 3.95, -2.25, -0.2); tl.caja(4.3, 0.98, 1.3, blanco, 3.95, -2.85, -0.3); // mesón de la cocina
+  // un nombre corto y sin caja, chico: el motor de letreros cuida que igual se lea
+  const NOMBRE = 0.4;
+  const nombre = (t, x, y, z, extra) => { const e = tl.cartel(t, NOMBRE, x, y, z, extra); e.userData.prio = 1; return e; };
+  const rotPiezas = [['Dormitorio', -3, 3.16], ['Living', -1.45, 0.02], ['Cocina', 3.95, -0.32], ['Lavadero', 2.75, 3.3]].map(([n, x, y]) => {
+    const e = tl.cartel(n, 0.42, x, y, 0.3, { color: '#414C61', fondo: 'rgba(255,255,255,0.86)', borde: null }); e.visible = false; return e;
+  });
 
   const halo = (x, y, z, color) => {
     const s = new THREE.Sprite(tl.guardar(new THREE.SpriteMaterial({ map: texturaSuave(), color, transparent: true, depthWrite: false })));
@@ -131,33 +107,31 @@ export function escenaCasa(app, grupo) {
   };
 
   /* ---------- cables: tubos reales que van del borne del tablero al borne de cada aparato (casa_datos.js) ---------- */
-  const P = crearPiezas(app);
   const cablesIda = {}, cablesVuelta = {}, cablesTierra = {}, mallasCable = [];
   const matCable = (color) => tl.mat({ color, roughness: 0.45, emissive: '#FF2A14', emissiveIntensity: 0 });
   const colorTierra = tl.mat({ color: COLOR.tierra, roughness: 0.45, emissive: COLOR.tierra, emissiveIntensity: 0 });
   const matNeutro = tl.mat({ color: COLOR.neutro, roughness: 0.45 });
-  const tierra = new THREE.Group(); tl.raiz.add(tierra);
-  const vueltasG = {};
+  const tender = (geo, mat, c) => { const m = tl.malla(tl.guardar(geo), mat); m.userData.cable = c; mallasCable.push(m); return m; };
+  const troncoTierra = [];
   CD.CABLES.forEach((c) => {
     const pts = c.puntos.map((q) => v3(...q));
     if (c.tipo === 'ida') {
       const mat = matCable(COLOR[c.circ]);
-      const malla = P.cable(suavizar(c.puntos), 0.036, mat); tl.raiz.add(malla); malla.userData.cable = c;
-      cablesIda[c.aparato] = { c, mat, malla, pts, circ: c.circ }; mallasCable.push(malla);
+      cablesIda[c.aparato] = { c, mat, malla: tender(K.geoCable(c.puntos, 0.036), mat, c), pts, circ: c.circ };
     } else if (c.tipo === 'tierra') {
-      const malla = P.cable(suavizar(c.puntos), 0.03, colorTierra); tierra.add(malla); malla.userData.cable = c;
-      cablesTierra[c.id] = { c, malla, pts }; mallasCable.push(malla);
+      cablesTierra[c.id] = { c, pts };
+      // la bajada del hervidor se quita en “sin tierra”; todo el resto de la tierra es una sola malla
+      if (c.id === 'tierra_hervidor') cablesTierra[c.id].malla = tender(K.geoCable(c.puntos, 0.03), colorTierra, c);
+      else troncoTierra.push(c);
     } else {
-      const g = vueltasG[c.aparato] || (vueltasG[c.aparato] = new THREE.Group());
-      tl.raiz.add(g);
-      const malla = P.cable(suavizar(c.puntos), 0.03, matNeutro); g.add(malla); malla.userData.cable = c;
-      cablesVuelta[c.aparato] = { c, g, pts }; mallasCable.push(malla);
+      const g = tender(K.geoCable(c.puntos, 0.03), matNeutro, c);
+      cablesVuelta[c.aparato] = { c, g, pts };
     }
   });
+  tender(juntar(troncoTierra.map((c) => [K.geoCable(c.puntos, 0.03)])), colorTierra, troncoTierra[0]);
   // los bornes: un tornillito oscuro donde cada cable llega (tablero, aparatos y empalmes de la tierra)
-  const matBorne = tl.mat({ color: '#3A4558', metalness: 0.6, roughness: 0.4 });
-  Object.values(CD.BORNES).forEach((q) => tl.bola(0.055, matBorne, q[0], q[1], q[2]));
-  const vueltas = Object.fromEntries(Object.entries(cablesVuelta).map(([id, q]) => [id, { g: q.g, pts: q.pts }]));
+  tl.malla(tl.guardar(K.geoBornes(Object.values(CD.BORNES))), tl.mat({ color: '#3A4558', metalness: 0.6, roughness: 0.4 }));
+  const vueltas = cablesVuelta;
   // nombre de cada cable (se ve solo al tocarlo, o con la capa «Nombres de cables»)
   const NOMBRE_CABLE = (c) => (c.tipo === 'tierra' ? 'Cable de tierra (verde)' : `Cable ${c.tipo === 'vuelta' ? 'de vuelta' : 'de ida'}: ${de(c.aparato).n.toLowerCase()}`);
   const rotCable = tl.cartel(' ', 0.5, 0, 0, 0.9, { color: '#17202E', fondo: '#FFFFFF', borde: '#1E6BFF' });
@@ -169,14 +143,9 @@ export function escenaCasa(app, grupo) {
   const verNombres = (v) => nombresCables.forEach((e) => { e.visible = v; });
 
   /* ---------- puntos que corren por los cables: más rápidos y más seguidos mientras más ampere ---------- */
-  const corre = []; // { pts, largos, total, fase, puntos: [mallas] }
   function corriente3D(pts, color, z = 0, r = 0.06) {
-    const largos = pts.slice(1).map((p, i) => p.distanceTo(pts[i]));
-    const total = largos.reduce((a, b) => a + b, 0);
-    const mat = tl.basico({ color });
-    const c = { pts, largos, total, fase: 0, z, puntos: Array.from({ length: Math.ceil(total / 0.62) }, () => tl.bola(r, mat, 0, 0, 0)) };
-    corre.push(c);
-    return c;
+    const largos = pts.slice(1).map((p, i) => p.distanceTo(pts[i])), total = largos.reduce((a, b) => a + b, 0);
+    return { pts, largos, total, fase: 0, z, r, color, n: Math.ceil(total / 0.62) };
   }
   const OSCURO = { luz: '#7A5200', enchufes: '#0B2F7A', cocina: '#8A3D00' };
   const flujo = {};
@@ -186,60 +155,60 @@ export function escenaCasa(app, grupo) {
   const trayectoTierra = ['tierra_1', 'tierra_2', 'tierra_3', 'tierra_hervidor'].flatMap((id, i) => (i ? cablesTierra[id].pts.slice(1) : cablesTierra[id].pts));
   const flujoTierra = corriente3D([...trayectoTierra].reverse(), '#E5262B', 0, 0.07);
   const flujoPersona = corriente3D(PERSONA_RUTA.map(([x, y]) => v3(x, y, 1.5)), '#E5262B', 0.12, 0.11);
+  // todos los puntos van en una sola malla: cada cuadro se anotan los que se ven y se dibujan de una vez
+  const puntos = K.corrientes(tl, tl.basico({}), [...Object.values(flujo), ...Object.values(flujoVuelta), flujoTierra, flujoPersona].reduce((s, c) => s + c.n, 0));
+  const _q = v3();
   function mover(c, dt, I) {
     c.fase += dt * (0.7 + Math.min(I, 18) * 0.28);
     const paso = I <= 0 ? 0 : I < 0.5 ? 4 : I < 3 ? 3 : I < 8 ? 2 : 1;
-    c.puntos.forEach((m, i) => {
-      m.visible = paso > 0 && i % paso === 0;
-      if (!m.visible) return;
-      let d = (i * (c.total / c.puntos.length) + c.fase) % c.total, j = 0;
+    if (!paso) return;
+    for (let i = 0; i < c.n; i += paso) {
+      let d = (i * (c.total / c.n) + c.fase) % c.total, j = 0;
       while (j < c.largos.length - 1 && d > c.largos[j]) { d -= c.largos[j]; j++; }
-      m.position.lerpVectors(c.pts[j], c.pts[j + 1], c.largos[j] ? d / c.largos[j] : 0);
-      m.position.z += c.z;
-    });
+      _q.lerpVectors(c.pts[j], c.pts[j + 1], c.largos[j] ? d / c.largos[j] : 0);
+      puntos.punto(_q.x, _q.y, _q.z + c.z, c.r, c.color);
+    }
   }
 
   /* ---------- aparatos: su dibujo, la zona que se toca, su letrero y lo que cambia al encenderlo ---------- */
   const cosas = {};
-  const pon = (id, x, y, ancho, alto, ylabel, armar) => {
+  const pon = (id, x, y, ancho, alto, ylabel, armar, corre = 0) => {
     const g = new THREE.Group(); g.position.set(x, y, 0); tl.raiz.add(g);
     const efecto = armar(g);
-    const toque = tl.caja(ancho, alto, 1.6, invisible(), 0, 0, 0, g);
+    const toque = zonaToque(tl, ancho, alto, 1.6, g);
     toque.userData.id = id;
-    const rot = tl.cartel(`○ ${de(id).c || de(id).n}`, 0.56, x, ylabel, 1.1);
-    rot.userData.prio = 1; rot.userData.ancla = v3(x, y + Math.sign(ylabel - y) * alto * 0.4, 0.8); // el lado del aparato que mira al nombre
+    const rot = nombre(`○ ${de(id).c || de(id).n}`, x + corre, ylabel, 0.75);
+    rot.userData.ancla = v3(x, y + Math.sign(ylabel - y) * alto * 0.4, 0.6); // el lado del aparato que mira al nombre
     cosas[id] = { g, toque, rot, efecto };
   };
+  const cuerpoDe = (geo, g, m = cuerpo) => tl.malla(tl.guardar(geo), m, 0, 0, 0, g);
+  const pantalla = (w, a, color, luz, g, x, y, z) => { const m = tl.mat({ color, emissive: luz, emissiveIntensity: 0, roughness: 0.3 }); tl.caja(w, a, 0.04, m, x, y, z, g); return m; };
   // la lámpara cuelga de su soquete: el palo llega hasta el techo de su pieza (techoLocal = altura del techo respecto de la lámpara)
   const lampara = (color, techoLocal) => (g) => {
-    tl.cil(0.035, techoLocal - 0.49, oscuro, 0, (techoLocal + 0.49) / 2, 0, g);
-    const m = tl.mat({ color: '#FFFFFF', emissive: color, emissiveIntensity: 0, roughness: 0.2 });
-    tl.bola(0.36, m, 0, 0, 0, g); tl.cil(0.17, 0.26, gris, 0, 0.36, 0, g);
+    cuerpoDe(K.CUERPOS.lampara(techoLocal), g);
+    const m = tl.mat({ color: '#D3DAE4', emissive: color, emissiveIntensity: 0, roughness: 0.2 });
+    tl.bola(0.36, m, 0, 0, 0, g);
     const s = halo(g.position.x, g.position.y, 0.4, color);
     return (on) => { m.emissiveIntensity = on ? 1.4 : 0; s.visible = on; s.scale.setScalar(2.2); };
   };
-  pon('inc', CD.POS.inc[0], CD.POS.inc[1], 1.3, 1.5, 1.6, lampara('#FFA51F', CD.Y_CIELO - CD.POS.inc[1]));
-  pon('led', CD.POS.led[0], CD.POS.led[1], 1.2, 1, -1.1, lampara('#FFF1B0', CD.Y_BAJO_LOSA - CD.POS.led[1]));
-  pon('tv', CD.POS.tv[0], CD.POS.tv[1], 2.4, 1.9, -0.95, (g) => {
-    tl.caja(2.2, 1.35, 0.18, oscuro, 0, 0.1, 0, g);
-    const m = tl.mat({ color: '#10151F', emissive: '#3D8BFF', emissiveIntensity: 0 });
-    tl.caja(1.98, 1.14, 0.05, m, 0, 0.1, 0.12, g);
-    tl.caja(0.2, 0.3, 0.25, oscuro, 0, -0.72, 0, g); tl.caja(2.4, 0.18, 1.1, madera, 0, -0.93, 0, g);
-    tl.caja(0.18, 0.38, 0.8, madera, -1, -1.06, 0, g); tl.caja(0.18, 0.38, 0.8, madera, 1, -1.06, 0, g); // las patas llegan al piso
+  pon('inc', CD.POS.inc[0], CD.POS.inc[1], 1.3, 1.5, 1.72, lampara('#FFA51F', CD.Y_CIELO - CD.POS.inc[1]));
+  pon('led', CD.POS.led[0], CD.POS.led[1], 1.2, 1, -1.08, lampara('#FFE36B', CD.Y_BAJO_LOSA - CD.POS.led[1]));
+  pon('tv', CD.POS.tv[0], CD.POS.tv[1], 2.4, 1.9, -1.05, (g) => {
+    cuerpoDe(K.CUERPOS.tv(), g);
+    const m = pantalla(1.98, 1.14, '#10151F', '#3D8BFF', g, 0, 0.1, 0.1);
     return (on, t) => { m.emissiveIntensity = on ? 0.8 + Math.sin(t * 7) * 0.12 : 0; };
-  });
-  pon('estufa', CD.POS.estufa[0], CD.POS.estufa[1], 1.4, 1.5, -1.75, (g) => {
-    tl.caja(1.2, 1.35, 0.6, oscuro, 0, -0.05, 0, g);
-    const m = tl.mat({ color: '#5E6775', emissive: '#FF5A1F', emissiveIntensity: 0 });
-    for (let i = 0; i < 3; i++) { const b = tl.cil(0.08, 0.95, m, 0, -0.4 + i * 0.36, 0.36, g); b.rotation.z = Math.PI / 2; }
+  }, 0.5);
+  pon('estufa', CD.POS.estufa[0], CD.POS.estufa[1], 1.4, 1.5, -1.68, (g) => {
+    cuerpoDe(K.CUERPOS.estufa(), g);
+    const m = tl.mat({ color: '#8A94A6', emissive: '#FF5A1F', emissiveIntensity: 0, roughness: 0.35 });
+    cuerpoDe(K.CUERPOS.barras(), g, m);
     const s = halo(g.position.x, g.position.y, 0.9, '#FF7A2F');
     return (on) => { m.emissiveIntensity = on ? 1.3 : 0; s.visible = on; s.scale.setScalar(2); s.material.opacity = 0.5; };
   });
   let carcasa = null;
-  pon('hervidor', CD.POS.hervidor[0], CD.POS.hervidor[1], 1.5, 1.5, -0.6, (g) => {
+  pon('hervidor', CD.POS.hervidor[0], CD.POS.hervidor[1], 1.5, 1.5, -0.66, (g) => {
     carcasa = tl.mat({ color: '#D8DEE8', metalness: 0.7, roughness: 0.25, emissive: '#FF3B1F', emissiveIntensity: 0 });
-    tl.cil(0.38, 0.95, carcasa, 0, -0.1, 0, g, { rb: 0.52 });
-    tl.toro(0.32, 0.06, oscuro, 0.46, 0, 0, g);
+    cuerpoDe(K.CUERPOS.hervidor(), g, carcasa); cuerpoDe(K.CUERPOS.asa(), g);
     const vapor = [0, 1, 2].map(() => halo(0, 0, 0.4, '#AFC0D8'));
     return (on, t) => vapor.forEach((s, i) => {
       s.visible = on;
@@ -248,65 +217,54 @@ export function escenaCasa(app, grupo) {
       s.scale.setScalar(0.35 + f * 0.6); s.material.opacity = 0.7 * (1 - f);
     });
   });
-  pon('micro', CD.POS.micro[0], CD.POS.micro[1], 2, 1.3, -0.6, (g) => {
-    tl.caja(1.8, 1.02, 0.9, blanco, 0, 0, 0, g);
-    const m = tl.mat({ color: '#1C2430', emissive: '#FFB938', emissiveIntensity: 0 });
-    tl.caja(1.15, 0.74, 0.05, m, -0.22, 0, 0.47, g);
-    tl.caja(0.3, 0.74, 0.05, gris, 0.65, 0, 0.47, g);
+  pon('micro', CD.POS.micro[0], CD.POS.micro[1], 2, 1.3, -0.72, (g) => {
+    cuerpoDe(K.CUERPOS.micro(), g);
+    const m = pantalla(1.15, 0.74, '#1C2430', '#FFB938', g, -0.22, 0, 0.45);
     return (on, t) => { m.emissiveIntensity = on ? 0.75 + Math.sin(t * 9) * 0.1 : 0; };
   });
-  pon('refri', CD.POS.refri[0], CD.POS.refri[1], 1.7, 3.6, 0.2, (g) => {
-    tl.caja(1.6, 3.45, 1.2, blanco, 0, -0.1, 0, g);
-    tl.caja(1.62, 0.06, 1.22, gris, 0, 0.55, 0, g);
-    tl.caja(0.09, 0.7, 0.09, gris, -0.55, 1.05, 0.66, g); tl.caja(0.09, 1.05, 0.09, gris, -0.55, -0.25, 0.66, g);
+  pon('refri', CD.POS.refri[0], CD.POS.refri[1], 1.7, 3.6, 0.24, (g) => {
+    cuerpoDe(K.CUERPOS.refri(), g);
     const m = tl.mat({ color: '#31C48D', emissive: '#31C48D', emissiveIntensity: 0 });
     tl.bola(0.09, m, 0.5, 1.3, 0.62, g);
     return (on) => { m.emissiveIntensity = on ? 1.5 : 0; };
   });
-  pon('lavadora', CD.POS.lavadora[0], CD.POS.lavadora[1], 1.7, 1.7, 2.55, (g) => {
-    tl.caja(1.35, 1.25, 1.1, blanco, 0, -0.12, 0, g);
-    const tambor = new THREE.Group(); tambor.position.set(0, -0.12, 0.6); g.add(tambor);
-    tl.toro(0.4, 0.085, gris, 0, 0, 0, tambor);
-    tl.caja(0.66, 0.13, 0.05, tl.mat({ color: '#4C9BE0' }), 0, 0, 0, tambor);
+  pon('lavadora', CD.POS.lavadora[0], CD.POS.lavadora[1], 1.7, 1.7, 2.32, (g) => {
+    cuerpoDe(K.CUERPOS.lavadora(), g);
+    const tambor = cuerpoDe(K.CUERPOS.tambor(), g); tambor.position.set(0, -0.18, 0.54);
     return (on, t) => { if (on) tambor.rotation.z = -t * 6; };
   });
 
   /* ---------- entrada: medidor, tablero con cinco palancas y barra de tierra ---------- */
-  tl.caja(4.45, 4.75, 0.3, tl.mat({ color: '#C9D2E0', roughness: 0.5 }), -6.75, -0.32, CD.Z_MURO + 0.15);
-  tl.cartel('Tablero', 0.6, -6.75, 2.3, 0.2).userData.prio = 1;
-  const vid = tl.guardar(vidrio());
-  tl.bola(0.55, vid, -8.5, 3.12, CD.Z_MURO + 0.55);
-  const disco = tl.cil(0.42, 0.07, gris, -8.5, 3.12, CD.Z_MURO + 0.55); // de frente, para que se vea girar
+  const rotTablero = nombre('Tablero', CD.X_TABLERO, 2.3, 0.2);
+  const Z_DISCO = CD.Z_MURO + 0.5, [MX, MY] = CD.MEDIDOR;
+  const disco = tl.cil(0.42, 0.07, tl.mat({ color: '#DDE4EE', metalness: 0.4, roughness: 0.35 }), MX, MY, Z_DISCO); // de frente, para que se vea girar
   disco.rotation.x = Math.PI / 2;
-  tl.caja(0.22, 0.1, 0.13, tl.mat({ color: '#E5484D' }), 0.28, 0, 0, disco);
-  const rotW = tl.cartel('Medidor: 0 W', 0.52, -6.2, 3.12, 0.2);
-  rotW.userData.prio = 1;
+  tl.caja(0.24, 0.1, 0.13, tl.mat({ color: '#F0452B' }), 0.27, 0, 0, disco);
+  // la lectura va siempre a la vista, corta; con los nombres puestos dice también de qué es
+  const rotW = tl.cartel('0 W', NOMBRE + 0.04, MX + 1.6, MY, 0);
+  rotW.userData.prio = 2;
   const PALANCAS = [['general', `General ${GENERAL} A`], ['dif', 'Diferencial'], ['luz', `Alumbrado ${CIRCUITOS_CASA.luz.I} A`], ['enchufes', `Enchufes ${CIRCUITOS_CASA.enchufes.I} A`], ['cocina', `Cocina ${CIRCUITOS_CASA.cocina.I} A`]];
-  const palancas = {};
-  PALANCAS.forEach(([id, nombre], i) => {
-    const y = 1.5 - i * 0.9, x = -8.5;
-    tl.caja(0.56, 0.78, 0.16, oscuro, x, y, -0.78);
-    const color = id === 'general' ? '#3A4A66' : id === 'dif' ? '#E8822E' : COLOR[id];
-    const mat = tl.mat({ color, roughness: 0.4 });
-    const p = tl.caja(0.34, 0.36, 0.26, mat, x, y + 0.17, -0.6);
-    const luz = tl.mat({ color: '#31C48D', emissive: '#31C48D', emissiveIntensity: 1 });
-    tl.bola(0.085, luz, x - 0.42, y + 0.2, -0.64);
-    const toque = tl.caja(3.9, 0.84, 1.4, invisible(), -7.05, y, -0.3);
+  const palancas = {}, XP = CD.X_PALANCA;
+  const mangos = copias(tl.guardar, cajita(0.34, 0.36, 0.26, 0.07), tl.mat({ roughness: 0.4 }), 5, tl.raiz), luces = copias(tl.guardar, new THREE.SphereGeometry(1, 12, 8), tl.basico({}), 5, tl.raiz);
+  const _tono = new THREE.Color();
+  const tenir = (c, i, color) => { c.malla.setColorAt(i, _tono.set(color)); c.malla.instanceColor.needsUpdate = true; };
+  PALANCAS.forEach(([id, n], i) => {
+    const y = Y_PALANCA(i), color = id === 'general' ? '#5A6E95' : id === 'dif' ? '#E8822E' : COLOR[id];
+    const toque = zonaToque(tl, 2.7, 0.84, 1.4, tl.raiz, -5.95, y, -0.3);
     toque.userData.id = id;
-    const rot = tl.cartel(nombre, 0.54, -7.9, y, 0.4);
-    rot.center.set(0, 0.5); rot.userData.prio = 1; rot.userData.ancla = v3(x + 0.28, y, -0.45);
-    palancas[id] = { p, mat, color, luz, toque, rot, nombre, y };
+    const rot = nombre(n, XP + 0.4, y, 0);
+    rot.center.set(0, 0.5); rot.userData.ancla = v3(XP + 0.28, y, -0.45);
+    palancas[id] = { i, py: y + 0.17, color, tono: '', luz: '', ve: true, toque, rot, nombre: n, y };
   });
-  tl.caja(1.7, 0.16, 0.2, tl.mat({ color: COLOR.tierra }), -6.6, -2.95, CD.Z_MURO + 0.1); // barra de tierra, pegada al muro
-  tl.cartel('Tierra', 0.5, -6.6, -3.24, 0.4, { color: '#14632B' });
+  const rotTierra = nombre('Tierra', CD.X_BARRA, -3.2, 0, { color: '#14632B' });
 
   /* ---------- lo que solo aparece en las situaciones ---------- */
   // quien toca el hervidor: mira hacia el mesón y su mano llega a la carcasa
-  const persona = new THREE.Group(), ALTO = 2.75, GIRO = -0.85, cuerpo = figuraPersona({ quien: 'hombre', alto: ALTO }), tela = tl.mat({ vertexColors: true, roughness: 0.74 });
+  const persona = new THREE.Group(), ALTO = 2.75, GIRO = -0.85, quien = figuraPersona({ quien: 'hombre', alto: ALTO }), tela = tl.mat({ vertexColors: true, roughness: 0.74 });
   persona.position.set(4.12, -3.4, 0.86); persona.rotation.y = GIRO; tl.raiz.add(persona);
-  const brazo = (geo, l) => tl.malla(tl.guardar(geo), tela, l * cuerpo.hombro[0], cuerpo.hombro[1], 0, persona);
-  tl.malla(tl.guardar(cuerpo.cuerpo), tela, 0, 0, 0, persona); brazo(cuerpo.brazoD, 1).rotation.z = 0.08;
-  const estirado = brazo(cuerpo.brazoI, -1), alHervidor = v3(2.92, -1.5, 0.72).sub(persona.position).applyAxisAngle(v3(0, 1, 0), -GIRO).sub(estirado.position).normalize();
+  const brazo = (geo, l) => tl.malla(tl.guardar(geo), tela, l * quien.hombro[0], quien.hombro[1], 0, persona);
+  tl.malla(tl.guardar(quien.cuerpo), tela, 0, 0, 0, persona); brazo(quien.brazoD, 1).rotation.z = 0.08;
+  const estirado = brazo(quien.brazoI, -1), alHervidor = v3(2.92, -1.5, 0.72).sub(persona.position).applyAxisAngle(v3(0, 1, 0), -GIRO).sub(estirado.position).normalize();
   estirado.quaternion.setFromUnitVectors(v3(0, -1, 0), alHervidor);
   const rotPeligro = tl.cartel('⚠ Peligro', 0.62, 5.2, -2.45, 1.5, { color: '#FFFFFF', fondo: '#C8323C', borde: '#FFFFFF' });
   rotPeligro.userData.prio = 2;
@@ -315,7 +273,7 @@ export function escenaCasa(app, grupo) {
   rotFalla.userData.prio = 2;
   const rotCalor = tl.cartel('⚠ Cable caliente', 0.55, -0.9, 1.22, 0.9, { color: '#A4262E', fondo: '#FDECEC', borde: '#E5989B' });
   rotCalor.userData.prio = 2;
-  const rotLectura = tl.cartel('—', 0.66, -0.25, 4.42, 0.9, { color: '#17202E', fondo: '#FFFFFF', borde: '#1E6BFF' });
+  const rotLectura = tl.cartel('—', 0.6, 0.6, 4.4, 0.9, { color: '#17202E', fondo: '#FFFFFF', borde: '#1E6BFF' });
   rotLectura.userData.prio = 3;
 
   /* ---------- controles ---------- */
@@ -325,6 +283,9 @@ export function escenaCasa(app, grupo) {
   swDif.hidden = true;
   const bReparar = boton('Reparar la falla', () => reparar());
   bReparar.hidden = true;
+  // los nombres: apagados al entrar (la maqueta limpia); el botón los pone todos
+  const bNombres = boton('Mostrar nombres', () => { ver.todos = !ver.todos; bNombres.setAttribute('aria-pressed', String(ver.todos)); ponerTexto(bNombres, ver.todos ? 'Ocultar nombres' : 'Mostrar nombres'); app.despertar(400); }, '', 'Pone o quita el nombre de cada pieza, aparato y palanca');
+  bNombres.setAttribute('aria-pressed', 'false');
 
   /* ---------- la boleta (plegable) ---------- */
   const lista = h('div', { class: 'bo-lista' });
@@ -339,9 +300,9 @@ export function escenaCasa(app, grupo) {
     h('label', { class: 'ptxt' }, 'Precio por kWh ($, aproximado: cambie por el de su boleta)', precio), compara);
 
   app.panel.append(
-    texto(`En la casa los aparatos van en <b>paralelo</b> a ${VOLTAJE_CASA} V, repartidos en tres circuitos. Tóquelos para encenderlos o apagarlos; las palancas del tablero también se tocan.`),
+    texto(`En la casa los aparatos van en <b>paralelo</b> a ${VOLTAJE_CASA} V, repartidos en tres circuitos. Tóquelos para encenderlos o apagarlos; las palancas del tablero también se tocan. Cada nombre sale al pasar por encima, al tocar o al encender: con «Mostrar nombres» se ven todos.`),
     seccion('Situación guiada', selector, h('div', { 'data-dock': '' }, rep), swDif,
-      h('div', { class: 'acciones' }, bReparar, boton('Apagar todo', () => { soltarGuion(); ap.forEach((a) => { a.on = false; }); }))),
+      h('div', { class: 'acciones' }, bReparar, bNombres, boton('Apagar todo', () => { soltarGuion(); ap.forEach((a) => { a.on = false; }); }))),
     interruptor('Nombres de cables', false, (v) => verNombres(v)),
     texto('● encendido · ○ apagado. Cables: <span class="tb-c" style="--c:#E2AC00">alumbrado</span> <span class="tb-c" style="--c:#2F6BE0">enchufes</span> <span class="tb-c" style="--c:#EE7D1B">cocina y lavado</span> <span class="tb-c" style="--c:#2E9E4B">tierra</span>', 'suave'),
     plegable);
@@ -480,8 +441,11 @@ export function escenaCasa(app, grupo) {
 
   /* ---------- dibujar la vista ---------- */
   let ultima = null;
+  // un nombre se ve si están todos puestos, si el puntero está encima o si se acaba de tocar
+  const ver = { todos: false, bajo: null, tocado: null, hasta: 0 };
+  const seNombra = (id) => ver.todos || ver.bajo === id || (ver.tocado === id && st.t < ver.hasta);
   function dibujar(v, dt) {
-    ultima = v;
+    ultima = v; puntos.empezar();
     const I = amperes(v);
     const prendido = (id) => v.on.has(id) && conLuz(v, de(id).circ);
     const W = ap.reduce((s, a) => s + (prendido(a.id) ? a.w : 0), 0);
@@ -489,6 +453,7 @@ export function escenaCasa(app, grupo) {
       const enc = prendido(a.id);
       cosas[a.id].efecto(enc, st.t);
       tl.escribir(cosas[a.id].rot, `${enc ? '●' : '○'} ${a.c || a.n}`);
+      cosas[a.id].rot.visible = enc || seNombra(a.id) || seNombra(a.circ);
       mover(flujo[a.id], dt, enc ? (a.id === 'estufa' && v.corriendoCorto ? 18 : a.w / VOLTAJE_CASA) : 0);
     });
     // cables: con corriente en color vivo; sin corriente, pálidos; el que se pasa, rojo
@@ -531,17 +496,27 @@ export function escenaCasa(app, grupo) {
     // tablero 3D
     PALANCAS.forEach(([id]) => {
       const q = palancas[id], arriba = v.pal[id], salto = v.salto.has(id), sin = id === 'dif' && v.sinDif;
-      q.p.position.y += (q.y + (arriba ? 0.17 : -0.17) - q.p.position.y) * Math.min(1, dt * 16);
-      q.p.visible = !sin;
-      q.mat.color.set(salto ? '#E5262B' : q.color);
-      q.luz.color.set(sin ? '#9BA4B0' : arriba ? '#31C48D' : '#E5262B'); q.luz.emissive.copy(q.luz.color);
+      q.py += (q.y + (arriba ? 0.17 : -0.17) - q.py) * Math.min(1, dt * 16);
+      q.ve = !sin;
+      const tono = salto ? '#E5262B' : q.color, luz = sin ? '#9BA4B0' : arriba ? '#1FC47F' : '#E5262B';
+      if (q.tono !== tono) tenir(mangos, q.i, q.tono = tono);
+      if (q.luz !== luz) tenir(luces, q.i, q.luz = luz);
+      q.rot.visible = salto || sin || !arriba || seNombra(id);
       const t = sin ? 'Sin diferencial' : salto ? `⚠ ${q.nombre}` : q.nombre;
       if (q.rot.userData.texto !== t) {
-        q.rot.userData.extra = salto || sin ? { color: '#B4232B', borde: '#E5484D' } : {};
+        q.rot.userData.extra = salto || sin ? { color: '#B4232B', borde: '#D9737A' } : {};
         tl.escribir(q.rot, t);
       }
     });
-    tl.escribir(rotW, `Medidor: ${W.toLocaleString('es-CL')} W`);
+    const porId = PALANCAS.map(([id]) => palancas[id]);
+    mangos.poner((i) => (porId[i].ve ? [XP - 0.06, porId[i].py, -0.6, 1] : null));
+    luces.poner((i) => [XP + 0.195, porId[i].y + 0.24, -0.69, 0.065]);
+    puntos.listo();
+    rotPiezas.forEach((e) => { e.visible = ver.todos; });
+    rotTablero.visible = ver.todos; rotTierra.visible = ver.todos || v.tierraViva;
+    // con los nombres puestos son dos líneas: suben un poco, para no empujar los nombres del tablero en el celular
+    rotW.userData.alto = ver.todos ? 0.7 : NOMBRE + 0.04; rotW.position.y = MY + (ver.todos ? 0.32 : 0);
+    tl.escribir(rotW, `${ver.todos ? 'Medidor\n' : ''}${W.toLocaleString('es-CL')} W`);
     st.giro += dt * Math.min(9, W / 350);
     disco.rotation.y = st.giro;
 
@@ -663,13 +638,16 @@ export function escenaCasa(app, grupo) {
   boleta();
   dibujar(vistaLibre(), 0);
   fin.decir('Toque los aparatos para encenderlos. Junte el <b>hervidor</b>, el <b>microondas</b> y la <b>lavadora</b>, o elija una situación guiada.');
-  const todo = () => cajaDe(-9.3, -3.65, 8.85, 5.25, 0.8);
-  requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.1, 1), 1.02); });
+  // la casa llena la pantalla: la caja va justa a sus muros y a la cumbrera
+  const todo = () => new THREE.Box3(v3(CD.CASA_X[0] - 0.2, -3.66, -0.4), v3(CD.CASA_X[1] + 0.2, 5.42, 0.9));
+  requestAnimationFrame(() => { if (tl.raiz.parent) app.encuadrarLibre(todo(), v3(0, 0.1, 1), 1); });
 
   const blancos = () => [...Object.values(palancas).map((q) => q.toque), ...Object.values(cosas).map((c) => c.toque)];
   const tocado = (ray) => { const hit = ray.intersectObjects(blancos(), false)[0]; return hit ? hit.object.userData.id : null; };
   const cableTocado = (ray) => { const hit = ray.intersectObjects(mallasCable.filter((m) => m.visible), false)[0]; return hit ? hit : null; };
   let nombreHasta = 0, detras = false;
+  const lienzo = app.renderer.domElement, alSalir = () => { ver.bajo = null; app.despertar(200); };
+  lienzo.addEventListener('pointerleave', alSalir);
   // lo medido en la escena de verdad (no solo en los datos): el punto más bajo de cada aparato y el más alto de cada lámpara colgada
   const _caja = new THREE.Box3(), _b = new THREE.Box3();
   const medirAparato = (g) => {
@@ -690,10 +668,14 @@ export function escenaCasa(app, grupo) {
   };
   return {
     caja: todo,
-    alPasar: (ray) => tocado(ray) !== null || !!cableTocado(ray),
+    alPasar(ray) {
+      const id = tocado(ray);
+      if (id !== ver.bajo) { ver.bajo = id; app.despertar(200); }
+      return id !== null || cableTocado(ray) ? 'pointer' : false;
+    },
     alTocar(ray) {
       const id = tocado(ray);
-      if (id) { tocar(id); return; }
+      if (id) { tocar(id); ver.tocado = id; ver.hasta = st.t + 3.5; app.despertar(3800); return; }
       const hit = cableTocado(ray);
       if (hit) { tl.escribir(rotCable, NOMBRE_CABLE(hit.object.userData.cable)); rotCable.position.copy(hit.point).add(v3(0, 0.45, 0.4)); rotCable.visible = true; nombreHasta = st.t + 3.5; app.despertar(3800); }
     },
@@ -715,9 +697,9 @@ export function escenaCasa(app, grupo) {
       if (rotCable.visible && st.t > nombreHasta) rotCable.visible = false;
       // visto desde atrás, el muro del fondo se hace translúcido para ver cómo llegan los cables
       const ahora = app.camera.position.z < CD.Z_MURO - 0.3;
-      if (ahora !== detras) { detras = ahora; matsZona.forEach((m) => { m.transparent = ahora; m.opacity = ahora ? 0.28 : 1; m.depthWrite = !ahora; m.needsUpdate = true; }); }
+      if (ahora !== detras) { detras = ahora; Object.assign(matMuros, { transparent: ahora, opacity: ahora ? 0.28 : 1, depthWrite: !ahora, needsUpdate: true }); }
     },
-    salir() { tl.salir(); fin.quitar(); quitarPanelDer(app); P.dispose(); app.extra.casa = null; },
+    salir() { tl.salir(); fin.quitar(); quitarPanelDer(app); lienzo.removeEventListener('pointerleave', alSalir); app.extra.casa = null; },
   };
 }
 

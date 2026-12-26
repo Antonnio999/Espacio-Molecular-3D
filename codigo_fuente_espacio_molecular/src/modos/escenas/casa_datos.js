@@ -10,7 +10,10 @@ export const Y_BAJO_LOSA = 0.52;  // cara de abajo de esa losa (el techo del liv
 export const Y_CIELO = 3.78;      // cara de abajo del cielo (el techo del dormitorio y del lavadero)
 export const Y_MESON = -2.16;     // cara de arriba del mesón de la cocina
 export const Z_MURO = -1.1;       // cara de adelante del muro del fondo
-export const PROF = [-1.4, 1.4];  // de dónde a dónde llegan los pisos
+export const PROF = [-1.4, 1.15]; // de dónde a dónde llegan los pisos
+export const CASA_X = [-7.4, 8.6]; // de lado a lado
+// la entrada: el tablero con sus palancas, el medidor y la barra de tierra
+export const X_TABLERO = -5.93, X_PALANCA = -6.85, MEDIDOR = [-6.7, 3.05], X_BARRA = -6.15;
 export const SEPARA = 0.08;       // distancia entre cables que corren juntos
 
 /* ---------- aparatos: dónde está el grupo de cada uno y qué tan abajo le llega el cuerpo ---------- */
@@ -81,21 +84,21 @@ export const cable = (id) => CABLES.find((c) => c.id === id);
 
 /* ---------- lo que tiene que quedar apoyado ---------- */
 export const APOYOS = [
-  { id: 'suelo', arriba: Y_SUELO, x0: -9.25, x1: 8.75, z0: PROF[0], z1: PROF[1] },
+  { id: 'suelo', arriba: Y_SUELO, x0: -7.55, x1: 8.75, z0: PROF[0], z1: PROF[1] },
   { id: 'losa', arriba: Y_LOSA, x0: -4.4, x1: 8.6, z0: PROF[0], z1: PROF[1] },
   { id: 'meson', arriba: Y_MESON, x0: 1.8, x1: 6.1, z0: -0.95, z1: 0.55 },
-  { id: 'cielo', tipo: 'techo', abajo: Y_CIELO, x0: -9.2, x1: 8.7, z0: PROF[0], z1: PROF[1] },
+  { id: 'cielo', tipo: 'techo', abajo: Y_CIELO, x0: -7.5, x1: 8.7, z0: PROF[0], z1: PROF[1] },
   { id: 'techo_living', tipo: 'techo', abajo: Y_BAJO_LOSA, x0: -4.4, x1: 8.6, z0: PROF[0], z1: PROF[1] },
-  { id: 'muro_fondo', tipo: 'pared', eje: 'z', valor: Z_MURO, y0: Y_SUELO, y1: Y_CIELO, a0: -9.1, a1: 8.6 },
+  { id: 'muro_fondo', tipo: 'pared', eje: 'z', valor: Z_MURO, y0: Y_SUELO, y1: Y_CIELO, a0: CASA_X[0], a1: CASA_X[1] },
 ];
 const abajoDe = (id) => POS[id][1] + ABAJO_LOCAL[id];
 export const OBJETOS = [
   { id: 'inc', anclaje: 'techo', arriba: Y_CIELO, x: POS.inc[0], z: 0 },
   { id: 'led', anclaje: 'techo', arriba: Y_BAJO_LOSA, x: POS.led[0], z: 0 },
   ...['tv', 'estufa', 'hervidor', 'micro', 'refri', 'lavadora'].map((id) => ({ id, abajo: abajoDe(id), x: POS[id][0], z: 0 })),
-  { id: 'tablero', anclaje: 'pared', eje: 'z', cara: Z_MURO, x: -6.75, y: -0.32, z: Z_MURO },
-  { id: 'medidor', anclaje: 'pared', eje: 'z', cara: Z_MURO, x: -8.5, y: 3.12, z: Z_MURO },
-  { id: 'barra_tierra', anclaje: 'pared', eje: 'z', cara: Z_MURO, x: -6.6, y: -2.95, z: Z_MURO },
+  { id: 'tablero', anclaje: 'pared', eje: 'z', cara: Z_MURO, x: X_TABLERO, y: -0.32, z: Z_MURO },
+  { id: 'medidor', anclaje: 'pared', eje: 'z', cara: Z_MURO, x: MEDIDOR[0], y: MEDIDOR[1], z: Z_MURO },
+  { id: 'barra_tierra', anclaje: 'pared', eje: 'z', cara: Z_MURO, x: X_BARRA, y: -2.95, z: Z_MURO },
 ];
 
 /* ---------- revisión ---------- */

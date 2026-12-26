@@ -6,7 +6,7 @@ const PARTES = (process.env.R4 || 'circuito,casa,situaciones,boleta,giro,vistas'
 
 // dónde está cada cosa de la casa (casa.js)
 const APARATO = { inc: [-1.4, 2.4], led: [0.2, -0.45], tv: [-2.55, -2.15], estufa: [0.25, -2.65], hervidor: [2.7, -1.6], micro: [5, -1.65], refri: [7.45, -1.55], lavadora: [5, 1.5] };
-const PALANCA = { general: [-8.5, 1.5], dif: [-8.5, 0.6], luz: [-8.5, -0.3], enchufes: [-8.5, -1.2], cocina: [-8.5, -2.1] };
+const PALANCA = { general: [-6.85, 1.5], dif: [-6.85, 0.6], luz: [-6.85, -0.3], enchufes: [-6.85, -1.2], cocina: [-6.85, -2.1] }; // 1.4.1: el tablero quedó más cerca (la casa se ve más grande)
 const NOMBRE = { inc: 'Incandescente', led: 'LED', tv: 'Televisor', estufa: 'Estufa', hervidor: 'Hervidor', micro: 'Microondas', refri: 'Refrigerador', lavadora: 'Lavadora' };
 
 export async function correr(h) {
