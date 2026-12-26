@@ -125,8 +125,8 @@ export function spriteNotacion(A, Z, S, alto = 1.2, { carga = '', color = '#1720
   g0.font = fS; const wS = g0.measureText(S).width;
   g0.font = fN; const wQ = carga ? g0.measureText(carga).width + 6 : 0;
   const W = Math.ceil(28 + wN + 8 + wS + wQ + 28);
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');
+  cv.width = W * 2; cv.height = H * 2; // al doble: se mira de cerca
+  const g = cv.getContext('2d'); g.scale(2, 2);
   // sin caja: cada texto con su halo, en los colores de la paleta
   const letra = colorLetrero({ color }), numero = colorLetrero({ color: '#5B667A' });
   g.textBaseline = 'alphabetic'; g.lineJoin = 'round';

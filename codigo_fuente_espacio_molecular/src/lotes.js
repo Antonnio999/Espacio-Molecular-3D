@@ -5,6 +5,7 @@
 // su lugar, tamaño, giro y color se copian a unas pocas InstancedMesh, que dibujan cientos de piezas de una vez.
 import * as THREE from 'three';
 import { GEO } from './graficos.js';
+import { formaLisa } from './finas.js';
 
 export const CAPA_MOLDE = 1;
 export function molde(m) { m.layers.set(CAPA_MOLDE); m.userData.molde = true; return m; }
@@ -62,7 +63,9 @@ export function crearLotes(app, origen) {
     const e = o.matrixWorld.elements;
     const d = Math.hypot(e[12] - camara.x, e[13] - camara.y, e[14] - camara.z);
     let geo = o.geometry;
-    if (geo === GEO.esfera && Math.hypot(e[0], e[1], e[2]) * factor < RADIO_CHICO * d) geo = GEO.esferaB;
+    const radio = Math.hypot(e[0], e[1], e[2]) * factor / d; // en píxeles
+    if (geo === GEO.esfera && radio < RADIO_CHICO) geo = GEO.esferaB;
+    else geo = formaLisa(geo, radio); // de cerca, con más caras
     o.userData.dist = d;
     lote(geo, acabado(o.material), o.castShadow).piezas.push(o);
   }

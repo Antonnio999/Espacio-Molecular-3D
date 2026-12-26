@@ -236,6 +236,7 @@ function posCampo(c) {
   const ra = mundo.radio(c.a), rb = mundo.radio(c.b);
   const cerca = THREE.MathUtils.clamp(1 - (L - ra - rb) / 4, 0.1, 1);
   c.nube.position.copy(pa).lerp(pb, 0.5);
+  c.nube.material.uniforms.e1.value.set(pa.x, pa.y, pa.z, ra); c.nube.material.uniforms.e2.value.set(pb.x, pb.y, pb.z, rb);
   c.nube.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d);
   c.nube.scale.set(L * 0.5, 0.18 + 0.22 * cerca, 0.18 + 0.22 * cerca);
   c.nube.material.uniforms.a.value = 0.12 + 0.5 * cerca;

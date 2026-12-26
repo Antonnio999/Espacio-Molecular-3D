@@ -1,0 +1,67 @@
+// Nitidez al acercar (1.4.1): lo que se ve grande en la pantalla se dibuja con más detalle y, al alejarse, vuelve a lo normal.
+//   · textos y símbolos (graficos.js): su textura se rehace 2, 4 u 8 veces más densa
+//   · esferas, cilindros y conos: se cambian por los mismos con más caras (finas.js)
+// Solo toca lo que está a la vista y de a poco, para que acercarse no dé tirones. Los moldes eligen su forma en lotes.js.
+import * as THREE from 'three';
+import { densificar } from './graficos.js';
+import { formaLisa, radioDe } from './finas.js';
+import { densidad } from './acercar_calc.js';
+import { LIVIANO } from './dispositivo.js';
+
+const CADA = 0.12, POR_VEZ = 3, TOPE = LIVIANO ? 4 : 8, ANCHO = LIVIANO ? 1024 : 2048; // segundos entre repasos; textos que se rehacen en cada uno; tope de la textura
+const _p = new THREE.Vector3();
+
+export function crearNitidez(app) {
+  const { scene, camera, renderer } = app;
+  let falta = 0, factor = 1, cupo = 0, pendiente = false;
+  const cam = new THREE.Vector3();
+  // radio en píxeles; 0 si la cámara está dentro (un cielo, un domo)
+  const enPantalla = (p, r) => { const d = p.distanceTo(cam); return d > r ? r * factor / d : 0; };
+  function revisar(o) {
+    if (o.isSprite) {
+      const u = o.userData;
+      if (!u.opt) return;
+      const e = o.matrixWorld.elements;
+      _p.set(e[12], e[13], e[14]).applyMatrix4(camera.matrixWorldInverse);
+      const prof = -_p.z;
+      if (prof <= camera.near) return;
+      const letra = Math.hypot(e[4], e[5], e[6]) * factor / prof * (u.letra || 1); // píxeles reales que mide el alto de la letra
+      _p.applyMatrix4(camera.projectionMatrix);
+      const seVe = Math.abs(_p.x) < 1.25 && Math.abs(_p.y) < 1.25 && o.material.opacity > 0.05;
+      const ahora = u.dens || 1;
+      let d = seVe ? densidad(letra, u.tam, ahora, TOPE) : 1;
+      while (d > 1 && o.material.map.image.width / ahora * d > ANCHO) d /= 2;
+      if (d === ahora) return;
+      if (cupo <= 0) { pendiente = true; return; }
+      cupo--; densificar(o, d);
+      return;
+    }
+    if (!o.isMesh || o.userData.molde || o.userData.derivado) return;
+    const radio = radioDe(o.geometry);
+    if (!radio || o.material.flatShading) return; // sin forma redonda, o de caras planas a propósito
+    const e = o.matrixWorld.elements, propia = Math.hypot(e[0], e[1], e[2]) * radio;
+    let px = 0;
+    if (o.isInstancedMesh) {
+      if (o.count > 1000) return;
+      const A = o.instanceMatrix.array; // la copia que se ve más grande
+      for (let i = 0; i < o.count; i++) {
+        const j = i * 16, k = Math.hypot(A[j], A[j + 1], A[j + 2]);
+        if (k > 1e-3) px = Math.max(px, enPantalla(_p.set(A[j + 12], A[j + 13], A[j + 14]).applyMatrix4(o.matrixWorld), propia * k));
+      }
+    } else px = enPantalla(_p.set(e[12], e[13], e[14]), propia);
+    const g = formaLisa(o.geometry, px, o.isInstancedMesh ? o.count : 1);
+    if (g !== o.geometry) o.geometry = g;
+  }
+  return {
+    actualizar(dt) {
+      falta -= dt;
+      if (falta > 0) return;
+      falta = CADA;
+      factor = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; // píxeles por unidad a distancia 1
+      cam.setFromMatrixPosition(camera.matrixWorld);
+      cupo = POR_VEZ; pendiente = false;
+      scene.traverseVisible(revisar);
+      if (pendiente) app.despertar(); // quedaron textos por afinar: sigue en el próximo repaso aunque nada se mueva
+    },
+  };
+}

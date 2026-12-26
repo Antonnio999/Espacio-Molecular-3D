@@ -9,6 +9,7 @@ import {
   lineaPuntos, ponerLineaPuntos, estiloSimbolo,
 } from './graficos.js';
 import { cargaTexto, formulaHTML, num, sub } from './ui.js';
+import { achicaSimbolo } from './acercar_calc.js';
 import { crearLotes, molde } from './lotes.js';
 
 export const LIMITE = 45;
@@ -24,9 +25,10 @@ const otro = (e, a) => (e.a === a ? e.b : e.a);
 // Nube que muestra la atracción entre dos átomos: más densa al centro y suave en los bordes
 export function matFuerza(color) {
   return new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Color(color) }, a: { value: 0.5 } },
-    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 c; uniform float a; varying vec3 vN; varying vec3 vV; void main(){ float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(c, pow(f, 1.7) * a); }',
+    // e1, e2: los dos átomos (centro y radio). La nube se desvanece al llegar a ellos: sin eso, de cerca se veía el corte recto donde entra en la esfera
+    uniforms: { c: { value: new THREE.Color(color) }, a: { value: 0.5 }, e1: { value: new THREE.Vector4() }, e2: { value: new THREE.Vector4() } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 c; uniform float a; uniform vec4 e1; uniform vec4 e2; varying vec3 vN; varying vec3 vV; varying vec3 vP; float borde(vec4 e){ return e.w > 0.0 ? smoothstep(0.0, 0.45 * e.w, distance(vP, e.xyz) - e.w) : 1.0; } void main(){ float f = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(c, pow(f, 1.7) * a * borde(e1) * borde(e2)); }',
     transparent: true, depthWrite: false,
   });
 }
@@ -612,6 +614,7 @@ export class Mundo {
       else corr = esMetal(e.a.s) ? 0.12 : -0.12;
       const c = pa.clone().lerp(pb, 0.5 + corr);
       e.nube.position.copy(c);
+      e.nube.material.uniforms.e1.value.set(pa.x, pa.y, pa.z, this.radio(e.a)); e.nube.material.uniforms.e2.value.set(pb.x, pb.y, pb.z, this.radio(e.b));
       e.nube.quaternion.setFromUnitVectors(_w.set(1, 0, 0), dir);
       const grosor = e.t === 'ion' ? 0.5 : 0.3 + 0.06 * e.o;
       e.nube.scale.set(L * 0.5 + 0.12, grosor, grosor);
@@ -802,7 +805,7 @@ export class Mundo {
       if (a.lab.visible) {
         _d.subVectors(cam.position, a.p).normalize();
         a.lab.position.copy(a.p).addScaledVector(_d, r * 1.15 + 0.02);
-        const alto = Math.max(0.3, Math.min(0.8, r * 1.2));
+        const alto = Math.max(0.3, Math.min(0.8, r * 1.2)) * achicaSimbolo(cam.position.distanceTo(a.p), r, 1.15 + 0.02 / r);
         const asp = a.lab.material.map.userData.aspecto || 1;
         a.lab.scale.set(alto * asp, alto, 1);
       }

@@ -27,6 +27,9 @@ import { crearAmbiente } from './ambiente.js';
 import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plataforma.js';
 import { rotularAtajos } from './atajos.js';
 import { iniciarGestos } from './gestos.js';
+import { iniciarAcercar } from './acercar.js';
+import { minimoDe } from './acercar_calc.js';
+import { crearNitidez } from './nitidez.js';
 import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
 import { crearEfimeros } from './efimeros.js';
 import { sesion } from './sesion.js';
@@ -38,9 +41,11 @@ const lienzo = document.getElementById('lienzo');
 // en celulares y pantallas de alta densidad el suavizado de bordes cuesta mucho y casi no se nota
 const DPR = window.devicePixelRatio || 1;
 const renderer = new THREE.WebGLRenderer({ antialias: !LIVIANO && DPR < 2, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-// Pantalla Retina de un Mac: hasta 2. Si caen los cuadros por segundo, el detector de calidad (app.calidad) baja la nitidez de a poco (pasa por 1,5)
-const TOPE_DPR = MOVIL ? 1.5 : MAC ? 2 : 1.75;
-renderer.setPixelRatio(SOFTWARE ? 0.75 : Math.min(DPR, TOPE_DPR));
+// Pantallas de alta densidad: hasta 2 en computador y 1,5 en celular, sin pasar de unos 6,5 millones de píxeles por cuadro (en un 4K a pantalla
+// completa queda en 1,77). Si caen los cuadros por segundo, el detector de calidad (app.calidad) baja la nitidez de a poco (pasa por 1,5)
+const TOPE_DPR = MOVIL ? 1.5 : 2, PIXELES = 6.5e6;
+const topeAuto = () => Math.min(DPR, TOPE_DPR, MAC ? 2 : Math.max(1, Math.sqrt(PIXELES / Math.max(1, innerWidth * innerHeight))));
+renderer.setPixelRatio(SOFTWARE ? 0.75 : topeAuto());
 if (TACTIL) document.documentElement.classList.add('tactil');
 const SIN_TARJETA = SOFTWARE;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -82,10 +87,10 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.rotateSpeed = 0.75;
-controls.zoomSpeed = 0.8;
+controls.zoomSpeed = MAC ? 0.8 : 1; // (el pellizco del Mac trae su propia medida: gestos.js)
 controls.screenSpacePanning = true;
 controls.zoomToCursor = true;
-controls.minDistance = 1.2;
+controls.minDistance = 0.6; // se ajusta al tamaño de cada escena (seguirVista) y se cuenta desde lo que se apunta (acercar.js)
 controls.maxDistance = 120;
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -169,13 +174,15 @@ app.calidad = {
   poner(m) {
     this.modo = m;
     const tope = MOVIL ? 1.5 : 2;
-    this.max = m === 'alta' ? Math.min(DPR, tope) : m === 'media' ? Math.min(DPR, 1.25) : m === 'baja' ? Math.min(DPR, 1) * 0.75 : SOFTWARE ? Math.min(DPR, 1) * 0.85 : Math.min(DPR, TOPE_DPR);
+    this.max = m === 'alta' ? Math.min(DPR, tope) : m === 'media' ? Math.min(DPR, 1.25) : m === 'baja' ? Math.min(DPR, 1) * 0.75 : SOFTWARE ? Math.min(DPR, 1) * 0.85 : topeAuto();
     // en automático nunca baja tanto que se vea borroso (salvo sin tarjeta de video, donde la fluidez manda)
     this.min = m === 'auto' ? Math.min(this.max, SOFTWARE ? 0.5 : MOVIL ? 0.65 : 0.8) : this.max;
     this.sinMejora = false;
     this.fijar(this.max);
     this.reiniciar();
   },
+  // con otro tamaño de ventana cambia el tope de píxeles
+  alMedir() { if (this.modo === 'auto' && !SOFTWARE && this.actual && Math.abs(topeAuto() - this.max) > 0.02) this.poner('auto'); },
   fijar(v) { v = Math.round(v * 100) / 100; if (v !== this.actual) { this.actual = v; renderer.setPixelRatio(v); } },
   // en reposo no se dibuja: esos cuadros no sirven para saber qué tan rápido es el equipo
   pausa() { this.ints = []; this.acum = 0; this.prev = null; },
@@ -244,6 +251,8 @@ app.prepararDibujo = () => {
 
 app.interaccion = new Interaccion(app);
 app.letreros = crearLetreros(app);
+app.nitidez = crearNitidez(app);
+iniciarAcercar(app);
 // zona de arriba al centro: los selectores principales de cada sección. La guía y los avisos van sobre la barra (anuncio)
 app.centro = $('arribaCentro');
 app.anuncio = crearAnuncios(app);
@@ -483,6 +492,7 @@ $('btnCentrar').addEventListener('click', () => {
   app.encuadrar(m && m.caja ? m.caja(app) : null, app.giro ? app.giro.dir : undefined);
 });
 const zoom = (k) => {
+  if (k < 1) app.alAcercar();
   const d = camera.position.clone().sub(controls.target);
   const L = THREE.MathUtils.clamp(d.length() * k, controls.minDistance, controls.maxDistance);
   app.irA(controls.target.clone(), L, d, 0.3);
@@ -605,6 +615,7 @@ function moverCamara(dt) {
   const z = (teclasMov.has('+') ? -1 : 0) + (teclasMov.has('-') ? 1 : 0);
   velZoom += (z * 1.1 - velZoom) * (1 - Math.exp(-dt * 7));
   if (Math.abs(velZoom) > 1e-3) {
+    if (z < 0) app.alAcercar();
     paso.copy(camera.position).sub(controls.target);
     const L = THREE.MathUtils.clamp(paso.length() * Math.exp(velZoom * dt), controls.minDistance, controls.maxDistance);
     camera.position.copy(controls.target).add(paso.setLength(L));
@@ -621,7 +632,7 @@ function seguirVista(dt) {
   if (p.distanceTo(v.pos) + t.distanceTo(v.mira) > 2e-4 * lejos) { v.pos.copy(p); v.mira.copy(t); v.quieta = 0; } else v.quieta += dt;
   if (anim) { v.movida = !!anim.propia; v.casa = false; return; }
   if (v.movida) return;
-  if (!v.casa) { v.casa = true; v.pos0.copy(p); v.mira0.copy(t); v.lejos = lejos; }
+  if (!v.casa) { v.casa = true; v.pos0.copy(p); v.mira0.copy(t); v.lejos = lejos; controls.minDistance = minimoDe(lejos); }
   else if (p.distanceTo(v.pos0) + t.distanceTo(v.mira0) > 0.01 * lejos) v.movida = true;
 }
 const pasoDocente = (d) => { if (app.modoId === 'inicio') app.pasoRuta(d); else app.momentos.paso(d); };
@@ -795,7 +806,7 @@ function ajustar(suave = false) {
   marco.medir(); // antes de medir la zona libre
   medirLienzo(); vista.n++;
   // cambiar el tamaño borra la imagen (y se veía un parpadeo): solo si de verdad cambió
-  if (medida !== `${w}x${hh}`) { medida = `${w}x${hh}`; renderer.setSize(w, hh, false); }
+  if (medida !== `${w}x${hh}`) { medida = `${w}x${hh}`; renderer.setSize(w, hh, false); app.calidad.alMedir(); }
   app.despertar(0);
   camera.aspect = w / hh;
   // en pantallas angostas (celular vertical) se abre el ángulo de visión para que a lo ancho se vea lo mismo que en un computador
@@ -893,6 +904,7 @@ function cuadro() {
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
+  app.nitidez.actualizar(crudo);
   luz.seguir();
   if (!dibujar) return;
   // si nada cambió, no se vuelve a dibujar (la pantalla conserva la imagen anterior)

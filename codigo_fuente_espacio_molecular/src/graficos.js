@@ -5,6 +5,7 @@ import { LIVIANO as MOVIL, MODESTO } from './dispositivo.js';
 import { TEMA3D } from './temas.js';
 import { estiloLetrero, brillo } from './letreros_color.js';
 import { deAtomo } from './arte3d.js';
+import { achicaSimbolo } from './acercar_calc.js';
 
 // en celulares y equipos modestos las esferas y cilindros tienen menos caras (se ven casi igual y se dibujan más rápido)
 export const GEO = {
@@ -14,6 +15,31 @@ export const GEO = {
   cono: new THREE.ConeGeometry(1, 1, MOVIL ? 20 : 32),
   toro: new THREE.TorusGeometry(1, 0.012, 8, 128),
 };
+
+// Las mismas formas con más caras, para lo que se ve grande de cerca (se hacen la primera vez que hacen falta).
+// Cada escalón: [desde qué radio en píxeles reales, cómo se hace]. Con ellos el borde se aparta menos de medio píxel de la curva.
+const casquete = (a, b) => () => new THREE.SphereGeometry(1, a, b), tubo = (n) => () => new THREE.CylinderGeometry(1, 1, 1, n, 1), punta = (n) => () => new THREE.ConeGeometry(1, 1, n);
+const FINAS = [
+  [GEO.esfera, MOVIL ? [[40, casquete(48, 34)], [170, casquete(80, 56)]] : [[80, casquete(68, 48)], [300, casquete(128, 90)]]],
+  [GEO.esferaB, MOVIL ? [[24, casquete(32, 22)], [90, casquete(64, 44)]] : [[28, casquete(40, 28)], [120, casquete(80, 56)]]],
+  [GEO.cil, [[40, tubo(MOVIL ? 40 : 64)]]],
+  [GEO.cono, [[60, punta(MOVIL ? 48 : 80)]]],
+].map(([base, pasos]) => ({ base, pasos: pasos.map(([desde, hacer]) => ({ desde, hacer, geo: null })) }));
+const familias = new Map(FINAS.map((f) => [f.base, f])); // forma (normal o fina) → su familia
+export const familiaDe = (geo) => familias.get(geo);
+// la forma que corresponde a este radio en la pantalla, sin pasar de `caras`. Para volver a una más simple se le pide achicarse un poco más (15 %)
+export function formaPara(geo, radioPx, caras = Infinity) {
+  const f = familias.get(geo);
+  if (!f) return geo;
+  let g = f.base;
+  for (const p of f.pasos) {
+    if (radioPx < p.desde * (p.geo === geo ? 0.85 : 1)) break;
+    if (!p.geo) { p.geo = p.hacer(); familias.set(p.geo, f); }
+    if (p.geo.index.count / 3 > caras) break;
+    g = p.geo;
+  }
+  return g;
+}
 
 // los materiales de estas dos cachés los usan muchas piezas a la vez: ninguna escena los suelta al salir (liberarGrupo)
 const comunes = new WeakSet();
@@ -58,13 +84,14 @@ export const colorLetrero = (opt) => estiloLetrero(opt, tema3d);
 // `fondo` y `borde` no se pintan: marcan que es un letrero y de qué color va la letra. Solo `cara: true` (la pantalla
 // de una balanza, que es parte del objeto) conserva su fondo.
 const HALO = 0.24; // grosor del trazo respecto del tamaño de la letra: la mitad queda por fuera
-const cacheTex = new Map();
+const cacheTex = new Map(), cacheDens = new Map(); // los afinados (nitidez.js) ocupan más memoria: van aparte y se guardan pocos
 export function texTexto(texto, opt = {}) {
-  const { fondo = null, peso = 900, tam = 64, padding = 14, fijo = false, cara = false } = opt;
+  const { fondo = null, peso = 900, tam = 64, padding = 14, fijo = false, cara = false, dens = 1 } = opt; // dens: ver nitidez.js
   const { color, halo } = cara ? { color: opt.color, halo: null } : colorLetrero(opt);
-  const k = [temaId, texto, color, halo, cara && fondo, peso, tam, padding, fijo].join('|');
-  if (cacheTex.has(k)) { const t = cacheTex.get(k); cacheTex.delete(k); cacheTex.set(k, t); return t; }
-  if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
+  const k = [temaId, texto, color, halo, cara && fondo, peso, tam, padding, fijo, dens].join('|');
+  const cache = dens > 1 ? cacheDens : cacheTex;
+  if (cache.has(k)) { const t = cache.get(k); cache.delete(k); cache.set(k, t); return t; }
+  if (dens > 1) { if (cache.size >= (MOVIL ? 10 : 28)) { const [kk, t] = cache.entries().next().value; t.dispose(); cache.delete(kk); } } else if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
     let i = 0;
     for (const [kk, t] of cacheTex) { if (i++ >= (MOVIL ? 50 : 110)) break; t.dispose(); cacheTex.delete(kk); }
   }
@@ -78,18 +105,20 @@ export function texTexto(texto, opt = {}) {
   const conCaja = paso * lineas.length + padding, suelto = !fijo && !cara;
   const margen = suelto ? Math.ceil(trazo / 2) + 1 : padding;
   const hgt = suelto ? paso * (lineas.length - 1) + Math.ceil(tam * 1.22) + margen * 2 : conCaja;
-  cv.width = Math.max(8, Math.ceil(Math.max(...lineas.map((l) => g.measureText(l).width))) + margen * 2); cv.height = hgt;
+  const ancho = Math.max(8, Math.ceil(Math.max(...lineas.map((l) => g.measureText(l).width))) + margen * 2);
+  cv.width = ancho * dens; cv.height = hgt * dens;
+  g.scale(dens, dens); // más denso: el mismo dibujo con más píxeles
   g.font = fuente; g.textAlign = 'center'; g.textBaseline = 'middle';
   if (suelto) {
     // fondo del color del halo, casi transparente (no se ve): sin esto, al achicar el texto el borde se mezcla con el
     // negro de los píxeles vacíos y queda una sombra gris alrededor
-    g.globalAlpha = 0.005; g.fillStyle = halo; g.fillRect(0, 0, cv.width, hgt); g.globalAlpha = 1;
+    g.globalAlpha = 0.005; g.fillStyle = halo; g.fillRect(0, 0, ancho, hgt); g.globalAlpha = 1;
   }
   if (cara) {
     g.fillStyle = fondo;
-    g.beginPath(); if (g.roundRect) g.roundRect(0, 0, cv.width, hgt, tam * 0.16); else g.rect(0, 0, cv.width, hgt); g.fill();
+    g.beginPath(); if (g.roundRect) g.roundRect(0, 0, ancho, hgt, tam * 0.16); else g.rect(0, 0, ancho, hgt); g.fill();
   }
-  const cadaLinea = (dibujar) => lineas.forEach((l, i) => dibujar(l, cv.width / 2, hgt / 2 + tam * 0.04 + (i - (lineas.length - 1) / 2) * paso));
+  const cadaLinea = (dibujar) => lineas.forEach((l, i) => dibujar(l, ancho / 2, hgt / 2 + tam * 0.04 + (i - (lineas.length - 1) / 2) * paso));
   // primero todos los halos: el de una línea no alcanza a tapar las letras de la otra
   if (halo) { g.lineWidth = trazo; g.strokeStyle = halo; g.lineJoin = 'round'; cadaLinea((l, x, y) => g.strokeText(l, x, y)); }
   g.fillStyle = color; cadaLinea((l, x, y) => g.fillText(l, x, y));
@@ -97,16 +126,22 @@ export function texTexto(texto, opt = {}) {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   // orilla: lo que ocupa el halo a cada lado, en altos
   // cuerpo: cuánto mide respecto del mismo letrero con caja. Al aplicarlo a la escala, la letra conserva su tamaño
-  t.userData = { aspecto: cv.width / hgt, lineas: lineas.length, tam, cuerpo: hgt / conCaja, orilla: suelto ? margen / hgt : 0 };
-  cacheTex.set(k, t);
+  t.userData = { aspecto: ancho / hgt, lineas: lineas.length, tam, letra: tam / hgt, cuerpo: hgt / conCaja, orilla: suelto ? margen / hgt : 0 };
+  cache.set(k, t);
   return t;
 }
-export function limpiarTexturasTexto() { cacheTex.forEach(t => t.dispose()); cacheTex.clear(); }
+export function limpiarTexturasTexto() { for (const c of [cacheTex, cacheDens]) { c.forEach(t => t.dispose()); c.clear(); } }
 
-function medidas(s, t, texto) {
-  const { aspecto, cuerpo, lineas, orilla } = t.userData, alto = s.userData.alto * cuerpo;
+function medidas(s, t, texto, opt) {
+  const { aspecto, cuerpo, lineas, orilla, letra, tam } = t.userData, alto = s.userData.alto * cuerpo;
   s.scale.set(alto * aspecto, alto, 1);
-  Object.assign(s.userData, { lineas, cuerpo, orilla, dice: String(texto) });
+  Object.assign(s.userData, { lineas, cuerpo, orilla, letra, tam, opt, dice: String(texto) });
+}
+// el mismo texto con su textura d veces más densa (o de vuelta a lo normal): no cambia de tamaño ni de lugar
+export function densificar(s, d) {
+  const antes = s.material.map, t = texTexto(s.userData.dice, { ...s.userData.opt, dens: d });
+  t.anisotropy = antes.anisotropy;
+  s.userData.dens = d; s.material.map = t;
 }
 export function spriteTexto(texto, alto = 0.5, opt = {}) {
   const t = texTexto(texto, opt);
@@ -115,15 +150,15 @@ export function spriteTexto(texto, alto = 0.5, opt = {}) {
   const s = new THREE.Sprite(m);
   s.renderOrder = opt.orden ?? 5;
   s.userData.alto = alto;
-  medidas(s, t, texto);
+  medidas(s, t, texto, opt);
   // “letrero” = texto informativo (no el símbolo pegado a un átomo): entra en los niveles Todos / Al pasar / Ninguno
   s.userData.letrero = !!opt.fondo || String(texto).length > 3;
   return s;
 }
 export function cambiarTexto(s, texto, opt = {}) {
-  const t = texTexto(texto, opt);
+  const d = s.userData.dens || 1, t = texTexto(texto, d > 1 ? { ...opt, dens: d } : opt); // si estaba afinado, el nuevo también
   s.material.map = t; s.material.needsUpdate = true;
-  medidas(s, t, texto);
+  medidas(s, t, texto, opt);
 }
 // símbolo pintado sobre un átomo: blanco con borde oscuro, y al revés en los átomos muy claros (como el hidrógeno)
 export function estiloSimbolo(color) {
@@ -146,9 +181,11 @@ export function alFrente(s, holgura = 1.06) {
     const p = s.parent;
     if (!p) return;
     _c.setFromMatrixPosition(p.matrixWorld);
-    _d.setFromMatrixPosition(cam.matrixWorld).sub(_c).normalize();
-    _c.addScaledVector(_d, p.getWorldScale(_e).x * holgura);
+    _d.setFromMatrixPosition(cam.matrixWorld).sub(_c);
+    const lejos = _d.length(), r = p.getWorldScale(_e).x, k = achicaSimbolo(lejos, r, holgura);
+    _c.addScaledVector(_d, r * holgura / lejos);
     s.matrixWorld.setPosition(_c);
+    if (k < 1) { const e = s.matrixWorld.elements; for (let i = 0; i < 8; i++) e[i] *= k; } // de muy cerca no crece más que su esfera
   };
   return s;
 }

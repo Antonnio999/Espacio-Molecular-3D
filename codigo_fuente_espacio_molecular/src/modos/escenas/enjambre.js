@@ -5,6 +5,7 @@ import { GEO } from '../../graficos.js';
 import { LIVIANO } from '../../dispositivo.js';
 import { deAtomo } from '../../arte3d.js';
 import { unir } from '../../paisaje.js';
+import { conReceta } from '../../finas.js';
 import { molecula } from './reac_comun.js';
 import { texturaSuave } from './util.js';
 import { copias } from '../../piezas.js'; // n copias de una forma en una sola malla
@@ -15,10 +16,16 @@ const CHICA = { esfera: new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ?
 export const ESFERA_MINI = new THREE.SphereGeometry(1, 10, 7);
 /** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material. sencilla: con menos caras */
 export function enUna(modelo, sencilla = false, esfera = CHICA.esfera) {
-  const forma = (g) => (g === GEO.esfera ? (sencilla ? esfera : GEO.esferaB) : sencilla && g === GEO.cil ? CHICA.cil : g);
-  const piezas = []; modelo.updateMatrixWorld(true);
-  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ geo: forma(o.geometry).clone().applyMatrix4(o.matrixWorld), tono: `#${o.material.color.getHexString()}` }); });
-  return unir(piezas);
+  const bola = sencilla ? esfera : GEO.esferaB, piezas = []; modelo.updateMatrixWorld(true);
+  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ g: o.geometry, M: o.matrixWorld.clone(), tono: `#${o.material.color.getHexString()}` }); });
+  const armar = (esf, cil) => unir(piezas.map(({ g, M, tono }) => ({ geo: (g === GEO.esfera ? esf : cil && g === GEO.cil ? cil : g).clone().applyMatrix4(M), tono })));
+  const una = armar(bola, sencilla && CHICA.cil), esferas = piezas.filter((p) => p.g === GEO.esfera);
+  if (!esferas.length) return una;
+  // de cerca se rehace con más caras (finas.js)
+  return conReceta(una, { lados: bola.parameters.widthSegments, radio: Math.max(...esferas.map((p) => p.M.getMaxScaleOnAxis())), esferas: esferas.length, hacer(n) {
+    const e = new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), c = new THREE.CylinderGeometry(1, 1, 1, Math.max(12, Math.round(n * 0.6)), 1), g = armar(e, c);
+    e.dispose(); c.dispose(); return g;
+  } });
 }
 // el acabado de los átomos, para una forma que ya trae sus colores
 export const matAtomos = (guardar) => guardar(deAtomo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.02, envMapIntensity: 0.9 })));
