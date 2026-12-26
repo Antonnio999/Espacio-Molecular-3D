@@ -25,6 +25,8 @@ import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
 import * as H from '../../src/personas.js';
 import * as Z from '../../src/altiplano.js';
+import * as G from '../../src/modos/escenas/tierra_piezas.js';
+import { lugarCifras, alturaBarra, cifraPct } from '../../src/modos/escenas/tierra_vida.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
@@ -210,6 +212,27 @@ for (const f of ['paisaje.js', 'altiplano.js']) ok(!/e5484d/i.test(readFileSync(
   const bola = new THREE.Group(); bola.add(new THREE.Mesh(GEO.esfera, new THREE.MeshBasicMaterial({ color: '#00ff00' })));
   const [fina, simple] = [enUna(bola), enUna(bola, true)]; fina.computeBoundingBox(); simple.computeBoundingBox();
   ok(F.triangulos(simple) <= F.triangulos(fina) / 2 && Math.abs(simple.boundingBox.max.y - fina.boundingBox.max.y) < 1e-6, 'el modelo sencillo conserva el tamaño con la mitad de las caras');
+}
+
+/* ---------- 6b. La Tierra y los seres vivos: los tres trozos y las cifras de las barras ---------- */
+for (const f of [true, false]) {
+  const K = F.crearPaisaje({ ambiente: { t: 0 } }), c = new THREE.Group(); c.add(new THREE.Mesh(G.corteza(f), new THREE.MeshBasicMaterial()));
+  for (const [n, o, pc, cel] of [['corteza', c, 8500, 2400], ['agua', G.mar(K, f).g, 9400, 4100], ['aire', G.cielo(K, f).g, 10900, 5500]]) {
+    let t = 0, malas = 0; o.traverse((q) => { if (q.isMesh) { t += F.triangulos(q.geometry); if (q.geometry.attributes.position.array.some((x) => !Number.isFinite(x))) malas++; } }); const b = new THREE.Box3().setFromObject(o), m = b.getSize(new THREE.Vector3());
+    ok(t <= (f ? pc : cel) && !malas, `${n}${f ? '' : ' (celular)'}: ${Math.round(t)} triángulos, sin números rotos`);
+    ok(Math.abs(b.min.y) < 0.06 && m.x < G.ANCHO + 0.25 && m.z < G.FONDO + 0.25 && m.y > G.ALTO - 0.3 && m.y < G.ALTO + 0.3, `${n}: mide lo mismo que los otros (${m.x.toFixed(2)} × ${m.z.toFixed(2)} × ${m.y.toFixed(2)})`);
+  }
+  K.dispose();
+}
+{
+  const V = [0, 0.04, 0.3, 1.5, 3, 5.2], alto = 0.6, anchos = [1.1, 1.1]; let pisa = 0, tapa = 0;
+  for (const a of V) for (const b of V) for (const juntas of [false, true]) {
+    const { y, dx } = lugarCifras([a, b], { alto, anchos, juntas });
+    if (Math.abs(y[0] - y[1]) < alto - 1e-6 && dx[1] - dx[0] < 1.1 - 1e-6) pisa++;
+    if (y[0] - alto / 2 < -2.5 + a - 1e-6 || y[1] - alto / 2 < -2.5 + b - 1e-6) tapa++;
+  }
+  ok(!pisa && !tapa, `las cifras de una pareja no se pisan ni tapan su barra (${pisa} y ${tapa} de ${V.length ** 2 * 2})`);
+  ok(Math.abs(alturaBarra(80) - 80 * alturaBarra(1)) < 1e-9 && cifraPct(0) === '0 %' && cifraPct(0.02) === '<0,1 %' && cifraPct(9.5) === '9,5 %' && cifraPct(65) === '65 %', 'el alto de una barra es proporcional a su porcentaje y su cifra se escribe con coma');
 }
 
 /* ---------- 7. los instrumentos del laboratorio ---------- */

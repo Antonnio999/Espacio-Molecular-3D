@@ -32,7 +32,7 @@ const DIORAMAS = [
   ['invernadero', 'cotidianas-atmosfera', []], ['invernadero-doble', 'cotidianas-atmosfera', ['El doble', { ms: 600 }]], ['lluvia', 'cotidianas-atmosfera', ['Lluvia ácida', { t: 9 }]], ['lluvia-fin', 'cotidianas-atmosfera', ['Lluvia ácida', { t: 10.5 }]],
   ['esmog', 'cotidianas-atmosfera', ['Esmog', { ms: 2600 }]], ['esmog-verano', 'cotidianas-atmosfera', ['Esmog', 'Verano', { ms: 2600 }]],
   ['carbono', 'vida-carbono', []], ['carbono-quema', 'vida-carbono', [{ t: 19.5 }]], ['carbono-aire', 'vida-carbono', ['El aire cambia', { t: 10 }]], ['nitrogeno', 'vida-nitrogeno', []], ['nitrogeno-mitad', 'vida-nitrogeno', [{ t: 6 }]],
-  ['tierra', 'vida-tierra', []], ['tierra-oceano', 'vida-tierra', ['Océano']], ['tierra-aire', 'vida-tierra', ['Aire']],
+  ['tierra', 'vida-tierra', []], ['tierra-oceano', 'vida-tierra', ['Agua']], ['tierra-aire', 'vida-tierra', ['Aire']],
   ['traza', 'vida-traza', []], ['recursos', 'vida-recursos', []],
   ['riesgos-rayo', 'cargas-riesgos', []], ['riesgos-auto', 'cargas-riesgos', [{ carrusel: 1 }]], ['riesgos-bencina', 'cargas-riesgos', [{ carrusel: 2 }]],
 ];

@@ -61,7 +61,7 @@ export const MOMENTOS = {
 
   /* ---------- la química de la vida ---------- */
   'vida-tierra': {
-    m: [m('Corteza y cuerpo', ['elige', 'Corteza']), m('Océano y cuerpo', ['elige', 'Océano']), m('Aire y cuerpo', ['elige', 'Aire'])],
+    m: [m('Cuerpo y corteza', ['elige', 'Corteza']), m('Cuerpo y agua', ['elige', 'Agua']), m('Cuerpo y aire', ['elige', 'Aire'])],
     p: predecir(1, { de: 'cierre:carbono' }),
   },
   'vida-carbono': {

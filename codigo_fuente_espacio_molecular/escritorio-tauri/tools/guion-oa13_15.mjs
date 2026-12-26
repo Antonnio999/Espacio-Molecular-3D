@@ -162,8 +162,9 @@ export async function correr(h) {
     await dice('65 %', 'cuerpo, oxígeno');
     await revisar('tierra-corteza');
     await responder('El oxígeno');
-    await parte('Océano'); await esperar(1800);
-    comprobar((await vida('lugar()')) === 'oceano', 'cambia a océano');
+    await parte('Agua'); await esperar(1800);
+    comprobar((await vida('lugar()')) === 'oceano', 'cambia al agua del océano');
+    await parte('Hombre'); comprobar((await vida('quien()')) === 'hombre', 'la persona cambia a hombre'); await parte('Mujer'); comprobar((await vida('quien()')) === 'mujer', 'y vuelve a mujer');
     await revisar('tierra-oceano');
     await responder('Muy poco');
     await parte('Aire'); await esperar(1500);
