@@ -1,7 +1,8 @@
-// Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 92 secciones. También vigila el carácter: suave, sin graves ni filo.
+// Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 92 secciones. También vigila el carácter: tonos puros, sin ruido, sin graves ni filo.
 //   node --no-warnings tools/pruebas/sonido.mjs
 import fs from 'node:fs';
 import { crearSonido, sonido, GOLPES, CAPAS, TOPE_VOCES, TOPE_CAPAS, VOLUMEN, FUNDIDO, FUNDIDO_CAPA, GRAVES, AGUDOS, ATAQUE, TECHO, CODO, curvaTecho } from '../../src/sonido.js';
+import { tonoDeslizador } from '../../src/sonido_paleta.js';
 import { MAPA, GRUPOS_SONIDO, sonidosDelPaso, sonidosDe } from '../../src/sonido_mapa.js';
 import { SECCIONES } from '../../escritorio-tauri/tools/edge.mjs';
 
@@ -45,7 +46,7 @@ class CtxFalso {
   suspend() { this.state = 'suspended'; return Promise.resolve(); }
   createGain() { const g = new Nodo(this); g.gain = new Param(1); cuenta.ganancias.push(g); return g; }
   createOscillator() { return new Fuente(this); }
-  createBufferSource() { return new Fuente(this); }
+  createBufferSource() { const f = new Fuente(this); f.deAire = true; return f; }
   createBiquadFilter() { const f = new Nodo(this); f.frequency = new Param(350); f.Q = new Param(1); cuenta.filtros.push(f); return f; }
   createWaveShaper() { const t = new Nodo(this); cuenta.techo = t; return t; }
   createConvolver() { return new Nodo(this); }
@@ -91,6 +92,7 @@ es('con el primer gesto ya suena', s.tocar('clic') === true);
 
 /* ---------- 4 · cada receta se arma sin errores, en todas sus variantes ---------- */
 const VARIANTES = { clic: ['si', 'no'], marcha: ['inicio', 'pausa', 'reinicio'], panel: ['abrir', 'cerrar'], agarrar: ['soltar'], acierto: ['logro'], metal: ['suave'], interruptor: ['no'], chispa: ['chica', 'rayo'], nota: ['campana'], enlace: ['ion', 'romper', 'completa'], detector: ['tenue', 'fuerte'], foton: ['absorbe', 'emite', 'electron'] };
+const BURBUJAS = ['clic', 'pestana', 'panel', 'agarrar', 'marcha', 'paso', 'deslizador'];
 for (const [g, R] of Object.entries(GOLPES)) {
   for (const v of ['', ...(VARIANTES[g] || [])]) for (const x of [0, 0.5, 1]) {
     pasar(3000);
@@ -99,20 +101,37 @@ for (const [g, R] of Object.entries(GOLPES)) {
     es(`${g}${v ? ':' + v : ''} (x=${x}) suena y termina solo`, ok && mias.length > 0 && mias.every((f) => f.ini !== null && f.para < Infinity) && dura < (v === 'rayo' ? 3 : 2), `ok=${ok} dura=${dura}`);
     // carácter: nada empieza de golpe, nada retumba y nada chilla
     const suben = cuenta.ganancias.slice(g0).map((z) => z.gain.ev).filter((e) => e[0] && e[0][0] === 'valor' && e[1] && e[1][0] === 'recta').map((e) => e[1][2] - e[0][2]);
-    es(`${g}${v ? ':' + v : ''} (x=${x}) aparece en 8 a 25 ms`, suben.length === mias.length && suben.every((d) => d >= ATAQUE - 1e-9 && d <= 0.0251), `${suben.map((d) => (d * 1000).toFixed(1))}`);
-    const notas = mias.flatMap((f) => f.frequency.ev.map((e) => e[1])), roces = cuenta.filtros.slice(k0).flatMap((f) => f.frequency.ev.map((e) => e[1]));
-    es(`${g}${v ? ':' + v : ''} (x=${x}) sin notas graves ni agudas de más`, notas.every((f) => f >= 190 && f <= 2700) && roces.every((f) => f >= 200 && f <= 2400), `${Math.min(...notas)} a ${Math.max(...notas)} · ${Math.min(...roces)} a ${Math.max(...roces)}`);
+    es(`${g}${v ? ':' + v : ''} (x=${x}) aparece en 6 a 25 ms`, suben.length === mias.length && suben.every((d) => d >= ATAQUE - 1e-9 && d <= 0.0251), `${suben.map((d) => (d * 1000).toFixed(1))}`);
+    es(`${g}${v ? ':' + v : ''} (x=${x}) es puro tono, sin nada de ruido`, mias.every((f) => !f.deAire && ['sine', 'triangle'].includes(f.type)) && cuenta.filtros.length === k0);
+    if (BURBUJAS.includes(g)) es(`${g}${v ? ':' + v : ''} (x=${x}) es una burbuja: aparece en 6 a 12 ms, se desliza y se apaga en 45 a 110 ms`, suben.every((d) => d <= 0.0121) && mias.some((f) => f.frequency.ev.some((e) => e[0] === 'exp')) && cuenta.ganancias.slice(g0).map((z) => z.gain.ev.find((e) => e[0] === 'hacia')).filter(Boolean).every((e) => e[3] * 4.6 <= 0.1101 && e[3] * 4.6 >= 0.02));
+    const notas = mias.flatMap((f) => f.frequency.ev.map((e) => e[1]));
+    es(`${g}${v ? ':' + v : ''} (x=${x}) sin notas graves ni agudas de más`, notas.every((f) => f >= 190 && f <= 2700), `${Math.min(...notas)} a ${Math.max(...notas)}`);
   }
   es(`${g} tiene nombre, nivel y espera`, !!R.t && R.nivel > 0 && R.nivel <= 0.7 && R.cada >= 80);
 }
-es('la app responde en calma: deslizador cada 100 ms o más, choques y detector cada 160 o más', GOLPES.tic.cada >= 100 && GOLPES.choque.cada >= 160 && GOLPES.detector.cada >= 160);
+es('la app responde en calma: deslizador cada 110 a 140 ms, choques y detector cada 160 o más', GOLPES.deslizador.cada >= 110 && GOLPES.deslizador.cada <= 140 && GOLPES.choque.cada >= 160 && GOLPES.detector.cada >= 160);
 es('entre 20 y 25 golpes, más las capas que duran', Object.keys(GOLPES).length >= 20 && Object.keys(GOLPES).length <= 25 && Object.keys(CAPAS).length === 6, `${Object.keys(GOLPES).length}`);
 
 /* ---------- 5 · espera entre iguales y tope de voces ---------- */
 pasar(3000);
 let sonaron = 0;
-for (let i = 0; i < 100; i++) { if (s.tocar('tic', { x: i / 100 })) sonaron++; pasar(5); }
-es('un deslizador que se mueve 100 veces en medio segundo hace unos pocos tics', sonaron >= 4 && sonaron <= 5, `${sonaron}`);
+const tonos = () => cuenta.fuentes.splice(0).filter((f) => f.type === 'sine' && f.frequency.ev.length === 2).map((f) => f.frequency.ev.map((e) => e[1])); // [parte, llega]
+cuenta.fuentes.length = 0; let antesN = s.estado().sonados;
+for (let i = 0; i <= 100; i++) { s.deslizador(i / 100); pasar(5); }
+pasar(200); sonaron = s.estado().sonados - antesN;
+let linea = tonos();
+es('un deslizador que se mueve 100 veces en medio segundo hace unas pocas burbujas', sonaron >= 4 && sonaron <= 6, `${sonaron}`);
+es('subiendo el valor, cada burbuja es más aguda que la anterior y sube', linea.length === sonaron && linea.every(([a, b], i) => b > a && (!i || b > linea[i - 1][1] * 1.02)), JSON.stringify(linea));
+es('va de unos 300 Hz en 0 a unos 620 Hz en 1, y la última es la del valor en que quedó', Math.abs(linea[0][1] - 300) < 1 && Math.abs(linea.at(-1)[1] - 620) < 1 && Math.abs(tonoDeslizador(0) - 300) < 1e-9 && Math.abs(tonoDeslizador(1) - 620) < 1e-9);
+for (let i = 100; i >= 0; i--) { s.deslizador(i / 100); pasar(5); }
+pasar(200); linea = tonos();
+es('bajando el valor, el tono baja', linea.length >= 4 && linea.every(([a, b], i) => b < a && (!i || b < linea[i - 1][1])), JSON.stringify(linea));
+pasar(1000); antesN = s.estado().sonados;
+for (let i = 0; i < 40; i++) { s.deslizador(0.005 * (i % 2)); pasar(50); }
+es('si el valor casi no cambia, no suena', s.estado().sonados === antesN);
+for (const malo of [NaN, undefined, Infinity]) es(`un valor que no es número (${malo}) no molesta`, s.deslizador(malo) === false);
+s.deslizador(0.5); pasar(30); s.deslizador(0.9); antesN = s.estado().sonados; s.callar(); pasar(500);
+es('al callar, el deslizador no deja nada pendiente', s.estado().sonados === antesN);
 pasar(3000);
 sonaron = 0; for (let i = 0; i < 50; i++) if (s.tocar('choque')) sonaron++;
 es('50 choques en el mismo instante son uno solo', sonaron === 1, `${sonaron}`);
@@ -139,6 +158,12 @@ for (let i = 0; i < 20; i++) { s.mantener('llama', 0.6); s.mantener('burbujas', 
 s.callarCapas(); pasar(600);
 es('al pausar se callan las capas', s.estado().capas.length === 0 && vivas() === 0, `${vivas()}`);
 for (const c of Object.keys(CAPAS)) { for (const x of [0, 0.5, 1]) { let ok = true; for (let i = 0; i < 40; i++) { ok = s.mantener(c, 0.5, x) && ok; pasar(16); } es(`${c} (x=${x}) anda`, ok); } s.callar(); pasar(600); }
+
+for (const c of Object.keys(CAPAS)) {
+  cuenta.fuentes.length = 0; for (let i = 0; i < 60; i++) { s.mantener(c, 1, 1); pasar(16); }
+  const conAire = cuenta.fuentes.some((f) => f.deAire); s.callar(); pasar(600);
+  es(`${c}: ${['burbujas', 'chisporroteo'].includes(c) ? 'solo burbujitas, sin ruido' : 'lleva un poco de aire'}`, conAire === !['burbujas', 'chisporroteo'].includes(c));
+}
 
 /* ---------- 7 · silencio inmediato ---------- */
 for (let i = 0; i < 20; i++) { s.mantener('viento', 0.6); s.tocar('acierto'); pasar(16); }
@@ -194,6 +219,8 @@ for (const [a, t] of Object.entries(textos)) {
   const capas = [...t.matchAll(/(?:mantener|fondo)\('([a-z]+)'/g)].map(([, y]) => y);
   if (/sonido(_app)?\.js'/.test(t)) es(`${a}: solo pide sonidos que existen`, pedidos.every(existe) && capas.every((x) => x in CAPAS), [...pedidos.filter((x) => !existe(x)), ...capas.filter((x) => !(x in CAPAS))].join());
 }
+es('la interfaz le pasa al deslizador su valor de 0 a 1', /sonido\.deslizador\(\(\+r\.value - min\) \/ \(max - min\)\)/.test(textos['sonido_app.js']));
+es('la paleta no fabrica ruido', !/ruido\(|color:/.test(textos['sonido_paleta.js']) && !/fondo\(/.test(textos['sonido_paleta.js']));
 es('nadie abre otro audio por su cuenta', Object.entries(textos).every(([a, t]) => a === 'sonido.js' || !/AudioContext|createOscillator/.test(t)), Object.entries(textos).filter(([a, t]) => a !== 'sonido.js' && /AudioContext|createOscillator/.test(t)).map(([a]) => a).join());
 
 /* ---------- 11 · rigor ---------- */

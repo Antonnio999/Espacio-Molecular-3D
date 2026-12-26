@@ -85,8 +85,8 @@ function alClic(e) {
 function alDeslizar(e) {
   const r = e.target;
   if (!r || r.type !== 'range' || !e.isTrusted) return;
-  const a = +r.min || 0, b = r.max === '' ? 100 : +r.max;
-  sonido.tocar('tic', { x: b > a ? (+r.value - a) / (b - a) : 0.5 });
+  const min = +r.min || 0, max = r.max === '' ? 100 : +r.max;
+  if (max > min) sonido.deslizador((+r.value - min) / (max - min)); // de 0 a 1: el tono sube y baja con el valor
 }
 
 export function iniciarSonido(laApp) {

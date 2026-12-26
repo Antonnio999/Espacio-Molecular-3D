@@ -2,7 +2,9 @@
 //   sonido.tocar('gota')                 un golpe; 'marcha:pausa' pide una variante; { x, n, i } lo matizan
 //   sonido.mantener('turbina', 0.6)      una capa que dura mientras se la siga pidiendo en cada cuadro
 //   sonido.callar()                      silencio: los golpes en 80 ms y los ambientes en 300 (cambio de sección, pestaña oculta, botón apagado)
-// Carácter: papel, tela y fieltro. Todo pasa por dos filtros —sin graves que retumben ni agudos filosos— y nada empieza de golpe.
+//   sonido.deslizador(0.3)               una burbujita que sigue el valor de un deslizador (de 0 a 1)
+// Carácter: burbujas y notas redondas. Los golpes son solo tonos puros: la mesa no tiene con qué hacer ruido. Todo pasa por dos
+// filtros —sin graves que retumben ni agudos filosos— y nada empieza de golpe.
 // Seguridad:
 //   - Parte apagado. Se recuerda la elección. El audio se abre recién con un gesto de la persona, como exige el navegador.
 //   - Sin Web Audio (Node) o bloqueado (pruebas), todo responde false y nada falla.
@@ -14,12 +16,14 @@ import { GOLPES, CAPAS } from './sonido_paleta.js';
 export const VOLUMEN = 0.22, TOPE_VOCES = 6, TOPE_CAPAS = 3;
 export const FUNDIDO = 0.08, FUNDIDO_CAPA = 0.3; // segundos en apagarse: un golpe suelto y un ambiente
 export const GRAVES = 140, AGUDOS = 2200;        // Hz: bajo el primero no queda retumbo; sobre el segundo todo se va opacando
-export const ATAQUE = 0.008;                     // segundos: lo mínimo que demora en aparecer cualquier sonido
+export const ATAQUE = 0.006;                     // segundos: lo mínimo que demora en aparecer cualquier sonido
 const VIDA = 0.3;       // segundos que dura una capa si nadie la vuelve a pedir
 const RENUEVA = 90;     // milisegundos entre dos avisos al hilo de audio por la misma capa
 const DORMIR = 20000;   // sin sonar nada, el audio se duerme y no gasta
 const AJUSTE = 1.32;    // después del limitador, para que un sonido suelto quede en su volumen
 export const TECHO = 0.36, CODO = 0.24; // lo máximo que sale (de 0 a 1). Bajo el codo, el sonido pasa intacto; sobre él se va aplanando suave
+const CASI = 0.015;      // un deslizador que se movió menos que esto (de 0 a 1) no suena
+const SIGUE = 600;       // milisegundos en que dos movimientos del deslizador se oyen como una misma línea
 const CLAVE = 'sonido';
 
 // La elección se guarda igual que el resto de la app (almacen.js), pero sin importarla: así el motor anda solo en cualquier parte
@@ -28,30 +32,24 @@ const LOCAL = {
   escribir(k, v) { try { localStorage.setItem('em3d-' + k, JSON.stringify(v)); } catch (_) { /* sin guardado, dura hasta cerrar */ } },
 };
 
-/* ---------- ruido y eco, fabricados una sola vez ---------- */
-function crearRuidos(ctx) {
-  const largo = Math.floor(ctx.sampleRate * 2), r = {};
-  for (const color of ['blanco', 'rosado', 'grave']) {
-    const b = ctx.createBuffer(1, largo, ctx.sampleRate), d = b.getChannelData(0);
-    let a0 = 0, a1 = 0, a2 = 0, g = 0;
-    for (let i = 0; i < largo; i++) {
-      const w = Math.random() * 2 - 1;
-      if (color === 'blanco') d[i] = w;
-      else if (color === 'rosado') { a0 = 0.99765 * a0 + w * 0.099046; a1 = 0.963 * a1 + w * 0.2965164; a2 = 0.57 * a2 + w * 1.0526913; d[i] = (a0 + a1 + a2 + w * 0.1848) * 0.22; }
-      else { g = (g + 0.02 * w) / 1.02; d[i] = g * 3.2; }
-    }
-    // el final se mezcla con el principio: al repetirse no se oye la costura
-    const n = Math.floor(ctx.sampleRate * 0.05);
-    for (let i = 0; i < n; i++) { const k = i / n; d[largo - n + i] = d[largo - n + i] * (1 - k) + d[i] * k; }
-    r[color] = b;
-  }
+/* ---------- aire y eco, fabricados una sola vez ---------- */
+// El aire es solo para los ambientes (viento, agua, llama, turbina): ruido ya redondeado, sin nada áspero. Los golpes no lo usan
+function crearAire(ctx) {
+  const largo = Math.floor(ctx.sampleRate * 5), aire = ctx.createBuffer(1, largo, ctx.sampleRate), d = aire.getChannelData(0);
+  const polo = (f) => 1 - Math.exp(-2 * Math.PI * f / ctx.sampleRate), k = polo(480), grave = polo(260); // queda lo de al medio: ni retumbo ni siseo
+  let a = 0, b = 0, c = 0, e = 0, suma = 0;
+  for (let i = 0; i < largo; i++) { a += ((Math.random() * 2 - 1) - a) * k; b += (a - b) * k; c += (b - c) * grave; e += (b - c - e) * grave; d[i] = b - c - e; suma += d[i] * d[i]; }
+  const parejo = 0.25 / Math.sqrt(suma / largo); for (let i = 0; i < largo; i++) d[i] *= parejo; // siempre el mismo volumen
+  // el final se mezcla con el principio: al repetirse no se oye la costura
+  const n = Math.floor(ctx.sampleRate * 0.25);
+  for (let i = 0; i < n; i++) { const u = i / n; d[largo - n + i] = d[largo - n + i] * Math.cos(u * Math.PI / 2) + d[i] * Math.sin(u * Math.PI / 2); }
+  const inicio = n / ctx.sampleRate; // la vuelta parte donde terminó la mezcla
   const m = Math.floor(ctx.sampleRate * 0.7), eco = ctx.createBuffer(2, m, ctx.sampleRate);
   for (let c = 0; c < 2; c++) {
     const d = eco.getChannelData(c); let y = 0;
     for (let i = 0; i < m; i++) { const k = i / m; y += ((Math.random() * 2 - 1) - y) * (0.55 - 0.4 * k); d[i] = y * (1 - k) ** 3.2; } // se apaga y se pone más opaco, como una sala chica
   }
-  r.eco = eco;
-  return r;
+  return { aire, inicio, eco };
 }
 
 // La curva del techo: recta hasta el codo y después cada vez más plana, sin esquinas (una esquina se oiría como un chasquido)
@@ -73,35 +71,30 @@ function crearMesa(ctx, ruidos, salida, inicio) {
     g.connect(salida);
     return { g, t0, t1: t0 + ataque + cae * 1.8 }; // se detiene cuando ya no se oye: sin corte
   };
+  const lento = (hz, cuanto, param) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = hz; a.gain.value = cuanto; o.connect(a); a.connect(param); o.start(base); fijas.push(o); return o; };
   const mesa = {
     azar,
-    tono({ f, hasta = null, baja = 0.05, tipo = 'sine', nivel = 0.5, ataque = 0.012, cae = 0.2, en = 0 }) {
+    tono({ f, hasta = null, baja = 0.05, tipo = 'sine', nivel = 0.5, ataque = 0.012, cae = 0.2, en = 0 }) { // «hasta»: la nota se desliza
       const o = ctx.createOscillator(), { g, t0, t1 } = sobre(nivel, ataque, cae, en);
       o.type = tipo; o.frequency.setValueAtTime(f, t0);
       if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t0 + baja);
       o.connect(g); echar(o, t0, t1);
     },
-    ruido({ color = 'blanco', paso = 'bandpass', f = 1000, hasta = null, baja = 0.1, q = 1, nivel = 0.5, ataque = 0.012, cae = 0.1, en = 0 }) {
-      const s = ctx.createBufferSource(), k = ctx.createBiquadFilter(), { g, t0, t1 } = sobre(nivel, ataque, cae, en);
-      s.buffer = ruidos[color]; s.loop = true; s.loopStart = Math.random() * 1.2;
-      k.type = paso; k.Q.value = q; k.frequency.setValueAtTime(f, t0);
-      if (hasta) k.frequency.exponentialRampToValueAtTime(hasta, t0 + baja);
-      s.connect(k); k.connect(g); echar(s, t0, t1);
-    },
     // — para las capas: fuentes que siguen andando —
-    fondo({ color = 'blanco', paso = 'bandpass', f, q = 1, nivel, vaiven = null, corre = null }) {
-      const s = ctx.createBufferSource(), k = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = ruidos[color]; s.loop = true; k.type = paso; k.Q.value = q; k.frequency.value = f; g.gain.value = nivel;
-      s.connect(k); k.connect(g); g.connect(salida); s.start(base, Math.random() * 1.5); fijas.push(s);
-      const lento = (hz, cuanto, param) => { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = hz; a.gain.value = cuanto; o.connect(a); a.connect(param); o.start(base); fijas.push(o); return o; };
+    aire({ f, nivel, vaiven = null, corre = null }) { // un soplo: pasa por dos filtros muy redondos, sin silbido
+      const s = ctx.createBufferSource(), k = ctx.createBiquadFilter(), k2 = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = ruidos.aire; s.loop = true; s.loopStart = ruidos.inicio; s.loopEnd = ruidos.aire.duration || 0;
+      for (const x of [k, k2]) { x.type = 'lowpass'; x.Q.value = -6; x.frequency.value = f; }
+      g.gain.value = nivel; s.connect(k); k.connect(k2); k2.connect(g); g.connect(salida); s.start(base, ruidos.inicio + Math.random() * 4); fijas.push(s);
       const v = vaiven && lento(vaiven[0], vaiven[1], g.gain);
       if (corre) lento(corre[0], corre[1], k.frequency);
-      return { nivel: (n, t) => g.gain.setTargetAtTime(n, t, 0.12), frec: (h, t) => k.frequency.setTargetAtTime(h, t, 0.15), ritmo: (h, t) => v && v.frequency.setTargetAtTime(h, t, 0.15) };
+      return { nivel: (n, t) => g.gain.setTargetAtTime(n, t, 0.15), frec: (h, t) => { k.frequency.setTargetAtTime(h, t, 0.2); k2.frequency.setTargetAtTime(h, t, 0.2); }, ritmo: (h, t) => v && v.frequency.setTargetAtTime(h, t, 0.2) };
     },
-    zumbido({ tipo = 'sine', f, nivel }) {
+    murmullo({ f, nivel, vaiven = null }) { // una nota larga y muy suave
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = tipo; o.frequency.value = f; g.gain.value = nivel; o.connect(g); g.connect(salida); o.start(base); fijas.push(o);
-      return { nivel: (n, t) => g.gain.setTargetAtTime(n, t, 0.12), frec: (h, t) => o.frequency.setTargetAtTime(h, t, 0.15) };
+      o.type = 'sine'; o.frequency.value = f; g.gain.value = nivel; o.connect(g); g.connect(salida); o.start(base); fijas.push(o);
+      const v = vaiven && lento(vaiven[0], vaiven[1], g.gain);
+      return { nivel: (n, t) => g.gain.setTargetAtTime(n, t, 0.15), frec: (h, t) => o.frequency.setTargetAtTime(h, t, 0.25), ritmo: (h, t) => v && v.frequency.setTargetAtTime(h, t, 0.2) };
     },
     // granitos repartidos al azar: por segundo, y cuántos segundos hay que llenar
     granos(porSegundo, dt, hacer) { let n = porSegundo * dt; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); for (let i = 0; i < Math.min(n, 12); i++) hacer(Math.random() * dt); },
@@ -119,6 +112,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
   const pedidas = new Map();      // nombre de la capa → cuándo se pidió (para las pruebas, suene o no)
   const oyentes = [], registro = [];
   let pedidos = 0, sonados = 0;
+  let desliza = { t: null, ms: -Infinity, cita: null, falta: 0 }; // el deslizador: último valor que sonó, cuándo, y el que espera turno
 
   const clase = () => (Contexto !== undefined ? Contexto : globalThis.AudioContext || globalThis.webkitAudioContext || null);
   const seguro = (f, malo = false) => { try { return f(); } catch (_) { return malo; } };
@@ -129,7 +123,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     if (!C || roto) return false;
     try {
       ctx = new C({ latencyHint: 'interactive' });
-      ruidos = crearRuidos(ctx);
+      ruidos = crearAire(ctx);
       const lim = ctx.createDynamicsCompressor();
       lim.threshold.value = -24; lim.knee.value = 10; lim.ratio.value = 14; lim.attack.value = 0.004; lim.release.value = 0.28;
       maestro = ctx.createGain(); maestro.gain.value = VOLUMEN;
@@ -207,6 +201,20 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         return true;
       });
     },
+    /** Un deslizador que se mueve: t de 0 a 1. El tono sigue el valor; si casi no cambió, calla. Al soltar suena el último valor, no uno viejo */
+    deslizador(t) {
+      if (mudo || !Number.isFinite(t)) return false;
+      const x = Math.min(1, Math.max(0, t)), ms = ahora(), espera = desliza.ms + GOLPES.deslizador.cada - ms;
+      if (espera > 0) {
+        desliza.falta = x;
+        if (desliza.cita === null) desliza.cita = poner(() => { desliza.cita = null; api.deslizador(desliza.falta); }, espera + 1);
+        return false;
+      }
+      if (desliza.t !== null && Math.abs(x - desliza.t) < CASI) return false;
+      const de = ms - desliza.ms < SIGUE ? desliza.t : undefined; // si viene de recién, la nota parte desde el valor anterior
+      desliza.t = x; desliza.ms = ms;
+      return api.tocar('deslizador', { x, de });
+    },
     /** Una capa: se pide en cada cuadro mientras ocurre. nivel 0 a 1; x (0 a 1) cambia su carácter. Con nivel 0 se apaga */
     mantener(id, nivel = 1, x = nivel) {
       const R = CAPAS[id];
@@ -241,6 +249,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     callar() {
       const lista = [[bus, voces.flatMap((v) => v.fuentes), FUNDIDO], [aire, [...capas.values()].flatMap((c) => c.fuentes), FUNDIDO_CAPA]];
       bus = aire = null; voces = []; capas.clear();
+      if (desliza.cita !== null) { quitar(desliza.cita); desliza.cita = null; }
       if (!ctx) return;
       for (const [b, fuentes, seg] of lista) if (b) seguro(() => {
         const t = ctx.currentTime, g = b.salida.gain;
