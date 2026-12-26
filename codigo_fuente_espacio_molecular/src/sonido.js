@@ -3,7 +3,7 @@
 //   sonido.mantener('turbina', 0.6)      una capa que dura mientras se la siga pidiendo en cada cuadro
 //   sonido.callar()                      silencio: los golpes en 80 ms y los ambientes en 300 (cambio de sección, pestaña oculta, botón apagado)
 //   sonido.deslizador(0.3)               una burbujita que sigue el valor de un deslizador (de 0 a 1)
-// Carácter: burbujas y notas redondas. Los golpes son solo tonos puros: la mesa no tiene con qué hacer ruido. Todo pasa por dos
+// Carácter: burbujas y notas redondas; la interfaz, además, con un aire de agua calma (la receta onda() y un micro-eco). Los golpes son solo tonos puros: la mesa no tiene con qué hacer ruido. Todo pasa por dos
 // filtros —sin graves que retumben ni agudos filosos— y nada empieza de golpe.
 // Seguridad:
 //   - Parte apagado. Se recuerda la elección. El audio se abre recién con un gesto de la persona, como exige el navegador.
@@ -24,6 +24,9 @@ const AJUSTE = 1.32;    // después del limitador, para que un sonido suelto que
 export const TECHO = 0.36, CODO = 0.24; // lo máximo que sale (de 0 a 1). Bajo el codo, el sonido pasa intacto; sobre él se va aplanando suave
 const CASI = 0.015;      // un deslizador que se movió menos que esto (de 0 a 1) no suena
 const SIGUE = 600;       // milisegundos en que dos movimientos del deslizador se oyen como una misma línea
+// El micro-eco de la interfaz: dos repeticiones (segundos y cuánto se oye cada una; juntas, un 15 %), lo poco que vuelve a empezar y su filtro (Hz)
+export const ECO = { en: [0.056, 0.088], mezcla: [0.13, 0.08], vuelve: 0.18, opaco: 1400 };
+export const Q_ONDA = 2.4;   // resonancia (en dB) del filtro que abre y cierra con cada sonido de la interfaz
 const CLAVE = 'sonido';
 
 // La elección se guarda igual que el resto de la app (almacen.js), pero sin importarla: así el motor anda solo en cualquier parte
@@ -79,6 +82,18 @@ function crearMesa(ctx, ruidos, salida, inicio) {
       o.type = tipo; o.frequency.setValueAtTime(f, t0);
       if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t0 + baja);
       o.connect(g); echar(o, t0, t1);
+    },
+    // la burbuja de la interfaz: un tono puro con dos armónicos muy tenues, y un filtro que se abre al aparecer y se cierra al
+    // irse. Es lo que la vuelve líquida sin que parezca una gota de verdad
+    onda({ f, hasta, dura = 0.07, nivel = 0.4, ataque = 0.011, cae = 0.1, en = 0 }) {
+      const k = ctx.createBiquadFilter(), { g, t0, t1 } = sobre(nivel, ataque, cae, en), alto = Math.max(f, hasta);
+      k.type = 'lowpass'; k.Q.value = Q_ONDA; k.connect(g);
+      k.frequency.setValueAtTime(f * 1.15, t0); k.frequency.exponentialRampToValueAtTime(alto * 2.6, t0 + ataque + dura * 0.5); k.frequency.setTargetAtTime(hasta * 1.15, t0 + ataque + dura * 0.5, cae / 3);
+      for (const [n, cuanto] of [[1, 1], [2, 0.16], [3, 0.05]]) {
+        const o = ctx.createOscillator(), a = ctx.createGain(); a.gain.value = cuanto;
+        o.type = 'sine'; o.frequency.setValueAtTime(f * n, t0); o.frequency.exponentialRampToValueAtTime(hasta * n, t0 + dura);
+        o.connect(a); a.connect(k); echar(o, t0, t1);
+      }
     },
     // — para las capas: fuentes que siguen andando —
     aire({ f, nivel, vaiven = null, corre = null }) { // un soplo: pasa por dos filtros muy redondos, sin silbido
@@ -143,14 +158,22 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
     const entrada = ctx.createGain(), sala = ctx.createGain(), eco = ctx.createConvolver(), salida = ctx.createGain();
     eco.buffer = ruidos.eco;
     entrada.connect(salida); sala.connect(eco); eco.connect(salida); salida.connect(maestro);
-    const nuevo = { entrada, sala, salida };
+    const nuevo = { entrada, sala, salida, cerrar: () => salida.disconnect() };
+    if (!deAire) { // el micro-eco: tan juntas y opacas que se oyen como una cola suave, no como otro golpe
+      const onda = ctx.createGain(), opaco = ctx.createBiquadFilter(), vuelve = ctx.createGain(), [r1, r2] = [0, 1].map(() => ctx.createDelay(0.2)), [m1, m2] = [0, 1].map(() => ctx.createGain());
+      r1.delayTime.value = ECO.en[0]; r2.delayTime.value = ECO.en[1] - ECO.en[0]; m1.gain.value = ECO.mezcla[0]; m2.gain.value = ECO.mezcla[1]; vuelve.gain.value = ECO.vuelve;
+      opaco.type = 'lowpass'; opaco.frequency.value = ECO.opaco; opaco.Q.value = -3;
+      onda.connect(r1); r1.connect(opaco); opaco.connect(m1); m1.connect(salida); opaco.connect(r2); r2.connect(m2); m2.connect(salida); r2.connect(vuelve); vuelve.connect(r1);
+      nuevo.onda = onda; nuevo.cerrar = () => { vuelve.disconnect(); salida.disconnect(); };
+    }
     if (deAire) aire = nuevo; else bus = nuevo;
     return nuevo;
   }
-  function salidaDe(nivel, sala, deAire = false) {
+  function salidaDe(nivel, sala, deAire = false, onda = 0) {
     const b = elBus(deAire), g = ctx.createGain(), e = ctx.createGain();
     g.gain.value = nivel; e.gain.value = sala;
     g.connect(b.entrada); g.connect(e); e.connect(b.sala);
+    if (onda) { const m = ctx.createGain(); m.gain.value = onda; g.connect(m); m.connect(b.onda); }
     return g;
   }
   const despierto = () => {
@@ -193,7 +216,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         if (!hacerLugar(R.peso)) return false;
         ultimos.set(nombre, ms);
         despierto();
-        const salida = salidaDe(R.nivel * calma * (op.nivel === undefined ? 1 : Math.min(1, Math.max(0, op.nivel))), R.sala);
+        const salida = salidaDe(R.nivel * calma * (op.nivel === undefined ? 1 : Math.min(1, Math.max(0, op.nivel))), R.sala, false, R.onda);
         const { mesa, fuentes, fin } = crearMesa(ctx, ruidos, salida, ctx.currentTime + 0.004);
         R.hacer(mesa, { ...op, v });
         voces.push({ nombre, peso: R.peso, fin: fin(), salida, fuentes });
@@ -255,7 +278,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         const t = ctx.currentTime, g = b.salida.gain;
         g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + seg);
         parar(fuentes, t + seg + 0.02);
-        poner(() => seguro(() => b.salida.disconnect()), seg * 1000 + 120);
+        poner(() => seguro(b.cerrar), seg * 1000 + 120);
       });
     },
     /** Solo lo que dura (al pausar una animación): los golpes ya dados terminan solos */

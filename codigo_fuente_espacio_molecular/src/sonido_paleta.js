@@ -1,13 +1,14 @@
 // Paleta de sonidos (1.4.1): todos se fabrican en el momento con Web Audio. No hay archivos, ni grabaciones, ni red.
 //   GOLPES  suenan una vez (un botón, una gota, un enlace que encaja).
 //   CAPAS   duran mientras algo ocurre (la turbina gira, el agua corre): el motor las sostiene cuadro a cuadro (sonido.js).
-// Carácter: limpio, cálido y redondo. Dos materiales, y nada más, con «acierto» como referencia:
+// Carácter: limpio, cálido y redondo. Tres materiales, y nada más, con «acierto» como referencia:
+//   onda      la interfaz: una burbuja estilizada, con un filtro que abre y cierra y un micro-eco (sonido.js), como agua calma
 //   burbuja   un tono puro que sube (o baja) un poco mientras se apaga, como un «plop» hecho con la boca
 //   redonda   una nota de kalimba blanda: el tono puro y, muy atrás, su octava
 // Reglas (las revisa tools/pruebas/sonido.mjs): ningún golpe usa ruido —nada de estática, arena ni raspado—, ningún ataque
 // baja de 6 ms y ninguna nota de 190 Hz. Solo cuatro ambientes (llama, turbina, agua, viento) llevan aire, y va muy filtrado.
-// Cada receta recibe una «mesa»: con tono() arma los golpes; con aire(), murmullo() y granos(), los ambientes.
-//   nivel  qué tan fuerte suena respecto de los demás · sala  cuánto eco · cada  milisegundos mínimos entre dos iguales
+// Cada receta recibe una «mesa»: con tono() y onda() arma los golpes; con aire(), murmullo() y granos(), los ambientes.
+//   nivel  qué tan fuerte suena respecto de los demás · sala  cuánta resonancia de pieza · onda  cuánto micro-eco · cada  milisegundos mínimos entre dos iguales
 //   peso   si ya suenan demasiadas cosas a la vez, las de más peso le ganan el lugar a las de menos
 
 // Escala pentatónica (sol, la, si, re, mi): cualquier par de notas suena bien, aunque se toquen al azar
@@ -30,46 +31,48 @@ const redonda = (m, f, { nivel = 0.4, cae = 0.45, en = 0, ataque = 0.012, desde 
 export const tonoDeslizador = (t) => 300 * (620 / 300) ** tope(t);
 
 export const GOLPES = {
-  /* ---------- 1 · Interfaz: burbujas ---------- */
-  clic: { t: 'Clic de botón', nivel: 0.5, sala: 0.05, cada: 80, peso: 1, hacer(m, { v }) {
-    const k = (v === 'si' ? 1.14 : v === 'no' ? 0.88 : 1) * m.azar(0.97, 1.03); // apenas distinta cada vez, como una burbuja de verdad
-    burbuja(m, 280 * k, 470 * k, { nivel: 0.42, dura: 0.045, ataque: 0.007, cae: 0.075 });
+  /* ---------- 1 · Interfaz: agua calma ----------
+     Inspirada en el agua, pero estilizada: se desliza poco (de 1,2 a 1,5 veces) y entre notas de la escala, siempre de 260 a
+     680 Hz. La gota de verdad (laboratorio) es más aguda, sube el doble y salpica dos veces: no se confunden. */
+  clic: { t: 'Clic de botón', nivel: 0.37, sala: 0.05, onda: 1, cada: 80, peso: 1, hacer(m, { v }) {
+    const [f, hasta] = v === 'si' ? [penta(4), penta(6)] : v === 'no' ? [penta(5), penta(3)] : [penta(3), penta(5)], k = m.azar(0.985, 1.015); // apenas distinta cada vez
+    m.onda({ f: f * k, hasta: hasta * k, dura: 0.06, nivel: 0.36, ataque: 0.009, cae: 0.085 });
   } },
-  pestana: { t: 'Cambio de pestaña o vista', nivel: 0.5, sala: 0.1, cada: 130, peso: 2, hacer(m, { i = 0 }) { // cada pestaña, su nota
-    const f = penta(4 + (i % 4));
-    burbuja(m, f * 0.76, f, { nivel: 0.42, dura: 0.055, ataque: 0.009, cae: 0.11 });
+  pestana: { t: 'Cambio de pestaña o vista', nivel: 0.41, sala: 0.08, onda: 1, cada: 130, peso: 2, hacer(m, { i = 0 }) { // cada pestaña, su nota
+    const f = penta(5 + (i % 4));
+    m.onda({ f: f / 1.25, hasta: f, dura: 0.08, nivel: 0.36, ataque: 0.011, cae: 0.11 });
   } },
-  seccion: { t: 'Cambio de sección', nivel: 0.28, sala: 0.18, cada: 350, peso: 3, hacer(m) { // dos notas que se dan la mano: el hermano chico de «acierto»
-    m.tono({ f: penta(3), hasta: penta(4), baja: 0.1, nivel: 0.26, ataque: 0.012, cae: 0.11 });
-    redonda(m, penta(5), { nivel: 0.3, cae: 0.2, en: 0.09, desde: 0.92 });
+  seccion: { t: 'Cambio de sección', nivel: 0.21, sala: 0.16, onda: 1, cada: 350, peso: 3, hacer(m) { // dos ondas que se dan la mano: el hermano chico de «acierto»
+    m.onda({ f: penta(3), hasta: penta(5), dura: 0.12, nivel: 0.3, ataque: 0.012, cae: 0.13 });
+    m.onda({ f: penta(5), hasta: penta(7), dura: 0.12, nivel: 0.28, ataque: 0.012, cae: 0.2, en: 0.1 });
   } },
-  deslizador: { t: 'Deslizador que se mueve', nivel: 0.36, sala: 0.04, cada: 120, peso: 0, hacer(m, { x = 0.5, de }) {
-    // termina justo en el tono del valor y parte hacia el lado de donde venía: arrastrando se oye una sola línea que sube o baja
-    const f = tonoDeslizador(x), desde = de === undefined ? f * 0.9 : Math.min(f * 1.16, Math.max(f * 0.86, tonoDeslizador(de)));
-    burbuja(m, desde, f, { nivel: 0.3, dura: 0.05, ataque: 0.011, cae: 0.1, brillo: 0 });
+  deslizador: { t: 'Deslizador que se mueve', nivel: 0.25, sala: 0.04, onda: 0.8, cada: 120, peso: 0, hacer(m, { x = 0.5, de }) {
+    // termina justo en el tono del valor y parte desde donde venía (sin saltar más de 1,22 veces): arrastrando se oye una sola línea
+    const f = tonoDeslizador(x), desde = de === undefined ? f / 1.22 : Math.min(f * 1.22, Math.max(f / 1.22, tonoDeslizador(de)));
+    m.onda({ f: Math.max(260, desde), hasta: f, dura: 0.07, nivel: 0.3, ataque: 0.012, cae: 0.11 });
   } },
-  marcha: { t: 'Reproducir, pausar y reiniciar', nivel: 0.27, sala: 0.1, cada: 160, peso: 2, hacer(m, { v }) {
-    const [a, b] = v === 'pausa' ? [5, 3] : v === 'reinicio' ? [6, 5] : [3, 5], uno = { nivel: 0.34, dura: 0.05, ataque: 0.01, cae: 0.1 };
-    if (v === 'reinicio') { m.tono({ f: penta(6), hasta: penta(3), baja: 0.11, nivel: 0.28, ataque: 0.01, cae: 0.11 }); burbuja(m, penta(3), penta(b), { ...uno, en: 0.11 }); return; }
-    burbuja(m, penta(a) * 0.9, penta(a), uno); burbuja(m, penta(b) * 0.94, penta(b), { ...uno, en: 0.085, cae: 0.11 });
+  marcha: { t: 'Reproducir, pausar y reiniciar', nivel: 0.2, sala: 0.08, onda: 1, cada: 160, peso: 2, hacer(m, { v }) {
+    const [a, b] = v === 'pausa' ? [[7, 5], [5, 3]] : v === 'reinicio' ? [[8, 6], [4, 6]] : [[3, 5], [5, 7]]; // sube al partir, baja al pausar, va y vuelve al reiniciar
+    m.onda({ f: penta(a[0]), hasta: penta(a[1]), dura: 0.08, nivel: 0.32, ataque: 0.011, cae: 0.1 });
+    m.onda({ f: penta(b[0]), hasta: penta(b[1]), dura: 0.08, nivel: 0.32, ataque: 0.011, cae: 0.11, en: 0.095 });
   } },
-  panel: { t: 'Abrir y cerrar un panel', nivel: 0.45, sala: 0.07, cada: 160, peso: 1, hacer(m, { v }) {
-    if (v === 'cerrar') burbuja(m, 460, 290, { nivel: 0.4, dura: 0.08, ataque: 0.01, cae: 0.1 }); else burbuja(m, 300, 480, { nivel: 0.4, dura: 0.08, ataque: 0.01, cae: 0.11 });
+  panel: { t: 'Abrir y cerrar un panel', nivel: 0.33, sala: 0.07, onda: 1, cada: 160, peso: 1, hacer(m, { v }) {
+    const [f, hasta] = v === 'cerrar' ? [penta(6), penta(3)] : [penta(3), penta(6)];
+    m.onda({ f, hasta, dura: 0.11, nivel: 0.36, ataque: 0.012, cae: 0.11 });
   } },
-  paso: { t: 'Paso del Modo docente', nivel: 0.53, sala: 0.16, cada: 180, peso: 3, hacer(m, { i = 0 }) {
-    const f = penta(3 + (i % 5));
-    burbuja(m, f * 0.86, f, { nivel: 0.34, dura: 0.05, ataque: 0.012, cae: 0.11 }); m.tono({ f: f * 1.5, nivel: 0.05, ataque: 0.012, cae: 0.11, en: 0.05 });
+  paso: { t: 'Paso del Modo docente', nivel: 0.41, sala: 0.14, onda: 1, cada: 180, peso: 3, hacer(m, { i = 0 }) {
+    const f = penta(4 + (i % 5));
+    m.onda({ f: f / 1.25, hasta: f, dura: 0.09, nivel: 0.34, ataque: 0.012, cae: 0.11 });
   } },
-  agarrar: { t: 'Agarrar y soltar', nivel: 0.5, sala: 0.05, cada: 110, peso: 2, hacer(m, { v }) {
-    const k = m.azar(0.98, 1.02);
-    if (v === 'soltar') burbuja(m, 350 * k, 232 * k, { nivel: 0.46, dura: 0.06, ataque: 0.01, cae: 0.11, brillo: 0.03 }); // más redonda y blanda
-    else burbuja(m, 262 * k, 430 * k, { nivel: 0.42, dura: 0.05, ataque: 0.008, cae: 0.085 });
+  agarrar: { t: 'Agarrar y soltar', nivel: 0.41, sala: 0.05, onda: 1, cada: 110, peso: 2, hacer(m, { v }) {
+    const suelta = v === 'soltar', k = m.azar(1, 1.02), a = penta(4), b = a / 1.25; // la misma onda, de ida y de vuelta
+    m.onda({ f: (suelta ? a : b) * k, hasta: (suelta ? b : a) * k, dura: suelta ? 0.09 : 0.07, nivel: suelta ? 0.38 : 0.36, ataque: suelta ? 0.012 : 0.01, cae: suelta ? 0.11 : 0.09 });
   } },
-  acierto: { t: 'Acierto', nivel: 0.34, sala: 0.2, cada: 400, peso: 5, hacer(m, { v }) {
+  acierto: { t: 'Acierto', nivel: 0.34, sala: 0.2, onda: 0.5, cada: 400, peso: 5, hacer(m, { v }) {
     [5, 7, 8].forEach((n, k) => redonda(m, penta(n), { nivel: 0.29, cae: k === 2 ? 0.7 : 0.4, en: k * 0.12, ataque: 0.012 }));
     if (v === 'logro') redonda(m, penta(10), { nivel: 0.24, cae: 0.85, en: 0.4 });
   } },
-  aviso: { t: 'Aviso amable', nivel: 0.28, sala: 0.12, cada: 400, peso: 4, hacer(m) { // «todavía no», nunca un reto: baja una tercera
+  aviso: { t: 'Aviso amable', nivel: 0.28, sala: 0.12, onda: 0.7, cada: 400, peso: 4, hacer(m) { // «todavía no», nunca un reto: baja una tercera
     redonda(m, penta(5), { nivel: 0.27, cae: 0.24, ataque: 0.016 }); redonda(m, penta(4), { nivel: 0.27, cae: 0.36, en: 0.16, ataque: 0.016, desde: 1.04 });
   } },
 
@@ -78,11 +81,12 @@ export const GOLPES = {
     const f = (540 + 220 * tope(x)) * m.azar(0.985, 1.015);
     redonda(m, f, { nivel: 0.3, cae: 0.22, ataque: 0.01 }); m.tono({ f: f * 1.5, nivel: 0.03, ataque: 0.012, cae: 0.14 });
   } },
-  gota: { t: 'Gota que cae', nivel: 0.6, sala: 0.16, cada: 150, peso: 3, hacer(m, { x = 0.5 }) {
-    // el «plop» lo hace la burbuja de aire que queda atrapada: su tono sube mientras se cierra. Después salta una más chica
-    const f = (330 + 130 * tope(x)) * m.azar(0.95, 1.05);
-    burbuja(m, f, f * 1.75, { nivel: 0.4, dura: 0.075, ataque: 0.008, cae: 0.11 });
-    burbuja(m, f * 1.5, f * 2.2, { nivel: 0.13, dura: 0.05, ataque: 0.008, cae: 0.07, en: 0.1, brillo: 0 });
+  gota: { t: 'Gota que cae', nivel: 0.66, sala: 0.16, cada: 150, peso: 3, hacer(m, { x = 0.5 }) {
+    // el «plop» lo hace la burbuja de aire que queda atrapada: su tono sube mientras se cierra. Después salta una más chica.
+    // Es la única gota literal de la app: más aguda y rápida que cualquier botón, y sin su micro-eco
+    const f = (430 + 170 * tope(x)) * m.azar(0.95, 1.05);
+    burbuja(m, f, f * 1.9, { nivel: 0.46, dura: 0.05, ataque: 0.006, cae: 0.085 });
+    burbuja(m, f * 1.45, f * 2.4, { nivel: 0.19, dura: 0.04, ataque: 0.006, cae: 0.06, en: 0.115, brillo: 0 });
   } },
   cristal: { t: 'Cristales o precipitado', nivel: 0.5, sala: 0.2, cada: 320, peso: 2, hacer(m) { // destellos: notas altas y mínimas que caen de a una
     let t = 0;
