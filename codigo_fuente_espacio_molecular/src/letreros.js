@@ -5,11 +5,14 @@
 // El cálculo puro (tamaño con tope, huecos, oclusión) está en letreros_calc.js y se prueba en Node.
 // Además, los que quedan muy lejos del punto que se está mirando se van apagando, y los que en la pantalla
 // quedarían demasiado chicos se agrandan (sobre el tamaño que les puso la sección) hasta que se puedan leer.
+// Cuando la persona mueve la cámara mandan sus puntos: cada letrero sigue al suyo en cada cuadro, ya no busca lugar en la zona libre
+// ni se sujeta a los bordes, y se apaga si su punto sale de la pantalla o queda detrás de la cámara. Un cambio de lugar grande nunca se
+// ve como un salto: se apaga en uno y aparece en el otro.
 // userData.ancla (Vector3, en el mismo espacio que la posición del letrero): el punto del objeto que se nombra. Si el
 // texto queda separado de él, los une una línea de 1 píxel con un punto en la punta, que se ven tanto como el texto.
 import * as THREE from 'three';
 import { leer, escribir } from './almacen.js';
-import { factorAlto, topeAgranda, decidirLugar, tapado, pisa, guiaHasta } from './letreros_calc.js';
+import { factor, topeAgranda, decidirLugar, fueraDeVista, tapado, pisa, guiaHasta } from './letreros_calc.js';
 import { tema3D } from './graficos.js';
 
 export const NIVELES = [['todos', 'Todos'], ['pasar', 'Al pasar'], ['ninguno', 'Ninguno']];
@@ -33,6 +36,10 @@ const suave = THREE.MathUtils.smoothstep;
 const CERCA_PUNTERO = 28;
 // dos textos sin caja casi no pueden pisarse (con caja se aceptaba un 14 %: lo que se tocaba era el margen)
 const ROCE = 0.03;
+// con la cámara movida por la persona, un letrero se corre a lo más esto (px) desde su punto, o un poco más de una línea
+const DESVIO = 78;
+// un cambio de lugar más largo que esto (px) no se desliza: se apaga y aparece en el nuevo
+const SALTO = 40;
 
 // Líneas guía de toda la escena en dos dibujos: un LineSegments (1 px) y un Points (la punta, con halo).
 // La transparencia va en el color de cada vértice, así cada una sigue a su letrero.
@@ -90,7 +97,7 @@ export function crearLetreros(app) {
   let altoLegible = ALTO_LEGIBLE, agranda = AGRANDA;
   const puntero = { x: -1e4, y: -1e4 };
   const lienzo = app.renderer.domElement;
-  const mover = (e) => { const r = lienzo.getBoundingClientRect(); puntero.x = e.clientX - r.left; puntero.y = e.clientY - r.top; };
+  const mover = (e) => { const r = app.vista.rect; puntero.x = e.clientX - r.left; puntero.y = e.clientY - r.top; };
   lienzo.addEventListener('pointermove', mover);
   lienzo.addEventListener('pointerdown', mover);
   lienzo.addEventListener('pointerleave', () => { puntero.x = puntero.y = -1e4; });
@@ -103,13 +110,15 @@ export function crearLetreros(app) {
       if (o.userData.deLetrero) acompanan.push(o);
       // userData.minPx: textos cortos que no son letreros (δ, números de la tabla) pero igual deben poder leerse
       if (!o.isSprite || !(o.userData.letrero || o.userData.minPx) || !o.material.sizeAttenuation) return;
-      if (!o.userData.lt) o.userData.lt = { centro: o.center.clone(), base: o.material.opacity, puesto: null, f: 1, fMeta: 1, dx: 0, dy: 0, dxM: 0, dyM: 0, ya: false, ocupadoDesde: null, casaDesde: null, k: 1, kMeta: 1, esc: null, escP: null };
+      if (!o.userData.lt) tCalcular = 0; // uno nuevo: se le busca su lugar en este mismo cuadro
+      if (!o.userData.lt) o.userData.lt = { centro: o.center.clone(), base: o.material.opacity, puesto: null, f: 1, fMeta: 1, dx: 0, dy: 0, dxM: 0, dyM: 0, ya: false, ocupadoDesde: null, casaDesde: null, k: 1, kMeta: 1, esc: null, escP: null,
+        nuevo: true, fuera: false, r: {}, w: 0, h: 0, padre: 0, min: 0, max: Infinity, agr: 1 };
       lista.push(o);
     });
   }
 
-  // rectángulo del letrero en la pantalla (en píxeles), con su centro de anclaje original
-  function rect(s, W, H) {
+  // rectángulo del letrero en la pantalla (en píxeles), con su centro de anclaje original. (px, py): su punto de la escena
+  function rect(s, W, H, r = {}) {
     s.getWorldPosition(_p); s.getWorldScale(_s);
     _v.copy(_p).applyMatrix4(app.camera.matrixWorldInverse);
     const prof = -_v.z;
@@ -118,10 +127,26 @@ export function crearLetreros(app) {
     const x = (_p.x + 1) / 2 * W, y = (1 - _p.y) / 2 * H;
     const ppu = H / (2 * prof * Math.tan(THREE.MathUtils.degToRad(app.camera.fov) / 2));
     const w = _s.x * ppu, h = _s.y * ppu, c = s.userData.lt.centro;
-    return { x0: x - c.x * w, y0: y - (1 - c.y) * h, w, h, prof };
+    r.x0 = x - c.x * w; r.y0 = y - (1 - c.y) * h; r.w = w; r.h = h; r.prof = prof; r.x = r.px = x; r.y = r.py = y; r.ppu = ppu;
+    return r;
   }
   // el mismo rectángulo, m veces más grande y con el mismo punto de anclaje
-  const agrandado = (r, c, m) => (m === 1 ? r : { x0: r.x0 + c.x * r.w * (1 - m), y0: r.y0 + (1 - c.y) * r.h * (1 - m), w: r.w * m, h: r.h * m, prof: r.prof });
+  function agrandar(r, c, m) {
+    if (m === 1) return;
+    r.x0 += c.x * r.w * (1 - m); r.y0 += (1 - c.y) * r.h * (1 - m); r.w *= m; r.h *= m;
+  }
+  // dónde se ve en la pantalla lo que el letrero nombra: su ancla o, si no tiene, su propio lugar. null: detrás de la cámara
+  const _punto = { x: 0, y: 0 };
+  function puntoDe(s, r, W, H) {
+    const a = s.userData.ancla;
+    if (!a) { _punto.x = r.px; _punto.y = r.py; return _punto; }
+    _p.copy(a).applyMatrix4(s.parent.matrixWorld);
+    _v.copy(_p).applyMatrix4(app.camera.matrixWorldInverse);
+    if (-_v.z <= app.camera.near) return null;
+    _p.project(app.camera);
+    _punto.x = (_p.x + 1) / 2 * W; _punto.y = (1 - _p.y) / 2 * H;
+    return _punto;
+  }
   // distancia del puntero al rectángulo (0 si está encima)
   const alPuntero = (r) => Math.hypot(Math.max(r.x0 - puntero.x, 0, puntero.x - (r.x0 + r.w)), Math.max(r.y0 - puntero.y, 0, puntero.y - (r.y0 + r.h)));
   // el rectángulo del cálculo puro: (x, y) = esquina superior izquierda. Sin el halo: que se toquen dos halos no molesta
@@ -144,22 +169,27 @@ export function crearLetreros(app) {
 
   // Las piezas que siguen a un letrero se ven tanto como él. Se sacan de la capa que dibuja la cámara, sin tocar
   // `visible` (que lo maneja la sección); si su material es transparente, es solo suyo y también se atenúa.
+  let fSigue = 1;
+  const seguirUna = (m) => {
+    if (!m.isMesh && !m.isLine) return;
+    const capa = fSigue > 0.1 ? 1 : 0;
+    if (m.layers.mask !== capa) { m.layers.mask = capa; if (app.despertar) app.despertar(); }
+    if (m.material.transparent) m.material.opacity = fSigue;
+  };
   function seguirLetreros() {
     for (const o of acompanan) {
       const s = o.userData.deLetrero, lt = s.isSprite && s.userData.lt;
-      const f = !s.isSprite ? (nivel === 'ninguno' ? 0 : 1) : !s.visible ? 0 : lt ? lt.f : 1;
-      const capa = f > 0.1 ? 1 : 0;
-      o.traverse((m) => { if (m.isMesh || m.isLine) { if (m.layers.mask !== capa) { m.layers.mask = capa; if (app.despertar) app.despertar(); } if (m.material.transparent) m.material.opacity = f; } });
+      fSigue = !s.isSprite ? (nivel === 'ninguno' ? 0 : 1) : !s.visible ? 0 : lt ? lt.f : 1;
+      o.traverse(seguirUna);
     }
   }
 
-  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _e = new THREE.Vector3();
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _e = new THREE.Vector3(), _r = { x: 0, y: 0, w: 0, h: 0 }, _fin = { x: 0, y: 0 };
   const seVe = (o) => { for (; o; o = o.parent) { if (o === app.scene) return true; if (!o.visible) return false; } return false; };
   // línea fina desde el objeto hasta el borde del texto, solo si quedaron separados
   function ponerGuias() {
     guias.empezar();
     const cam = app.camera;
-    cam.updateMatrixWorld();
     for (const s of lista) {
       const ancla = s.userData.ancla;
       if (!ancla || s.material.opacity < 0.05 || !seVe(s)) continue;
@@ -169,8 +199,8 @@ export function crearLetreros(app) {
       _e.copy(_a).applyMatrix4(cam.matrixWorldInverse); _v.copy(_b).applyMatrix4(cam.matrixWorldInverse);
       if (_e.z > -cam.near || _v.z > -cam.near) continue;
       _e.multiplyScalar(_v.z / _e.z); // el objeto, visto en el plano del texto
-      const r = { x: _v.x - s.center.x * _s.x, y: _v.y - s.center.y * _s.y, w: _s.x, h: _s.y };
-      const fin = guiaHasta(r, _e, _s.y / (s.userData.lineas || 1));
+      _r.x = _v.x - s.center.x * _s.x; _r.y = _v.y - s.center.y * _s.y; _r.w = _s.x; _r.h = _s.y;
+      const fin = guiaHasta(_r, _e, _s.y / (s.userData.lineas || 1), _fin);
       if (!fin) continue;
       _b.set(fin.x, fin.y, _v.z).applyMatrix4(cam.matrixWorld);
       guias.poner(_a, _b, s.material.opacity);
@@ -178,20 +208,38 @@ export function crearLetreros(app) {
     guias.terminar();
   }
 
+  // La zona libre, la caja «Preguntas» y el cartel de arriba se preguntan al navegador, y eso cuesta: se guardan. Se vuelven a medir
+  // cuando algo de la interfaz cambió (app.vista.n) y de vez en cuando por si acaso; en medio de un arrastre de la cámara, no.
+  const zona = { area: null, tapas: [], n: -1, cuando: 0 };
+  function medirZona() {
+    const v = app.vista, dura = v.movida ? (v.quieta < 0.3 ? Infinity : 1) : 0.25;
+    if (zona.area && zona.n === v.n && reloj - zona.cuando < dura) return;
+    zona.n = v.n; zona.cuando = reloj;
+    // el cartel de arriba no recorta el área: es un recuadro que los letreros esquivan por el lado
+    zona.area = app.areaLibre({ cartel: false });
+    const an = app.anuncio;
+    zona.tapas.length = 0;
+    if (an) for (const r of [an.rectPreguntas(), an.rectCartel()]) if (r) zona.tapas.push({ ...r, umbral: 0.02 });
+  }
+
+  const pantalla = { x0: 0, y0: 0, x1: 1, y1: 1 }, _punto1 = { x: 1, y: 1, w: 0, h: 0 };
+  const datos = [], puestos = [], porOrden = (a, b) => b.prio - a.prio || (b.lejos === 1) - (a.lejos === 1) || b.s.renderOrder - a.s.renderOrder || a.r.prof - b.r.prof || a.s.id - b.s.id;
   function calcular() {
-    const W = lienzo.clientWidth, H = lienzo.clientHeight;
+    const { w: W, h: H, movida } = app.vista;
     // mientras la cámara viaja los letreros chocan un instante: al llegar se reparten de nuevo, partiendo de su lugar
     if (enViaje && !app.viajando) for (const s of lista) s.userData.lt.ya = false;
     enViaje = !!app.viajando;
-    // el cartel de arriba no recorta el área: es un recuadro que los letreros esquivan por el lado
-    const area = app.areaLibre({ cartel: false }), altoLibre = area.y1 - area.y0;
-    app.camera.updateMatrixWorld();
-    const foco = Math.max(1, app.camera.position.distanceTo(app.controls.target));
-    const datos = [];
+    medirZona();
+    const area = zona.area, altoLibre = area.y1 - area.y0;
+    pantalla.x1 = W; pantalla.y1 = H;
+    // “lejos” se mide contra la distancia a lo que se mira. Al acercarse, contra la de la vista de entrada (un poco menos): lo que
+    // está apenas más atrás no se queda sin nombre
+    const foco = Math.max(1, app.camera.position.distanceTo(app.controls.target), movida ? 0.6 * app.vista.lejos : 0);
+    datos.length = 0;
     for (const s of lista) {
-      let r = rect(s, W, H);
-      if (!r) continue;
-      const lt = s.userData.lt, lineas = s.userData.lineas || 1;
+      const lt = s.userData.lt, r = rect(s, W, H, lt.r);
+      if (!r) { lt.fMeta = 0; lt.ya = false; lt.fuera = true; continue; } // detrás de la cámara
+      const lineas = s.userData.lineas || 1;
       // cuerpo: alto del texto suelto respecto del que tenía con caja. Los textos chicos ocupan el mismo alto que antes en la
       // pantalla (la letra queda más grande); los que piden su propio mínimo (minPx) conservan el tamaño de letra
       const cuerpo = s.userData.cuerpo || 1;
@@ -204,28 +252,36 @@ export function crearLetreros(app) {
       // un celular vertical es alto pero angosto: sus letreros se pueden agrandar lo mismo que en uno acostado (los símbolos de los
       // átomos y los números de la tabla no: se saldrían de su esfera o de su casilla)
       const altoTope = s.userData.letrero && W < ANGOSTA ? 0 : altoLibre;
-      lt.kMeta = factorAlto(natural, { minPx: minimo, maxPx: MAX_PX * cuerpo * altoLegible / ALTO_LEGIBLE * lineas, agranda: topeAgranda(natural / cuerpo / lineas, altoTope, agranda) / cuerpo });
+      lt.min = minimo; lt.max = MAX_PX * cuerpo * altoLegible / ALTO_LEGIBLE * lineas; lt.agr = topeAgranda(natural / cuerpo / lineas, altoTope, agranda) / cuerpo;
+      lt.kMeta = factor(natural, lt.min, lt.max, lt.agr);
+      lt.padre = natural / r.ppu / (s.scale.y / k); // con esto el tamaño se sigue ajustando en cada cuadro (ver aTamano)
       if (!s.userData.letrero) continue; // solo se agranda: no se apaga ni se corre
-      r = agrandado(r, lt.centro, lt.kMeta / k); // así queda: con eso se calculan los choques
+      agrandar(r, lt.centro, lt.kMeta / k); // así queda: con eso se calculan los choques
+      lt.w = r.w; lt.h = r.h;
+      r.x = r.x0; r.y = r.y0;
+      // (en la vista que deja la app, lo que cae bajo la interfaz busca lugar en la zona libre: ahí solo cuenta la pantalla)
+      lt.fuera = fueraDeVista(puntoDe(s, r, W, H), movida ? r : _punto1, movida ? area.ventana : pantalla, lt.fuera);
       const prio = s.userData.prio || 0;
       // los principales (prio) nunca se apagan por distancia
       const lejos = prio > 0 ? 1 : (1 - suave(r.prof / foco, CERCA, LEJOS)) * suave(r.h / lineas / (s.userData.minPx ? cuerpo : 1), ALTO_MIN, ALTO_ENTERO);
       lt.lejos = lejos;
-      datos.push({ s, r, prio, lejos });
+      const d = lt.dato || (lt.dato = { s, r });
+      d.prio = prio; d.lejos = lejos;
+      datos.push(d);
     }
     if (nivel === 'todos') {
       // los lejanos van al final: así nunca desplazan a los que están en foco
-      datos.sort((a, b) => b.prio - a.prio || (b.lejos === 1) - (a.lejos === 1) || b.s.renderOrder - a.s.renderOrder || a.r.prof - b.r.prof || a.s.id - b.s.id);
+      datos.sort(porOrden);
       // la caja «Preguntas» abierta y el cartel de arriba también ocupan lugar
-      const an = app.anuncio, puestos = an ? [an.rectPreguntas(), an.rectCartel()].filter(Boolean).map((r) => ({ ...r, umbral: 0.02 })) : [];
+      puestos.length = 0; puestos.push(...zona.tapas);
       let escondido = null; // el que no cupo y está bajo el puntero
       const esf = datos.some(({ s }) => s.userData.ocluible) ? esferasEnPantalla(W, H) : null;
       for (const { s, r, lejos, prio } of datos) {
         const lt = s.userData.lt; lt.rec = null;
-        if (lejos < 0.05) { lt.dxM = lt.dyM = 0; lt.fMeta = 0; lt.ya = false; continue; } // apagado: no ocupa lugar
+        if (lejos < 0.05 || lt.fuera) { lt.dxM = lt.dyM = 0; lt.fMeta = 0; lt.ya = false; continue; } // apagado: no ocupa lugar
         const base = aCalc(r, s.userData.orilla), ex = base.w / r.w, ey = base.h / r.h; // los corrimientos van en múltiplos de cada rectángulo
         const antes = { lugar: lt.ya ? { kx: lt.dxM / ex, ky: -lt.dyM / ey } : null, ocupadoDesde: lt.ocupadoDesde, casaDesde: lt.casaDesde }; // ky en píxeles: hacia abajo es positivo
-        const ahora = decidirLugar(base, antes, puestos, area, reloj, ESPERA_HUECO), elegido = ahora.lugar;
+        const ahora = (movida ? decidirLugar(base, antes, puestos, null, reloj, ESPERA_HUECO, Math.max(DESVIO, 1.1 * base.h)) : decidirLugar(base, antes, puestos, area, reloj, ESPERA_HUECO)), elegido = ahora.lugar;
         lt.ocupadoDesde = ahora.ocupadoDesde; lt.casaDesde = ahora.casaDesde;
         if (elegido) {
           const c = { x: base.x + elegido.kx * base.w, y: base.y + elegido.ky * base.h, w: base.w, h: base.h };
@@ -250,10 +306,19 @@ export function crearLetreros(app) {
         const lt = s.userData.lt;
         lt.dxM = lt.dyM = 0; lt.ya = false;
         if (nivel === 'ninguno') { lt.fMeta = 0; continue; }
-        lt.fMeta = alPuntero(r) < 75 ? 1 : 0;
+        lt.fMeta = alPuntero(r) < 75 && !lt.fuera ? 1 : 0;
       }
     }
   }
+
+  // el tamaño se ajusta en cada cuadro (y no cada décima, con los choques): al acercar o alejar la letra no va a tirones
+  function aTamano(s, lt) {
+    if (!lt.padre) return lt.kMeta;
+    const e = app.camera.matrixWorldInverse.elements, m = s.matrixWorld.elements, prof = -(e[2] * m[12] + e[6] * m[13] + e[10] * m[14] + e[14]);
+    if (prof <= app.camera.near) return lt.k;
+    return factor(lt.padre * lt.esc.y * ppu1 / prof, lt.min, lt.max, lt.agr);
+  }
+  let ppu1 = 1; // píxeles por unidad a distancia 1
 
   const api = {
     // la sección puede dar los átomos que tapan rótulos: () => [{ p: Vector3 (mundo), r: radio en unidades }] (con userData.ocluible)
@@ -262,6 +327,8 @@ export function crearLetreros(app) {
     poner(v) { nivel = NIVELES.some(([x]) => x === v) ? v : 'todos'; escribir('letreros', nivel); tCalcular = 0; },
     actualizar(dt) {
       tBuscar -= dt; tCalcular -= dt; reloj += dt;
+      app.camera.updateMatrixWorld();
+      ppu1 = app.vista.h / (2 * Math.tan(THREE.MathUtils.degToRad(app.camera.fov) / 2));
       if (tBuscar <= 0) { tBuscar = 0.2; buscar(); }
       if (tCalcular <= 0) { tCalcular = 0.1; calcular(); }
       const k = Math.min(1, dt * 10);
@@ -270,14 +337,16 @@ export function crearLetreros(app) {
         // tamaño: se agranda sobre la escala que le puso la sección, sin perderla (si la sección la cambia, esa manda)
         if (!lt.esc) { lt.esc = s.scale.clone(); lt.escP = s.scale.clone(); }
         else if (Math.abs(s.scale.x - lt.escP.x) > 1e-4 || Math.abs(s.scale.y - lt.escP.y) > 1e-4) lt.esc.copy(s.scale);
-        lt.k = lt.kMeta;
+        lt.k = aTamano(s, lt);
         s.scale.set(lt.esc.x * lt.k, lt.esc.y * lt.k, 1); lt.escP.copy(s.scale);
         if (!s.userData.letrero) continue;
         // si la sección anima la transparencia de un letrero, esa pasa a ser su base
         if (lt.puesto !== null && Math.abs(s.material.opacity - lt.puesto) > 1e-3) lt.base = s.material.opacity;
-        lt.f += (lt.fMeta - lt.f) * k;
-        lt.dx += (lt.dxM - lt.dx) * k;
-        lt.dy += (lt.dyM - lt.dy) * k;
+        if (lt.nuevo) { if (!lt.padre) continue; lt.nuevo = false; lt.f = lt.fMeta; lt.dx = lt.dxM; lt.dy = lt.dyM; } // recién llegado: directo a su lugar
+        const largo = Math.hypot((lt.dxM - lt.dx) * lt.w, (lt.dyM - lt.dy) * lt.h) > SALTO;
+        if (!largo) { lt.dx += (lt.dxM - lt.dx) * k; lt.dy += (lt.dyM - lt.dy) * k; }
+        else if (lt.f < 0.06) { lt.dx = lt.dxM; lt.dy = lt.dyM; }
+        lt.f += ((largo ? 0 : lt.fMeta) - lt.f) * (largo ? Math.min(1, k * 1.8) : k);
         lt.puesto = lt.base * lt.f;
         s.material.opacity = lt.puesto;
         s.center.set(lt.centro.x - lt.dx, lt.centro.y - lt.dy);
@@ -291,12 +360,12 @@ export function crearLetreros(app) {
     get lejanos() { return lista.filter(s => s.userData.lt.lejos < 0.99).length; },
     // para las pruebas: cuánto mide en la pantalla cada texto vigilado (alto de una línea) y qué tan visible está
     medir() {
-      const W = lienzo.clientWidth, H = lienzo.clientHeight;
+      const { w: W, h: H } = app.vista;
       app.camera.updateMatrixWorld();
       return lista.map((s) => { const r = rect(s, W, H); return r && { t: s.userData.dice, h: r.h / (s.userData.cuerpo || 1) / (s.userData.lineas || 1), op: s.material.opacity, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2 }; }).filter(Boolean);
     },
     // al entrar a otra sección los letreros nuevos se ven de inmediato como corresponde
-    reiniciar() { lista = []; acompanan = []; tBuscar = 0; tCalcular = 0; },
+    reiniciar() { lista = []; acompanan = []; tBuscar = 0; tCalcular = 0; zona.area = null; },
     // cuánto debe medir como mínimo cada línea y cuánto se puede agrandar (sin argumentos: lo normal)
     legible(alto = ALTO_LEGIBLE, tope = AGRANDA) { altoLegible = alto; agranda = tope; tCalcular = 0; },
   };

@@ -7,6 +7,20 @@ const limpia = (t, W, H, aire) => {
 };
 const unicos = (l) => [...new Set(l)].sort((a, b) => a - b);
 
+// La ventana por donde se mira la escena: la pantalla sin las franjas que tapan un lado entero o casi (el riel, «Leer» abierto, la barra
+// de abajo, el título de la sala). Lo que queda detrás de ellas no se ve; las cajas sueltas no la achican.
+export function ventanaDe(W, H, tapas, parte = 0.8) {
+  const v = { x0: 0, y0: 0, x1: W, y1: H };
+  for (let vez = 0; vez < 2; vez++) for (const t of tapas) { // dos vueltas: el panel empieza donde termina el riel
+    if (t.y1 - t.y0 >= parte * H) {
+      if (t.x0 <= v.x0 + 12) v.x0 = Math.max(v.x0, Math.min(t.x1, W)); else if (t.x1 >= v.x1 - 12) v.x1 = Math.min(v.x1, Math.max(t.x0, 0));
+    } else if (t.x1 - t.x0 >= parte * (v.x1 - v.x0)) {
+      if (t.y0 <= v.y0 + 12) v.y0 = Math.max(v.y0, Math.min(t.y1, H)); else if (t.y1 >= v.y1 - 12) v.y1 = Math.min(v.y1, Math.max(t.y0, 0));
+    }
+  }
+  return v.x1 - v.x0 > 40 && v.y1 - v.y0 > 40 ? v : { x0: 0, y0: 0, x1: W, y1: H };
+}
+
 // Cuánto se podría agrandar en w × h algo cuya forma es «prop» (ancho dividido por alto)
 export const tamanoEn = (w, h, prop) => (prop > 0 ? Math.min(w / prop, h) : Math.sqrt(w * h));
 

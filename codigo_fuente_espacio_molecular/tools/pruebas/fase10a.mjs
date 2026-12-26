@@ -1,6 +1,6 @@
 // Fase 10A · pruebas puras: letreros con tope, reproductor que pausa al elegir paso, registro de efímeros.
 import assert from 'node:assert/strict';
-import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano, topeAgranda, decidirLugar, guiaHasta } from '../../src/letreros_calc.js';
+import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano, topeAgranda, decidirLugar, fueraDeVista, guiaHasta } from '../../src/letreros_calc.js';
 import { irPaso, estado, avanzar, total } from '../../src/reproductor_calc.js';
 import { crearEfimeros } from '../../src/efimeros.js';
 import { limitesTramo } from '../../src/momentos_calc.js';
@@ -55,6 +55,21 @@ ok(!enCasa(decidirLugar(b, d, [vecino], area, 1.3)), 'y después cede a quien ti
 // el cartel de arriba es un recuadro fijo: ni un roce de 10 %
 ok(!pisa(b, roce) && pisa(b, { ...roce, umbral: 0.02 }), 'a un recuadro de la interfaz no se lo pisa ni un poco');
 ok(decidirLugar({ x: 0, y: 60, w: 800, h: 440 }, NADA, [{ x: 0, y: 60, w: 800, h: 440 }], area, 0).lugar === null, 'si no cabe en ninguna parte: null');
+// cámara movida por la persona (1.4.1): el letrero sigue a su punto; no se sujeta a ningún borde ni se va lejos
+const orilla = { x: 760, y: 200, w: 120, h: 24 }, bajo = { x: 300, y: 700, w: 120, h: 24 };
+ok(!enCasa(decidirLugar(orilla, NADA, [], area, 0)) && enCasa(decidirLugar(orilla, NADA, [], null, 0, 0.25, 78)), 'al borde: en la vista de entrada busca lugar; con la cámara movida se queda en su punto');
+ok(enCasa(decidirLugar(bajo, { ...NADA, lugar: { kx: 0, ky: 0 } }, [], null, 3, 0.25, 78)), 'fuera de la zona libre tampoco se lo lleva a ella');
+const lejano = { lugar: { kx: 1.08, ky: 0 }, ocupadoDesde: null, casaDesde: null };
+ok(enCasa(decidirLugar(b, lejano, [], null, 1, 0.25, 78)), 'el que estaba corrido lejos vuelve de inmediato a su punto');
+const cedido = decidirLugar(b, lejano, [vecino], null, 1, 0.25, 78).lugar;
+ok(cedido && Math.hypot(cedido.kx * b.w, cedido.ky * b.h) <= 78, 'si su punto está ocupado se corre muy poco');
+const muro = [-2.16, -1.08, 0, 1.08].map((k) => ({ x: 200, y: 200 + k * 24, w: 320, h: 24 }));
+ok(decidirLugar(b, NADA, muro, null, 0, 0.25, 78).lugar === null && decidirLugar({ ...b, w: 60 }, NADA, [{ ...b, w: 60 }], null, 0, 0.25, 78).lugar, 'y si ahí tampoco cabe, se apaga');
+const ventana = { x0: 56, y0: 0, x1: 1366, y1: 718 };
+ok(fueraDeVista(null, b, ventana), 'su punto quedó detrás de la cámara: se apaga');
+ok(!fueraDeVista({ x: 300, y: 200 }, b, ventana) && fueraDeVista({ x: 20, y: 200 }, b, ventana) && fueraDeVista({ x: 300, y: 740 }, b, ventana), 'su punto salió de la vista (o quedó tras una franja): se apaga');
+ok(fueraDeVista({ x: 60, y: 200 }, { x: 0, y: 190, w: 120, h: 24 }, ventana) && !fueraDeVista({ x: 90, y: 200 }, { x: 40, y: 190, w: 120, h: 24 }, ventana), 'un texto cortado por la mitad se apaga; uno apenas cortado, no');
+ok(!fueraDeVista({ x: 60, y: 200 }, { x: 60, y: 200, w: 120, h: 24 }, ventana) && fueraDeVista({ x: 60, y: 200 }, { x: 60, y: 200, w: 120, h: 24 }, ventana, true), 'en el borde no parpadea: para volver tiene que entrar un poco más');
 // tope en pantallas bajas
 ok(topeAgranda(5.6, 260) > 1.9 && 5.6 * factorAlto(5.6, { agranda: topeAgranda(5.6, 260) }) >= 13, 'en pantalla baja un texto de 5,6 px llega a 13');
 ok(topeAgranda(3, 260) === 2.8 && topeAgranda(9, 260) === 1.9, 'con tope 2,8 y sin bajar de lo normal');

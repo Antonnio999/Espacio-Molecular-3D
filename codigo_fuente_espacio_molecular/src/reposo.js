@@ -59,6 +59,8 @@ export function crearReposo(app) {
     // ¿hay algo nuevo que mostrar en este cuadro?
     hayCambios() {
       const { scene, camera, renderer, polvo } = app;
+      // en medio de un gesto se dibuja sí o sí: no hace falta recorrer la escena entera para averiguarlo
+      if (this.activo && performance.now() < this.hasta) { this.nuevo = null; return true; }
       scene.updateMatrixWorld(); camera.updateMatrixWorld();
       h = 17;
       const cv = renderer.domElement;

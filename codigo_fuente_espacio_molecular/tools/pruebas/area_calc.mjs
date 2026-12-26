@@ -1,6 +1,6 @@
 // Zona libre de la pantalla (src/area_calc.js): el rectángulo que recibe el modelo no toca ningún recuadro y es el mejor
 // para su forma. Se compara con una búsqueda a la fuerza y con los repartos reales de la 1.4.0.
-import { mayorLibre, tamanoEn } from '../../src/area_calc.js';
+import { mayorLibre, tamanoEn, ventanaDe } from '../../src/area_calc.js';
 
 let n = 0, malos = 0;
 const ok = (v, t) => { n++; if (!v) { malos++; console.error('MAL', t); } };
@@ -70,6 +70,18 @@ for (let k = 0; k < 400; k++) {
   }
   const suyo = tamanoEn(a.x1 - a.x0, a.y1 - a.y0, prop);
   ok(suyo >= mejor * 0.92 - 0.01, `caso ${k}: ${suyo.toFixed(1)} frente a ${mejor.toFixed(1)} a la fuerza`);
+}
+
+/* ---------- la ventana por donde se mira: solo la achican las franjas que tapan un lado entero ---------- */
+{
+  const W = 1366, H = 768, v = ventanaDe(W, H, [caja(56, 0, 300, 768), caja(0, 0, 56, 768), caja(56, 718, 1310, 50), caja(900, 80, 300, 240)]);
+  ok(v.x0 === 356 && v.y0 === 0 && v.x1 === 1366 && v.y1 === 718, `riel, «Leer» abierto y barra: ${JSON.stringify(v)}`);
+  const s = ventanaDe(W, H, [caja(56, 0, 300, 190), caja(500, 650, 300, 60)]);
+  ok(s.x0 === 0 && s.y1 === 768, 'un panel plegado o una caja suelta no la achican');
+  const t = ventanaDe(W, H, [caja(0, 0, 1366, 90), caja(1066, 0, 300, 768)]);
+  ok(t.y0 === 90 && t.x1 === 1066, 'el título de la sala y una hoja a la derecha sí');
+  const nada = ventanaDe(W, H, [caja(0, 0, 1350, 768)]);
+  ok(nada.x0 === 0 && nada.x1 === W, 'si lo tapan todo, la pantalla entera');
 }
 
 console.log(`area_calc: bien ${n - malos} de ${n}`);

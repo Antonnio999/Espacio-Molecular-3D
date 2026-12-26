@@ -6,7 +6,7 @@ import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarRelatos, 
 import { barraEnUnaFila } from './barra.js';
 import { iniciarMarco } from './marco.js';
 import { barraSubs } from './modos/comun.js';
-import { mayorLibre } from './area_calc.js';
+import { mayorLibre, ventanaDe } from './area_calc.js';
 import { iniciarClase, atajoClase } from './clase.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
@@ -50,6 +50,18 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000, 0);
 lienzo.append(renderer.domElement);
+// La vista. Medidas del lienzo, guardadas: la cámara, los letreros y los toques las preguntan muchas veces por segundo, y preguntárselas
+// al navegador en medio de un arrastre lo obliga a recalcular la página entera. Se toman de nuevo al cambiar de tamaño y al apretar.
+//   n: cambia cuando se mueve algo de la interfaz (hay que volver a medir la zona libre)
+//   movida: la persona acercó, giró o corrió la cámara desde donde la dejó la app · quieta: segundos que lleva sin moverse
+//   lejos: distancia a lo que se mira en la vista que dejó la app
+const vista = { w: 1, h: 1, rect: lienzo.getBoundingClientRect(), n: 0, movida: false, quieta: 0, lejos: 0, casa: false, pos: new THREE.Vector3(), mira: new THREE.Vector3(), pos0: new THREE.Vector3(), mira0: new THREE.Vector3() };
+const medirLienzo = () => { vista.rect = lienzo.getBoundingClientRect(); vista.w = lienzo.clientWidth || 1; vista.h = lienzo.clientHeight || 1; };
+medirLienzo();
+Object.defineProperties(renderer.domElement, { clientWidth: { get: () => vista.w, configurable: true }, clientHeight: { get: () => vista.h, configurable: true } });
+renderer.domElement.getBoundingClientRect = () => vista.rect;
+window.addEventListener('pointerdown', medirLienzo, { capture: true, passive: true });
+window.addEventListener('resize', medirLienzo);
 
 const scene = new THREE.Scene();
 // Si el sistema le quita la tarjeta de video a la página (tapa cerrada, controlador reiniciado, WKWebView en segundo plano) el lienzo
@@ -79,8 +91,8 @@ controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, R
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 controls.target.set(0, 0, 0);
 controls.addEventListener('change', () => {
-  const t = controls.target;
-  if (t.length() > 55) { const k = 55 / t.length(); const d = camera.position.clone().sub(t); t.multiplyScalar(k); camera.position.copy(t).add(d); }
+  const t = controls.target, L = t.length();
+  if (L > 55) { camera.position.addScaledVector(t, 55 / L - 1); t.multiplyScalar(55 / L); }
 });
 
 // ambiente, sol, relleno, luz de la cámara y luz del cielo: la paleta les pone color y fuerza (aplicarTema)
@@ -122,7 +134,7 @@ const panel = $('panelCuerpo'), barra = $('barra'), fichaEl = $('ficha');
 
 const app = {
   THREE, renderer, scene, camera, controls, luz, sol: luz.sol, raiz, panel, barra, piso,
-  modoActivo: null, modoId: null, subId: null, t: 0,
+  modoActivo: null, modoId: null, subId: null, t: 0, vista,
   extra: {}, polvo,
 };
 app.ajustes = cargarAjustes();
@@ -415,6 +427,7 @@ function irModo(id, sub) {
     barraSubs(app, def.id, def.subs.filter((s) => !s.en).map((s) => [s.id, s.nombre, '']), (aqui && aqui.en) || sub);
   }
   app.letreros.reiniciar();
+  vista.casa = vista.movida = false;
   raiz.classList.toggle('en-portada', def.id === 'inicio');
   marco.entrada();
   // las secciones que encuadran en la zona libre lo hacen de nuevo cuando la barra ya está a la vista
@@ -473,6 +486,7 @@ const zoom = (k) => {
   const d = camera.position.clone().sub(controls.target);
   const L = THREE.MathUtils.clamp(d.length() * k, controls.minDistance, controls.maxDistance);
   app.irA(controls.target.clone(), L, d, 0.3);
+  anim.propia = true; // este viaje lo pidió la persona: la vista ya no es la que dejó la app
 };
 $('btnAcercar').addEventListener('click', () => zoom(0.75));
 $('btnAlejar').addEventListener('click', () => zoom(1.33));
@@ -541,13 +555,13 @@ $('verUI').addEventListener('click', () => verInterfaz(true));
 
 // al girar la cámara arrastrando, la barra y los selectores se atenúan para no estorbar la vista
 {
-  let ini = null, hecho = null;
+  let ini = null, hecho = null, atenuada = false;
   renderer.domElement.addEventListener('pointerdown', (e) => { ini = { x: e.clientX, y: e.clientY }; });
   window.addEventListener('pointermove', (e) => {
-    if (!ini || !e.buttons || !controls.enabled) return;
-    if (Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 8) { clearTimeout(hecho); raiz.classList.add('girando'); }
+    if (!ini || atenuada || !e.buttons || !controls.enabled) return;
+    if (Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 8) { atenuada = true; clearTimeout(hecho); raiz.classList.add('girando'); } // una vez por arrastre
   });
-  const soltar = () => { ini = null; clearTimeout(hecho); hecho = setTimeout(() => raiz.classList.remove('girando'), 250); };
+  const soltar = () => { if (!ini) return; ini = null; atenuada = false; clearTimeout(hecho); hecho = setTimeout(() => raiz.classList.remove('girando'), 250); };
   window.addEventListener('pointerup', soltar);
   window.addEventListener('pointercancel', soltar);
 }
@@ -562,41 +576,53 @@ const teclasInm = new Set(); // acciones de movimiento apretadas (modo inmersivo
 const MOV_INM = ['adelante', 'atras', 'izquierda', 'derecha', 'subir', 'bajar', 'rapido'];
 window.addEventListener('keydown', (e) => { rapido = e.shiftKey; });
 window.addEventListener('keyup', (e) => { rapido = e.shiftKey; });
+// (los vectores se reutilizan: esto corre en cada cuadro)
+const ARRIBA = new THREE.Vector3(0, 1, 0), obj = new THREE.Vector3(), adelante = new THREE.Vector3(), der = new THREE.Vector3(), arr = new THREE.Vector3(), paso = new THREE.Vector3();
 function moverCamara(dt) {
+  if (!teclasMov.size && !teclasInm.size && !velZoom && !velCam.x && !velCam.y && !velCam.z) return;
   let x = 0, y = 0;
-  teclasMov.forEach(k => { const m = MOV[k]; if (m) { x += m[0]; y += m[1]; } });
-  const obj = new THREE.Vector3();
+  for (const k of teclasMov) { const m = MOV[k]; if (m) { x += m[0]; y += m[1]; } }
+  obj.set(0, 0, 0);
   if (app.inmersiva && teclasInm.size) {
     // como en un juego: W avanza hacia donde se mira (en horizontal), A y D de lado, Espacio sube y Ctrl baja
-    const adelante = new THREE.Vector3(); camera.getWorldDirection(adelante); adelante.y = 0;
+    camera.getWorldDirection(adelante); adelante.y = 0;
     if (adelante.lengthSq() < 1e-4) adelante.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0);
     adelante.normalize();
-    const der = new THREE.Vector3().crossVectors(adelante, new THREE.Vector3(0, 1, 0)).normalize();
+    der.crossVectors(adelante, ARRIBA).normalize();
     const f = (teclasInm.has('adelante') ? 1 : 0) - (teclasInm.has('atras') ? 1 : 0);
     const l = (teclasInm.has('derecha') ? 1 : 0) - (teclasInm.has('izquierda') ? 1 : 0);
     const u = (teclasInm.has('subir') ? 1 : 0) - (teclasInm.has('bajar') ? 1 : 0);
-    obj.addScaledVector(adelante, f).addScaledVector(der, l).addScaledVector(new THREE.Vector3(0, 1, 0), u);
+    obj.addScaledVector(adelante, f).addScaledVector(der, l).addScaledVector(ARRIBA, u);
     if (obj.lengthSq()) obj.normalize().multiplyScalar(teclasInm.has('rapido') ? 10 : 4);
   } else if (x || y) {
     const dist = camera.position.distanceTo(controls.target);
     const v = dist * (rapido ? 0.9 : 0.35); // unidades por segundo, según qué tan lejos está la cámara
-    const der = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    const arr = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    der.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    arr.set(0, 1, 0).applyQuaternion(camera.quaternion);
     obj.addScaledVector(der, x).addScaledVector(arr, y).normalize().multiplyScalar(v);
   }
   // acercar / alejar continuo con + y −
   const z = (teclasMov.has('+') ? -1 : 0) + (teclasMov.has('-') ? 1 : 0);
   velZoom += (z * 1.1 - velZoom) * (1 - Math.exp(-dt * 7));
   if (Math.abs(velZoom) > 1e-3) {
-    const off = camera.position.clone().sub(controls.target);
-    const L = THREE.MathUtils.clamp(off.length() * Math.exp(velZoom * dt), controls.minDistance, controls.maxDistance);
-    camera.position.copy(controls.target).add(off.setLength(L));
-  }
+    paso.copy(camera.position).sub(controls.target);
+    const L = THREE.MathUtils.clamp(paso.length() * Math.exp(velZoom * dt), controls.minDistance, controls.maxDistance);
+    camera.position.copy(controls.target).add(paso.setLength(L));
+  } else velZoom = 0;
   velCam.lerp(obj, 1 - Math.exp(-dt * 7)); // acelera y frena con suavidad
   if (velCam.lengthSq() < 1e-6) { velCam.set(0, 0, 0); return; }
-  const d = velCam.clone().multiplyScalar(dt);
-  controls.target.add(d); camera.position.add(d);
-  if (controls.target.length() > 55) { const c = controls.target.clone().setLength(55).sub(controls.target); controls.target.add(c); camera.position.add(c); }
+  controls.target.addScaledVector(velCam, dt); camera.position.addScaledVector(velCam, dt);
+  const L = controls.target.length();
+  if (L > 55) { camera.position.addScaledVector(controls.target, 55 / L - 1); controls.target.setLength(55); }
+}
+// ¿sigue la cámara donde la dejó la app, o ya la movió la persona? (los letreros se comportan distinto: letreros.js)
+function seguirVista(dt) {
+  const v = vista, p = camera.position, t = controls.target, lejos = p.distanceTo(t);
+  if (p.distanceTo(v.pos) + t.distanceTo(v.mira) > 2e-4 * lejos) { v.pos.copy(p); v.mira.copy(t); v.quieta = 0; } else v.quieta += dt;
+  if (anim) { v.movida = !!anim.propia; v.casa = false; return; }
+  if (v.movida) return;
+  if (!v.casa) { v.casa = true; v.pos0.copy(p); v.mira0.copy(t); v.lejos = lejos; }
+  else if (p.distanceTo(v.pos0) + t.distanceTo(v.mira0) > 0.01 * lejos) v.movida = true;
 }
 const pasoDocente = (d) => { if (app.modoId === 'inicio') app.pasoRuta(d); else app.momentos.paso(d); };
 app.pasoDocente = pasoDocente;
@@ -696,8 +722,9 @@ app.areaLibre = ({ cartel = true } = {}) => {
   for (const el of [$('panel'), $('panelPestana'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
   if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
-  const hueco = (t) => mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 });
-  const sinCartel = [...tapas], c = app.anuncio.rectCartel({ guia: true });
+  const sinCartel = [...tapas], ventana = ventanaDe(A.width, A.height, tapas);
+  const hueco = (t) => Object.assign(mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 }), { ventana });
+  const c = app.anuncio.rectCartel({ guia: true });
   if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }); else pon($('fraseCaja').querySelector('.relato'));
   const a = hueco(tapas);
   if (cartel || tapas.length === sinCartel.length) return a;
@@ -757,7 +784,7 @@ app.soltarEncuadre = () => { app.libreCfg = null; ajustar(); };
 const desf = { x: 0, y: 0, mx: 0, my: 0, x0: 0, y0: 0, t: 1, vivo: false };
 let medida = '';
 function aplicarDesfase() {
-  const w = raiz.clientWidth, hh = raiz.clientHeight;
+  const { w, h: hh } = vista;
   if (desf.x || desf.y) camera.setViewOffset(w, hh, -desf.x, -desf.y, w, hh); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
@@ -766,6 +793,7 @@ function ajustar(suave = false) {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
   marco.medir(); // antes de medir la zona libre
+  medirLienzo(); vista.n++;
   // cambiar el tamaño borra la imagen (y se veía un parpadeo): solo si de verdad cambió
   if (medida !== `${w}x${hh}`) { medida = `${w}x${hh}`; renderer.setSize(w, hh, false); }
   app.despertar(0);
@@ -859,6 +887,7 @@ function cuadro() {
   // el tope de giro se pone cuando la cámara ya llegó: así no salta a mitad de camino
   if (app.giro && app.giro.estricto) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
   controls.update();
+  seguirVista(crudo);
   if (app.libreCfg && app.libreCfg.llegando && !anim) Object.assign(app.libreCfg, { llegando: false, pos: camera.position.clone(), mira: controls.target.clone() });
   app.ambiente.actualizar(dt);
   if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
