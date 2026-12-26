@@ -29,6 +29,7 @@ import * as G from '../../src/modos/escenas/tierra_piezas.js';
 import { lugarCifras, alturaBarra, cifraPct } from '../../src/modos/escenas/tierra_vida.js';
 import * as Q from '../../src/modos/escenas/recursos.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
+import { formaLisa } from '../../src/finas.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
 import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, pedestal, losa, trozo } from '../../src/modos/escenas/montajes_atomo.js';
@@ -213,6 +214,9 @@ for (const f of ['paisaje.js', 'altiplano.js']) ok(!/e5484d/i.test(readFileSync(
   const bola = new THREE.Group(); bola.add(new THREE.Mesh(GEO.esfera, new THREE.MeshBasicMaterial({ color: '#00ff00' })));
   const [fina, simple] = [enUna(bola), enUna(bola, true)]; fina.computeBoundingBox(); simple.computeBoundingBox();
   ok(F.triangulos(simple) <= F.triangulos(fina) / 2 && Math.abs(simple.boundingBox.max.y - fina.boundingBox.max.y) < 1e-6, 'el modelo sencillo conserva el tamaño con la mitad de las caras');
+  // de cerca se cambia por una más fina, que sigue sabiendo dónde está cada átomo (si no, los choques se quedaban sin datos y la sección se caía)
+  const cerca = formaLisa(simple, 400);
+  ok(cerca !== simple && simple.userData.bolas.length === 1 && cerca.userData.bolas === simple.userData.bolas, 'la forma fina de una molécula conserva sus átomos para los choques');
 }
 
 /* ---------- 6b. La Tierra y los seres vivos: los tres trozos y las cifras de las barras ---------- */

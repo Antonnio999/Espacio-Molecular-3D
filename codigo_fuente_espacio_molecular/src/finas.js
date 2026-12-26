@@ -57,7 +57,7 @@ export function formaLisa(geo, radioPx, n = 1) {
   const lados = nivelLados(ladosDe(radioPx), r.lados, geo === base ? 0 : r.puesta || 0, tope);
   if (lados === r.lados) return base;
   let g = r.hechas.get(lados);
-  if (!g) { atar(base, r); g = r.hacer(lados); r.hechas.set(lados, g); origen.set(g, base); g.addEventListener('dispose', r.soltar); }
+  if (!g) { atar(base, r); g = r.hacer(lados); Object.assign(g.userData, base.userData); r.hechas.set(lados, g); origen.set(g, base); g.addEventListener('dispose', r.soltar); }
   r.puesta = lados;
   return g;
 }

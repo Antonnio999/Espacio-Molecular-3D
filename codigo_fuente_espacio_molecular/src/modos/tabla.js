@@ -304,7 +304,7 @@ export const tabla = {
       if (e) seleccionar(app, e);
     });
     app.panel.append(
-      texto('Los elementos se ordenan por número atómico. Los de una misma <b>columna (grupo)</b> tienen la misma cantidad de electrones de valencia (en los grupos principales) y por eso se parecen. Cada <b>fila (período)</b> corresponde a un nivel de energía. Toque una casilla para ver su ficha.'),
+      texto('Los elementos se ordenan por número atómico. Los de una misma <b>columna (grupo)</b> tienen la misma cantidad de electrones de valencia (en los grupos principales) y por eso se parecen. Cada <b>fila (período)</b> corresponde a un nivel de energía. Al tocar una casilla, sus datos aparecen en el centro de la tabla.'),
       buscar,
       seccion('Colorear por', (ui.col = segmentado(Object.entries(NOM_COLOR).map(([k, t]) => [k, t]), est.color, (v) => {
         est.color = v;

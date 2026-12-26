@@ -5,7 +5,7 @@
 // La animación va por pasos y con un compañero para cada electrón (cloro, sodio o hidrógeno): todo se dibuja según
 // el instante que pide el reproductor, así se puede pausar, retroceder y cambiar la velocidad.
 import * as THREE from 'three';
-import { h, seccion, segmentado, cargaTexto, sub, reproductor, carrusel, controlesPantalla, aviso, IC } from '../ui.js';
+import { h, seccion, segmentado, cargaTexto, junto, sub, reproductor, carrusel, controlesPantalla, aviso, IC } from '../ui.js';
 import { EL, esNoble, configuracion, porNivel, formulaTexto } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, lineaPuntos } from '../graficos.js';
 import { TINTA } from './paleta_tabla.js';
@@ -113,19 +113,22 @@ export function octeto(app, grupo) {
   const lectura = h('p', { class: 'ptxt oct-lectura', 'aria-live': 'polite' });
   const cuenta = h('div', { class: 'oct-cuenta' });
   const modos = h('div');
-  const relato = h('div', { class: 'resultado', hidden: true, 'aria-live': 'polite' });
+  const relato = h('div', { class: 'resultado corrido', hidden: true, 'aria-live': 'polite' });
   const porque = h('div', { class: 'resultado t-apolar oct-porque', hidden: true });
+  const quePasa = seccion('¿Qué le pasa?', modos, relato, porque);
+  quePasa.classList.add('oct-que'); // sin nada que contar todavía, el título no se muestra
   const rep = reproductor({ pasos: [{ t: 'Cómo parte', dur: 3 }], accion: { texto: 'Animar', icono: IC.play } });
   // el elemento también se elige desde la barra (con el teclado, las teclas , y .)
   const car = carrusel(app, { items: FICHAS.filter((s) => !NO_DISP.includes(s)).map((s) => ({ id: s, t: `${EL[s].n} (${s})`, corto: s })), valor: st.s, etiqueta: 'Elementos', unidad: 'elementos', compacta: true, alCambiar: (s) => elegir(s) });
   const aTabla = h('button', { class: 'btn', hidden: true, title: 'Volver a la tabla para elegir otro elemento', onclick: () => rep.reiniciar() }, 'Ver la tabla');
   controlesPantalla(app, car, rep, aTabla);
   app.panel.append(
-    texto('Los <b>gases nobles</b> (grupo 8A) casi no reaccionan: su última capa está llena, con <b>8 electrones</b> (octeto) o <b>2</b> en el helio (dueto). Los demás átomos <b>ceden, ganan o comparten</b> electrones de valencia hasta quedar como el gas noble más cercano.'),
+    texto('Los <b>gases nobles</b> (grupo 8A) casi no reaccionan: su última capa está llena, con <b>8 electrones</b> (octeto) o <b>2</b> en el helio (dueto). Los demás tienden a <b>ceder, ganar o compartir</b> electrones de valencia hasta quedar como su gas noble más cercano.'),
+    texto('En la tabla de la escena, al elegir un elemento quedan encendidos solo él y su gas noble, para compararlos.', 'suave'),
     lectura,
-    seccion('¿Qué le pasa?', modos, relato, porque),
+    quePasa,
     seccion('Antes y después', cuenta),
-    texto(`<span style="color:${C_PROPIO}">●</span> electrón propio · <span style="color:${C_GANA}">●</span> ganado · <span style="color:${C_COMP}">●</span> compartido · anillo amarillo: capa de valencia`, 'suave'),
+    texto(`<span style="color:${C_PROPIO}">●</span> electrón propio · <span style="color:${C_GANA}">●</span> ganado · <span style="color:${C_COMP}">●</span> compartido · anillo amarillo: capa de valencia`, 'suave clave'),
   );
 
   function limpiarFrente() {
@@ -279,7 +282,7 @@ export function octeto(app, grupo) {
         : st.modo === 'gana' ? `Si ${que[0]} <b>gana</b> (por ejemplo, de un metal), queda como el ion <b>${s}${cargaTexto(-plan.k)}</b>, con ${objetivo} electrones como ${nobleTxt}.`
           : plan.excepcion ? 'Los <b>comparte</b> con 3 átomos, como en el BH₃ o el BF₃.'
             : `Si ${que[0]} <b>comparte</b>, forma ${plan.k} ${que[1]} con otros átomos (aquí, ${s === 'C' ? `${ejC().nombre}, ${sub(ejC().f)}` : `con ${plan.k} ${plan.k > 1 ? 'hidrógenos' : 'hidrógeno'}`}) y cuenta ${s === 'H' ? '2 electrones' : '8 electrones'} a su alrededor. No queda con carga.`;
-    lectura.innerHTML = L.texto.replace(L.quien, `<b>${L.quien}</b>`).replace(L.hace, `<b>${L.hace}</b>`) + (queda ? ` ${queda}` : '');
+    lectura.innerHTML = junto(L.texto.replace(L.quien, `<b>${L.quien}</b>`).replace(L.hace, `<b>${L.hace}</b>`) + (queda ? ` ${queda}` : ''));
     // cuenta de partículas: antes, después y el gas noble
     const despues = st.modo === 'pierde' ? total - plan.k : st.modo === 'gana' ? total + plan.k : total;
     const carga = st.modo === 'pierde' ? plan.k : st.modo === 'gana' ? -plan.k : 0;
@@ -343,7 +346,7 @@ export function octeto(app, grupo) {
     porque.hidden = paso !== 3;
     pintarPanel(paso === 3);
     if (paso < 0) { if (antes) app.anuncio.quitarGuia(); return; }
-    const dice = frase(paso), why = paso === 3 ? porQue() : '';
+    const dice = junto(frase(paso)), why = paso === 3 ? porQue() : '';
     relato.innerHTML = `<b>Paso ${paso + 1} de 4 · ${TITULOS()[paso]}</b><p>${dice}</p>`;
     porque.innerHTML = why;
     app.anuncio.guia(dice, why);

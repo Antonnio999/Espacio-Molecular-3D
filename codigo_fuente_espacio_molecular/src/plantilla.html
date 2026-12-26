@@ -295,6 +295,7 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .etapa { flex: 1; text-align: center; font-size: var(--t-1); font-weight: 700; padding: var(--e-2) var(--e-1); border-radius: var(--r-1); background: var(--gris); color: var(--suave); transition: background var(--m-2), color var(--m-2); }
 .etapa.on { background: var(--vivo); color: var(--sobre-vivo); }
 .etapa.ok { background: color-mix(in srgb, var(--ok) 18%, var(--sup)); color: var(--tinta); }
+.oct-que:not(:has(.seg, .resultado:not([hidden]))) { display: none; }
 .ficha-enlace dl { display: grid; grid-template-columns: 112px 1fr; gap: var(--e-1) var(--e-2); margin: 0; }
 .ficha-enlace dl > div { display: contents; }
 .ficha-enlace dt { color: var(--suave); font-weight: 700; }
@@ -1398,7 +1399,8 @@ img, a { -webkit-user-drag: none; }
 }
 #app.ajustando-panel, #app.ajustando-panel * { cursor: col-resize !important; }
 /* texto corrido: parejo a los dos lados y con guiones. Títulos, listas, fórmulas, botones y tablas siguen como estaban */
-#panelResumen, #panelCuerpo p.ptxt, .ficha-cuerpo > p, .dlg-cuerpo p.ptxt { text-align: justify; hyphens: auto; hyphenate-limit-chars: 7 3 3; text-wrap: pretty; }
+#panelResumen, #panelCuerpo p.ptxt, #panelCuerpo .resultado:is(.corrido, [data-escena], .t-ionico, .t-polar, .t-apolar, .t-metalico) p, #panelCuerpo .fe-ley p.suave, .ficha-cuerpo > p, .dlg-cuerpo p.ptxt { text-align: justify; hyphens: auto; hyphenate-limit-chars: 7 3 3; text-wrap: pretty; }
+#panelCuerpo p.ptxt.clave { text-align: left; } /* una leyenda de colores no se estira */
 /* hojas de la derecha: Lewis, ficha, tablero, gráfico y lista de desafíos. Una a la vez */
 .panel-der, #graficoVivo, #ficha, #desLista { position: absolute; z-index: var(--z-hoja); top: calc(var(--hoja-top, 8px) + var(--st)); right: calc(8px + var(--sd)); width: var(--w-hoja); max-height: calc(100% - var(--piso) - var(--hoja-top, 8px) - 8px - var(--st)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); overflow: hidden; }
 .panel-der.oculto, #graficoVivo.oculto { display: none; }
@@ -1730,7 +1732,7 @@ img, a { -webkit-user-drag: none; }
   .dock > [data-dock]:not(:has(input[type="range"])) { flex-wrap: wrap; justify-content: center; }
   .dock .seg, .dock .acciones { flex-wrap: wrap; justify-content: center; }
   .dock > [data-dock]:has(.reproductor), .dock .reproductor { display: contents; }
-  .dock .rp-pasos { order: -3; flex: 1 1 calc(100% - 60px); justify-content: center; margin: 0; }
+  .dock .rp-pasos { order: -3; flex: 1 1 calc(100% - 54px); justify-content: center; margin: 0; }
   .dock .rp-paso:not([aria-current]) .rp-t { display: none; }
   .dock .rp-pasos:not(:has([aria-current])) .rp-paso:first-child .rp-t { display: inline; }
   /* repetir va al lado de los pasos: así el ejemplo y la acción principal tienen su fila entera */
@@ -1767,6 +1769,7 @@ img, a { -webkit-user-drag: none; }
   .rp-paso[aria-current], .rp-pasos:not(:has([aria-current])) .rp-paso:first-child { flex: 0 1 auto; min-width: 0; }
   /* la ficha del enlace va a todo el ancho y en pocas líneas: angosta le quitaba media pantalla a los átomos */
   .ficha-enlace { left: 8px; right: 8px; width: auto; }
+  #app:has(#panel:not(.oculto)) .ficha-enlace { display: none; } /* con «Leer» abierto tapaba su título y la ✕ */
   .dock .rp-pasos { min-width: 0; }
   #desafio { top: calc(58px + var(--st)); left: 8px; right: 8px; }
   .centro-abajo #arribaCentro { top: calc(8px + max(var(--des-alto), 52px + var(--st))); }

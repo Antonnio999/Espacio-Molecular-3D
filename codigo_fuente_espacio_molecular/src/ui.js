@@ -118,6 +118,7 @@ export function formulaHTML(f) {
 export const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻' };
 export const SUB = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉' };
 export const sup = (t) => String(t).split('').map(c => SUP[c] ?? c).join('');
+export const junto = (t) => String(t).replace(/(\d) e⁻/g, '$1\u00a0e⁻'); // «2 e⁻» no se corta entre dos líneas
 export const sub = (t) => String(t).split('').map(c => SUB[c] ?? c).join('');
 export function cargaTexto(q) {
   if (!q) return '';

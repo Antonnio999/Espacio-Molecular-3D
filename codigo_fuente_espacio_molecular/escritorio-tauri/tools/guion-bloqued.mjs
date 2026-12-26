@@ -150,6 +150,20 @@ export async function correr(h) {
     await entrar('enlace-formacion', 900); await nadaTapado('enlace-formacion'); await h.clic('#barra .cr-c', '', { pausa: 500 }); await foto(`armar-lista${con}`);
     if (con) await tema('claro');
   }
-  const TAREAS = { antes, tablas, base, octeto, enlaces, armar };
+  // los textos de «Leer», abiertos enteros: se listan para revisarlos y se mira que ninguno mande a tocar algo que no está
+  async function leer() {
+    const S = (process.env.BD_SEC || 'enlace-formacion,enlace-octeto,enlace-prediccion,enlace-covalente,enlace-ionico,enlace-metalico,enlace-redes,enlace-propiedades,tabla-tabla3d,tabla-armar,tabla-historia').split(',');
+    for (const s of S) {
+      await ir(s, 1300); await h.panel('abierto'); await esperar(500);
+      const r = await js(`(()=>{const p=document.getElementById('panelCuerpo'); const J=[...p.querySelectorAll('p')].filter((e)=>e.getClientRects().length && e.textContent.trim().length>90);
+        return { t: p.innerText.replace(/\\n+/g,' ¶ '), sin: J.filter((e)=>getComputedStyle(e).textAlign!=='justify').map((e)=>e.textContent.trim().slice(0,60)), largo: J.map((e)=>e.textContent.trim().length) };})()`);
+      log(`\n[${s}] ${r.t}`);
+      log(`  párrafos largos: ${r.largo.join(', ') || 'ninguno'}${r.sin.length ? ` · sin justificar: ${r.sin.join(' | ')}` : ''}`);
+      const corte = await js(`(()=>{const r=document.createRange(), an=(e)=>{r.selectNodeContents(e); return r.getBoundingClientRect().width-e.getBoundingClientRect().width;}; return [...document.querySelectorAll('#barra .rp-t')].filter((e)=>e.getClientRects().length && an(e)>0.1).map((e)=>e.textContent+' (le faltan '+an(e).toFixed(1)+' px)');})()`);
+      comprobar(!corte.length, `${s}: los nombres de los pasos no quedan cortados${corte.length ? `: ${corte.join(', ')}` : ''}`);
+      await foto(`leer-${s}`);
+    }
+  }
+  const TAREAS = { leer, antes, tablas, base, octeto, enlaces, armar };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }

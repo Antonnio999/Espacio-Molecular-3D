@@ -268,5 +268,5 @@ export async function correr(h) {
   }
 
   const RUTINAS = { pantalla, directo, hojas, teclas, clase, respuestas };
-  for (const r of HACER) { try { await RUTINAS[r](); } catch (e) { falla(`${r}: ${e.message.split('\n')[0]}`); } }
+  for (const r of HACER) { try { await RUTINAS[r](); } catch (e) { falla(`${r}: ${e.message.split('\n').slice(0, 6).join(' ')}`); } }
 }

@@ -149,7 +149,7 @@ export function escenaCompuestos(app, grupo) {
     st.res[st.sel][p] = true; pintarTabla();
     const d = SUST[st.sel];
     notaEl.innerHTML = '';
-    notaEl.append(h('div', { class: 'resultado' }, h('p', { html: `<b>${d.n}</b>: ${txt}` })));
+    notaEl.append(h('div', { class: 'resultado corrido' }, h('p', { html: `<b>${d.n}</b>: ${txt}` })));
     ponerPista();
     if (PRUEBAS.every(([q]) => st.res[st.sel][q])) aviso(`Con las tres pruebas: ${d.n.charAt(0).toLowerCase() + d.n.slice(1)} es un compuesto ${d.enlace}.`, 'ok', 4500, { explica: true });
   }

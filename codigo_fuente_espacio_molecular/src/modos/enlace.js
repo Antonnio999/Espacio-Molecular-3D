@@ -1,7 +1,7 @@
 // Tema 4 · Enlace químico
 import * as THREE from 'three';
 import { crearChoques } from '../choques3d_calc.js';
-import { h, alAncho, aviso, seccion, interruptor, boton, num, formulaHTML, cargaTexto, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
+import { h, alAncho, aviso, seccion, interruptor, boton, num, junto, formulaHTML, cargaTexto, panelDerecho, carrusel, reproductor, menuCapas, botonAccion, controlesPantalla, menosMovimiento, IC } from '../ui.js';
 import { leer, escribir } from '../almacen.js';
 import { EL, esMetal, esNoble, valencia, tipoEnlace, regla, contar, formulaTexto, nombreDe, mcm, radioIon, colorDe, infoMol } from '../quimica.js';
 import { GEO, matColor, spriteTexto, flecha, ponerFlecha, colorPar } from '../graficos.js';
@@ -790,8 +790,8 @@ function prediccion(app) {
   });
   paleta = paletaElementos(() => dibujar(), { multi: true, lista: est.lista, max: 4 });
   app.panel.append(
-    texto('Elija <b>de 2 a 4 elementos</b>. El tipo de enlace se predice por su ubicación en la tabla (metal o no metal) y por la diferencia de electronegatividad. Con 3 o 4 elementos se arma un compuesto que cumple la regla del octeto.'),
-    seccion('Elementos elegidos', elegidos, paleta, texto('Toque un elemento para agregarlo y tóquelo de nuevo para quitarlo. Abajo hay ejemplos listos.', 'suave')),
+    texto('El tipo de enlace se predice con dos pistas: si cada elemento es <b>metal o no metal</b> y cuánto se diferencian sus <b>electronegatividades</b>. Con 3 o 4 elementos se arma un compuesto que cumple la regla del octeto (dueto en el hidrógeno).'),
+    seccion('Elementos elegidos', elegidos, paleta, texto('Combine de 2 a 4 elementos: al tocar uno se agrega y al tocarlo de nuevo se quita. En la barra de la escena hay ejemplos listos.', 'suave')),
     res,
     texto('Los límites 0,4 y 1,7 son una guía escolar: hay excepciones, como el fluoruro de hidrógeno (HF), que es covalente polar aunque su diferencia supera 1,7.', 'suave'),
   );
@@ -856,7 +856,7 @@ function contar3D(e) {
   else t = pares ? F.pares(pares) : F.acercan;
   if (t === est.ultima) return;
   est.ultima = t;
-  appRef.anuncio.guia(`<span class="fr-paso">${t}</span>`, detalle, true);
+  appRef.anuncio.guia(`<span class="fr-paso">${junto(t)}</span>`, detalle, true);
 }
 function verMolecula(m) { est.mol = m; est.frases = frases(m); est.pasan = totales(m).pasan; est.ultima = null; }
 
@@ -878,7 +878,8 @@ function covalente(app) {
     capas: CAPAS_ENLACE([{ id: 'polaridad', t: 'Polaridad (δ+ y δ−)', v: false, alCambiar: (v) => mundo.setVer('polaridad', v) }, { id: 'electrones', t: 'Electrones de valencia', v: true, alCambiar: verElectrones }]),
   });
   app.panel.append(
-    texto('En el enlace covalente dos no metales <b>comparten</b> pares de electrones. Quedan unidos porque los <b>dos núcleos</b> (+) atraen a la vez ese par de electrones (−). Cada par compartido es un enlace: simple (1 par), doble (2) o triple (3). Elija un ejemplo abajo y mire cómo se acercan los átomos.'),
+    texto('En el enlace covalente los no metales <b>comparten</b> pares de electrones. Quedan unidos porque los <b>dos núcleos</b> (+) atraen a la vez ese par (−). El enlace es simple (1 par), doble (2) o triple (3), y cada par cuenta para los dos átomos: así completan 8 electrones (octeto) o 2 en el hidrógeno (dueto).'),
+    texto('La barra de la escena trae moléculas de un solo elemento, binarias y ternarias. En cada paso se ven los electrones que se comparten.', 'suave'),
     nota,
     lista(['<b>Apolar</b>: átomos iguales o de electronegatividad parecida comparten los electrones de forma pareja.', '<b>Polar</b>: el átomo más electronegativo atrae más el par compartido y queda con carga parcial negativa (δ−).']),
   );
@@ -918,6 +919,7 @@ function ionico(app) {
   filaEnlace(app, { items: itemsDe('ionico'), valor: 0, etiqueta: 'Compuestos', alElegir: ir, capas: CAPAS_ENLACE() });
   app.panel.append(
     texto('El <b>enlace iónico</b> es la atracción entre iones de carga opuesta. Esos iones aparecen cuando un metal cede electrones a un no metal. En el sólido, cada ion atrae a todos los que lo rodean, no solo al que le entregó el electrón. Observe el tamaño: el catión se achica y el anión crece.'),
+    texto('La barra de la escena trae compuestos de dos elementos y uno ternario, el NaOH, que tiene un enlace iónico y otro covalente. En cada paso se ven los electrones que se ceden.', 'suave'),
     nota,
     h('div', { class: 'acciones', 'data-quedar': true }, btnRed),
     texto('Los compuestos iónicos forman cristales sólidos con puntos de fusión altos. Disueltos en agua o fundidos conducen la electricidad.', 'suave'),
@@ -1085,7 +1087,7 @@ function redes(app) {
   mundo = new Mundo(app, { editable: false, lotes: true, ver: { simbolos: false, auto: false } });
   const girar = !menosMovimiento();
   app.controls.autoRotate = girar; app.controls.autoRotateSpeed = 0.8;
-  const nota = h('div', { class: 'resultado' });
+  const nota = h('div', { class: 'resultado corrido' });
   const res = h('div', { class: 'resultado t-ionico', hidden: true });
   const golpe = botonAccion({ icono: MAZO, texto: 'Golpear', alPresionar: golpearRed });
   const capas = menuCapas(app, [
@@ -1115,7 +1117,7 @@ function redes(app) {
     texto('Muchos sólidos no están formados por moléculas sueltas, sino por <b>redes</b> de partículas que se repiten en las tres direcciones.'),
     nota,
     res,
-    texto('<b>Golpee</b> cada red y compare qué pasa: ¿se quiebra, se deforma o resiste? Toque una partícula para ver su ficha.', 'suave'),
+    texto('<b>Golpee</b> cada red y compare: ¿se quiebra, se deforma o resiste? Al tocar una partícula de la escena aparece su ficha.', 'suave'),
   );
   ir('nacl');
   Object.assign(app.ganchos, {

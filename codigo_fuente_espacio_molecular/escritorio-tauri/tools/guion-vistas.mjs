@@ -17,8 +17,9 @@ const PEDIDAS = parteDe(process.env.VISTAS ? process.env.VISTAS.split(',') : TOD
 const ASENTAR = `new Promise((ok) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => ok(true)))), 110))`;
 
 // donde de verdad no hay lugar y el selector queda en «Capas»: el ciclo del carbono tiene seis pasos; en las otras dos, el
-// gráfico abierto a la derecha le quita ancho a la barra
-const SIN_LUGAR = { '844x390': ['vida-carbono', 'estequiometria-proporciones', 'estequiometria-limitante'] };
+// gráfico abierto a la derecha le quita ancho a la barra; en Formación de enlaces la barra rápida va al lado y ocupa más de la
+// mitad (la herramienta siempre estuvo en «Capas» en ese tamaño, y los ejemplos ternarios eligen la suya solos)
+const SIN_LUGAR = { '844x390': ['vida-carbono', 'estequiometria-proporciones', 'estequiometria-limitante', 'enlace-formacion'] };
 
 const ESTADO = `(()=>{
   const barra = document.getElementById('barra'), dock = barra.querySelector(':scope > .dock'), txt = (e) => (e.textContent || '').replace(/\\s+/g, ' ').trim();
