@@ -297,7 +297,8 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .etapa.on { background: var(--vivo); color: var(--sobre-vivo); }
 .etapa.ok { background: color-mix(in srgb, var(--ok) 18%, var(--sup)); color: var(--tinta); }
 .oct-que:not(:has(.seg, .resultado:not([hidden]))) { display: none; }
-.ficha-enlace dl { display: grid; grid-template-columns: 112px 1fr; gap: var(--e-1) var(--e-2); margin: 0; }
+/* la columna de las etiquetas crece hasta su palabra más larga («Electronegatividad»): con un ancho fijo quedaba encima del valor */
+.ficha-enlace dl { display: grid; grid-template-columns: minmax(min-content, 112px) 1fr; gap: var(--e-1) var(--e-3); margin: 0; }
 .ficha-enlace dl > div { display: contents; }
 .ficha-enlace dt { color: var(--suave); font-weight: 700; }
 .ficha-enlace dd { margin: 0; font-weight: 700; }
@@ -1539,7 +1540,7 @@ img, a { -webkit-user-drag: none; }
 .geo-flotante { display: flex; align-items: center; gap: var(--e-3); min-height: var(--ctl); }
 .geo-flotante .interr { font-weight: 800; white-space: nowrap; }
 .geo-flotante small { display: none; }
-.ficha-enlace { position: absolute; z-index: var(--z-hoja); right: calc(8px + var(--sd)); bottom: calc(var(--sobre) + 8px); width: 290px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-3); font-size: var(--t-2); display: flex; flex-direction: column; gap: var(--e-2); pointer-events: none; }
+.ficha-enlace { position: absolute; z-index: var(--z-hoja); right: calc(8px + var(--sd)); bottom: calc(var(--sobre) + 8px); width: max(304px, 19em); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-3); font-size: var(--t-2); display: flex; flex-direction: column; gap: var(--e-2); pointer-events: none; }
 .hotbar { position: static; display: flex; align-items: center; gap: var(--e-2); margin-bottom: var(--e-2); padding: var(--e-2); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }
 /* preguntas de cierre: al lado del riel, sobre la barra */
 .preguntas-caja { position: absolute; z-index: var(--z-hoja); left: calc(var(--riel) + var(--si) + 8px); bottom: calc(var(--piso) + 8px); width: 340px; max-height: calc(100% - var(--panel-fin) - var(--piso) - 24px); overflow: auto; background: var(--panel); color: var(--tinta); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); padding: var(--e-2) var(--e-3) var(--e-3); }
