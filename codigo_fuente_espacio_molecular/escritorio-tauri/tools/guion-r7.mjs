@@ -7,7 +7,9 @@ const TODAS = 'tabla,historia,metales,alcalinos,formacion,prediccion,covalente,i
 const PARTES = (process.env.R7 || TODAS).split(',');
 
 export async function correr(h) {
-  const { js, esperar, log, comprobar, falla, clic, clicEn, arrastrar, mouseFuera, panel, girar, captura, solapes, ir, ponerTam, tam } = h;
+  const { js, esperar, log, comprobar, falla, clic, clicEn, arrastrar, mouseFuera, panel: ponerPanel, girar, captura, solapes, ir, ponerTam, tam } = h;
+  // en celular «Leer» es una hoja que tapa la escena: se prueba como se entra, con ella cerrada
+  const movil = tam[0] <= 900, panel = (e) => ponerPanel(movil && e === 'abierto' ? 'oculto' : e);
   // puntos del escenario → píxeles de la pantalla
   const enPantalla = (x, y, z = 0) => js(`(()=>{const a=__em3d, q=a.camera.position.clone().set(${x},${y},${z}).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return [r.left+(q.x+1)/2*r.width, r.top+(1-q.y)/2*r.height];})()`);
   // giro horizontal de la cámara, en grados, medido desde el frente
@@ -51,6 +53,7 @@ export async function correr(h) {
   /* ---------- Metales y no metales ---------- */
   async function metales() {
     log('\n== Metales y no metales ==');
+    await js(`__em3d.sesion.guardar('metales/prueba', null)`); // la última prueba se recuerda y corre sola: aquí se parte de cero en cada tamaño
     await ir('tabla-propiedades', 2200); await panel('abierto');
     const celda = (fila, col) => `document.querySelectorAll('#panel .tablita tbody tr')[${fila}]?.children[${col}]?.textContent !== '·'`;
     for (const [boton, col] of [['Brillo', 1], ['Electricidad', 2], ['Golpe', 4]]) {
@@ -81,8 +84,11 @@ export async function correr(h) {
     const filas = `document.querySelectorAll('#panel .tablita tr').length`;
     const camara = () => js(`__em3d.camera.position.toArray().map(v=>v.toFixed(2)).join()`);
     const antes = await camara();
+    // en celular los vasos van en otros lugares: se toma dónde está cada trozo al entrar
+    const trozos = movil ? await js(`(()=>{const L=[]; __em3d.scene.traverseVisible((o)=>{ if (o.isMesh && o.material.flatShading && Math.abs(o.scale.x-0.36)<1e-6) L.push(o.getWorldPosition(o.position.clone()).toArray()); }); return L;})()`) : [0, 1, 2, 3, 4].map((i) => [(i - 2) * 4.6, -2.8, 1.4]);
+    comprobar(trozos.length === 5, `hay ${trozos.length} trozos de metal esperando`);
     // toque corrido 0,6 unidades hacia el lado del trozo: la esfera invisible igual lo toma
-    for (const [i, lado] of [[0, 0.6], [1, -0.6], [2, 0.6]]) { const p = await enPantalla((i - 2) * 4.6 + lado, -2.8, 1.4); await clicEn(...p); await esperar(300); }
+    for (const [i, lado] of [[0, 0.6], [1, -0.6], [2, 0.6]]) { const p = await enPantalla(trozos[i][0] + lado, trozos[i][1], trozos[i][2]); await clicEn(...p); await esperar(300); }
     comprobar((await camara()) === antes, 'tocar al lado del trozo no gira la cámara');
     entre(await cronometro(`${filas} >= 3`), 4, 11, 'Li, Na y K en el agua: las tres filas a los');
     await esperar(600);
@@ -91,7 +97,7 @@ export async function correr(h) {
     await js(`__em3d.anuncio.cerrarPreguntas()`); await esperar(2600);
     for (const [i, nombre, min, max] of [[3, 'Rubidio', 2.7, 3.8], [4, 'Cesio', 2.2, 3.3]]) {
       const n = await js(filas);
-      const p = await enPantalla((i - 2) * 4.6 + 0.5, -2.8, 1.4); await partir(); await clicEn(...p);
+      const p = await enPantalla(trozos[i][0] + 0.5, trozos[i][1], trozos[i][2]); await partir(); await clicEn(...p);
       await esperar(1300); await captura(`alcalinos-${nombre.toLowerCase()}-lento`);
       entre(await desde(`${filas} > ${n}`), min, max, `${nombre} en cámara lenta: reacción completa en`);
     }
@@ -117,6 +123,7 @@ export async function correr(h) {
     await captura('formacion-unidos');
     // electrón: con el ejemplo NaCl se mide el viaje
     await clic('#barra .cr-c', '', { pausa: 500 }); // 1.4.1: los ejemplos están en la barra, por categoría
+    await captura(`formacion-ejemplos-${tam[0]}`);
     await clic('#barra .cr-op[data-id="NaCl"]', '', { pausa: 0 });
     await cronometro(`${F}.enlaces().length===1 && !${F}.enlaces()[0].listo`);
     await partir();
@@ -222,6 +229,25 @@ export async function correr(h) {
     await ir('enlace-propiedades', 2500); await panel('abierto');
     await captura('compuestos-frente');
     await girar(90); await captura('compuestos-giro90'); await girar(90); await captura('compuestos-giro180');
+    // la lupa del azúcar (1.4.1): al disolverse, cada molécula queda entera dentro del aro y ninguna se mete en otra
+    await ir('enlace-propiedades', 2200);
+    const f = await js(`(()=>{const a=__em3d, R=a.renderer.domElement.getBoundingClientRect(); let s=null; a.scene.traverseVisible((o)=>{ if (o.isSprite && o.userData.dice==='C₆H₁₂O₆') s=o; }); if (!s) return null; const q=s.getWorldPosition(s.position.clone()); q.y+=1.3; q.project(a.camera); return [R.left+(q.x+1)/2*R.width, R.top+(1-q.y)/2*R.height];})()`);
+    comprobar(!!f, 'el frasco de glucosa está a la vista'); if (!f) return;
+    await clicEn(...f); await esperar(500); await captura(`lupa-azucar-antes-${tam[0]}`);
+    await clicEn(...await enPantalla(-5.2, 1.08)); await esperar(300); // la muestra, que espera sobre el vaso
+    const m = await js(`new Promise((ok)=>{const a=__em3d, r={ n:0, afuera:-9, encima:0, cuadros:0 }, t0=performance.now(); let malla=null;
+      a.scene.traverseVisible((o)=>{ if (o.isInstancedMesh && o.geometry.userData.bolas && o.geometry.userData.bolas.length===24) malla=o; });
+      if (!malla) return ok(null);
+      const M=malla.matrix.clone(), V=malla.position.clone(), f=()=>{ const L=[];
+        for (let i=0;i<malla.count;i++) { malla.getMatrixAt(i,M); L.push(malla.geometry.userData.bolas.map(([x,y,z,k])=>{ V.set(x,y,z).applyMatrix4(M); return [V.x-5.2,V.y-1.6,V.z,k*Math.hypot(M.elements[0],M.elements[1],M.elements[2])]; })); }
+        r.n=L.length; r.cuadros++;
+        for (const b of L) for (const [x,y,,k] of b) r.afuera=Math.max(r.afuera, Math.hypot(x,y)+k-2.6);
+        for (let i=0;i<L.length;i++) for (let j=i+1;j<L.length;j++) for (const p of L[i]) for (const q of L[j]) r.encima=Math.max(r.encima, p[3]+q[3]-Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]));
+        if (performance.now()-t0<8000) requestAnimationFrame(f); else ok(r); }; f(); })`);
+    comprobar(!!m && m.n === 6, `la lupa muestra 6 moléculas de glucosa (${m ? m.n : 'ninguna'})`); if (!m) return;
+    comprobar(m.afuera <= 0.1, `ninguna se sale del aro en ${m.cuadros} cuadros (${m.afuera <= 0 ? 'siempre adentro' : `hasta ${m.afuera.toFixed(2)} sobre el aro`})`);
+    comprobar(m.encima <= 0.06, `ninguna se mete en otra: lo más que se tocan es ${m.encima.toFixed(3)}`);
+    await captura(`lupa-azucar-${tam[0]}`);
   }
 
   /* ---------- Geometría y Polaridad ---------- */
@@ -302,6 +328,13 @@ export async function correr(h) {
     await captura('reacciones-fin');
     await girar(180); await captura('reacciones-giro180');
     for (const e of ['plegado', 'oculto']) { await panel(e); await esperar(900); await captura(`reacciones-${e}`); }
+    if (movil) { // con la animación hecha, «Leer» se abre y se puede volver a cerrar
+      await ponerPanel('abierto'); await esperar(700);
+      const x = await js(`(()=>{const b=document.getElementById('btnOcultar'), r=b.getBoundingClientRect(), q=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return { libre: !!q && b.contains(q), tapa: q ? q.id || String(q.className) : 'nada' };})()`);
+      comprobar(x.libre, `con «Leer» abierto se puede tocar su botón de cerrar${x.libre ? '' : ` (encima está ${x.tapa})`}`); await captura(`reacciones-leer-${tam[0]}`);
+      if (x.libre) await ponerPanel('oculto'); else await js(`document.getElementById('btnOcultar').click()`);
+      await esperar(600);
+    }
     await panel('abierto');
     await clic('#arribaCentro .segb', '1 · Armar', { pausa: 900 });
     comprobar((await js(`document.querySelectorAll('.ecuacion-fija').length`)) === 0, 'al volver a armar, la ecuación fija se quita');

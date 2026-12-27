@@ -69,7 +69,7 @@ async function punto(selector, texto = '', n = 0) {
     if (q) { c = L.filter(e => nombre(e) === q || e.getAttribute('aria-label') === q); if (!c.length) c = L.filter(e => nombre(e).includes(q)); }
     const e = c[${n}];
     if (!e) return null;
-    if (e.closest('.panel-cuerpo, .linea, .dock, .ecuacion, .pd-cuerpo, .tablero, #menu, .ayuda-caja, #portada, .ventanita')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (e.closest('.panel-cuerpo, .linea, .dock, .ecuacion, .pd-cuerpo, .tablero, #menu, .ayuda-caja, #portada, .ventanita, #barra')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const arriba = document.elementFromPoint(x, y);
     const libre = !!arriba && (arriba === e || e.contains(arriba));

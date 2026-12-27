@@ -2,7 +2,7 @@
 // src/sonido_mapa.js. No escucha nada: lee qué pidió la app (sonido.registro y sonido.capasPedidas). Con probar-clics.mjs:
 //   node tools/probar-clics.mjs --guion=sonido --salida=sonido --tamanos=1366x768,390x844,844x390
 export async function correr(h) {
-  const { js, esperar, log, comprobar, clic, clicEn, captura, solapes, ir, tam } = h;
+  const { c, js, esperar, log, comprobar, clic, clicEn, captura, solapes, ir, tam } = h;
   const [W, H] = tam, vertical = W < H && W <= 760;
   const NOMBRE = { claro: 'Laboratorio claro', noche: 'Noche' };
   const tema = async (t) => { await js(`document.getElementById('btnAjustes').click()`); await esperar(250); await js(`[...document.querySelectorAll('#ajustesCuerpo .temas button')].find((b) => b.textContent.includes(${JSON.stringify(NOMBRE[t])}))?.click()`); await esperar(250); await js(`document.querySelector('#ajustes .dlg-x')?.click()`); await esperar(300); };
@@ -74,6 +74,10 @@ export async function correr(h) {
   await js(`__em3d.alternarSonido()`); e = await estado();
   comprobar(!e.activo && !e.voces && !e.capas.length, 'al apagarlo queda todo en silencio');
   await js(`__em3d.alternarSonido()`);
+  // la tecla U hace lo mismo que el botón; dejarla apretada no lo prende y apaga
+  const U = async (veces = 1) => { for (let i = 0; i < veces; i++) await c.enviar('Input.dispatchKeyEvent', { type: 'keyDown', key: 'u', code: 'KeyU', windowsVirtualKeyCode: 85, autoRepeat: i > 0 }); await c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: 'u', code: 'KeyU', windowsVirtualKeyCode: 85 }); await esperar(250); return js(`({ activo: __em3d.sonido.estado().activo, boton: document.getElementById('btnSonido').getAttribute('aria-pressed') })`); };
+  let u = await U(); comprobar(!u.activo && u.boton === 'false', 'la tecla U lo apaga, y el botón lo muestra');
+  u = await U(4); comprobar(u.activo && u.boton === 'true', 'la tecla U lo enciende, y mantenerla apretada no lo cambia más de una vez');
 
   /* ---------- rigor: el generador ---------- */
   await ir('generacion-generador', 1200);

@@ -5,7 +5,7 @@
 //   node tools/probar-clics.mjs --guion=acercar --tamanos=1366x768 --salida=acercar
 //   ACERCAR=enlace-covalente node tools/probar-clics.mjs --guion=acercar
 const SECCIONES = (process.env.ACERCAR || 'enlace-covalente,enlace-ionico,fuerzas-geometria,materia-estados').split(',');
-const VUELTAS = 24;
+const VUELTAS = 24, VECES = +(process.env.ACERCAR_VECES || 3); // VECES: cuántas veces se recorren todas
 
 const ATOMO = `(()=>{ const a = __em3d, V = a.THREE.Vector3, p = new V(), e = new V(), l = a.areaLibre(), mx = (l.x0 + l.x1) / 2, my = (l.y0 + l.y1) / 2; let m = null;
   a.camera.updateMatrixWorld();
@@ -31,7 +31,7 @@ export async function correr(h) {
   const { js, esperar, ir, comprobar, captura, tam, c: cdp, log } = h, medida = `${tam[0]}x${tam[1]}`;
   const raton = (type, x, y, extra) => cdp.enviar('Input.dispatchMouseEvent', { type, x, y, ...extra });
   const memoria = [];
-  for (let vuelta = 0; vuelta < 3; vuelta++) {
+  for (let vuelta = 0; vuelta < VECES; vuelta++) {
     for (const s of SECCIONES) {
       await ir(s, 700);
       const en = await js(ATOMO), donde = `${medida} · ${s}`, lejos = await js('__em3d.camera.position.distanceTo(__em3d.controls.target)');
@@ -49,8 +49,10 @@ export async function correr(h) {
     await ir('atomo-particulas', 700);
     memoria.push(await js('({ g: __em3d.renderer.info.memory.geometries, t: __em3d.renderer.info.memory.textures })'));
   }
-  // los textos afinados se guardan para no rehacerlos, pero nunca más de 28 (cacheDens, en graficos.js): eso es lo único que puede crecer
-  const [a, b, c] = memoria;
-  comprobar(c.g <= b.g && c.t <= a.t + 28, `${medida}: al salir y volver a entrar no se acumula memoria de video (formas ${memoria.map((m) => m.g).join(' → ')}; texturas ${memoria.map((m) => m.t).join(' → ')})`);
+  // los textos afinados se guardan para no rehacerlos, pero nunca más de 28 (cacheDens, en graficos.js): eso es lo único que puede crecer.
+  // las formas finas compartidas (FINAS, en graficos.js) son 6 y se hacen la primera vez que algo se ve así de grande: con átomos que se
+  // mueven solos, una puede aparecer recién en la segunda o tercera vuelta. Una fuga, en cambio, crece en todas
+  const a = memoria[0], c = memoria.at(-1), siempre = memoria.every((m, i) => !i || m.g > memoria[i - 1].g);
+  comprobar(!siempre && c.g <= a.g + 6 && c.t <= a.t + 28, `${medida}: al salir y volver a entrar no se acumula memoria de video (formas ${memoria.map((m) => m.g).join(' → ')}; texturas ${memoria.map((m) => m.t).join(' → ')})`);
   log('');
 }

@@ -55,7 +55,7 @@ export async function correr(h) {
   async function hermanas() {
     for (const s of ['generacion-matriz', 'entorno-corteza', 'estequiometria-limitante', 'conservacion-asado']) {
       await entrar(s, 1500); if (!String(await ex('__em3d.modoId + "-" + __em3d.subId')).includes(s)) { log(`(no existe ${s}: ${await ex('__em3d.modoId + "-" + __em3d.subId')})`); continue; }
-      const t0 = await tapados(); comprobar(!t0.length, `${s}, de frente: ningún texto tapado${t0.length ? `: ${t0.join(' · ')}` : ''}`);
+      const t0 = (await tapados()).filter((t) => t.length > 2); /* el símbolo de un átomo que pasa detrás de otro sí se tapa */ comprobar(!t0.length, `${s}, de frente: ningún texto tapado${t0.length ? `: ${t0.join(' · ')}` : ''}`); await foto(`hermana-${s}-frente`);
       await sinSolapes(`${s}, de frente`); await mirar(80); log(`    ${s} de lado: ${(await tapados()).length} tapados`); await foto(`hermana-${s}-lado`);
     }
   }
@@ -172,8 +172,8 @@ export async function correr(h) {
       await cerca(...q); await foto(`nitrogeno-detalle${n}-${que}`);
     }
     if (!ver('toque')) return;
-    // cada lugar abre su ficha
-    for (const [t, ...p] of [['Rayos', -7.6, 2.6, -0.3], ['Planta de poroto', -4.15, -0.7, 0], ['Nódulos de la raíz', -4.67, -2.0, 0.17], ['Animales', 0.7, 0.1, -0.5], ['Descomponedores', 3.2, -0.95, -0.4], ['Bacterias nitrificantes', -0.5, -2.72, 0.2], ['Bacterias desnitrificantes', 6.75, -2.95, 0.2]]) {
+    // cada lugar abre su ficha (en un celular vertical la nube flota 0,75 más arriba)
+    for (const [t, ...p] of [['Rayos', -7.6, tam[1] > tam[0] ? 3.35 : 2.6, -0.3], ['Planta de poroto', -4.15, -0.7, 0], ['Nódulos de la raíz', -4.67, -2.0, 0.17], ['Animales', 0.7, 0.1, -0.5], ['Descomponedores', 3.2, -0.95, -0.4], ['Bacterias nitrificantes', -0.5, -2.72, 0.2], ['Bacterias desnitrificantes', 6.75, -2.95, 0.2]]) {
       await entrar('vida-nitrogeno', 900); const [x, y] = await enPantalla(...p);
       await raton('mouseMoved', x, y); await esperar(350); await raton('mousePressed', x, y, { button: 'left', clickCount: 1, buttons: 1 }); await raton('mouseReleased', x, y, { button: 'left', clickCount: 1, buttons: 0 }); await esperar(500);
       const salio = await js(`document.getElementById('ficha').hidden ? '' : document.querySelector('#ficha h2').textContent`); comprobar(salio === t, `al tocar sale la ficha «${t}» (${salio})`);

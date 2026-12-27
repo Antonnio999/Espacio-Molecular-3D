@@ -10,7 +10,7 @@ const PALANCA = { general: [-6.85, 1.5], dif: [-6.85, 0.6], luz: [-6.85, -0.3], 
 const NOMBRE = { inc: 'Incandescente', led: 'LED', tv: 'Televisor', estufa: 'Estufa', hervidor: 'Hervidor', micro: 'Microondas', refri: 'Refrigerador', lavadora: 'Lavadora' };
 
 export async function correr(h) {
-  const { c, js, esperar, log, comprobar, clic, clicEn, arrastrar, mouseFuera, panel, captura, solapes, ir, ponerTam } = h;
+  const { c, js, esperar, log, comprobar, clic, clicEn, arrastrar, mouseFuera, panel, captura, solapes, ir, ponerTam, tam } = h;
 
   const letreros = () => js(`(()=>{const o=[]; __em3d.scene.traverseVisible(x=>{ if (x.userData.texto) o.push(x.userData.texto); }); return o;})()`);
   const hay = async (re) => (await letreros()).some((t) => re.test(t));
@@ -284,6 +284,7 @@ export async function correr(h) {
     // el disco del medidor gira según la potencia
     const disco = () => js(`(()=>{let r=0; __em3d.scene.traverseVisible(o=>{ if (o.geometry && o.geometry.type==='CylinderGeometry' && o.geometry.parameters.radiusTop===0.42) r=o.rotation.y; }); return r;})()`);
     const giro = async () => { const a = await disco(); await esperar(1500); return (await disco()) - a; };
+    if (tam[0] <= 900) await panel('oculto'); // en celular «Leer» tapa la casa
     const lento = await giro();
     await aparato('estufa');
     const rapido = await giro();
@@ -299,7 +300,8 @@ export async function correr(h) {
     for (const [nombre, dx] of [['derecha', -1], ['izquierda', 1]]) {
       // se arrastra desde un lugar libre de la escena, sobre el techo
       const [x, y] = await enPantalla(0, 4.6, 0);
-      for (let i = 0; i < 3; i++) await arrastrar([x, y - 40], [x + dx * 420, y - 40], { pausa: 300 });
+      const largo = Math.min(420, tam[0] * 0.4); // en un celular 420 px se salen de la pantalla
+      for (let i = 0; i < (largo < 420 ? 2 : 3); i++) await arrastrar([x, y - 40], [x + dx * largo, y - 40], { pausa: 300 });
       await esperar(1200);
       const g = await js(`Math.round(Math.atan2(__em3d.camera.position.x - __em3d.controls.target.x, __em3d.camera.position.z - __em3d.controls.target.z) * 180 / Math.PI)`);
       // Fase 10A: el giro es libre (360°); el tope de ±75° de antes ya no existe

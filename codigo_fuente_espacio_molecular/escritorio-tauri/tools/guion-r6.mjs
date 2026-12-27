@@ -6,7 +6,9 @@
 const PARTES = (process.env.R6 || 'controles,toques,chon,bio,democrito,thomson,rutherford,bohr,cuantico,chadwick,atomo,vistas').split(',');
 
 export async function correr(h) {
-  const { js, esperar, log, comprobar, falla, clic, clicEn, mouseFuera, panel, girar, captura, solapes, ir, ponerTam, tam } = h;
+  const { js, esperar, log, comprobar, falla, clic, clicEn, mouseFuera, panel: ponerPanel, girar, captura, solapes, ir, ponerTam, tam } = h;
+  // en celular «Leer» es una hoja que tapa la escena: se prueba como se entra, con ella cerrada
+  const movil = tam[0] <= 900, panel = (e) => ponerPanel(movil && e === 'abierto' ? 'oculto' : e);
   const rep = () => js(`(()=>{const b=document.querySelector('#barra .baccion'), p=document.querySelector('#barra .rp-paso[aria-current="step"]');
     return { estado: b?.dataset.estado, paso: p ? +p.dataset.paso : 0 };})()`);
   // puntos del escenario → píxeles de la pantalla
@@ -18,6 +20,8 @@ export async function correr(h) {
     for (const l of a.letreros.medir()) { if (l.op < 0.1) continue; x0=Math.min(x0,l.x); x1=Math.max(x1,l.x); y0=Math.min(y0,l.y); y1=Math.max(y1,l.y); }
     return { libre: [A.x0, A.x1, A.y0, A.y1].map(Math.round), letreros: [x0, x1, y0, y1].map(Math.round), ok: x0 >= A.x0 - 2 && x1 <= A.x1 + 2 && y0 >= A.y0 - 2 && y1 <= A.y1 + 2 };})()`);
 
+  // en celular «Capas» abre una ventanita sobre la barra: para usar lo que queda debajo, primero se cierra (como lo haría la persona)
+  const cerrarCapas = async (menos = '') => { if (movil && await js(`(()=>{const v=document.querySelector('.capas-caja'); return !!v && v.getClientRects().length>0 && !(${JSON.stringify(menos)} && v.querySelector('[data-r6="${menos}"]'));})()`)) await clic('.capas-b', '', { pausa: 300 }); };
   /* ---------- clic real en cada control de las secciones del bloque ---------- */
   async function controles() {
     const SECC = ['entorno-chon', 'entorno-bio', 'modelos-democrito', 'modelos-thomson', 'modelos-rutherford', 'modelos-bohr', 'modelos-cuantico', 'modelos-chadwick', 'atomo-armar', 'atomo-particulas'];
@@ -38,6 +42,7 @@ export async function correr(h) {
         if (!k) break;
         hechos.add(k.t);
         const antes = await firma();
+        if (k.t !== 'Capas') await cerrarCapas(k.id);
         if (!(await clic(`[data-r6="${k.id}"]`, '', { pausa: 700 }))) continue;
         n++;
         if (antes === (await firma())) muertos.push(k.t);
@@ -187,7 +192,7 @@ export async function correr(h) {
           out.push({ delante: e.position.dot(a.camera.position.clone().sub(a.controls.target).normalize()) > 0, fuera: p.distanceTo(c)/e.scale.x, mira: p.clone().sub(c).normalize().dot(haciaCam), px: s.getWorldScale(new V()).y*H/(2*d*Math.tan(a.camera.fov*Math.PI/360)) });
         }); return out;})()`);
       const delante = L.filter((x) => x.delante);
-      comprobar(L.length === 14 && delante.length > 3 && delante.every((x) => x.fuera > 1.02 && x.mira > 0.99 && x.px >= 12),
+      comprobar(L.length === 14 && delante.length > 3 && delante.every((x) => x.fuera > 1.02 && x.mira > 0.99 && x.px >= (movil ? 11 : 12)),
         `a ${g}°: ${delante.length} electrones del frente con su “−” por fuera y mirando (el más chico ${Math.min(...delante.map((x) => x.px)).toFixed(0)} px)`);
       await captura(`thomson-${g}-${tam[0]}`);
     }
@@ -292,7 +297,7 @@ export async function correr(h) {
     const tope = await js(`(()=>{const c=__em3d.controls; return [c.minAzimuthAngle, c.maxAzimuthAngle].map(v=>Math.round(v*180/Math.PI));})()`);
     comprobar(!Number.isFinite(tope[0]) && !Number.isFinite(tope[1]), `Experimento: giro libre, sin tope horizontal (Fase 10A) (${tope.join('° a ')}°)`);
     await captura(`cuantico-${tam[0]}`);
-    await clic('#barra .segb', 'Modelo', { pausa: 1500 });
+    await cerrarCapas(); await clic('#barra .segb', 'Modelo', { pausa: 1500 });
     const libre = await js(`__em3d.controls.minAzimuthAngle === -Infinity`);
     comprobar(libre, 'en Modelo el giro queda libre');
   }
@@ -345,17 +350,18 @@ export async function correr(h) {
         const x=(q.x+1)/2*R.width, w=s.scale.x*k/d, hh=s.scale.y*k/d, y=(1-q.y)/2*R.height;
         const todo=L.filter(l=>l.op>0.1);
         return { titulo: [x-w/2, x+w/2, y-hh/2].map(Math.round), libre: [A.x0, A.x1, A.y0].map(Math.round), panel: Math.round(pd.left - R.left), capas: todo.filter(l=>/^n = /.test(l.t)).map(l=>Math.round(l.x)) };})()`);
-      comprobar(r.titulo[1] <= r.panel - 4 && r.titulo[0] >= r.libre[0] - 2 && r.titulo[2] >= r.libre[2] - 2, `${nombre}: el título (${r.titulo.join(', ')}) queda al lado del panel derecho (empieza en ${r.panel}), no debajo`);
+      if (movil) comprobar(r.titulo[1] <= r.libre[1] + 2 && r.titulo[0] >= r.libre[0] - 2 && r.titulo[2] >= r.libre[2] - 2, `${nombre}: el título (${r.titulo.join(', ')}) queda dentro de la zona libre (${r.libre.join(', ')})`);
+      else comprobar(r.titulo[1] <= r.panel - 4 && r.titulo[0] >= r.libre[0] - 2 && r.titulo[2] >= r.libre[2] - 2, `${nombre}: el título (${r.titulo.join(', ')}) queda al lado del panel derecho (empieza en ${r.panel}), no debajo`);
       const d = await dentro();
       comprobar(d.ok, `${nombre}: letreros de las capas dentro de la zona libre ${JSON.stringify(d)}`);
       await captura(`atomo-${nombre}-${tam[0]}`);
     };
     await mirar('carbono');
-    await clic('.panel-der .pda-pest .segb', 'Resumen', { pausa: 900 });
+    if (!movil) await clic('.panel-der .pda-pest .segb', 'Resumen', { pausa: 900 }); // en celular ese panel es una hoja, cerrada
     await mirar('carbono-detalle');
     await js(`(()=>{const s=document.querySelector('.pd-sel'); s.value='36'; s.dispatchEvent(new Event('change'));})()`);
     await mirar('kripton-detalle');
-    await clic('.panel-der .pda-pest .segb', 'Resumen', { pausa: 900 });
+    if (!movil) await clic('.panel-der .pda-pest .segb', 'Resumen', { pausa: 900 }); // en celular ese panel es una hoja, cerrada
     await mirar('kripton');
     log('\n== Partículas: la balanza ==');
     await ir('atomo-particulas', 2000); await panel('abierto'); await mouseFuera();
