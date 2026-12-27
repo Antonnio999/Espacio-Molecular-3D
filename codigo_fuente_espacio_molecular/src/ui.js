@@ -554,6 +554,7 @@ export function carrusel(app, { items, valor = null, alCambiar, etiqueta = 'Opci
     mini.innerHTML = it ? (it.mini || '') : '';
     mini.hidden = !it || !it.mini;
     nom.textContent = it ? it.t : vacio;
+    centro.classList.toggle('vacio', !it);
     const g = it && it.grupo ? items.filter((x) => x.grupo === it.grupo) : items; // con grupos: «Binaria · 2 de 5»
     cnt.textContent = it ? `${g.indexOf(it) + 1} de ${g.length}` : `${items.length} ${unidad}`;
     if (it && it.grupo) cnt.prepend(h('span', { class: 'cr-cat' }, `${it.grupo.corto} · `)); // acostado no cabe y se omite

@@ -1704,6 +1704,7 @@ img, a { -webkit-user-drag: none; }
   .ficha-enlace { top: calc(58px + var(--st)); bottom: auto; width: 240px; padding: var(--e-2); }
   .ficha-enlace dl { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); }
   .ficha-enlace dl > div { display: flex; gap: 6px; }
+  .ficha-enlace dt { flex: none; } /* la etiqueta no se parte («Tiende / a»); lo que se acomoda es el valor */
   /* portada, menú y diálogos: botones de 44 px y letra completa; lo que no cabe se desliza */
   #portada :is(.btn, .chip, .segb, .interr, .pt-buscar, .mp-oa, .mp-sec), .dlg :is(.btn, .segb, .interr, select, input:not([type="checkbox"]):not([type="radio"])), #menu :is(.m-buscar, .mbtn, .msub) { min-height: var(--toque); }
   #portada .pt-temas .tema-p, .dlg-x { width: var(--toque); height: var(--toque); }
@@ -1830,12 +1831,15 @@ img, a { -webkit-user-drag: none; }
   #barra > .dock :is(.chips, .interrs), #barra > .ecuacion :is(.ec-fila, .ec-acc) { flex-wrap: nowrap; }
   #barra > :is(.dock, .ecuacion) { gap: 6px; }
   .dock .cr-c { min-width: 0; width: 118px; padding: 0 var(--e-2); }
-  .dock .cr-nom { overflow: hidden; text-overflow: ellipsis; }
+  .dock .cr-nom, .dock .cr-cnt { overflow: hidden; text-overflow: ellipsis; }
   .cr-cat { display: none; }
   .dock .cr-mini, .capas-b .capas-f { display: none; }
   .dock .segb { padding-inline: var(--e-2); }
   .dock.solo-n .cr-c { width: 92px; }
   #app:has(#hotbar:not([hidden])) .dock .cr-c { width: 70px; } /* con la barra rápida al lado, la flecha «siguiente» quedaba bajo «Capas» */
+  #app:has(#hotbar:not([hidden])) .dock .cr-c.vacio { justify-content: center; padding: 0 3px; text-align: center; } /* «18 ejemplos» no cabía: queda solo «Su armado», en dos líneas */
+  #app:has(#hotbar:not([hidden])) .dock .cr-c.vacio .cr-nom { font-size: var(--t-1); white-space: normal; }
+  #app:has(#hotbar:not([hidden])) .dock .cr-c.vacio .cr-cnt { display: none; }
   .dock.solo-n .rp-paso { min-width: 38px; padding: 0 2px; } /* último recurso: que quepan todos los pasos */
   .rp-paso { padding: 0 6px; }
   .rp-t { max-width: 110px; }
