@@ -1739,6 +1739,11 @@ img, a { -webkit-user-drag: none; }
   .dock .rp-pasos { order: -3; flex: 1 1 calc(100% - 54px); justify-content: center; margin: 0; }
   .dock .rp-paso:not([aria-current]) .rp-t { display: none; }
   .dock .rp-pasos:not(:has([aria-current])) .rp-paso:first-child .rp-t { display: inline; }
+  /* siete pasos o más: se reparten el ancho para que ninguno quede cortado ni debajo de «repetir» */
+  .dock .rp-pasos:has(.rp-paso:nth-child(7)) { min-width: 0; }
+  .dock .rp-pasos .rp-paso:is(:nth-child(7), :has(~ .rp-paso:nth-child(7)), .rp-paso:nth-child(7) ~ .rp-paso) { flex: 1 1 0; min-width: 32px; max-width: 44px; padding: 0; margin-left: 0; }
+  .dock .rp-pasos:has(.rp-paso:nth-child(7)) .rp-t { display: none !important; }
+  .dock .rp-pasos:has(.rp-paso:nth-child(7)) .rp-paso + .rp-paso::before { left: -4px; width: 8px; }
   /* repetir va al lado de los pasos: así el ejemplo y la acción principal tienen su fila entera */
   .dock .rp-pasos:not([hidden]) ~ .rp-b, .dock .rp-b:has(~ .rp-pasos:not([hidden])) { order: -2; }
   .dock.mide :is(.rp-pasos, .rp-pasos:not([hidden]) ~ .rp-b, .rp-b:has(~ .rp-pasos:not([hidden]))) { position: absolute; }

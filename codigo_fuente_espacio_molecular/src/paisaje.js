@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { LIVIANO } from './dispositivo.js';
 import { azar, orillar, sinOrilla } from './arte3d.js';
 import { microtex } from './microtex.js';
+import { cuerpo, piel, pintar } from './piel.js';
 
 const FINO = !LIVIANO;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -301,8 +302,9 @@ export function superficieAgua({ ancho = 4, fondo = 3, contorno = null, orilla =
 
 /* ---------- plantas ---------- */
 const verdeCopa = (claro, oscuro, y0, y1) => { const a = lineal(oscuro), b = lineal(claro); return (x, y, z, nx, ny) => mezclar(a, b, Math.min(1, 0.6 * frenar(y, y0, y1) + 0.45 * Math.max(0, ny))); };
-/** tipo 'copa' (alto 3,3) o 'pino' (alto 3). partes: solo 'copa' o solo 'tronco', cuando la copa cambia de color aparte. */
-export function arbol({ tipo = 'copa', claro = TONO.hojaClara, oscuro = TONO.hojaOscura, tronco = TONO.tronco, semilla = 5, parte = '' } = {}, fino = FINO) {
+/** tipo 'copa' (alto 3,3) o 'pino' (alto 3). partes: solo 'copa' o solo 'tronco', cuando la copa cambia de color aparte.
+ *  frondoso: para verlo de cerca, con raíces a ras de suelo, más ramas y una copa de muchos ramos. */
+export function arbol({ frondoso = false, tipo = 'copa', claro = TONO.hojaClara, oscuro = TONO.hojaOscura, tronco = TONO.tronco, semilla = 5, parte = '' } = {}, fino = FINO) {
   const P = [], quiere = (p) => !parte || parte === p;
   if (tipo === 'pino') {
     if (quiere('tronco')) P.push(pieza(cilindro(0.1, 0.8, fino ? 8 : 6, 0.17), tronco, { en: [0, 0.4, 0] }));
@@ -312,6 +314,18 @@ export function arbol({ tipo = 'copa', claro = TONO.hojaClara, oscuro = TONO.hoj
       for (let i = 0; i < n; i++) { const b = (i + 1) % n; idx.push(0, 1 + b, 1 + i); for (let j = 0; j < 2; j++) { const a = 1 + j * n + i, c = 1 + j * n + b; idx.push(a, c, a + n, c, c + n, a + n); } }
       P.push(pieza(desde(pos, idx), verdeCopa(claro, oscuro, y, y + h), { en: [0, y, 0], giro: [0, k * 0.7, 0] }));
     });
+  } else if (frondoso) {
+    const n = fino ? 9 : 6, manchada = (x, y, z) => { const k = 0.5 + 0.5 * veta(x * 5 + z * 4, y * 1.3); return mezclar(lineal('#6E5340'), lineal(tronco), k); }, veta = ruido(semilla + 3);
+    if (quiere('tronco')) {
+      P.push(pieza(tubo([[0, -0.05, 0, 0.3], [0.02, 0.22, 0, 0.2], [-0.05, 0.8, 0, 0.165], [0.02, 1.35, 0.02, 0.135], [0, 1.9, 0, 0.08]], n, fino ? 10 : 5), manchada));
+      for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.4, l = 0.42 + 0.12 * (i % 2); P.push(pieza(tubo([[Math.cos(a) * 0.1, 0.2, Math.sin(a) * 0.1, 0.09], [Math.cos(a) * 0.28, 0.06, Math.sin(a) * 0.24, 0.06], [Math.cos(a) * l, 0.005, Math.sin(a) * l * 0.8, 0.018]], fino ? 6 : 4, 4), manchada)); }
+      for (const [x, y, z, x2, y2, z2] of [[-0.03, 0.85, 0, -0.72, 1.62, 0.12], [0, 1.0, 0, 0.74, 1.72, -0.04], [0, 1.15, 0.02, 0.2, 1.8, 0.5], [0, 1.3, 0, -0.28, 2.0, -0.32]]) P.push(pieza(tubo([[x, y, z, 0.085], [(x + x2) / 2 + 0.02, (y + y2) / 2 - 0.06, (z + z2) / 2, 0.06], [x2, y2, z2, 0.035]], fino ? 6 : 4, 4), manchada));
+    }
+    if (quiere('copa')) { // ramos medianos sobre un centro lleno; el borde queda recortado, como las hojas
+      const hojas = ruido(semilla + 9), verde = verdeCopa(claro, oscuro, 1.25, 3.2);
+      P.push(pieza(racimo([[0, 2.2, 0, 0.82, 0.92], [-0.8, 1.78, 0.1, 0.55, 0.86], [0.84, 1.84, -0.04, 0.57, 0.86], [0.1, 2.88, 0.02, 0.48, 0.86], [0.06, 1.72, 0.52, 0.5, 0.84], [-0.52, 2.44, 0.22, 0.46, 0.88], [0.56, 2.46, 0.2, 0.45, 0.88], [0.02, 2.3, 0.62, 0.42, 0.88], [-0.1, 1.9, -0.5, 0.5, 0.86]], { detalle: fino ? 3 : 1, semilla, abolladura: 0.24 }),
+        (x, y, z, nx, ny, nz) => { const k = 1 + 0.13 * hojas(x * 6 + z * 2, y * 6); return verde(x, y, z, nx, ny, nz).map((v) => v * k); }));
+    }
   } else {
     if (quiere('tronco')) P.push(pieza(tubo([[0, 0, 0, 0.3], [0.02, 0.35, 0, 0.19], [-0.04, 1, 0, 0.15], [0.03, 1.7, 0, 0.1]], fino ? 8 : 5, fino ? 7 : 4), tronco),
       pieza(tubo([[-0.02, 0.9, 0, 0.09], [-0.3, 1.3, 0.05, 0.07], [-0.62, 1.6, 0.06, 0.05]], 5, 3), tronco), pieza(tubo([[0, 1.05, 0, 0.08], [0.32, 1.42, -0.04, 0.06], [0.6, 1.7, -0.05, 0.05]], 5, 3), tronco));
@@ -341,6 +355,39 @@ export function hongos({ lista = [[-0.45, 0.45, 0.3], [0.05, 0.66, 0.34], [0.5, 
     P.push(pieza(torno([[0.06 * d, 0.03 * d], [q * 0.94, -0.02 * d], [q, 0.03 * d], [q * 0.93, 0.11 * d], [q * 0.66, 0.21 * d], [q * 0.3, 0.26 * d], [0, 0.275 * d]], n), sombrero, { en: [x, a - 0.04, z], giro: [0.12, 0, (r() - 0.5) * 0.25] }));
     for (let i = 0; i < (fino ? 5 : 3); i++) { const g = r() * 0.6 + i * 1.256, k = 0.3 + 0.35 * (i % 2); P.push(pieza(new THREE.SphereGeometry(0.035 * d, 6, 4), '#F2EBDF', { en: [x + Math.cos(g) * q * k, a - 0.04 + (0.265 - 0.2 * k * k) * d, z + Math.sin(g) * q * k], escala: [1, 0.55, 1] })); }
   });
+  return unir(P);
+}
+
+/* ---------- lo chico del campo: se siembra por montones con K.sembrar() ---------- */
+/** Mata de pasto, de alto 1: hojas finas que se abren. Recibe la luz como el suelo, así no se ve recortada. */
+export function mata(hojas = 5, semilla = 1) {
+  const r = azar(semilla), P = [];
+  for (let i = 0; i < hojas; i++) {
+    const a = (i + r() * 0.6) / hojas * Math.PI * 2, l = 0.6 + r() * 0.4, g = new THREE.ConeGeometry(0.065, l, 3, 1, true); g.translate(0, l / 2, 0);
+    P.push(pieza(g, (x, y) => mezclar(lineal('#5C8450'), lineal('#94B577'), Math.min(1, y * 1.1)), { en: [Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07], giro: [Math.sin(a) * (0.25 + r() * 0.35), 0, -Math.cos(a) * (0.25 + r() * 0.35)] }));
+  }
+  const g = unir(P), N = g.attributes.normal; for (let i = 0; i < N.count; i++) { _v.set(N.getX(i) * 0.35, 1, N.getZ(i) * 0.35).normalize(); N.setXYZ(i, _v.x, _v.y, _v.z); }
+  return g;
+}
+/** Flor de campo, de alto 1: tallo, hojita y cinco pétalos blancos, que toman el tono que se le dé a cada una al sembrarla. */
+export function flor() {
+  const P = [pieza(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 3, 1, true), '#6B9160', { en: [0, 0.45, 0] }), pieza(new THREE.ConeGeometry(0.09, 0.4, 3, 1, true), '#6B9160', { en: [0.12, 0.3, 0], giro: [0, 0, -0.9] })];
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; P.push(pieza(new THREE.OctahedronGeometry(1, 0), '#F6F2EA', { en: [Math.cos(a) * 0.16, 0.95 + Math.sin(a) * 0.1, Math.sin(a) * 0.13 + 0.03], escala: [0.14, 0.09, 0.11], giro: [0.5, -a, 0] })); }
+  P.push(pieza(new THREE.OctahedronGeometry(0.09, 0), '#BFA468', { en: [0, 0.98, 0.07] }));
+  return unir(P);
+}
+/** Arbusto redondeado, de unas 1,2 de ancho. */
+export const arbusto = (semilla = 6) => unir([pieza(racimo([[0, 0.34, 0, 0.42, 0.9], [-0.36, 0.24, 0.06, 0.3, 0.9], [0.36, 0.26, 0.03, 0.31, 0.9], [0.05, 0.24, 0.26, 0.28, 0.9]], { detalle: 1, base: 0, semilla, abolladura: 0.22 }), verdeCopa(TONO.hojaClara, TONO.hojaOscura, 0, 0.75))]);
+/** Una piedra suelta, de radio 1, medio enterrada. */
+export const piedraSuelta = (semilla = 4, fino = false) => unir([pieza(piedra(semilla, fino ? 2 : 1), (x, y, z, nx, ny) => lineal(ny > 0.55 ? '#A9A196' : '#8F867B'), { en: [0, 0.35, 0], escala: [1, 0.72, 0.86] })]);
+/** Tronco caído con musgo, hojas secas y hongos en repisa: donde trabajan los descomponedores. 1,9 de largo. */
+export function troncoCaido(fino = FINO) {
+  const n = fino ? 14 : 8, P = [], r = azar(31), f = ruido(12), corteza = (x, y, z, nx, ny) => mezclar(mezclar(lineal('#5E4A3C'), lineal('#86694F'), 0.5 + 0.5 * f(x * 1.6, z * 9 + y * 9)), lineal('#6E8A55'), frenar(ny + 0.35 * f(x * 3, z * 3), 0.62, 0.86));
+  P.push(pieza(tubo([[-0.95, 0.2, -0.02, 0.2], [-0.5, 0.21, 0, 0.215], [0.1, 0.2, 0.02, 0.205], [0.9, 0.18, -0.03, 0.18]], n, fino ? 12 : 6), corteza));
+  for (const [x, z, q, s] of [[-0.95, -0.02, 0.2, -1], [0.9, -0.03, 0.18, 1]]) [[1, '#6B543F'], [0.86, '#C2A47C'], [0.55, '#A98A63'], [0.28, '#C2A47C']].forEach(([k, tono], i) => P.push(pieza(new THREE.CylinderGeometry(q * k, q * k, 0.012, n), tono, { en: [x + s * (0.004 + i * 0.006), q, z], giro: [0, 0, Math.PI / 2] })));
+  P.push(pieza(tubo([[0.35, 0.3, -0.05, 0.07], [0.5, 0.5, -0.12, 0.05], [0.52, 0.62, -0.14, 0.035]], fino ? 7 : 5, 3), corteza));
+  for (const [x, y, q] of [[-0.62, 0.24, 0.13], [-0.44, 0.17, 0.1], [0.42, 0.22, 0.12], [0.62, 0.15, 0.09]]) P.push(pieza(new THREE.SphereGeometry(q, fino ? 12 : 8, 5, 0, Math.PI, 0, Math.PI / 2), (a, b, c, nx, ny) => lineal(ny > 0.3 ? '#C08D62' : '#E6DACA'), { en: [x, y, 0.17], escala: [1, 0.42, 0.95] }), pieza(new THREE.CylinderGeometry(q, q * 0.75, 0.025, fino ? 12 : 8, 1, false, -Math.PI / 2, Math.PI), '#E6DACA', { en: [x, y - 0.012, 0.17], escala: [1, 1, 0.95] }));
+  for (let i = 0; i < (fino ? 12 : 7); i++) { const h0 = hoja(0.17 + r() * 0.08, 0.09, 0.3, 2); P.push(pieza(h0, ['#A9794E', '#8E6A48', '#B8925A'][i % 3], { en: [-1 + r() * 2.1, 0.025, 0.26 + r() * 0.26], giro: [(r() - 0.5) * 0.5, r() * 6.3, (r() - 0.5) * 0.3] })); }
   return unir(P);
 }
 
@@ -447,22 +494,63 @@ export function camion({ tono = TONO.camion, estanque = '#B8C0CA' } = {}, fino =
 }
 
 /* ---------- animal (las personas están en personas.js) ---------- */
-/** Vaca de 2,2 de largo, mirando a +x. */
-export function vaca(fino = FINO) {
-  const piel = '#F1EDE6', mancha = '#5B4E45', rosado = '#DDAFA6', negro = '#26262B', d = fino ? 2 : 1, P = [], claro = lineal(piel), oscuro = lineal(mancha);
-  // el cuerpo es un solo bulto (panza, lomo y cuello): las manchas son parte de su color
-  const lomo = tubo([[-0.93, 1.06, 0, 0.05], [-0.84, 1.03, 0, 0.34], [-0.5, 0.98, 0, 0.44], [-0.05, 0.94, 0, 0.47], [0.38, 0.98, 0, 0.43], [0.72, 1.12, 0, 0.32], [0.98, 1.29, 0, 0.21], [1.08, 1.35, 0, 0.1]], fino ? 18 : 10, fino ? 20 : 10);
-  const manchas = [[-0.72, 1.12, 0.3, 0.3], [-0.02, 1.2, 0.42, 0.27], [0.45, 0.86, 0.42, 0.18], [-0.5, 1.1, -0.42, 0.3], [0.2, 1.05, -0.45, 0.26], [0.72, 1.25, 0.25, 0.14]];
-  P.push(pieza(lomo, (x, y, z) => (manchas.some(([a, b, c, r]) => (x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2 < r * r) ? oscuro : claro)));
-  P.push(pieza(racimo([[1.04, 1.34, 0, 0.25, 0.95], [1.24, 1.24, 0, 0.19, 0.88]], { detalle: d, abolladura: 0.02 }), piel), pieza(new THREE.SphereGeometry(0.17, fino ? 12 : 8, fino ? 8 : 6), rosado, { en: [1.38, 1.19, 0], escala: [0.75, 0.8, 1.05] }));
-  for (const s of [-1, 1]) {
-    P.push(pieza(new THREE.SphereGeometry(0.028, 5, 4), negro, { en: [1.5, 1.22, s * 0.07] }), pieza(new THREE.SphereGeometry(0.045, 8, 6), negro, { en: [1.17, 1.43, s * 0.185] }), pieza(new THREE.SphereGeometry(0.015, 5, 4), '#FFFFFF', { en: [1.2, 1.45, s * 0.222] }));
-    P.push(pieza(new THREE.SphereGeometry(1, 8, 6), mancha, { en: [0.94, 1.45, s * 0.31], escala: [0.07, 0.075, 0.17], giro: [s * 0.35, 0, 0] }), pieza(tubo([[1.0, 1.54, s * 0.12, 0.04], [1.02, 1.64, s * 0.19, 0.03], [1.05, 1.73, s * 0.18, 0.01]], 5, 4), '#E3D8C4'));
-    for (const x of [-0.55, 0.5]) P.push(pieza(tubo([[x, 0.85, s * 0.23, 0.14], [x + 0.02, 0.42, s * 0.24, 0.075], [x, 0.1, s * 0.24, 0.075]], fino ? 8 : 5, 4), piel), pieza(cilindro(0.085, 0.11, fino ? 8 : 5, 0.1), negro, { en: [x, 0.055, s * 0.24] }));
+/**
+ * Vaca overa de 2,4 de largo, mirando a +x y apoyada en y = 0. Una sola piel suave, con las manchas recortadas por su borde.
+ * poses: trae tres para mezclar (mesh.morphTargetInfluences): 0 y 1, la cabeza a medio camino y abajo, pastando; 2, el pecho lleno de aire.
+ * userData.boca: por dónde respira, con la cabeza arriba.
+ */
+const pelaje = {}; // la piel de la vaca se calcula una sola vez
+export function vaca(fino = FINO, poses = false) {
+  const blanco = '#F0ECE4', negro = '#37312F', rosado = '#D9ACA2', casco = '#3B3634', cuerno = '#DDD3BE', P = [], f = ruido(23), lados = [-1, 1];
+  const campo = cuerpo([
+    [[-0.12, 1.0, 0, 0.35], [0.36, 1.03, 0, 0.32], 0.92], [[-0.5, 0.98, 0, 0.32], [0.08, 0.9, 0, 0.35], 0.95], [[-0.72, 1.09, 0, 0.24], [-0.3, 1.05, 0, 0.31], 1.02], // costillas, panza y ancas
+    [[-0.84, 1.27, 0, 0.09], [0.5, 1.31, 0, 0.09], 1], [[-0.86, 1.1, 0, 0.17], [-0.7, 1.0, 0, 0.2], 1.05], [[0.45, 0.96, 0, 0.25], [0.66, 0.86, 0, 0.14], 0.9], // lomo, grupa y pecho
+    [[0.46, 1.16, 0, 0.24], [0.98, 1.44, 0, 0.14], 0.78], [[0.6, 0.92, 0, 0.1], [0.98, 1.25, 0, 0.07], 0.7], // cuello y papada
+    [[1.0, 1.5, 0, 0.125], [1.2, 1.4, 0, 0.115], 1.02, 0.07], [[1.2, 1.38, 0, 0.1], [1.4, 1.24, 0, 0.082], 1.0, 0.07], [[1.4, 1.225, 0, 0.09], [1.44, 1.2, 0, 0.082], 1.22, 0.06], [[1.06, 1.36, 0, 0.085], [1.34, 1.18, 0, 0.055], 0.95, 0.06], // cabeza, hocico y quijada
+    [[-0.42, 0.62, 0, 0.13], [-0.34, 0.6, 0, 0.12], 1.15, 0.07], // ubre
+    ...lados.flatMap((s) => [
+      [[0.4, 1.1, s * 0.15, 0.2], [0.46, 0.76, s * 0.19, 0.125], 0.9], [[0.46, 0.76, s * 0.19, 0.115], [0.47, 0.46, s * 0.19, 0.068], 1, 0.07],
+      [[-0.68, 1.06, s * 0.14, 0.23], [-0.58, 0.7, s * 0.2, 0.135], 0.9], [[-0.58, 0.7, s * 0.2, 0.125], [-0.74, 0.46, s * 0.2, 0.066], 1, 0.07],
+    ]),
+  ]);
+  const c = fino ? 0.08 : 0.115, lejos = (x, y, z, [a, b, d, r]) => r - Math.hypot(x - a, y - b, z - d);
+  // manchas de vaca overa: grandes, redondeadas y distintas a cada lado; la cara oscura con su franja blanca
+  const MANCHAS = [[-0.7, 1.2, 0.2, 0.3], [-0.52, 1.02, 0.34, 0.2], [0.02, 1.25, 0.3, 0.27], [0.18, 1.02, 0.4, 0.17], [0.56, 1.2, 0.16, 0.2], [-0.5, 1.28, -0.2, 0.32], [-0.36, 1.0, -0.36, 0.2], [0.36, 1.2, -0.26, 0.28], [0.44, 0.94, -0.3, 0.17]];
+  if (!pelaje[fino]) pelaje[fino] = pintar(piel(campo, { min: [-1.12, 0.3, -0.48], max: [1.62, 1.72, 0.48], celda: c }), blanco, [
+    { tono: negro, f: (x, y, z) => Math.max(...MANCHAS.map((m) => lejos(x, y, z, m))) + 0.05 * f(x * 4.2 + z * 2, y * 4.2) },
+    { tono: negro, f: (x, y, z) => Math.min(lejos(x, y, z, [1.08, 1.44, 0, 0.25]), Math.abs(z) - 0.042 - 0.012 * f(x * 9, 4)) },
+    { tono: rosado, f: (x, y, z) => lejos(x, y, z, [1.47, 1.19, 0, 0.135]) }, { tono: rosado, f: (x, y, z) => Math.min(0.62 - y, 0.2 - Math.hypot(x + 0.38, z * 0.8)) },
+  ]);
+  P.push(pieza(pelaje[fino].clone()));
+  const n = fino ? 8 : 5, b = fino ? 10 : 6;
+  for (const s of lados) {
+    // cañas, pezuñas y tetillas
+    P.push(pieza(tubo([[0.47, 0.52, s * 0.19, 0.062], [0.475, 0.42, s * 0.19, 0.06], [0.465, 0.2, s * 0.19, 0.042], [0.48, 0.07, s * 0.19, 0.056]], n, fino ? 7 : 4), blanco), pieza(cilindro(0.06, 0.1, n + 2, 0.078), casco, { en: [0.49, 0.05, s * 0.19] }));
+    P.push(pieza(tubo([[-0.73, 0.52, s * 0.2, 0.06], [-0.74, 0.44, s * 0.2, 0.062], [-0.7, 0.2, s * 0.2, 0.043], [-0.68, 0.07, s * 0.2, 0.056]], n, fino ? 7 : 4), blanco), pieza(cilindro(0.06, 0.1, n + 2, 0.078), casco, { en: [-0.67, 0.05, s * 0.2] }));
+    for (const x of [-0.45, -0.33]) P.push(pieza(cilindro(0.014, 0.06, 5, 0.018), rosado, { en: [x, 0.47, s * 0.06] }));
+    // orejas con su lado de adentro, cuernos, ojos y narices
+    P.push(pieza(new THREE.SphereGeometry(1, b, fino ? 7 : 5), negro, { en: [0.97, 1.5, s * 0.235], escala: [0.045, 0.07, 0.135], giro: [s * 0.32, s * -0.25, 0] }), pieza(new THREE.SphereGeometry(1, b, fino ? 6 : 4), rosado, { en: [0.995, 1.497, s * 0.24], escala: [0.032, 0.048, 0.1], giro: [s * 0.32, s * -0.25, 0] }));
+    P.push(pieza(tubo([[0.98, 1.58, s * 0.07, 0.036], [0.975, 1.65, s * 0.15, 0.031], [1.0, 1.73, s * 0.18, 0.022], [1.05, 1.79, s * 0.155, 0.008]], n, fino ? 8 : 4), cuerno));
+    P.push(pieza(new THREE.SphereGeometry(0.034, b, fino ? 8 : 5), '#1F1C1E', { en: [1.165, 1.462, s * 0.108] }), pieza(new THREE.SphereGeometry(0.009, 6, 4), '#FFFFFF', { en: [1.186, 1.48, s * 0.134] }), pieza(new THREE.SphereGeometry(1, 7, 5), '#5A4440', { en: [1.506, 1.243, s * 0.052], escala: [0.012, 0.02, 0.016], giro: [0, 0, 0.5] }));
+    P.push(pieza(tubo([[1.522, 1.155, 0, 0.006], [1.49, 1.145, s * 0.07, 0.007], [1.4, 1.165, s * 0.098, 0.004]], 4, 5), '#8A6660')); // la boca
   }
-  P.push(pieza(new THREE.SphereGeometry(0.15, 10, 7), rosado, { en: [-0.3, 0.6, 0], escala: [1.1, 0.75, 0.9] }));
-  P.push(pieza(tubo([[-0.84, 1.18, 0, 0.035], [-0.98, 0.95, 0.03, 0.026], [-0.98, 0.62, 0.02, 0.022]], 5, 5), piel), pieza(new THREE.SphereGeometry(0.075, 8, 6), mancha, { en: [-0.98, 0.56, 0.02], escala: [0.8, 1.4, 0.8] }));
-  return unir(P);
+  P.push(pieza(tubo([[-0.9, 1.25, 0, 0.036], [-1.02, 1.17, 0.015, 0.028], [-1.06, 0.92, 0.03, 0.022], [-1.04, 0.66, 0.02, 0.018]], n, fino ? 9 : 5), blanco), pieza(new THREE.SphereGeometry(1, b, fino ? 7 : 5), negro, { en: [-1.035, 0.58, 0.02], escala: [0.05, 0.12, 0.05] }));
+  const g = unir(P), Q = g.attributes.position, N = g.attributes.normal; g.userData.boca = V(1.56, 1.2, 0);
+  if (!poses) return g;
+  // poses: el cuello gira desde la cruz y la cabeza gira un poco más desde la nuca
+  const pose = (hacer) => {
+    const dp = new Float32Array(Q.count * 3), dn = new Float32Array(Q.count * 3);
+    for (let i = 0; i < Q.count; i++) { const p = [Q.getX(i), Q.getY(i), Q.getZ(i)], m = [N.getX(i), N.getY(i), N.getZ(i)], [p2, m2] = hacer(p, m); for (let e = 0; e < 3; e++) { dp[i * 3 + e] = p2[e] - p[e]; dn[i * 3 + e] = m2[e] - m[e]; } }
+    return [new THREE.BufferAttribute(dp, 3), new THREE.BufferAttribute(dn, 3)];
+  };
+  const girar = ([x, y, z], a, cx, cy) => { const C = Math.cos(a), S = Math.sin(a); return [cx + (x - cx) * C - (y - cy) * S, cy + (x - cx) * S + (y - cy) * C, z]; };
+  const agachar = (k) => pose((p, m) => {
+    const t = ((p[0] - 0.52) * 0.88 + (p[1] - 1.12) * 0.47) / 0.6, w = frenar(t, -0.36, 0.86), h = frenar(t, 0.6, 1.16), a = -k * (0.95 * w), q = -k * 0.5 * h;
+    return [girar(girar(p, q, 0.98, 1.46), a, 0.52, 1.08), girar(m, a + q, 0, 0)];
+  });
+  const [m1, n1] = agachar(0.5), [m2, n2] = agachar(1), [m3, n3] = pose((p, m) => { const w = frenar(p[1], 0.62, 0.8) * (1 - frenar(Math.abs(p[0] + 0.05), 0.3, 0.62)); return [[p[0], p[1] + (p[1] - 1.05) * 0.03 * w, p[2] * (1 + 0.075 * w)], m]; });
+  g.morphAttributes.position = [m1, m2, m3]; g.morphAttributes.normal = [n1, n2, n3]; g.morphTargetsRelative = true;
+  return g;
 }
 
 /* ---------- la fábrica de cada escena ---------- */
@@ -502,6 +590,14 @@ export function crearPaisaje(app) {
     malla(geo, { en = [0, 0, 0], giro = 0, escala = 1, brillo = false, material = null, padre = null } = {}) {
       const m = new THREE.Mesh(guardar(geo), material || (brillo ? K.brillo() : K.mate()));
       m.position.set(...en); m.rotation.y = giro; if (Array.isArray(escala)) m.scale.set(...escala); else m.scale.setScalar(escala);
+      if (padre) padre.add(m);
+      return m;
+    },
+    /** Muchas copias quietas de una figura en una sola malla. lista: [[x, y, z, tamaño, giro, '#tono' que tiñe], …]. Es decorado: no se toca ni aleja la cámara */
+    sembrar(geo, lista, padre, material = null) {
+      const m = new THREE.InstancedMesh(guardar(geo), material || mat('siembra', () => sinOrilla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }))), lista.length);
+      lista.forEach(([x, y, z, q = 1, giro = 0, tono = '#FFFFFF'], i) => { m.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, giro, 0)), Array.isArray(q) ? _s.set(...q) : _s.setScalar(q))); m.setColorAt(i, _c.set(tono)); });
+      m.frustumCulled = false; m.raycast = () => {}; m.userData.decorado = true; guardar(m);
       if (padre) padre.add(m);
       return m;
     },

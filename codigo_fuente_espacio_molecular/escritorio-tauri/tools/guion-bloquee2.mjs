@@ -31,7 +31,7 @@ export async function correr(h) {
   const aLaVista = () => js(`(()=>{const o=[]; __em3d.scene.traverseVisible((s)=>{ if (s.isSprite && s.userData.dice && s.material.opacity>0.5) o.push(s.userData.dice.replace(/\\n/g,' ')); }); return o;})()`);
 
   async function antes() {
-    for (const s of ['vida-tierra', 'vida-recursos', 'enlace-formacion', 'vida-carbono', 'vida-nitrogeno']) {
+    for (const s of (process.env.BE_SEC || 'vida-tierra,vida-recursos,enlace-formacion,vida-carbono,vida-nitrogeno').split(',')) {
       await entrar(s); log(`${s}: ${(await costo()).join(' llamadas, ')} triángulos`); await foto(`antes-${s}`);
     }
   }
@@ -127,6 +127,53 @@ export async function correr(h) {
     }
   }
 
-  const HACER = { antes, tabla, piso, estrados, tierra, hermanas, recursos, e21: async () => { await tierra(); await hermanas(); await recursos(); } };
+  // E2.3 y E2.4 · los ciclos: vista general, de cerca, el agua al tocarla y cada parada del átomo
+  const raton = (type, x, y, extra = {}) => h.c.enviar('Input.dispatchMouseEvent', { type, x, y, ...extra });
+  const enParada = async (n, ms) => { await h.clic(`#barra .rp-paso[data-paso="${n}"]`, '', { pausa: 120 }); await h.clic('#barra .baccion', '', { pausa: ms }); await h.clic('#barra .baccion', '', { pausa: 250 }); await h.mouseFuera(); await esperar(250); };
+  const ver = (t) => PARTE.includes('todo') || PARTE.includes(t), PARTE = (process.env.BE_VER || 'todo').split(',');
+  async function ciclo(s, corto, cercas, pasos) {
+    for (const t of TEMAS) {
+      await entrar(s, 500); await tema(t); await entrar(s, 1500);
+      log(`${s}, ${t}: ${(await costo()).join(' llamadas, ')} triángulos`);
+      if (process.env.BE_PESO) log(await js(`(()=>{const l=[]; __em3d.scene.traverseVisible((o)=>{ if (!o.isMesh) return; const g=o.geometry, n=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1); l.push([Math.round(n), (o.isInstancedMesh?'×'+o.count+' ':'')+g.type+' '+(o.parent&&o.parent.position?o.parent.position.toArray().map(x=>x.toFixed(1)).join():'')]); }); return l.sort((a,b)=>b[0]-a[0]).slice(0,22).map(a=>a.join(' ')).join('\\n');})()`));
+      if (ver('general')) { await sinSolapes(`${corto}, ${t}`); await foto(`${corto}-general-${t}`); }
+      if (ver('cerca')) for (const [n, ...q] of cercas) { if (t !== 'claro' && !process.env.BE_TODO) break; await cerca(...q); await foto(`${corto}-${n}-${t}`); }
+      if (ver('pasos')) for (const n of process.env.BE_PASOS ? process.env.BE_PASOS.split(',').map(Number) : pasos) {
+        await entrar(s, 700); await enParada(n, 2300); log(`    paso ${n}: ${(await costo()).join(' llamadas, ')} triángulos`);
+        await sinSolapes(`${corto}, paso ${n}, ${t}`); await foto(`${corto}-paso${n}-${t}`);
+      }
+      if (ver('giro')) for (const g of [70, 180, -70]) { await entrar(s, 700); await mirar(g, 16); await foto(`${corto}-giro${g}-${t}`); }
+    }
+    await tema('claro');
+  }
+  async function carbono() {
+    await ciclo('vida-carbono', 'carbono', [['vaca', -2.4, -0.7, -0.35, 6.2, 18, 10], ['vaca-atras', -2.4, -0.7, -0.35, 6.2, 200, 14], ['subsuelo', 3.4, -2.6, 0.5, 9, 0, 6], ['mar', 8.4, -1.9, -0.6, 8.5, -8, 22], ['arbol', -5.9, 0, -0.9, 9, 12, 10], ['suelo', 1.3, -1.2, 0, 5.4, 6, 14]], [1, 2, 3, 4, 5, 6, 7]);
+    // de cerca, a mitad de cada parada
+    if (ver('detalle')) for (const [n, ms, que, ...q] of [[1, 1500, 'luz', -6.4, 0.9, 0, 7.5], [2, 1750, 'pastando', -1.7, -1, -0.2, 4.6, 10, 8], [3, 1900, 'respira', -1.2, -0.1, 0, 5.5], [4, 1500, 'restos', 1.2, -1.6, 0.3, 4.4, 0, 8], [5, 1900, 'entierro', 2.8, -2.4, 0.5, 6], [6, 1900, 'combustion', 5, -0.6, 0, 8.5], [7, 2100, 'mar', 8.4, -1.2, 0, 7, 0, 18]]) {
+      await entrar('vida-carbono', 700); await enParada(n, ms); if (n === 2) log(`    pose de la vaca al pastar: ${(await ex('__em3d.extra.vida.pose()')).map((v) => v.toFixed(2)).join(' ')}`);
+      await cerca(...q); await foto(`carbono-detalle${n}-${que}`);
+    }
+    if (!ver('mar')) return;
+    // el mar, al pasar por encima y al mantener presionado: nada crece ni sale hacia el frente
+    await entrar('vida-carbono', 1400); const antes_ = await ex('__em3d.extra.vida.mar()'), [x, y] = await enPantalla(8.45, -2.5, 0.5);
+    await foto('carbono-mar-sin-tocar'); await raton('mouseMoved', x, y); await esperar(900); const sobre = await ex('__em3d.extra.vida.mar()');
+    await raton('mousePressed', x, y, { button: 'left', clickCount: 1, buttons: 1 }); await esperar(1200); const presion = await ex('__em3d.extra.vida.mar()'); await foto('carbono-mar-presionado');
+    const igual = (a, b) => a.flat().every((v, i) => Math.abs(v - b.flat()[i]) < 0.02);
+    comprobar(igual(antes_, sobre) && igual(antes_, presion), `el mar no crece al tocarlo (frente en z ${antes_[1][2].toFixed(2)} → ${presion[1][2].toFixed(2)})`);
+    comprobar(presion[1][2] <= 0.551, 'el agua no pasa del frente de la maqueta');
+    await raton('mouseReleased', x, y, { button: 'left', clickCount: 1, buttons: 0 }); await esperar(600);
+    comprobar((await js(`document.getElementById('ficha').hidden ? '' : document.querySelector('#ficha h2').textContent`)) === 'Mar', 'al soltar sale la ficha del mar'); await foto('carbono-mar-ficha');
+  }
+
+  // al salir de la escena no queda nada: se entra y se sale tres veces y la cuenta no sube (chequeo corto)
+  async function salidas() {
+    for (const s of (process.env.BE_SEC || 'vida-carbono,vida-nitrogeno').split(',')) {
+      const cuenta = async () => { await ir('vida-traza', 900); return js(`(()=>{const m=__em3d.renderer.info.memory; return [m.geometries, m.textures];})()`); }, C = [];
+      for (let i = 0; i < 4; i++) { await ir(s, 900); if (i === 1) { await h.clic('#barra .baccion', '', { pausa: 900 }); } C.push(await cuenta()); }
+      comprobar(C[3][0] <= C[1][0] && C[3][1] <= C[1][1], `${s}: al salir se suelta todo (geometrías y texturas: ${C.map((x) => x.join('/')).join(' → ')})`);
+    }
+  }
+
+  const HACER = { carbono, salidas, antes, tabla, piso, estrados, tierra, hermanas, recursos, e21: async () => { await tierra(); await hermanas(); await recursos(); } };
   for (const p of PARTES) await HACER[p]();
 }

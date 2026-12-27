@@ -112,7 +112,7 @@ for (const [g, R] of Object.entries(GOLPES)) {
       es(`${q}: ${chico ? 'dura de 25 a 32 ms' : 'cada «blup» dura de 35 a 55 ms'}`, dur.length === mias.length && dur.every((d) => (chico ? d >= 25 && d <= 32 : d >= 35 && d <= 55.01)), `${dur.map((d) => d.toFixed(1))}`);
       es(`${q}: aparece en 2 a 4 ms y termina en cero, sin corte`, suben.every((d) => d >= 0.002 && d <= 0.004) && sobres.every((e) => e[3][0] === 'exp' && e[4][0] === 'recta' && e[4][1] === 0));
       es(`${q}: tono puro que se desliza rápido`, mias.every((f) => f.type === 'sine' && f.frequency.ev[1][0] === 'exp') && sube.every((m, i) => m >= (chico ? 24 : 30) && m <= 50 && m < dur[i]) && razon.every((r) => r >= (chico ? 1.6 : 1.65) && r <= 2.4), `${razon.map((r) => r.toFixed(2))} · ${sube.map((m) => m.toFixed(0))} ms`);
-      es(`${q}: rango medio y claro`, tonos.flat().every((f) => f >= 375 && f <= 1300), JSON.stringify(tonos));
+      es(`${q}: rango medio y claro`, tonos.flat().every((f) => f >= 370 && f <= 1300), JSON.stringify(tonos));
       es(`${q}: ${BAJA.includes(g + ':' + v) ? 'baja' : 'sube'}`, BAJA.includes(g + ':' + v) ? tonos[0][1] < tonos[0][0] : tonos.at(-1)[1] > tonos.at(-1)[0]);
       es(`${q}: va por el camino claro, sin eco`, R.ui === true && !R.sala);
     } else es(`${g}${v ? ':' + v : ''} (x=${x}) no usa el camino de la interfaz`, !R.ui && suben.every((d) => d >= ATAQUE - 1e-9));

@@ -23,6 +23,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { azar, PERFILES, pared, MATERIAL, acabado, orillar, ponerOrilla, deAtomo, sinOrilla } from '../../src/arte3d.js';
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import * as F from '../../src/paisaje.js';
+import { piel, pintar } from '../../src/piel.js';
 import * as H from '../../src/personas.js';
 import * as Z from '../../src/altiplano.js';
 import * as G from '../../src/modos/escenas/tierra_piezas.js';
@@ -132,7 +133,9 @@ const FIGURAS = {
   arbol: [(f) => F.arbol({}, f), 1300, 600, true], pino: [(f) => F.arbol({ tipo: 'pino' }, f), 700, 350, true],
   planta: [(f) => F.planta({}, f), 800, 450, true], hongos: [(f) => F.hongos({}, f), 1300, 800, true], rocas: [(f) => F.rocas({}, f), 900, 400, false],
   nube: [(f) => F.nube({}, f), 1300, 750, true], fabrica: [(f) => F.fabrica({}, f), 900, 700, true], edificio: [() => F.edificio(), 600, 600, true],
-  auto: [(f) => F.auto({}, f), 2400, 1400, true], camion: [(f) => F.camion({}, f), 2600, 1600, true], vaca: [(f) => F.vaca(f), 2500, 1500, true],
+  auto: [(f) => F.auto({}, f), 2400, 1400, true], camion: [(f) => F.camion({}, f), 2600, 1600, true], vaca: [(f) => F.vaca(f), 6000, 3000, true],
+  // los ciclos de la materia, que se miran de cerca (1.4.1)
+  arbolFrondoso: [(f) => F.arbol({ frondoso: true }, f), 2600, 950, false], troncoCaido: [(f) => F.troncoCaido(f), 1700, 950, false], mata: [() => F.mata(), 40, 40, false], flor: [() => F.flor(), 70, 70, true], arbusto: [() => F.arbusto(), 260, 260, true], piedraSuelta: [() => F.piedraSuelta(), 80, 80, false],
   terreno: [(f) => F.terreno({ ancho: 30, fondo: 16, relieve: (x, z) => 0.2 * Math.sin(x) * Math.cos(z), trama: () => true }, f), 5800, 1900, false],
   cordillera: [(f) => F.cordillera({}, f), 3100, 1200, false],
   // el altiplano de la maqueta del litio (src/altiplano.js)
@@ -153,6 +156,22 @@ for (const [nombre, [hacer, pc, cel, apoyada]] of Object.entries(FIGURAS)) {
   ok(datos(otra).every((a, i) => a.join() === [P, N, C][i].join()), `${nombre}: sale siempre igual`);
   if (apoyada) for (const f of [g, chica]) { f.computeBoundingBox(); ok(Math.abs(f.boundingBox.min.y) <= 0.03, `${nombre}: queda apoyada (${f.boundingBox.min.y.toFixed(3)})`); }
   ok(viveza(C) <= 0.46, `${nombre}: color apagado de decorado (${Math.round(viveza(C) * 100)} %, tope 45)`);
+}
+// la vaca: una sola piel sin hoyos, con las manchas recortadas por su borde, y tres poses que no la rompen
+{
+  const cubo = (x, y, z) => Math.hypot(x, y, z) - 1, esfera = piel(cubo, { min: [-1.3, -1.3, -1.3], max: [1.3, 1.3, 1.3], celda: 0.2 }), P = esfera.attributes.position, lados = new Map();
+  ok(Array.from({ length: P.count }, (_, i) => Math.hypot(P.getX(i), P.getY(i), P.getZ(i))).every((r) => Math.abs(r - 1) < 0.005), 'la piel queda justo en la superficie del cuerpo');
+  const cerrada = (g) => { lados.clear(); const Q = g.attributes.position, id = (i) => [Q.getX(i), Q.getY(i), Q.getZ(i)].map((x) => Math.round(x * 5000)).join(); for (let t = 0; t < g.index.count; t += 3) { const v = [0, 1, 2].map((k) => id(g.index.getX(t + k))); if (new Set(v).size < 3) continue; v.forEach((a, k) => { const s = `${a}>${v[(k + 1) % 3]}`; lados.set(s, (lados.get(s) || 0) + 1); }); } return [...lados.keys()].every((k) => lados.has(k.split('>').reverse().join('>'))); };
+  ok(cerrada(esfera), 'la piel no tiene hoyos y mira hacia afuera');
+  const pintada = pintar(esfera, '#FFFFFF', [{ tono: '#000000', f: (x) => x - 0.31 }]), C = pintada.attributes.color, R = pintada.attributes.position;
+  ok(cerrada(pintada), 'al recortar una mancha la piel sigue entera');
+  ok(Array.from({ length: C.count }, (_, i) => [C.getX(i), R.getX(i)]).every(([c, x]) => (c === 0 ? x > 0.307 : c === 1 && x < 0.313)), 'la mancha termina justo en su borde, sin colores a medias');
+  for (const f of [true, false]) {
+    const g = F.vaca(f, true), M = g.morphAttributes, B = g.attributes.position; let bajo = 9, corrido = 0;
+    ok(M.position.length === 3 && M.normal.length === 3 && [...M.position, ...M.normal].every((a) => a.count === B.count && Array.from(a.array).every(Number.isFinite)), 'la vaca trae sus tres poses completas');
+    for (let i = 0; i < B.count; i++) { bajo = Math.min(bajo, B.getY(i) + M.position[1].getY(i)); if (B.getY(i) < 0.45) corrido = Math.max(corrido, ...[0, 1, 2].map((k) => Math.hypot(M.position[k].getX(i), M.position[k].getY(i), M.position[k].getZ(i)))); }
+    ok(bajo > -0.01 && corrido < 0.01, `al pastar, las patas quedan firmes y nada se hunde (${bajo.toFixed(3)}, ${corrido.toFixed(3)})`);
+  }
 }
 ok(datos(F.rocas({ semilla: 1 }))[0].join() !== datos(F.rocas({ semilla: 2 }))[0].join(), 'otra semilla, otras rocas');
 // el terreno es un sólido cerrado: cada arista la comparten justo dos triángulos

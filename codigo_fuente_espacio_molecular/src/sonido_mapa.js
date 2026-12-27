@@ -40,7 +40,7 @@ export const MAPA = {
 
   /* ---------- vida ---------- */
   'vida-tierra': { toque: 'nota', directo: [['tierra_vida.js', ['nota']], PREGUNTAS], oye: 'Una nota por columna: más aguda, más a la derecha.' },
-  'vida-carbono': { toque: 'choque', pasos: { Fotosíntesis: 'foton', Alimentación: 'agarrar:soltar', Respiración: '~viento:0.3', 'Restos y descomposición': 'choque', 'Millones de años': 'quiebre', Combustión: ['chispa:chica', '~llama:0.5'], 'De 1750 a 2024': '~llama:0.25' }, directo: [PREGUNTAS], oye: 'Luz en la fotosíntesis, aire al respirar, piedra en los fósiles y llama en la combustión.' },
+  'vida-carbono': { toque: 'choque', pasos: { Fotosíntesis: 'foton', Alimentación: 'agarrar:soltar', Respiración: '~viento:0.3', 'Restos y descomposición': 'choque', 'Millones de años': 'quiebre', Combustión: ['chispa:chica', '~llama:0.5'], 'Intercambio con el mar': 'gota', 'De 1750 a 2024': '~llama:0.25' }, directo: [PREGUNTAS], oye: 'Luz en la fotosíntesis, aire al respirar, piedra en los fósiles y llama en la combustión.' },
   'vida-nitrogeno': { toque: 'choque', pasos: { Fijación: 'chispa:chica', Nitrificación: 'choque', Asimilación: 'gota', Consumo: 'agarrar:soltar', Descomposición: 'choque', Desnitrificación: '~burbujas:0.25' }, directo: [PREGUNTAS], oye: 'Chispa del rayo en la fijación, agua en la raíz y un burbujeo suave cuando el N₂ vuelve al aire.' },
   'vida-cadenas': { toque: 'choque', pasos: { 'Entra aire': '~viento:0.4', 'Lo que pasa': 'enlace:romper' }, directo: [['cadenas.js', ['enlace']], PREGUNTAS], oye: 'Encaje al armar cada cadena; aire que entra y enlaces que se cortan en la de silicio.' },
   'vida-traza': { toque: 'nota', directo: [PREGUNTAS], oye: 'Una nota al tocar cada elemento.' },

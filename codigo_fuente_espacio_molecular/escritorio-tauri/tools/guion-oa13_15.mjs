@@ -182,12 +182,12 @@ export async function correr(h) {
     comprobar(titulo === 'Plantas y algas', `al tocar el árbol sale su ficha (${titulo})`);
     await foto('carbono-ficha');
     await clic('#ficha .cerrar', '', { pausa: 300 });
-    for (const n of [1, 3, 5, 6]) {
+    for (const n of [1, 3, 5, 6, 7]) {
       await enPaso(n, 2000);
       comprobar((await vida('paso()')) === n - 1, `paso ${n} del carbono`);
       await revisar(`carbono-paso${n}`);
     }
-    await clic('#barra .rp-paso[data-paso="6"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(2800);
+    await clic('#barra .rp-paso[data-paso="7"]', '', { pausa: 100 }); await clic('#barra .baccion', '', { pausa: 60 }); await rapido(); await mouseFuera(); await esperar(2800);
     await responder('La fotosíntesis');
     await parte('El aire cambia');
     await revisar('carbono-aire-1750');

@@ -253,8 +253,9 @@ export function crearClickeables(app) {
   }
   const api = {
     // punto: dónde va el hotspot respecto del objeto (en sus unidades), o null para no ponerlo
-    agregar(obj, { nombre, alClic, punto = [0, 1, 0], tam = 0.55 }) {
-      const it = { obj, nombre, alClic, base: obj.scale.clone(), k: 0, punto: null };
+    // realce(k): para lo que no puede crecer al pasar por encima (el agua de una cuenca, una capa del suelo): k de 0 a 1 dice cuánto se nota
+    agregar(obj, { nombre, alClic, punto = [0, 1, 0], tam = 0.55, realce = null }) {
+      const it = { obj, nombre, alClic, base: obj.scale.clone(), k: 0, punto: null, realce };
       if (punto) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaPunto(), transparent: true, depthTest: false, depthWrite: false }));
         s.position.set(punto[0], punto[1], punto[2] || 0);
@@ -274,7 +275,7 @@ export function crearClickeables(app) {
       const latido = menosMovimiento() ? 0 : 0.14 * Math.sin(t * 3.2);
       for (const it of lista) {
         it.k += ((it === sobre ? 1 : 0) - it.k) * Math.min(1, dt * 12);
-        it.obj.scale.copy(it.base).multiplyScalar(1 + 0.12 * it.k);
+        if (it.realce) it.realce(it.k); else it.obj.scale.copy(it.base).multiplyScalar(1 + 0.12 * it.k);
         if (it.punto) it.punto.scale.setScalar(it.punto.userData.tam * (1 + latido) / Math.max(0.01, it.obj.scale.x));
       }
     },
