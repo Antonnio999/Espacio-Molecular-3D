@@ -1141,6 +1141,7 @@ function redes(app) {
 const MINI_RED = { nacl: ['Na', 'Cl', 'Cl', 'Na'], diamante: ['C', 'C', 'C'], grafito: ['C', 'C'], cobre: ['Cu', 'Cu', 'Cu', 'Cu'] };
 
 /* ---------- control ---------- */
+const masBajo = () => { let y = Infinity; if (mundo) for (const a of mundo.atomos) y = Math.min(y, a.p.y - mundo.radio(a)); return y; };
 function entrarSub(app, s) {
   appRef = app;
   sub = s; cola = []; est = {};
@@ -1153,7 +1154,7 @@ function entrarSub(app, s) {
   else if (s === 'metalico') est.esc = escenaMetalico(app, grupo);
   else if (s === 'redes') redes(app);
   else if (s === 'propiedades') est.esc = escenaCompuestos(app, grupo);
-  if (s !== 'propiedades') estudio = crearEstudio(app); // (las propiedades tienen su propio mesón)
+  if (s !== 'propiedades') estudio = crearEstudio(app, { piso: s === 'formacion' ? formacion.piso : null, bajo: masBajo }); // (las propiedades tienen su propio mesón)
   if (mundo && s !== 'redes') {
     app.interaccion.activar(mundo, { herramientas: ['girar', 'medir'], alSeleccionar: (a) => mostrarFichaMundo(app, mundo, a) });
   }

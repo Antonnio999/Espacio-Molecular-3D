@@ -2,6 +2,7 @@
 // un resplandor muy suave detrás y unas pocas motas que derivan despacio. Da profundidad sin competir con los átomos: es decorado (no
 // cuenta para el encuadre, no se toca y queda fuera del grupo de la sección) y toma sus colores de la paleta puesta.
 // Se acomoda solo a lo que la cámara está encuadrando: cada sección sigue decidiendo únicamente su propia caja.
+// Queda bien por debajo de donde se trabaja: es una referencia de fondo, nunca una mesa a la altura de las moléculas (AIRE).
 import * as THREE from 'three';
 import { azar } from '../../arte3d.js';
 import { LIVIANO } from '../../dispositivo.js';
@@ -17,7 +18,13 @@ const lienzo = (n, pintar) => {
 const conAlfa = (hex, a) => { const c = new THREE.Color(hex); return `rgba(${Math.round(255 * c.clone().convertLinearToSRGB().r)},${Math.round(255 * c.clone().convertLinearToSRGB().g)},${Math.round(255 * c.clone().convertLinearToSRGB().b)},${a})`; };
 
 const ENV = 0.36;
-export function crearEstudio(app) {
+/** cuánto más abajo que la caja encuadrada va el estrado: 0,6 o un sexto de su alto */
+export const AIRE = (alto) => Math.max(0.6, 0.16 * alto);
+/**
+ * piso(): la altura del estrado, si la sección la decide (en Formación es también el límite de los átomos).
+ * bajo(): lo más bajo de lo que hay armado; si algo baja de la caja (al girar una molécula larga), el estrado baja con ello
+ */
+export function crearEstudio(app, { piso = null, bajo = null } = {}) {
   const UI = coloresUI(), g = new THREE.Group(), texturas = [];
   const tex = (n, f) => { const t = lienzo(n, f); texturas.push(t); return t; };
   const estrado = new THREE.Group(); g.add(estrado);
@@ -71,9 +78,10 @@ export function crearEstudio(app) {
       const caja = app.libreCfg && app.libreCfg.caja;
       if (!caja || caja.isEmpty()) return;
       caja.getCenter(c); caja.getSize(t);
-      Object.assign(meta, { x: c.x, z: c.z, y: caja.min.y - 0.02 * t.y, r: Math.max(1.5, Math.hypot(t.x, t.z) * 0.44), alto: t.y });
+      Object.assign(meta, { x: c.x, z: c.z, y: Math.min(piso ? piso() : caja.min.y - AIRE(t.y), bajo ? bajo() - 0.3 : Infinity), r: Math.max(1.5, Math.hypot(t.x, t.z) * 0.44), alto: t.y });
       const k = lista ? Math.min(1, dt * 4) : 1;
       let cambia = !lista; lista = true;
+      if (meta.y < es.y) { es.y = meta.y; cambia = true; } // para bajar no espera: nada alcanza a hundirse en él
       for (const q in meta) { const f = meta[q] - es[q]; if (Math.abs(f) > 1e-3) { es[q] += f * k; cambia = true; } else es[q] = meta[q]; }
       g.visible = true;
       if (cambia) { estrado.position.set(es.x, es.y, es.z); estrado.scale.setScalar(es.r); }

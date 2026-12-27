@@ -75,6 +75,58 @@ export async function correr(h) {
     await tema('claro');
   }
 
-  const HACER = { antes, tierra, hermanas, recursos, e21: async () => { await tierra(); await hermanas(); await recursos(); } };
+  // E2.2 · la tabla de la izquierda: cada símbolo cabe holgado en su casilla
+  async function tabla() {
+    for (const s of ['enlace-formacion', 'enlace-prediccion']) {
+      await entrar(s, 1300); await h.panel('abierto'); await esperar(500);
+      await js(`(()=>{ const p=document.querySelector('#panel .paleta'); if (p) { for (let d=p.closest('details'); d; d=d.parentElement.closest('details')) d.open=true; } const b=[...document.querySelectorAll('#panel button')].find(x=>/^Leer más/.test(x.textContent.trim())); if (b) b.click(); })()`); await esperar(500);
+      const m = await js(`(()=>{ const L=[...document.querySelectorAll('#panel .pal-b')]; if (!L.length) return null; L[0].scrollIntoView({block:'start'});
+        const r=document.createRange(), o=L.map((b)=>{ const q=b.getBoundingClientRect(), t=b.querySelector('b'), z=b.querySelector('small'); r.selectNodeContents(t); const a=r.getBoundingClientRect(); r.selectNodeContents(z); const n=r.getBoundingClientRect();
+          return { s:t.textContent, ancho:a.width/q.width, arriba:(a.top+a.bottom)/2-0.36*parseFloat(getComputedStyle(t).fontSize)-(n.top+n.bottom)/2-0.36*13, abajo:q.bottom-6-(a.top+a.bottom)/2-0.36*parseFloat(getComputedStyle(t).fontSize), px:parseFloat(getComputedStyle(t).fontSize), w:q.width }; });
+        const peor=o.reduce((x,y)=>y.ancho>x.ancho?y:x); return { n:o.length, peor:peor.s, ancho:+peor.ancho.toFixed(2), letra:o[0].px, casilla:+o[0].w.toFixed(1), junto:o.filter(x=>x.arriba<4||x.abajo<3).map(x=>x.s) }; })()`);
+      if (!m) { comprobar(false, `${s}: no se encontró la tabla`); continue; }
+      log(`    ${s}: ${m.n} casillas de ${m.casilla} px, letra de ${m.letra} px; la más ancha es ${m.peor} (${Math.round(m.ancho * 100)} % de su casilla)`);
+      comprobar(m.ancho <= 0.74, `${s}: todos los símbolos caben holgados`);
+      comprobar(!m.junto.length, `${s}: símbolo, número y franja no se tocan${m.junto.length ? `: ${m.junto.join(', ')}` : ''}`);
+      await esperar(300); await foto(`tabla-${s.replace('enlace-', '')}`);
+    }
+  }
+  // E2.2 · el estrado queda abajo y ningún átomo se hunde, ni al ponerlo ni al arrastrarlo ni al unirse
+  const F = '__em3d.extra.formacion';
+  const holgura = () => js(`(()=>{ const f=${F}, p=f.piso(); return +Math.min(...f.atomos().map((a)=>a.p.y-(a.rv+0.22)*1.05-p)).toFixed(2); })()`);
+  const lugar = (i) => js(`(()=>{const a=__em3d, q=${F}.atomos()[${i}].p.clone().project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return [r.left+(q.x+1)/2*r.width, r.top+(1-q.y)/2*r.height];})()`);
+  const pon = async (s, x, y) => { await js(`document.querySelector('#panel .pal-b[data-s="${s}"]').click()`); await esperar(150); await h.clicEn(x, y); await esperar(500); };
+  async function piso() {
+    for (const t of TEMAS) {
+      await entrar('enlace-formacion', 500); await tema(t); await entrar('enlace-formacion', 1300);
+      const A = await js(`(()=>{const a=__em3d.areaLibre(); return [a.x0,a.x1,a.y0,a.y1];})()`), [x0, x1, y0, y1] = A, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      await sinSolapes(`formación, ${t}`); await foto(`formacion-inicio-${t}`);
+      // el H se lleva hasta el fondo de la pantalla: se detiene sobre el estrado
+      await h.arrastrar(await lugar(0), [cx, y1 - 4]); await esperar(500); const b1 = await holgura();
+      comprobar(b1 > 0, `${t}: el H arrastrado hasta abajo queda sobre el piso (${b1})`); await foto(`formacion-abajo-${t}`);
+      // y desde ahí se lleva al Cl: se unen
+      const [mx, my] = await lugar(1); await h.arrastrar(await lugar(0), [mx - (movil ? 45 : 110), my + 15]); await esperar(2600);
+      comprobar((await ex(`${F}.enlaces().length`)) >= 1, `${t}: el H y el Cl se unen`); comprobar((await holgura()) > 0, `${t}: unidos, sobre el piso`);
+      // varios átomos puestos al centro y abajo
+      await js(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Vaciar').click()`); await esperar(300);
+      for (const [s, dx, dy] of [['C', 0, 0.3], ['H', -0.16, 0.42], ['H', 0.16, 0.42], ['H', -0.16, 0.1], ['H', 0.16, 0.1], ['Na', -0.36, 0.46], ['O', 0.36, 0.46]]) await pon(s, cx + dx * (x1 - x0), Math.min(y1 - 6, cy + dy * (y1 - y0)));
+      await h.mouseFuera(); let peor = 9; for (let i = 0; i < 8; i++) { await esperar(350); peor = Math.min(peor, await holgura()); }
+      comprobar(peor > 0, `${t}: siete átomos puestos al centro y abajo, ninguno toca el piso (${peor})`);
+      log(`    ${await ex(`${F}.atomos().map(a=>a.s+' '+a.p.y.toFixed(1)).join(' · ')`)} · piso ${(await ex(`${F}.piso().toFixed(1)`))}`);
+      await foto(`formacion-armado-${t}`);
+    }
+    // con la vista girada, un átomo puesto junto a otro queda a su misma profundidad y se unen
+    await tema('claro'); await entrar('enlace-formacion', 1000); await mirar(50, 24);
+    const [bx, by] = await lugar(1); await pon('H', bx + 60, by); await h.mouseFuera(); await esperar(2200);
+    comprobar((await ex(`${F}.enlaces().length`)) === 1, 'con la vista girada, el H puesto junto al Cl se une'); comprobar((await holgura()) > 0, 'vista girada: sobre el piso'); await foto('formacion-girada');
+  }
+  async function estrados() {
+    for (const s of (process.env.BE_SEC || 'enlace-octeto,enlace-prediccion,enlace-covalente,enlace-ionico,enlace-metalico,enlace-redes').split(',')) {
+      await entrar(s, 1300); await js(`(()=>{const r=document.querySelector('.reproductor'); if (r && r.completar) r.completar();})()`); await esperar(1300);
+      await sinSolapes(s); await foto(`estrado-${s.replace('enlace-', '')}`);
+    }
+  }
+
+  const HACER = { antes, tabla, piso, estrados, tierra, hermanas, recursos, e21: async () => { await tierra(); await hermanas(); await recursos(); } };
   for (const p of PARTES) await HACER[p]();
 }

@@ -66,6 +66,16 @@ let ultimoPtr = null, ptrLienzo = null; // último puntero, y el último que est
 let app = null, grupo = null, atomos = [], enlaces = [], vuelosE = [], flechas = [], ui = {}, opc = {}, fantasma = null, colocando = null, arrastre = null, foco = null, hover = null, historial = [], pila = [], futuro = [], refrescoT = 0;
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 
+/* ---------- el piso ---------- */
+// El estrado queda bien por debajo de donde se arma, y en un celular vertical, donde sobra alto, más abajo todavía. Es también un límite:
+// ningún átomo (con toda su nube) baja de ahí, ni al ponerlo, ni al arrastrarlo, ni cuando se mueve solo.
+const CAIDA = { ancha: 1, alta: 2.2 }, AIRE_PISO = 0.12;
+function pisoY() {
+  const c = app && app.libreCfg && app.libreCfg.caja; if (!c) return -Infinity;
+  return c.min.y - (app.raiz.clientWidth < app.raiz.clientHeight ? CAIDA.alta : CAIDA.ancha);
+}
+export const alturaMinima = (s, piso) => piso + (rVal(s) + 0.22) * 1.12 + AIRE_PISO; // 1,12: la nube de un anión crece
+
 /* ---------- datos de cada átomo ---------- */
 const rCore = (s) => 0.26 + 0.3 * radioCov(s);
 const rVal = (s) => rCore(s) + 0.48;
@@ -281,11 +291,14 @@ function paso(dt) {
       F.get(a).addScaledVector(g1, -k).addScaledVector(g2, -k);
     }
   }
+  const piso = pisoY();
   for (const a of atomos) {
     if (arrastrando(a)) { a.v.set(0, 0, 0); continue; }
     a.v.addScaledVector(F.get(a), dt).multiplyScalar(Math.exp(-dt * 7));
     a.p.addScaledVector(a.v, dt);
     if (a.p.length() > 40) a.p.setLength(40);
+    const y0 = alturaMinima(a.s, piso);
+    if (a.p.y < y0) { a.p.y = y0; a.v.y = Math.max(0, a.v.y); }
   }
   return fuerzas;
 }
@@ -440,6 +453,24 @@ function puntoEnPlano(e, ref) {
   const p = new THREE.Vector3();
   return ray.ray.intersectPlane(plano, p) ? p : null;
 }
+// Con la cámara girada, dos átomos pueden verse juntos y estar lejos hacia el fondo: al acercar uno a otro en la pantalla queda a su
+// misma profundidad (sin moverse de donde se ve) y así alcanzan a unirse. Después, nunca más abajo que el piso
+const _cam = new THREE.Vector3(), _n = new THREE.Vector3();
+function acomodar(p, s, fuera = []) {
+  const cam = app.camera; cam.getWorldDirection(_n); _cam.copy(cam.position);
+  const hondo = (v) => (v.x - _cam.x) * _n.x + (v.y - _cam.y) * _n.y + (v.z - _cam.z) * _n.z, d = hondo(p);
+  let mejor = null;
+  if (d > 0.5) for (const x of atomos) {
+    if (fuera.includes(x)) continue;
+    const dx = hondo(x.p); if (dx < 0.5) continue;
+    const lejos = _cam.clone().addScaledVector(p.clone().sub(_cam), dx / d).distanceTo(x.p); // qué tan lejos se ven, medido a la altura del otro
+    if (!mejor || lejos < mejor.lejos) mejor = { lejos, k: dx / d, alcance: (rVal(s) + x.rv) * 1.8 };
+  }
+  if (mejor) { const cerca = 1 - THREE.MathUtils.smoothstep(mejor.lejos, 0.55 * mejor.alcance, mejor.alcance); p.sub(_cam).multiplyScalar(1 + (mejor.k - 1) * cerca).add(_cam); }
+  p.y = Math.max(p.y, alturaMinima(s, pisoY()));
+  return p;
+}
+const dondePoner = (e, s) => { const p = puntoEnPlano(e); return p && acomodar(p, s); };
 const sobreLienzo = (e) => document.elementFromPoint(e.clientX, e.clientY) === app.renderer.domElement;
 function atomoBajo(e) { rayoDesde(e); const hit = ray.intersectObjects(atomos.map(a => a.nube), false)[0]; return hit ? atomos.find(a => a.nube === hit.object) : null; }
 function ponerFantasma(s) {
@@ -461,8 +492,8 @@ function empezarColocar(s, modo) {
   ui.estado.textContent = modo === 'clic' ? `Toque el espacio para dejar el ${nombre(s)}. Esc cancela.` : '';
   // la vista previa aparece bajo el cursor; si el cursor está fuera del espacio (en el panel o la barra), aparece al centro y lo sigue apenas entre
   // si no, aparece donde estuvo el cursor por última vez dentro del espacio (o al centro)
-  let p = ultimoPtr && sobreLienzo(ultimoPtr) ? puntoEnPlano(ultimoPtr) : null;
-  if (!p && modo === 'clic') p = (ptrLienzo && puntoEnPlano(ptrLienzo)) || app.controls.target.clone();
+  let p = ultimoPtr && sobreLienzo(ultimoPtr) ? dondePoner(ultimoPtr, s) : null;
+  if (!p && modo === 'clic') p = (ptrLienzo && dondePoner(ptrLienzo, s)) || acomodar(app.controls.target.clone(), s);
   if (p && fantasma) { fantasma.visible = true; fantasma.position.copy(p); fantasma.userData.an.quaternion.copy(app.camera.quaternion); }
 }
 function terminarColocar() { colocando = null; marcar(-1); quitarFantasma(); if (ui.estado) ui.estado.textContent = ''; if (ui.paleta) ui.paleta.querySelectorAll('.pal-b.sel').forEach(x => x.classList.remove('sel')); }
@@ -480,7 +511,7 @@ function molDe(a) { const vis = new Set([a]), st = [a]; while (st.length) { cons
 
 function alBajar(e) {
   if (!app || e.button > 0 || !sobreLienzo(e)) return;
-  if (colocando) { const p = puntoEnPlano(e); if (p) dejar(p); e.stopPropagation(); e.preventDefault(); return; }
+  if (colocando) { const p = dondePoner(e, colocando.s); if (p) dejar(p); e.stopPropagation(); e.preventDefault(); return; }
   const a = atomoBajo(e);
   if (!a) return;
   e.stopPropagation(); e.preventDefault();
@@ -499,15 +530,17 @@ function alMover(e) {
   if (enEsp) ptrLienzo = ultimoPtr;
   if (colocando) {
     if (colocando.modo === 'arrastre') colocando.movio = true;
-    const p = enEsp ? puntoEnPlano(e) : null;
+    const p = enEsp ? dondePoner(e, colocando.s) : null;
     // al arrastrar, fuera del espacio se ve la fichita; con la tecla o el clic, la vista previa se queda esperando donde estaba
     if (fantasma) { if (p) { fantasma.visible = true; fantasma.position.copy(p); fantasma.userData.an.quaternion.copy(app.camera.quaternion); } else if (colocando.modo === 'arrastre') fantasma.visible = false; }
     return;
   }
   if (arrastre) {
     const p = puntoEnPlano(e, arrastre.ref); if (!p || !arrastre.desde) return;
-    const d = p.sub(arrastre.desde);
-    (arrastre.todo || [arrastre.a]).forEach((x, i) => { x.p.copy(arrastre.offs[i]).add(d); if (x.p.length() > 40) x.p.setLength(40); });
+    const van = arrastre.todo || [arrastre.a], i0 = van.indexOf(arrastre.a), unidos = arrastre.a.enl.map((x) => (x.a === arrastre.a ? x.b : x.a));
+    const d = acomodar(p.sub(arrastre.desde).add(arrastre.offs[i0]), arrastre.a.s, [...van, ...unidos]).sub(arrastre.offs[i0]);
+    const piso = pisoY(); van.forEach((x, i) => { d.y = Math.max(d.y, alturaMinima(x.s, piso) - arrastre.offs[i].y); }); // una molécula entera se detiene cuando su átomo más bajo llega al piso
+    van.forEach((x, i) => { x.p.copy(arrastre.offs[i]).add(d); if (x.p.length() > 40) x.p.setLength(40); });
     const cerca = atomos.filter(x => !arrastrando(x)).sort((x, y) => x.p.distanceTo(arrastre.a.p) - y.p.distanceTo(arrastre.a.p))[0];
     if (cerca) foco = { a: cerca, b: arrastre.a };
     return;
@@ -523,7 +556,7 @@ function alSoltar(e) {
   if (colocando && sobre && sobre.closest && sobre.closest('#hotbar')) { terminarColocar(); return; }
   if (colocando) {
     if (colocando.modo === 'arrastre') {
-      if (sobreLienzo(e)) { const p = puntoEnPlano(e); if (p) { dejar(p); return; } }
+      if (sobreLienzo(e)) { const p = dondePoner(e, colocando.s); if (p) { dejar(p); return; } }
       colocando.modo = 'clic'; ui.estado.textContent = `Toque el espacio para dejar el ${nombre(colocando.s)}. Esc cancela.`;
     }
     return;
@@ -591,7 +624,7 @@ export const formacion = {
     grupo = new THREE.Group(); app.scene.add(grupo);
     atomos = []; enlaces = []; vuelosE = []; flechas = []; historial = []; pila = []; futuro = []; foco = null; hover = null; colocando = null; arrastre = null;
     opc = { tipo: false, flechas: true, electrones: true, herr: 'uno' };
-    app.extra.formacion = { atomos: () => atomos, enlaces: () => enlaces, cuentas, pares: PARES };
+    app.extra.formacion = { atomos: () => atomos, enlaces: () => enlaces, cuentas, pares: PARES, piso: pisoY, minimo: (a) => alturaMinima(a.s, pisoY()) };
     ui.lienzo = app.renderer.domElement;
     ui.card = h('aside', { class: 'ficha-enlace', hidden: true, 'aria-live': 'polite' });
     app.raiz.append(ui.card);
@@ -656,6 +689,7 @@ export const formacion = {
     refrescoT += dt;
     if (refrescoT > 0.25) { refrescoT = 0; tarjeta(); }
   },
+  piso: pisoY,
   cajaViva() { return grupo && atomos.length ? cajaTrabajo() : null; },
   caja() { return grupo && atomos.length ? new THREE.Box3().setFromObject(grupo) : null; },
 };

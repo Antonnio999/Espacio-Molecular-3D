@@ -172,11 +172,12 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .buscar { border: 1px solid var(--borde-control); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); font-weight: 700; font-size: var(--t-2); width: 100%; }
 .paleta { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
 .pal-g { font-size: var(--t-1); font-weight: 800; color: var(--suave); text-align: center; }
-.pal-v { aspect-ratio: 5 / 6; }
-/* casilla calmada: fondo según su clase, el número arriba, el símbolo grande y abajo una franja del color con que se dibuja su átomo */
-.pal-b { --pc: var(--borde-control); position: relative; aspect-ratio: 5 / 6; min-width: 0; border: 1px solid color-mix(in srgb, var(--pc) 45%, var(--sup)); border-radius: var(--r-2); background: color-mix(in srgb, var(--pc) 13%, var(--sup)); color: var(--tinta); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; padding: 2px 3px 7px; line-height: 1; overflow: hidden; cursor: pointer; transition: background var(--m-1), border-color var(--m-1), transform var(--m-1); }
-.pal-b small { order: -1; font-size: var(--t-1); font-weight: 700; color: var(--tinta); }
-.pal-b b { font-size: var(--t-4); font-weight: 900; text-align: center; }
+.pal-v { aspect-ratio: 4 / 5; }
+/* casilla calmada: fondo según su clase, el número arriba, el símbolo al centro y abajo una franja del color con que se dibuja su átomo.
+   La letra sale del ancho de la casilla (cqw), no de la pantalla: dos letras anchas («Mg») ocupan cerca de dos tercios y siempre queda aire */
+.pal-b { --pc: var(--borde-control); position: relative; aspect-ratio: 4 / 5; min-width: 0; border: 1px solid color-mix(in srgb, var(--pc) 45%, var(--sup)); border-radius: var(--r-2); background: color-mix(in srgb, var(--pc) 13%, var(--sup)); color: var(--tinta); display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; padding: 3px 3px 9px; line-height: 1; overflow: hidden; cursor: pointer; container-type: inline-size; transition: background var(--m-1), border-color var(--m-1), transform var(--m-1); }
+.pal-b small { order: -1; font-size: 13px; font-weight: 600; color: var(--tinta); text-align: left; padding-left: 1px; }
+.pal-b b { font-size: 15px; font-size: clamp(15px, 54cqw, 20px); font-weight: 800; text-align: center; }
 .pal-b::before { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--c); border-top: 1px solid color-mix(in srgb, var(--tinta) 25%, transparent); }
 .pal-b:hover { transform: translateY(-2px); border-color: var(--vivo); }
 .pal-b.sel { background: var(--vivo); border-color: var(--vivo); color: var(--sobre-vivo); box-shadow: 0 0 0 2px var(--sup), 0 0 0 4px var(--vivo); }
