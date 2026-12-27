@@ -4,29 +4,21 @@ Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no p
 
 Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
-### Novedades de la {VERSION} (escenas rediseñadas, sonido y más fluidez)
+### Novedades en v{VERSION}
 
-- **Sonido opcional:** parte apagado y se activa con el botón del parlante o la tecla U; la app recuerda la elección. Se genera en el momento, sin archivos ni internet, y respeta lo que ocurre: disolver no hace burbujas, oxidarse casi no suena, la fermentación burbujea porque libera CO₂ y con el imán quieto el generador queda en silencio.
-- **Panel «Leer» a su medida:** el borde se arrastra para agrandarlo o achicarlo y, llevándolo a la izquierda, se cierra. Una pestaña lo trae de vuelta.
-- **Acercarse de verdad:** la cámara llega hasta lo que se apunta, y las letras, los átomos y los enlaces se ven nítidos de cerca. Los letreros siguen pegados a lo que nombran y, en los gráficos, lo sólido tapa las cifras que quedan detrás.
-- **Escenas rediseñadas:** *Litio*, *La Tierra y los seres vivos*, *Recursos de Chile* (regiones pintadas, sin ciudades fijas) y los ciclos del *carbono* y del *nitrógeno*. También el laboratorio, las centrales eléctricas y los experimentos históricos.
-- **Figuras humanas:** un hombre y una mujer de proporciones naturales; se cambia de uno a otro con el botón ♂/♀ al pie de la escena.
-- **Enlace químico:** formación de enlaces paso a paso con 19 ejemplos, desde H₂ hasta ternarios como HCN, CH₃OH, H₂CO₃ y NaOH; *Octeto y dueto* se elige en la tabla de la escena; en *Geometría* y *Polaridad*, los ángulos y las flechas siguen a la molécula. La *Tabla periódica 3D* tiene casillas más grandes y colores más equilibrados.
-- **Experimentos:** los *Globos* se toman con la mano, cuelgan con peso y chocan sin atravesarse; en *Metales alcalinos* cada vaso lleva su propia reacción y su ficha; *La casa* muestra los nombres al pasar o con «Mostrar nombres», y *Calor* tiene la escala de la lupa despejada.
-- **Celular:** las listas largas de ejemplos se deslizan y parten en lo elegido, y en el Modo docente los letreros se leen de lejos.
-- **Más estable y fluida:** se corrigieron pérdidas de memoria de video en las escenas con fuego y vapor, las escenas grandes piden menos trabajo de cerca y las moléculas de *Estados de la materia* chocan sin meterse unas en otras.
+- **Sonido opcional, sin internet:** se activa con el botón del parlante o la tecla U. Parte apagado y la app recuerda la elección.
+- **Panel «Leer» a su medida:** se agranda, se achica o se cierra arrastrando su borde.
+- **Letreros firmes y acercamiento nítido:** cada nombre sigue pegado a lo que señala y, en los gráficos, lo sólido tapa las cifras que quedan detrás.
+- **Escenas rediseñadas:** *Ciclo del carbono*, *Ciclo del nitrógeno*, *Recursos de Chile*, *La Tierra y los seres vivos* y *Litio*.
+- **Enlace químico:** 19 ejemplos paso a paso, desde H₂ hasta NaOH, y una *Tabla periódica 3D* con casillas más grandes.
+- **Experimentos:** los *Globos* se toman con la mano y chocan, los *Metales alcalinos* tienen una ficha por vaso y *La casa* muestra los nombres al pasar.
+- **Figura humana a elección:** se cambia con un botón discreto ♂/♀ al pie de la escena.
+- **Celular y fichas:** las listas largas de ejemplos se deslizan con el dedo, y «Electronegatividad» ya no queda encima de su número.
+- **Más estable y fluida:** se corrigieron las fugas de memoria de video y las escenas grandes se mueven mejor.
 
-### También es nuevo si viene de la 1.3.0 (Modo docente 2.0 y pantalla nueva, 1.4.0)
+Si viene de la 1.3.0, también es nuevo el **Modo docente 2.0**: el modelo en grande, los momentos de la clase abajo y preguntas para proyectar sin mostrar la respuesta.
 
-- **Modo docente 2.0:** el modelo ocupa casi toda la pantalla y abajo quedan los momentos de la sección. Se recorren con Av Pág y Re Pág o con el control remoto. F2 y F4 abren el mismo modo.
-- **Pregunta para proyectar:** aparece sin alternativas ni respuesta, para dar tiempo de pensar. La respuesta sale recién con «Mostrar respuesta».
-- **Pantalla más despejada:** botones en un riel angosto, controles en una sola fila y lo secundario guardado en «Capas».
-- **Celular:** botones más grandes para el dedo y recuadros que se abren de a uno, con el celular vertical o acostado.
-- **Explicaciones más precisas:** en el enlace iónico se ve primero el paso del electrón, después los iones y recién entonces la atracción. «Límites del modelo» llega a 20 temas más.
-- **Nombres nuevos:** «Preset de clase» ahora es «Clase guardada», y «Guía para el docente», «Ideas para la clase». Las clases guardadas con la 1.3.0 se abren igual.
-- Desde la 1.3.0: letreros sin caja, escenas más grandes, avisos de a uno y celular acostado ordenado.
-- Desde la 1.2.0: letreros que no se pisan, cámara que gira 360°, botón «Preguntas», mapa de Chile con las 16 regiones y circuitos con clic directo.
-- Desde la 1.1.0: app liviana para **Windows, Mac y Linux**, tabla periódica 3D con colores nuevos y "Guardar como" nativo.
+El detalle de cada versión está en el [registro de cambios](https://github.com/antonnio999/Espacio-Molecular-3D/blob/v{VERSION}/CHANGELOG.md).
 
 ### ¿Qué archivo descargo?
 

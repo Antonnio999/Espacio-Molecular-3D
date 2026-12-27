@@ -7,7 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
-  "author": "",
+  "author": "Sebastián Ramírez",
   "license": "ISC",
   "dependencies": {
     "esbuild": "^0.24.0",

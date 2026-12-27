@@ -2,17 +2,36 @@
 
 Lo que cambió en cada versión de Espacio Molecular 3D, de la más nueva a la más antigua.
 
-## 1.4.1 · escenas rediseñadas, sonido y más fluidez
+## 1.4.1 · 27 de diciembre de 2026 · escenas rediseñadas, sonido y más fluidez
 
-- **Sonido opcional:** parte apagado y se activa con el botón del parlante o la tecla U; la app recuerda la elección. Se genera en el momento, sin archivos ni internet, y respeta lo que ocurre: disolver no hace burbujas, oxidarse casi no suena, la fermentación burbujea porque libera CO₂ y con el imán quieto el generador queda en silencio.
-- **Panel «Leer» a su medida:** el borde se arrastra para agrandarlo o achicarlo y, llevándolo a la izquierda, se cierra. Una pestaña lo trae de vuelta.
-- **Acercarse de verdad:** la cámara llega hasta lo que se apunta, y las letras, los átomos y los enlaces se ven nítidos de cerca. Los letreros siguen pegados a lo que nombran y, en los gráficos, lo sólido tapa las cifras que quedan detrás.
-- **Escenas rediseñadas:** *Litio*, *La Tierra y los seres vivos*, *Recursos de Chile* (regiones pintadas, sin ciudades fijas) y los ciclos del *carbono* y del *nitrógeno*. También el laboratorio, las centrales eléctricas y los experimentos históricos.
-- **Figuras humanas:** un hombre y una mujer de proporciones naturales; se cambia de uno a otro con el botón ♂/♀ al pie de la escena.
-- **Enlace químico:** formación de enlaces paso a paso con 19 ejemplos, desde H₂ hasta ternarios como HCN, CH₃OH, H₂CO₃ y NaOH; *Octeto y dueto* se elige en la tabla de la escena; en *Geometría* y *Polaridad*, los ángulos y las flechas siguen a la molécula. La *Tabla periódica 3D* tiene casillas más grandes y colores más equilibrados.
-- **Experimentos:** los *Globos* se toman con la mano, cuelgan con peso y chocan sin atravesarse; en *Metales alcalinos* cada vaso lleva su propia reacción y su ficha; *La casa* muestra los nombres al pasar o con «Mostrar nombres», y *Calor* tiene la escala de la lupa despejada.
-- **Celular:** las listas largas de ejemplos se deslizan y parten en lo elegido, y en el Modo docente los letreros se leen de lejos.
-- **Más estable y fluida:** se corrigieron pérdidas de memoria de video en las escenas con fuego y vapor, las escenas grandes piden menos trabajo de cerca y las moléculas de *Estados de la materia* chocan sin meterse unas en otras.
+**Interfaz**
+
+- El panel «Leer» se agranda, se achica o se cierra arrastrando su borde.
+- Los letreros siguen pegados a lo que nombran al girar o acercar la vista y, en los gráficos, lo sólido tapa las cifras que quedan detrás.
+- La cámara llega hasta lo que se apunta, y las letras, los átomos y los enlaces se ven nítidos de cerca.
+- La figura humana se cambia con un botón discreto ♂/♀ al pie de la escena.
+- En el celular, las listas largas de ejemplos se deslizan y parten en lo elegido.
+- En *Formación de enlaces*, «Electronegatividad» ya no queda encima de su número, y con el celular acostado los textos caben en su lugar.
+
+**Escenas y modelos**
+
+- Rediseñados: *Ciclo del carbono*, *Ciclo del nitrógeno*, *Recursos de Chile* (regiones pintadas), *La Tierra y los seres vivos* y *Litio*, además del laboratorio, las centrales eléctricas y los experimentos históricos.
+- *Enlace químico*: 19 ejemplos paso a paso entre covalentes e iónicos, desde H₂ hasta ternarios como HCN, CH₃OH, H₂CO₃ y NaOH.
+- *Tabla periódica 3D*: casillas más grandes y colores más equilibrados.
+- *Globos*: se toman con la mano, cuelgan con peso y chocan sin atravesarse.
+- *Metales alcalinos*: cada vaso lleva su propia reacción y su ficha.
+- *La casa*: muestra los nombres al pasar o con «Mostrar nombres».
+
+**Sonido**
+
+- Opcional: parte apagado y se activa con el botón del parlante o la tecla U; la app recuerda la elección.
+- Se genera en el momento, sin archivos ni internet, y respeta lo que ocurre: disolver no hace burbujas y con el imán quieto el generador queda en silencio.
+
+**Estabilidad**
+
+- Se corrigieron las fugas de memoria de video en las escenas con fuego y vapor.
+- Las escenas grandes piden menos trabajo de cerca y se mueven con más fluidez.
+- Las moléculas de *Estados de la materia* chocan sin meterse unas en otras.
 
 ## 1.4.0 · Modo docente 2.0 y pantalla nueva
 
