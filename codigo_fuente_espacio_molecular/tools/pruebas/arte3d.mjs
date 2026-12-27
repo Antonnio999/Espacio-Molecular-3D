@@ -268,6 +268,16 @@ for (const [n, S] of Object.entries(Q.REPARTO)) {
   ok(S.x.slice(1).every((x, i) => x - S.x[i] > 2 * (R + g)), `recursos (${n}): un anillo no toca la pieza de al lado`);
 }
 
+/* ---------- 6d. lo que se siembra por montones no trae triángulos vacíos, y se ve igual ---------- */
+{
+  const areas = (g) => { const P = g.attributes.position, I = g.index, [a, b, c] = [0, 1, 2].map(() => new THREE.Vector3()), L = []; for (let i = 0; i < I.count; i += 3) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)).sub(a); c.fromBufferAttribute(P, I.getX(i + 2)).sub(a); L.push(b.cross(c).length() / 2); } return L; };
+  const suma = (L) => L.reduce((t, x) => t + x, 0);
+  for (const [n, g, menos] of [['pasto', F.mata(), 15], ['juncos', F.mata(7, 4), 21], ['flor', F.flor(), 3], ['poroto', F.brote(), 1], ['piedra', F.piedraSuelta(), 0], ['arbusto', F.arbusto(), 0], ['pino', F.arbol({ tipo: 'pino' }, false), 0]]) {
+    const antes = areas(g), t0 = F.triangulos(g), despues = areas(F.sinVacios(g)), t1 = F.triangulos(g);
+    ok(t0 - t1 >= menos && Math.min(...despues) > 5e-8 && Math.abs(suma(antes) - suma(despues)) < 1e-6, `${n}: de ${t0} a ${t1} triángulos, con la misma superficie`);
+  }
+}
+
 /* ---------- 7. los instrumentos del laboratorio ---------- */
 const triObj = (o) => { let t = 0; o.traverseVisible((q) => { if (q.isMesh) t += F.triangulos(q.geometry) * (q.isInstancedMesh ? q.count : 1); }); return t; };
 const cuantas = (o) => { let c = 0; o.traverseVisible((q) => { if (q.isMesh) c++; }); return c; };

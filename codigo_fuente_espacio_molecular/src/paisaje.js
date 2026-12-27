@@ -67,6 +67,18 @@ const desde = (pos, idx, nor) => {
   for (let i = 0; i < N.count; i++) if (!(N.getX(i) || N.getY(i) || N.getZ(i))) N.setY(i, 1); // la punta de una hoja, donde todo se junta
   return g;
 };
+/** Saca los triángulos sin superficie (la punta de un cono los trae): no se ven, pero la tarjeta de video los cobra en cada copia */
+export function sinVacios(g) {
+  const P = g.attributes.position, I = g.index, queda = [];
+  if (!I) return g;
+  for (let i = 0; i < I.count; i += 3) {
+    const [a, b, c] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)];
+    _p.fromBufferAttribute(P, a); _v.fromBufferAttribute(P, b).sub(_p); _s.fromBufferAttribute(P, c).sub(_p);
+    if (_v.cross(_s).lengthSq() > 1e-14) queda.push(a, b, c);
+  }
+  if (queda.length < I.count) g.setIndex(queda);
+  return g;
+}
 export const triangulos = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
 
 /* ---------- ruido suave y repetible: de −1 a 1 ---------- */
@@ -598,7 +610,7 @@ export function crearPaisaje(app) {
     },
     /** Muchas copias quietas de una figura en una sola malla. lista: [[x, y, z, tamaño, giro, '#tono' que tiñe], …]. Es decorado: no se toca ni aleja la cámara */
     sembrar(geo, lista, padre, material = null) {
-      const m = new THREE.InstancedMesh(guardar(geo), material || mat('siembra', () => sinOrilla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }))), lista.length);
+      const m = new THREE.InstancedMesh(guardar(sinVacios(geo)), material || mat('siembra', () => sinOrilla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }))), lista.length);
       lista.forEach(([x, y, z, q = 1, giro = 0, tono = '#FFFFFF'], i) => { m.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, giro, 0)), Array.isArray(q) ? _s.set(...q) : _s.setScalar(q))); m.setColorAt(i, _c.set(tono)); });
       m.frustumCulled = false; m.raycast = () => {}; m.userData.decorado = true; guardar(m);
       if (padre) padre.add(m);
