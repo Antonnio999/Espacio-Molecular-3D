@@ -8,7 +8,7 @@
   },
   "keywords": [],
   "author": "Sebastián Ramírez",
-  "license": "ISC",
+  "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "esbuild": "^0.24.0",
     "three": "^0.160.0"

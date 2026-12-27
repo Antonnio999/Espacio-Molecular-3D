@@ -81,4 +81,8 @@ Desde la **1.1.0**, todas las actualizaciones salen en la edición liviana (Taur
 ---
 
 © 2026 Sebastián Ramírez. Todos los derechos reservados.
-Se puede usar en clases con autorización del autor. No se permite copiar, distribuir, vender, modificar ni presentar como propia esta aplicación o su código sin su permiso por escrito.
+
+- **Uso gratuito permitido:** cualquier persona, docente, estudiante o establecimiento educacional puede, sin costo, usar la aplicación en clases y para estudiar, y descargar y compartir los archivos oficiales sin modificarlos, indicando siempre el nombre de la aplicación y a su autor.
+- **No se permite sin permiso escrito del autor:** presentarla como propia o quitar los avisos de derechos; copiar, modificar, adaptar o traducir su código, o crear obras derivadas; venderla, cobrar por ella o usarla en un producto o servicio comercial; ni publicar versiones modificadas o con otro nombre.
+
+El texto completo está en [LICENSE](LICENSE).

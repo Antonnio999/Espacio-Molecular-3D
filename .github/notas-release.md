@@ -60,4 +60,9 @@ El instalador anterior ("Instalar Espacio Molecular 3D 1.0.0.exe", solo Windows)
 
 ---
 
-© 2026 Sebastián Ramírez. Todos los derechos reservados. Se puede usar en clases con autorización del autor.
+© 2026 Sebastián Ramírez. Todos los derechos reservados.
+
+- **Uso gratuito permitido:** cualquier persona, docente, estudiante o establecimiento educacional puede, sin costo, usar la aplicación en clases y para estudiar, y descargar y compartir los archivos oficiales sin modificarlos, indicando siempre el nombre de la aplicación y a su autor.
+- **No se permite sin permiso escrito del autor:** presentarla como propia o quitar los avisos de derechos; copiar, modificar, adaptar o traducir su código, o crear obras derivadas; venderla, cobrar por ella o usarla en un producto o servicio comercial; ni publicar versiones modificadas o con otro nombre.
+
+El texto completo está en [LICENSE](https://github.com/antonnio999/Espacio-Molecular-3D/blob/main/LICENSE).
