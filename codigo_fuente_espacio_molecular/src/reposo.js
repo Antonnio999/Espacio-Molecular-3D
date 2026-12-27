@@ -50,17 +50,23 @@ function objeto(o) {
   if (o.isInstancedMesh) { n(o.count); n(o.instanceMatrix.version); if (o.instanceColor) n(o.instanceColor.version); }
 }
 
+const SIN_REVISAR = 5; // cuadros
+
 export function crearReposo(app) {
   const reposo = {
     activo: true, // las pruebas de rendimiento lo apagan para medir cuadros seguidos
     hasta: 0, // hasta cuándo se dibuja sí o sí
     ultimo: null, ultimoDibujo: 0,
+    seguidos: -1, // cuadros que se dibujan sin revisar, porque recién se vio que la escena se está moviendo
     despertar(ms = DURACION) { this.hasta = Math.max(this.hasta, performance.now() + ms); this.ultimo = null; },
     // ¿hay algo nuevo que mostrar en este cuadro?
     hayCambios() {
       const { scene, camera, renderer, polvo } = app;
       // en medio de un gesto se dibuja sí o sí: no hace falta recorrer la escena entera para averiguarlo
       if (this.activo && performance.now() < this.hasta) { this.nuevo = null; return true; }
+      // ya se vio moverse: por unos cuadros se dibuja sin recorrer todo de nuevo, que en las escenas con muchas piezas cuesta más que moverlas
+      if (this.seguidos > 0) { this.seguidos--; this.nuevo = this.ultimo; return true; }
+      const venia = this.seguidos === 0; this.seguidos = -1;
       scene.updateMatrixWorld(); camera.updateMatrixWorld();
       h = 17;
       const cv = renderer.domElement;
@@ -77,7 +83,9 @@ export function crearReposo(app) {
       n(polvo.visible ? 1 : 0);
       if (app.ambiente.enUso) n(app.ambiente.t); // lo que se mueve dentro de un material no se nota mirando los objetos
       this.nuevo = h;
-      return !this.activo || performance.now() < this.hasta || h !== this.ultimo;
+      if (this.ultimo !== null && h !== this.ultimo) this.seguidos = SIN_REVISAR;
+      // al volver a revisar se dibuja igual, aunque nada haya cambiado: en pantalla quedó un cuadro que no se miró
+      return !this.activo || venia || performance.now() < this.hasta || h !== this.ultimo;
     },
     dibujado() { this.ultimo = this.nuevo; this.ultimoDibujo = performance.now(); },
     get quieto() { return performance.now() - this.ultimoDibujo > CALMA; },

@@ -5,16 +5,18 @@
 //   1. todos avanzan (y las moléculas giran);
 //   2. se buscan los que están cerca, ordenados a lo largo de un eje: no se comparan todos con todos;
 //   3. los que se tocan se separan —el liviano se corre más que el pesado— y rebotan conservando el impulso. Se repite unas pocas veces.
+//      De los que no se tocan se anota el espacio que les queda: no se vuelven a mirar hasta que se hayan movido lo bastante como para tocarse.
 
-const PASO = 1 / 60, MAS = 4; // pasos de a lo más 1/60 s; en un computador lento, no más de 4 por cuadro
+const PASO = 1 / 60, MAS = 4, MARGEN = 1e-6; // pasos de a lo más 1/60 s; en un computador lento, no más de 4 por cuadro
 
 /** cuerpo: { p, v, m, bolas: [[x, y, z, radio]…], k: tamaño, q: giro (o null), w: velocidad de giro, rebote, min, max: caja propia, fuera } */
 export function crearChoques({ cuerpos, min, max, rebote = 1, vueltas = 6, freno = 0 }) {
   const fichas = cuerpos.map((c, i) => {
-    const f = { c, i, n: 0, bolas: null, off: null, r: null, R: 0, im: 0, ii: 0, k: NaN };
+    const f = { c, i, n: 0, bolas: null, off: null, r: null, R: 0, im: 0, ii: 0, k: NaN, izq: 0, anda: 0, pared: 0 }; // anda: lo más que la pueden haber corrido los empujones de este paso · pared: hasta cuánto puede andar sin tocar una
     return f;
   });
-  const orden = fichas.slice(), pares = [];
+  const orden = fichas.slice(), pares = [], libre = []; // libre: por cada par, cuánto pueden andar entre los dos sin tocarse
+  let hueco = 0; // espacio libre que encontró la última revisión
   const lados = [min, max], EJES = ['x', 'y', 'z'];
 
   function medir(f) { // el tamaño puede cambiar (una molécula que aparece de a poco)
@@ -55,6 +57,7 @@ export function crearChoques({ cuerpos, min, max, rebote = 1, vueltas = 6, freno
   // empuja un cuerpo `cuanto` hacia (nx, ny, nz), aplicado en su esfera j: lo corre y, si es una molécula, también la gira
   function empujar(f, j, nx, ny, nz, cuanto) {
     const p = f.c.p, o = f.off, x = o[3 * j], y = o[3 * j + 1], z = o[3 * j + 2];
+    f.anda += Math.abs(cuanto) * (f.im + f.R * f.R * f.ii); // lo que se corre y, en el borde, lo que gira
     p.x += nx * cuanto * f.im; p.y += ny * cuanto * f.im; p.z += nz * cuanto * f.im;
     if (f.ii) { const g = cuanto * f.ii; rotar(f, (y * nz - z * ny) * g, (z * nx - x * nz) * g, (x * ny - y * nx) * g); }
   }
@@ -78,58 +81,74 @@ export function crearChoques({ cuerpos, min, max, rebote = 1, vueltas = 6, freno
 
   function entreDos(a, b, alChocar) {
     const pa = a.c.p, pb = b.c.p; let peor = 0;
+    hueco = 0;
     if (a.c.fuera || b.c.fuera) return 0;
-    if ((pa.x - pb.x) ** 2 + (pa.y - pb.y) ** 2 + (pa.z - pb.z) ** 2 >= (a.R + b.R) ** 2) return 0;
+    const lejos2 = (pa.x - pb.x) ** 2 + (pa.y - pb.y) ** 2 + (pa.z - pb.z) ** 2;
+    if (lejos2 >= (a.R + b.R) ** 2) { hueco = Math.sqrt(lejos2) - a.R - b.R; return 0; }
+    let cabe = Infinity;
     for (let i = 0; i < a.n; i++) for (let j = 0; j < b.n; j++) {
       let x = pb.x + b.off[3 * j] - pa.x - a.off[3 * i], y = pb.y + b.off[3 * j + 1] - pa.y - a.off[3 * i + 1], z = pb.z + b.off[3 * j + 2] - pa.z - a.off[3 * i + 2];
       const s = a.r[i] + b.r[j], d2 = x * x + y * y + z * z;
-      if (d2 >= s * s) continue;
       let d = Math.sqrt(d2);
+      if (d2 >= s * s) { if (d - s < cabe) cabe = d - s; continue; }
+      cabe = -1;
       if (d < 1e-6) { x = 0; y = (a.i + b.i) % 2 ? 1 : -1; z = 0; d = 0; } else { x /= d; y /= d; z /= d; } // justo encima: cualquier lado sirve
       const wa = blando(a, i, x, y, z), wb = blando(b, j, x, y, z), W = wa + wb;
       if (!W) continue;
       const v = rapidez(b, j, x, y, z) - rapidez(a, i, x, y, z);
-      if (v < 0) { const J = -(1 + Math.min(elastico(a.c), elastico(b.c))) * v / W; golpear(a, i, x, y, z, -J); golpear(b, j, x, y, z, J); if (alChocar) alChocar(a.c, b.c, -v); }
+      if (v < 0) { const J = -(1 + Math.min(elastico(a.c), elastico(b.c))) * v / W; golpear(a, i, x, y, z, -J); golpear(b, j, x, y, z, J); if (alChocar) { alChocar(a.c, b.c, -v); a.anda = b.anda = Infinity; } } // al reaccionar pueden cambiar de lugar: estas dos se revisan siempre
       const h = s - d, cuanto = h * 1.001 / W;
       empujar(a, i, x, y, z, -cuanto); empujar(b, j, x, y, z, cuanto);
       peor = Math.max(peor, h / Math.min(a.r[i], b.r[j]));
     }
+    hueco = cabe;
     return peor;
   }
   function conParedes(f) {
-    if (!f.im) return;
+    if (!f.im || f.anda < f.pared) return;
+    let cabe = Infinity;
     for (let e = 0; e < 3; e++) for (let l = 0; l < 2; l++) {
       const eje = EJES[e], caja = (l ? f.c.max : f.c.min) || lados[l], tope = caja ? caja[eje] : undefined, s = l ? -1 : 1;
-      if (tope === undefined || (f.c.p[eje] - tope) * s >= f.R) continue;
+      if (tope === undefined) continue;
+      const lejos = (f.c.p[eje] - tope) * s;
+      if (lejos >= f.R) { cabe = Math.min(cabe, lejos - f.R); continue; }
       const nx = e === 0 ? s : 0, ny = e === 1 ? s : 0, nz = e === 2 ? s : 0;
       for (let j = 0; j < f.n; j++) {
         const h = f.r[j] - (f.c.p[eje] + f.off[3 * j + e] - tope) * s;
-        if (h <= 0) continue;
+        if (h <= 0) { cabe = Math.min(cabe, -h); continue; }
+        cabe = -1;
         const W = blando(f, j, nx, ny, nz), v = rapidez(f, j, nx, ny, nz);
         if (v < 0) golpear(f, j, nx, ny, nz, -(1 + elastico(f.c)) * v / W);
         empujar(f, j, nx, ny, nz, h / W);
       }
     }
+    f.pared = f.anda + cabe - MARGEN;
   }
   function separar(veces, alChocar) {
     for (const f of fichas) { medir(f); girar(f); }
     // los que pueden tocarse: se ordenan por su borde izquierdo (casi no cambia de un paso a otro) y cada uno mira solo hasta su borde derecho
-    const izq = (f) => (f.c.fuera ? Infinity : f.c.p.x - f.R), AIRE = 0.06;
-    for (let i = 1; i < orden.length; i++) { const f = orden[i], x = izq(f); let j = i - 1; while (j >= 0 && izq(orden[j]) > x) { orden[j + 1] = orden[j]; j--; } orden[j + 1] = f; }
-    pares.length = 0;
+    const AIRE = 0.06;
+    for (const f of fichas) { f.izq = f.c.fuera ? Infinity : f.c.p.x - f.R; f.anda = f.pared = 0; }
+    for (let i = 1; i < orden.length; i++) { const f = orden[i], x = f.izq; let j = i - 1; while (j >= 0 && orden[j].izq > x) { orden[j + 1] = orden[j]; j--; } orden[j + 1] = f; }
+    pares.length = libre.length = 0;
     for (let i = 0; i < orden.length; i++) {
       const a = orden[i]; if (a.c.fuera) break;
       const der = a.c.p.x + a.R + AIRE;
       for (let j = i + 1; j < orden.length; j++) {
-        const b = orden[j]; if (izq(b) > der) break;
+        const b = orden[j]; if (b.izq > der) break;
         const s = a.R + b.R + AIRE, p = a.c.p, q = b.c.p;
-        if (Math.abs(p.y - q.y) < s && Math.abs(p.z - q.z) < s && (a.im || b.im)) pares.push(a, b);
+        if (Math.abs(p.y - q.y) < s && Math.abs(p.z - q.z) < s && (a.im || b.im)) { pares.push(a, b); libre.push(0); }
       }
     }
     let peor = 0;
     for (let n = 0; n < veces; n++) {
       peor = 0;
-      for (let i = 0; i < pares.length; i += 2) peor = Math.max(peor, entreDos(pares[i], pares[i + 1], alChocar));
+      for (let i = 0; i < libre.length; i++) {
+        const a = pares[2 * i], b = pares[2 * i + 1];
+        if (a.anda + b.anda < libre[i]) continue;
+        peor = Math.max(peor, entreDos(a, b, alChocar));
+        libre[i] = a.anda + b.anda + hueco - MARGEN;
+      }
       for (const f of fichas) if (!f.c.fuera) conParedes(f);
       if (peor < 0.004) break;
     }
