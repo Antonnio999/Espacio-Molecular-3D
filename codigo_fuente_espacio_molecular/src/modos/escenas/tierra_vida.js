@@ -14,6 +14,7 @@ import { montar, atomo, enTramo } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
 import { ELEMENTOS_BARRA, COMPOSICION, valorBarra } from './atomos_datos.js';
 import { sonido } from '../../sonido.js';
+import { pisa } from '../../letreros_calc.js';
 
 const COLOR = { corteza: '#8A5A2E', oceano: '#1F5FB0', aire: '#4C7586', cuerpo: '#B8343A' };
 const LUGARES = [['corteza', 'Corteza'], ['oceano', 'Agua'], ['aire', 'Aire']];
@@ -32,16 +33,33 @@ export const alturaBarra = (v) => (v <= 0 ? 0.001 : Math.max(0.04, (v / TOPE) * 
  * Dónde van las dos cifras de una pareja: encima de su barra. alto: alto que ocupa una cifra; anchos: lo que miden; separa: distancia
  * entre las dos. Si se pisan, la de la barra más alta sube lo justo para dejar libre a la otra.
  * juntas (celular, donde no caben una al lado de la otra): si una barra es baja, las dos van centradas sobre la más alta, la
- * del ser humano arriba. Devuelve { y: [izquierda, derecha], dx: [izquierda, derecha] }, con dx desde el centro de la pareja
+ * del ser humano arriba (apilar: así, siempre). Devuelve { y: [izquierda, derecha], dx: [izquierda, derecha] }, con dx desde el centro
+ * de la pareja
  */
-export function lugarCifras([a, b], { alto = ALTO_CIFRA, anchos = [1, 1], separa = 2 * DESV, juntas = false } = {}) {
+export function lugarCifras([a, b], { alto = ALTO_CIFRA, anchos = [1, 1], separa = 2 * DESV, juntas = false, apilar = false } = {}) {
   // PISO: la cifra de una barra casi vacía no se apoya en la base clara, queda sobre el fondo y así contrasta en todos los temas
   const sobre = (h) => BASE + Math.max(h + 0.08, PISO) + alto / 2, y = [sobre(a), sobre(b)], falta = alto - Math.abs(y[0] - y[1]);
-  if (juntas && (Math.min(a, b) < alto * 1.5 || falta > 0)) return { y: [sobre(Math.max(a, b)) + alto, sobre(Math.max(a, b))], dx: [0, 0] };
+  if (juntas && (apilar || Math.min(a, b) < alto * 1.5 || falta > 0)) return { y: [sobre(Math.max(a, b)) + alto, sobre(Math.max(a, b))], dx: [0, 0] };
   if (falta > 0 && separa < (anchos[0] + anchos[1]) / 2) y[a > b ? 0 : 1] += falta;
   // un texto ancho al lado de una barra más alta se corre hacia afuera, lo justo para no taparla
   const corre = (i, otra) => (otra > y[i] - alto / 2 - BASE ? Math.max(0, anchos[i] / 2 - (separa - ANCHO / 2)) : 0);
   return { y, dx: [-separa / 2 - corre(0, b), separa / 2 + corre(1, a)] };
+}
+/**
+ * Las cifras de todas las parejas a la vez: si en un celular una alcanza a la de la pareja de al lado, las dos suyas se ponen una sobre
+ * otra, encima de su barra más alta (sin esto una de las dos se apagaba). parejas: [{ x, altos, anchos }]
+ */
+export function lugaresCifras(parejas, { alto = ALTO_CIFRA, juntas = false } = {}) {
+  const L = parejas.map((p) => lugarCifras(p.altos, { alto, anchos: p.anchos, juntas }));
+  if (!juntas) return L;
+  const caja = (n, i) => ({ x: parejas[n].x + L[n].dx[i] - parejas[n].anchos[i] / 2, y: L[n].y[i] - alto / 2, w: parejas[n].anchos[i], h: alto });
+  const seTocan = (n) => [0, 1].some((i) => [0, 1].some((j) => pisa(caja(n, i), caja(n + 1, j), 0.08)));
+  for (let n = 0; n < L.length - 1; n++) if (seTocan(n)) {
+    // se apila la que todavía no lo está; la de la barra más alta, primero
+    const suelta = [n, n + 1].filter((k) => L[k].dx[0] !== L[k].dx[1]).sort((p, q) => Math.max(...parejas[q].altos) - Math.max(...parejas[p].altos));
+    for (const k of suelta) { L[k] = lugarCifras(parejas[k].altos, { alto, anchos: parejas[k].anchos, juntas, apilar: true }); if (!seTocan(n)) break; }
+  }
+  return L;
 }
 // los pedestales: [lugar en ancho, lugar en vertical]. De lado, fuera del gráfico; en un celular vertical, arriba de él
 const LADO = { persona: [[-13.75, BASE, 0], [-5.6, 11.2, 0]], pieza: [[13, BASE, 0], [5.4, 11.2, 0]] };
@@ -167,15 +185,16 @@ export function escenaTierra(app, grupo) {
       if (lado !== ladoMarcas) { ladoMarcas = lado; marcas.forEach(([m]) => { m.center.x = lado; if (m.userData.lt) m.userData.lt.centro.x = lado; }); }
       t += Math.min(dt, 1 / 20);
       const k = enTramo(t, 0, 0.9), juntas = alta || esBaja(app); // en un celular no caben una al lado de la otra
-      columnas.forEach((c, n) => {
+      let alto = 0;
+      const parejas = columnas.map((c, n) => {
         const metas = [valorBarra('cuerpo', c.el), valorBarra(lugar, c.el)];
         const altos = metas.map((v, i) => { c.ahora[i] = c.de[i] + (v - c.de[i]) * k; return alturaBarra(c.ahora[i]) * estira; });
         dosBarras.forEach((m, i) => m.subir(n, altos[i]));
         // el tamaño que la cifra tiene de verdad ahora (de lejos se agranda para poder leerse), así nunca se pisan
-        const [w, a] = [c.cifras.map((s) => s.scale.x), Math.max(...c.cifras.map((s) => s.scale.y)) * 0.92];
-        const l = lugarCifras(altos, { alto: a, anchos: w, juntas });
-        c.cifras.forEach((s, i) => { s.position.x = c.x + l.dx[i]; s.position.y = l.y[i]; });
+        alto = Math.max(alto, ...c.cifras.map((s) => s.scale.y * 0.92));
+        return { x: c.x, altos, anchos: c.cifras.map((s) => s.scale.x) };
       });
+      lugaresCifras(parejas, { alto, juntas }).forEach((l, n) => { const c = columnas[n]; c.cifras.forEach((s, i) => { s.position.x = c.x + l.dx[i]; s.position.y = l.y[i]; }); });
       if (!listo && t > 2.2) { listo = true; fin.preguntar(lugar === 'corteza' ? 'oxigeno' : 'carbono'); }
     },
     alTocar(ray) {

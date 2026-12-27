@@ -10,6 +10,7 @@ import { mostrarFichaMundo } from '../fichas.js';
 import { agregarMoleculaEnVista } from '../panel_lab.js';
 import { reiniciarUI, liberarGrupo, propia, texto, rnd, vista, encuadrar, reenviarEscena, guardaRespuesta } from './comun.js';
 import { escenaLitio } from './escenas/litio.js';
+import { porForma } from './escenas/taller.js';
 import { tableroLugares } from './escenas/comparar_lugares.js';
 import { sonido } from '../sonido.js';
 import { crearRitmo, pulso, fondo } from '../sonido_app.js';
@@ -185,7 +186,7 @@ function barras(app, d) {
   const base = propia(new THREE.BoxGeometry(d.items.length * 2.2 + 1, 0.12, 2.6), matColor('#E6EBF2'));
   base.position.y = -0.06;
   grupo.add(base);
-  const macizos = app.letreros.solidos = []; // de lado, cada columna tapa los porcentajes de las de atrás
+  const macizos = app.letreros.solidos = [], textos = []; // de lado, cada columna tapa los porcentajes de las de atrás
   d.items.forEach(([s, pct], i) => {
     const x = (i - (d.items.length - 1) / 2) * 2.2;
     const alto = pct * 0.2;
@@ -193,13 +194,17 @@ function barras(app, d) {
     col.scale.set(0.55, alto, 0.55); col.position.set(x, alto / 2, 0);
     const at = new THREE.Mesh(GEO.esfera, matElemento(s));
     const r = radioVis('O') * 1.1; /* todas iguales: lo que se compara es la altura */ at.scale.setScalar(r); at.position.set(x, alto + r, 0);
-    const et = spriteTexto(`${s} · ${num(pct, 1)} %`, 0.5, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
-    et.position.set(x, alto + 2 * r + 0.55, 0);
+    const estilo = { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 }, cima = alto + 2 * r;
+    const et = spriteTexto(`${s} · ${num(pct, 1)} %`, 0.5, estilo);
+    et.position.set(x, cima + 0.55, 0);
     grupo.add(col, at, et); macizos.push(col, at);
+    textos.push((v) => { et.userData.alto = v ? 1 : 0.5; cambiarTexto(et, `${s}${v ? '\n' : ' · '}${num(pct, 1)} %`, estilo); et.position.y = cima + (v ? 0.95 : 0.55); });
   });
+  // en un celular vertical la letra se agranda y en un solo renglón se metía detrás de la esfera de al lado: ahí va en dos
+  formaBarras = porForma(app, [], () => {}, (v) => textos.forEach((t) => t(v))); formaBarras();
 }
 
-let guardado = false;
+let guardado = false, formaBarras = null;
 function chon(app) {
   centroClave = 'glucosa'; atomosCentro = []; fraseCentro = null;
   mundo = new Mundo(app, { editable: false, ver: { simbolos: true, nombres: true } });
@@ -369,13 +374,14 @@ export const entorno = {
     if (tablero) { tablero.quitar(); tablero = null; }
     if (esc) { esc.salir(); esc = null; }
     if (lotes) { lotes.quitar(); lotes = null; }
-    liberarGrupo(app, grupo); grupo = null; parts = []; choques = null;
+    liberarGrupo(app, grupo); grupo = null; parts = []; choques = null; formaBarras = null;
     if (mundo) { app.interaccion.desactivar(); mundo.destruir(); mundo = null; }
     atomosCentro = []; fraseCentro = null;
   },
   actualizar(app, dt, t) {
     if (esc) { esc.actualizar(dt, t); return; }
     if (mundo) mundo.actualizar(dt);
+    if (formaBarras) formaBarras();
     if (parts.length && !agrupar) { // pulsos sueltos, que se callan solos si nadie toca nada
       if (ritmo(dt, sub === 'aire' ? 0.6 : 1)) pulso('choque', { x: { universo: 0.9, aire: 0.65, cuerpo: 0.45, corteza: 0.12 }[sub] ?? 0.5, nivel: 0.55 });
       if (sub === 'aire') fondo('viento', 0.2);

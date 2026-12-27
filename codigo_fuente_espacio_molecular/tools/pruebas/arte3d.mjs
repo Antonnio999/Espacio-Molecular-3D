@@ -27,7 +27,9 @@ import { piel, pintar } from '../../src/piel.js';
 import * as H from '../../src/personas.js';
 import * as Z from '../../src/altiplano.js';
 import * as G from '../../src/modos/escenas/tierra_piezas.js';
-import { lugarCifras, alturaBarra, cifraPct } from '../../src/modos/escenas/tierra_vida.js';
+import { lugarCifras, lugaresCifras, alturaBarra, cifraPct } from '../../src/modos/escenas/tierra_vida.js';
+import { ELEMENTOS_BARRA, valorBarra } from '../../src/modos/escenas/atomos_datos.js';
+import { pisa as chocan } from '../../src/letreros_calc.js';
 import * as Q from '../../src/modos/escenas/recursos.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { formaLisa } from '../../src/finas.js';
@@ -256,6 +258,13 @@ for (const f of [true, false]) {
     if (y[0] - alto / 2 < -2.5 + a - 1e-6 || y[1] - alto / 2 < -2.5 + b - 1e-6) tapa++;
   }
   ok(!pisa && !tapa, `las cifras de una pareja no se pisan ni tapan su barra (${pisa} y ${tapa} de ${V.length ** 2 * 2})`);
+  // en un celular vertical las cifras se agrandan: con todas las parejas juntas, ninguna alcanza a la de al lado
+  for (const lugar of ['corteza', 'oceano', 'aire']) for (const [alto, letra] of [[0.8, 0.42], [0.95, 0.5]]) {
+    const P = ELEMENTOS_BARRA.map((el, i) => { const v = [valorBarra('cuerpo', el), valorBarra(lugar, el)]; return { x: i * 2.2, altos: v.map((q) => alturaBarra(q) * 1.75), anchos: v.map((q) => cifraPct(q).length * letra * 0.8) }; });
+    const c = lugaresCifras(P, { alto, juntas: true }).flatMap((l, n) => [0, 1].map((i) => ({ de: `${ELEMENTOS_BARRA[n]} ${cifraPct(valorBarra(i ? lugar : 'cuerpo', ELEMENTOS_BARRA[n]))}`, x: P[n].x + l.dx[i] - P[n].anchos[i] / 2, y: l.y[i] - alto / 2, w: P[n].anchos[i], h: alto })));
+    const malas = c.flatMap((p, i) => c.slice(i + 1).filter((q) => chocan(p, q, 0.12)).map((q) => `${p.de} con ${q.de}`));
+    ok(!malas.length, `${lugar} en celular vertical (letra de ${alto}): ninguna cifra tapa a otra${malas.length ? ': ' + malas.join(', ') : ''}`);
+  }
   ok(Math.abs(alturaBarra(80) - 80 * alturaBarra(1)) < 1e-9 && cifraPct(0) === '0 %' && cifraPct(0.02) === '<0,1 %' && cifraPct(9.5) === '9,5 %' && cifraPct(65) === '65 %', 'el alto de una barra es proporcional a su porcentaje y su cifra se escribe con coma');
 }
 
