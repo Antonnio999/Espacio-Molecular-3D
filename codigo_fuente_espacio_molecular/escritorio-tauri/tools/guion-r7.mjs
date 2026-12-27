@@ -10,6 +10,8 @@ export async function correr(h) {
   const { js, esperar, log, comprobar, falla, clic, clicEn, arrastrar, mouseFuera, panel: ponerPanel, girar, captura, solapes, ir, ponerTam, tam } = h;
   // en celular «Leer» es una hoja que tapa la escena: se prueba como se entra, con ella cerrada
   const movil = tam[0] <= 900, panel = (e) => ponerPanel(movil && e === 'abierto' ? 'oculto' : e);
+  // lo que vive dentro de «Leer»: en celular se abre la hoja, se toca y se vuelve a cerrar para mirar la escena
+  const hojaLeer = async (abierta) => { if (movil) { await ponerPanel(abierta ? 'abierto' : 'oculto'); await esperar(300); } };
   // puntos del escenario → píxeles de la pantalla
   const enPantalla = (x, y, z = 0) => js(`(()=>{const a=__em3d, q=a.camera.position.clone().set(${x},${y},${z}).project(a.camera), r=a.renderer.domElement.getBoundingClientRect(); return [r.left+(q.x+1)/2*r.width, r.top+(1-q.y)/2*r.height];})()`);
   // giro horizontal de la cámara, en grados, medido desde el frente
@@ -43,7 +45,7 @@ export async function correr(h) {
     comprobar(etapas.length >= 4, `etapas de la historia: ${etapas.length}`);
     let i = 0;
     for (const t of etapas) {
-      await clic('#panel .segb', t, { pausa: 1500 }); await mouseFuera();
+      await hojaLeer(true); await clic('#panel .segb', t, { pausa: 1500 }); await hojaLeer(false); await mouseFuera();
       await captura(`historia-${++i}`);
       await girar(180); const a = await azimut(); comprobar(Math.abs(Math.abs(a) - 180) <= 8, `“${t}”: al girar, la cámara llega a ${a}° (giro libre de 360°)`);
       await captura(`historia-${i}-giro`);
@@ -145,6 +147,7 @@ export async function correr(h) {
     log('\n== ¿Qué enlace se forma? ==');
     await ir('enlace-prediccion', 2500); await panel('abierto');
     const sel = () => js(`[...document.querySelectorAll('#panel .pal-b.sel')].map(e=>e.dataset.s).join('+')`);
+    await hojaLeer(true);
     await clic('#panel .pal-b[data-s="O"]', '', { pausa: 500 });
     await clic('#panel .pal-b[data-s="H"]', '', { pausa: 500 });
     const cuatro = await sel();
@@ -153,6 +156,7 @@ export async function correr(h) {
     await esperar(400);
     comprobar((await anuncio()).includes('Puede elegir hasta 4. Quite uno para cambiarlo') && tiembla && (await sel()) === cuatro, `quinto elemento: avisa, la ficha se sacude y siguen ${cuatro}`);
     await captura('prediccion-quinto');
+    await hojaLeer(false);
   }
 
   /* ---------- Covalente ---------- */

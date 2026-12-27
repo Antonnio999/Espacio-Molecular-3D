@@ -9,6 +9,8 @@ export async function correr(h) {
   const { js, esperar, log, comprobar, falla, clic, clicEn, mouseFuera, panel: ponerPanel, girar, captura, solapes, ir, ponerTam, tam } = h;
   // en celular «Leer» es una hoja que tapa la escena: se prueba como se entra, con ella cerrada
   const movil = tam[0] <= 900, panel = (e) => ponerPanel(movil && e === 'abierto' ? 'oculto' : e);
+  // lo que vive dentro de «Leer»: en celular se abre la hoja, se toca y se vuelve a cerrar para mirar la escena
+  const hojaLeer = async (abierta) => { if (movil) { await ponerPanel(abierta ? 'abierto' : 'oculto'); await esperar(300); } };
   const rep = () => js(`(()=>{const b=document.querySelector('#barra .baccion'), p=document.querySelector('#barra .rp-paso[aria-current="step"]');
     return { estado: b?.dataset.estado, paso: p ? +p.dataset.paso : 0 };})()`);
   // puntos del escenario → píxeles de la pantalla
@@ -272,11 +274,13 @@ export async function correr(h) {
     comprobar(l.total / s.total > 1.85 && l.total / s.total < 2.15 && l.llega, `a ×0,5 dura ${l.total.toFixed(2)} s (${(l.total / s.total).toFixed(2)} veces)`);
     await clic('#barra .segb', 'Salto ×1', { pausa: 300 });
     // tocar otra órbita a medio salto avisa y no rompe el salto
+    await hojaLeer(true);
     await clic('#panel .diag-niveles [data-n="4"]', '', { pausa: 500 });
     await clic('#panel .diag-niveles [data-n="1"]', '', { pausa: 200 });
     // los avisos hacen fila: este sale cuando ya se alcanzó a leer el anterior, siempre antes de que el salto termine
     const aviso = await js(`new Promise((ok)=>{const t0=performance.now(); const f=()=>{ if (document.body.innerText.includes('termine este salto')) ok(true); else if (performance.now()-t0>3000) ok(false); else setTimeout(f,100); }; f();})`);
     comprobar(aviso, 'tocar otro nivel a medio salto avisa “Espere a que termine este salto”');
+    await hojaLeer(false);
     await esperar(4500);
     const r4 = await js(`(()=>{let e; __em3d.scene.traverse((o)=>{ if (o.userData.saltarin) e=o; }); return Math.hypot(e.position.x, e.position.y);})()`);
     comprobar(Math.abs(r4 - (1.3 + 4 * 1.25)) < 0.01, 'y el salto en curso llega a n = 4');
