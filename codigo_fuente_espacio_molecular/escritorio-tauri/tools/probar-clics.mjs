@@ -144,7 +144,7 @@ const NOMBRE = `((e) => { const ba = e.querySelector('.ba-txt'); return ((ba && 
 // lo que muestra el propio botón: si cambia, el clic sirvió aunque la escena se esté moviendo sola
 const ESTADO = `((e) => [e.dataset.estado, e.getAttribute('aria-pressed'), e.getAttribute('aria-expanded'), e.disabled, e.value, e.textContent].join('|'))`;
 const ZONAS = {
-  barra: '#barra button, #barra input[type=range], #barra input[type=checkbox], #arribaCentro button',
+  barra: '#barra button, #barra input[type=range], #barra input[type=checkbox], #arribaCentro button, #btnFigura',
   tablero: '.tablero button',
   // sin los tres botones que abren, achican u ocultan el recuadro (los prueba el guion «recuadro»)
   panel: '#panel button:not(#btnPanel):not(#btnOcultar):not(#btnSecciones)',
