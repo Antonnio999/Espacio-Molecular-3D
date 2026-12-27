@@ -7,6 +7,7 @@ import { nivelLados, ladosDe } from './acercar_calc.js';
 import { LIVIANO } from './dispositivo.js';
 
 const TOPE = LIVIANO ? 48 : 112, CARAS = LIVIANO ? 80000 : 300000; // lados de la más fina; caras de todas las copias juntas
+export const CARAS_CERCA = LIVIANO ? 12000 : 24000; // y de las pocas copias que se afinan aparte porque están cerca
 const recetas = new WeakMap(); // forma normal → { lados, radio, esferas, hacer(n), hechas } (null: no se puede afinar)
 const origen = new WeakMap();  // forma fina → la normal de la que salió
 const altoDe = (n) => Math.round(n * 0.7);
@@ -48,12 +49,16 @@ export function radioDe(geo) {
   const r = recetaDe(origen.get(geo) || geo);
   return r ? r.radio : 0;
 }
-/** La forma que corresponde a este radio en la pantalla (en píxeles). n: cuántas copias se dibujan */
-export function formaLisa(geo, radioPx, n = 1) {
+/** La forma tal como la hizo la escena, sin afinar */
+export const deFabrica = (geo) => origen.get(geo) || geo;
+/** Con cuántos lados viene de fábrica; 0 si es una de las compartidas (GEO) o no se afina */
+export function ladosPropios(geo) { const r = familiaDe(geo) ? null : recetaDe(deFabrica(geo)); return r ? r.lados : 0; }
+/** La forma que corresponde a este radio en la pantalla (en píxeles). n: cuántas copias se dibujan · caras: cuántas pueden sumar */
+export function formaLisa(geo, radioPx, n = 1, caras = CARAS) {
   if (familiaDe(geo)) return formaPara(geo, radioPx, n > 1 ? CARAS / n : Infinity);
   const base = origen.get(geo) || geo, r = recetaDe(base);
   if (!r) return geo;
-  const tope = Math.min(TOPE, Math.sqrt(CARAS / (1.4 * n * r.esferas)));
+  const tope = Math.min(TOPE, Math.sqrt(caras / (1.4 * n * r.esferas)));
   const lados = nivelLados(ladosDe(radioPx), r.lados, geo === base ? 0 : r.puesta || 0, tope);
   if (lados === r.lados) return base;
   let g = r.hechas.get(lados);

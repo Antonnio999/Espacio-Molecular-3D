@@ -33,6 +33,8 @@ import { pisa as chocan } from '../../src/letreros_calc.js';
 import * as Q from '../../src/modos/escenas/recursos.js';
 import { copias, enUna } from '../../src/modos/escenas/enjambre.js';
 import { formaLisa } from '../../src/finas.js';
+import { crearNitidez } from '../../src/nitidez.js';
+import { crearLotes, molde } from '../../src/lotes.js';
 import { GEO } from '../../src/graficos.js';
 import { tuboRayos } from '../../src/modos/escenas/tubo_rayos.js';
 import { montajeRutherford, montajeEspectro, montajeRendijas, peanaOrbital, pedestal, losa, trozo } from '../../src/modos/escenas/montajes_atomo.js';
@@ -425,6 +427,30 @@ for (const [id, hacer] of Object.entries(CENTRAL)) {
 }
 { const g = new THREE.Group(), K = F.crearPaisaje({ ambiente: { t: 0 } }), o = generador(K, g); ok(triObj(g) <= 20000 && cuantas(g) <= 4 && o.iman.position.y === -0.3 && o.aguja.position.x === 4.4, `generador: ${triObj(g)} triángulos en ${cuantas(g)} dibujos`); K.dispose(); }
 ok(!/e5484d/i.test(readFileSync(new URL('modos/escenas/centrales.js', RAIZ), 'utf8')), 'el rojo del calor (#E5484D) no se usa en las centrales');
+
+/* ---------- de cerca: con más caras solo lo que está cerca y a la vista ---------- */
+{
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 200), des = [], n = 10, app = { scene, camera, renderer: { domElement: { height: 1080 } }, despertar() {} };
+  const m = copias((x) => { des.push(x); return x; }, new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial(), n, scene), N = crearNitidez(app), C = m.malla.userData.cerca;
+  const mirar = (lugares, z = 0) => { m.poner((i) => [...lugares[i], 0.4]); camera.position.set(0, 0, z); camera.lookAt(0, 0, z - 10); scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); N.actualizar(1); m.poner((i) => [...lugares[i], 0.4]); };
+  const fila = (z) => Array.from({ length: n }, (_, i) => [(i - 4.5) * 1.2, 0, z]), caras = () => { let s = 0; scene.traverseVisible((o) => { if (o.isInstancedMesh) s += o.geometry.index.count / 3 * o.count; }); return s; };
+  mirar(fila(-60)); const lejos = caras(); ok(!C.lista.length && C.forma === null, 'copias lejos: ninguna lleva más caras');
+  const una = fila(-60); una[3] = [0, 0, -3]; mirar(una);
+  const fina = m.malla.children[0], M = new THREE.Matrix4(), A = new THREE.Vector3(); fina.getMatrixAt(0, M); A.setFromMatrixPosition(M);
+  ok(C.lista.join() === '3' && fina.count === 1 && fina.geometry.parameters.widthSegments > 40 && m.malla.geometry.parameters.widthSegments === 14, `una copia cerca: solo esa se afina (${fina.geometry.parameters.widthSegments} lados); las otras nueve, como siempre`);
+  una[3] = [0.3, 0.1, -3]; m.poner((i) => [...una[i], 0.4]); fina.getMatrixAt(0, M); ok(A.setFromMatrixPosition(M).distanceTo(new THREE.Vector3(0.3, 0.1, -3)) < 1e-6, 'y la afinada la sigue cuando se mueve, sin esperar al próximo repaso');
+  una[3] = [0, 0, 3]; mirar(una); ok(!C.lista.length && !fina.visible && caras() === lejos, 'cerca, pero detrás de la cámara: no gasta caras');
+  mirar(fila(-9)); ok(!C.lista.length && m.malla.geometry.parameters.widthSegments > 14, 'todas cerca: se afinan todas, sin dibujarlas dos veces');
+  mirar(fila(-60)); ok(m.malla.geometry.parameters.widthSegments === 14 && caras() === lejos, 'al alejarse vuelven a las de siempre');
+  des.forEach((x) => x.dispose()); ok(des.includes(fina), 'la malla de cerca se suelta con la escena');
+}
+{
+  const scene = new THREE.Scene(), g = new THREE.Group(), camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 200), geo = new THREE.SphereGeometry(1, 14, 10), mat = new THREE.MeshStandardMaterial(), L = crearLotes({ scene }, g);
+  scene.add(g); const P = [[0, 0, -4], [0, 0, 4], [0, 0, -60]].map((p) => { const o = molde(new THREE.Mesh(geo, mat)); o.position.set(...p); o.scale.setScalar(0.5); g.add(o); return o; });
+  const mirar = () => { scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); L.sincronizar({ domElement: { height: 1080 } }, camera); const r = {}; scene.traverse((o) => { if (o.isInstancedMesh && o.count) r[o.geometry.parameters.widthSegments] = (r[o.geometry.parameters.widthSegments] || 0) + o.count; }); return r; };
+  const r = mirar(), lados = Object.keys(r).map(Number); ok(r[14] === 1 && lados.length === 2 && Math.max(...lados) > 40 && r[Math.max(...lados)] === 1, `piezas sueltas: la de cerca con más caras, la de lejos normal y la de atrás no se dibuja (${JSON.stringify(r)})`);
+  P[1].castShadow = true; const s = mirar(); ok(s[14] === 2, 'la que da sombra se sigue dibujando aunque quede fuera, sin más caras'); L.quitar();
+}
 
 console.log(fallas.length ? `\n${fallas.length} fallas de ${n}` : `\nTodo bien: ${n} comprobaciones de arte 3D`);
 process.exit(fallas.length ? 1 : 0);

@@ -38,7 +38,11 @@ export function crearLotes(app, origen) {
   app.scene.add(destino);
   const lotes = new Map(); // `forma|acabado|sombra` → { malla, capacidad, piezas }
   let factor = 0;
-  const camara = new THREE.Vector3();
+  const camara = new THREE.Vector3(), campo = new THREE.Frustum(), bola = new THREE.Sphere(), _m = new THREE.Matrix4();
+  function aLaVista(o) {
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    return campo.intersectsSphere(bola.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld));
+  }
 
   function lote(geo, mat, sombra) {
     const k = `${geo.id}|${mat.id}|${sombra ? 1 : 0}`;
@@ -65,7 +69,11 @@ export function crearLotes(app, origen) {
     let geo = o.geometry;
     const radio = Math.hypot(e[0], e[1], e[2]) * factor / d; // en píxeles
     if (geo === GEO.esfera && radio < RADIO_CHICO) geo = GEO.esferaB;
-    else geo = formaLisa(geo, radio); // de cerca, con más caras
+    else {
+      const fina = formaLisa(geo, radio); // de cerca, con más caras
+      if (fina === geo || aLaVista(o)) geo = fina;
+      else if (!o.castShadow) return; // quedó fuera de la pantalla y no da sombra: no se dibuja
+    }
     o.userData.dist = d;
     lote(geo, acabado(o.material), o.castShadow).piezas.push(o);
   }
@@ -92,6 +100,7 @@ export function crearLotes(app, origen) {
     sincronizar(renderer, camera) {
       factor = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; // píxeles por unidad a distancia 1
       camara.setFromMatrixPosition(camera.matrixWorld);
+      campo.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const L of lotes.values()) L.piezas.length = 0;
       origen.traverseVisible(anotar);
       for (const L of lotes.values()) escribir(L);

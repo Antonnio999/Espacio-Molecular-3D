@@ -10,8 +10,8 @@ import { molecula } from './reac_comun.js';
 import { texturaSuave } from './util.js';
 import { copias } from '../../piezas.js'; // n copias de una forma en una sola malla
 
-// para cuando son muchas y se ven chiquitas: las mismas formas con menos caras
-const CHICA = { esfera: new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), cil: new THREE.CylinderGeometry(1, 1, 1, LIVIANO ? 6 : 10, 1) };
+// para cuando son muchas y se ven chiquitas: las mismas formas con menos caras. Las varillas van sin tapas: sus puntas quedan dentro de los átomos
+const CHICA = { esfera: new THREE.SphereGeometry(1, LIVIANO ? 10 : 14, LIVIANO ? 7 : 10), cil: new THREE.CylinderGeometry(1, 1, 1, LIVIANO ? 6 : 10, 1, true) };
 // la más liviana, para moléculas de muchos átomos
 export const ESFERA_MINI = new THREE.SphereGeometry(1, 10, 7);
 /** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material. sencilla: con menos caras */
@@ -25,7 +25,7 @@ export function enUna(modelo, sencilla = false, esfera = CHICA.esfera) {
   una.userData.bolas = esferas.map((p) => { const e = p.M.elements; return [e[12], e[13], e[14], p.M.getMaxScaleOnAxis()]; });
   // de cerca se rehace con más caras (finas.js)
   return conReceta(una, { lados: bola.parameters.widthSegments, radio: Math.max(...esferas.map((p) => p.M.getMaxScaleOnAxis())), esferas: esferas.length, hacer(n) {
-    const e = new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), c = new THREE.CylinderGeometry(1, 1, 1, Math.max(12, Math.round(n * 0.6)), 1), g = armar(e, c);
+    const e = new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), c = new THREE.CylinderGeometry(1, 1, 1, Math.max(12, Math.round(n * 0.6)), 1, true), g = armar(e, c);
     e.dispose(); c.dispose(); return g;
   } });
 }

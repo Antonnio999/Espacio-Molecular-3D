@@ -648,9 +648,24 @@ export function copias(guardar, geo, material, n, padre) {
   const m = new THREE.InstancedMesh(guardar(geo), material, n), A = m.instanceMatrix.array;
   guardar(m); m.frustumCulled = false; m.raycast = () => {}; for (let i = 0; i < n; i++) m.setMatrixAt(i, NADA); padre.add(m);
   let cambio = false;
+  // de cerca (nitidez.js): solo las pocas copias que se ven grandes llevan la forma con más caras, en otra malla que va justo encima
+  let fina = null, cuales = [];
+  const copiarCerca = () => {
+    const B = fina.instanceMatrix.array; cuales.forEach((i, k) => B.set(A.subarray(16 * i, 16 * i + 16), 16 * k));
+    fina.count = cuales.length; fina.visible = cuales.length > 0; fina.material = m.material; fina.renderOrder = m.renderOrder; fina.instanceMatrix.needsUpdate = true;
+  };
+  m.userData.cerca = {
+    tope: Math.floor(n / 2), // si son más, conviene afinarlas todas
+    get lista() { return cuales; }, get forma() { return cuales.length ? fina.geometry : null; },
+    poner(lista, geo) {
+      if (!lista.length && !cuales.length) return;
+      if (!fina) { fina = guardar(new THREE.InstancedMesh(geo, m.material, this.tope)); fina.frustumCulled = false; fina.raycast = () => {}; fina.receiveShadow = m.receiveShadow; fina.userData.cercana = true; m.add(fina); }
+      cuales = lista; if (lista.length) fina.geometry = geo; copiarCerca();
+    },
+  };
   const lugar = (i, M) => { const j = i * 16; for (let k = 0; k < 16; k++) { const v = Math.fround(M.elements[k]); if (A[j + k] !== v) { A[j + k] = v; cambio = true; } } };
   // solo se avisa a la tarjeta de video si algo se movió: así la app puede descansar. usadas: cuántas hay que dibujar
-  const listo = (usadas) => { if (m.count !== usadas) { m.count = usadas; cambio = true; } m.visible = usadas > 0; if (cambio) m.instanceMatrix.needsUpdate = true; cambio = false; };
+  const listo = (usadas) => { if (m.count !== usadas) { m.count = usadas; cambio = true; } m.visible = usadas > 0; if (cambio) { m.instanceMatrix.needsUpdate = true; if (cuales.length) copiarCerca(); } cambio = false; };
   return {
     malla: m,
     /** Cada copia sigue a un objeto (su lugar, su giro y si se ve) */
