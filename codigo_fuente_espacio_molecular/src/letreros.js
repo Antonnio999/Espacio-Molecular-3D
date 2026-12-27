@@ -98,7 +98,7 @@ export function crearLetreros(app) {
   let nivel = leer('letreros', 'todos');
   if (!NIVELES.some(([v]) => v === nivel)) nivel = 'todos';
   let lista = [], acompanan = [], enViaje = false, tBuscar = 0, tCalcular = 0, reloj = 0;
-  let altoLegible = ALTO_LEGIBLE, agranda = AGRANDA;
+  let altoLegible = ALTO_LEGIBLE, agranda = AGRANDA, soloNombres = false;
   const puntero = { x: -1e4, y: -1e4 };
   const lienzo = app.renderer.domElement;
   const mover = (e) => { const r = app.vista.rect; puntero.x = e.clientX - r.left; puntero.y = e.clientY - r.top; };
@@ -304,12 +304,13 @@ export function crearLetreros(app) {
       const agrandada = lt.escP && Math.abs(s.scale.x - lt.escP.x) < 1e-4 && Math.abs(s.scale.y - lt.escP.y) < 1e-4;
       const k = agrandada ? lt.k : 1;
       const natural = r.h / k; // alto que tendría sin agrandarlo
-      const minimo = s.userData.minPx ? s.userData.minPx * cuerpo * altoLegible / ALTO_LEGIBLE : altoLegible * lineas;
+      const sube = s.userData.letrero || !soloNombres, legible = sube ? altoLegible : ALTO_LEGIBLE;
+      const minimo = s.userData.minPx ? s.userData.minPx * cuerpo * legible / ALTO_LEGIBLE : legible * lineas;
       // entre el mínimo legible y los 64 px por línea (antes solo se agrandaba: con la cámara cerca llegaban a medir cientos de px)
       // un celular vertical es alto pero angosto: sus letreros se pueden agrandar lo mismo que en uno acostado (los símbolos de los
       // átomos y los números de la tabla no: se saldrían de su esfera o de su casilla)
       const altoTope = s.userData.letrero && W < ANGOSTA ? 0 : altoLibre;
-      lt.min = minimo; lt.max = MAX_PX * cuerpo * altoLegible / ALTO_LEGIBLE * lineas; lt.agr = topeAgranda(natural / cuerpo / lineas, altoTope, agranda) / cuerpo;
+      lt.min = minimo; lt.max = MAX_PX * cuerpo * legible / ALTO_LEGIBLE * lineas; lt.agr = topeAgranda(natural / cuerpo / lineas, altoTope, sube ? agranda : AGRANDA) / cuerpo;
       lt.kMeta = factor(natural, lt.min, lt.max, lt.agr);
       lt.padre = natural / r.ppu / (s.scale.y / k); // con esto el tamaño se sigue ajustando en cada cuadro (ver aTamano)
       if (!s.userData.letrero) { // solo se agranda: no se corre, y se apaga nada más si algo macizo (o una cifra más cercana) lo tapa
@@ -447,8 +448,9 @@ export function crearLetreros(app) {
     },
     // al entrar a otra sección los letreros nuevos se ven de inmediato como corresponde
     reiniciar() { lista = []; acompanan = []; tBuscar = 0; tCalcular = 0; zona.area = null; },
-    // cuánto debe medir como mínimo cada línea y cuánto se puede agrandar (sin argumentos: lo normal)
-    legible(alto = ALTO_LEGIBLE, tope = AGRANDA) { altoLegible = alto; agranda = tope; tCalcular = 0; },
+    // cuánto debe medir como mínimo cada línea y cuánto se puede agrandar (sin argumentos: lo normal). nombres: solo suben los
+    // letreros; los símbolos de los átomos y las cifras quedan como siempre (en un celular se saldrían de su esfera o de la pantalla)
+    legible(alto = ALTO_LEGIBLE, tope = AGRANDA, nombres = false) { altoLegible = alto; agranda = tope; soloNombres = nombres; tCalcular = 0; },
   };
   return api;
 }

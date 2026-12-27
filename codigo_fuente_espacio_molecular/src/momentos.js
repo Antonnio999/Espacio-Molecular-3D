@@ -318,7 +318,7 @@ export function iniciarMomentos(app) {
     const k = app.ajustes.letraClase || 1;
     document.documentElement.style.setProperty('--k-doc', String(k));
     const alto = tamLetra(raiz.clientWidth, k).letreros;
-    app.letreros.legible(...(activo ? [Math.ceil(alto), app.compacto() ? 2.8 : 2.4] : [])); // en un celular todo parte más chico: se deja agrandar más
+    app.letreros.legible(...(activo ? [Math.ceil(alto), app.compacto() ? 2.8 : 2.4, app.compacto()] : [])); // en un celular todo parte más chico: los letreros se agrandan más, y solo ellos
     // los rótulos de los enlaces («iónico», «polar») miden lo mismo a cualquier distancia: se agrandan aparte
     const hoy = 0.6 * ROTULO_ENLACE * app.renderer.domElement.clientHeight / (2 * Math.tan(app.camera.fov * Math.PI / 360));
     app.letraSala = activo && hoy > 0 ? Math.max(1, Math.min(2.4, alto / hoy)) : 1;
