@@ -135,7 +135,7 @@ const FIGURAS = {
   nube: [(f) => F.nube({}, f), 1300, 750, true], fabrica: [(f) => F.fabrica({}, f), 900, 700, true], edificio: [() => F.edificio(), 600, 600, true],
   auto: [(f) => F.auto({}, f), 2400, 1400, true], camion: [(f) => F.camion({}, f), 2600, 1600, true], vaca: [(f) => F.vaca(f), 6000, 3000, true],
   // los ciclos de la materia, que se miran de cerca (1.4.1)
-  arbolFrondoso: [(f) => F.arbol({ frondoso: true }, f), 2600, 950, false], troncoCaido: [(f) => F.troncoCaido(f), 1700, 950, false], mata: [() => F.mata(), 40, 40, false], flor: [() => F.flor(), 70, 70, true], arbusto: [() => F.arbusto(), 260, 260, true], piedraSuelta: [() => F.piedraSuelta(), 80, 80, false],
+  arbolFrondoso: [(f) => F.arbol({ frondoso: true }, f), 2600, 950, false], troncoCaido: [(f) => F.troncoCaido(f), 1700, 950, false], mata: [() => F.mata(), 40, 40, false], brote: [() => F.brote(), 460, 460, false], flor: [() => F.flor(), 70, 70, true], arbusto: [() => F.arbusto(), 260, 260, true], piedraSuelta: [() => F.piedraSuelta(), 80, 80, false],
   terreno: [(f) => F.terreno({ ancho: 30, fondo: 16, relieve: (x, z) => 0.2 * Math.sin(x) * Math.cos(z), trama: () => true }, f), 5800, 1900, false],
   cordillera: [(f) => F.cordillera({}, f), 3100, 1200, false],
   // el altiplano de la maqueta del litio (src/altiplano.js)

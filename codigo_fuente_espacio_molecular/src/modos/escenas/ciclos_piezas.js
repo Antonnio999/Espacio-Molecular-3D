@@ -9,6 +9,8 @@ import { azar as semillero } from '../../arte3d.js';
 import { molecula, azar } from './reac_comun.js';
 import { enUna, matAtomos, copias, ESFERA_MINI } from './enjambre.js';
 import { suave } from './util.js';
+import { especie } from './reac_datos.js';
+import { GEO } from '../../graficos.js';
 
 const f1 = ruido(17), RGB = (hex) => { const q = new THREE.Color(hex); return [q.r, q.g, q.b]; };
 export const mezcla = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -165,3 +167,23 @@ export function rayos(tl, desde, hasta, n = 14) {
 export const asoma = (q, a = 6, b = 5) => Math.max(0.001, Math.min(1, q * a, (1 - q) * b));
 /** El reloj de lo que se mueve: con «Movimiento reducido» queda en una pose fija */
 export const reloj = (t) => (menosMovimiento() ? 0 : t);
+
+/* ---------- el átomo que viaja ---------- */
+/** Posición sobre una línea quebrada, k de 0 a 1 (por delante de todo) */
+export function enRuta(out, ruta, k) {
+  const n = ruta.length - 1, x = Math.max(0, Math.min(0.9999, k)) * n, i = Math.floor(x), f = x - i;
+  return out.set(ruta[i][0] + (ruta[i + 1][0] - ruta[i][0]) * f, ruta[i][1] + (ruta[i + 1][1] - ruta[i][1]) * f, 1.3);
+}
+/**
+ * Molécula en que viaja nuestro átomo: queda corrida para que su primer átomo s esté en el centro. Ese átomo no se dibuja aquí,
+ * porque es siempre el mismo: el marcado del viajero. letras: los compañeros llevan su símbolo.
+ */
+export function companeros(guardar, k, escala, s = 'C', letras = false) {
+  const modelo = molecula(k, escala, letras), at = especie(k).at, c = modelo.children[at.findIndex(([x]) => x === s)];
+  modelo.position.copy(c.position).negate(); c.visible = false;
+  // todo en una sola pieza: la glucosa son 24 átomos y sus enlaces
+  const m = new THREE.Mesh(guardar(enUna(modelo)), matAtomos(guardar));
+  m.userData.alto = Math.max(0.42, ...at.map((_, i) => modelo.children[i].position.y + modelo.children[i].scale.y - c.position.y));
+  if (letras) modelo.children.filter((o) => o !== c && o.geometry === GEO.esfera).forEach((e) => { const a = new THREE.Object3D(); a.position.copy(e.position).sub(c.position); a.scale.copy(e.scale); a.add(...e.children); m.add(a); });
+  return m;
+}

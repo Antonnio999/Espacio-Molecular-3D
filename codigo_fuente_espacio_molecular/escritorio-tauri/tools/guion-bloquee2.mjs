@@ -165,6 +165,22 @@ export async function correr(h) {
     comprobar((await js(`document.getElementById('ficha').hidden ? '' : document.querySelector('#ficha h2').textContent`)) === 'Mar', 'al soltar sale la ficha del mar'); await foto('carbono-mar-ficha');
   }
 
+  async function nitrogeno() {
+    await ciclo('vida-nitrogeno', 'nitrogeno', [['planta', -4.6, -0.8, 0.2, 8, 8, 8], ['subsuelo', 0, -2.6, 0.2, 9, 0, 6], ['empapado', 6.6, -1.6, 0.2, 8, -6, 12], ['vaca', -0.4, -0.3, -0.6, 7, -14, 12], ['tormenta', -6.6, 0.8, 0, 8.5, 6, 8]], [1, 2, 3, 4, 5, 6]);
+    if (ver('detalle')) for (const [n, ms, que, ...q] of [[1, 2000, 'nodulos', -5.2, -0.8, 0.2, 9], [2, 2000, 'bacterias', -0.2, -2.6, 0.3, 7, 0, 6], [3, 2000, 'raices', -2.8, -1.6, 0.2, 8.5, 0, 6], [4, 1900, 'comiendo', -1.2, -0.3, -0.5, 6, -8, 8], [5, 2000, 'restos', 3.2, -1.5, 0.2, 6, 0, 8], [6, 2000, 'vuelta', 5.8, -0.8, 0.2, 9.5, 0, 8]]) {
+      await entrar('vida-nitrogeno', 700); await enParada(n, ms); if (n === 4) log(`    pose de la vaca al comer: ${(await ex('__em3d.extra.vida.pose()')).map((v) => v.toFixed(2)).join(' ')}`);
+      await cerca(...q); await foto(`nitrogeno-detalle${n}-${que}`);
+    }
+    if (!ver('toque')) return;
+    // cada lugar abre su ficha
+    for (const [t, ...p] of [['Rayos', -7.6, 2.6, -0.3], ['Planta de poroto', -4.15, -0.7, 0], ['Nódulos de la raíz', -4.67, -2.0, 0.17], ['Animales', 0.7, 0.1, -0.5], ['Descomponedores', 3.2, -0.95, -0.4], ['Bacterias nitrificantes', -0.5, -2.72, 0.2], ['Bacterias desnitrificantes', 6.75, -2.95, 0.2]]) {
+      await entrar('vida-nitrogeno', 900); const [x, y] = await enPantalla(...p);
+      await raton('mouseMoved', x, y); await esperar(350); await raton('mousePressed', x, y, { button: 'left', clickCount: 1, buttons: 1 }); await raton('mouseReleased', x, y, { button: 'left', clickCount: 1, buttons: 0 }); await esperar(500);
+      const salio = await js(`document.getElementById('ficha').hidden ? '' : document.querySelector('#ficha h2').textContent`); comprobar(salio === t, `al tocar sale la ficha «${t}» (${salio})`);
+      if (t.startsWith('Nódulos')) await foto('nitrogeno-ficha-nodulos');
+    }
+  }
+
   // al salir de la escena no queda nada: se entra y se sale tres veces y la cuenta no sube (chequeo corto)
   async function salidas() {
     for (const s of (process.env.BE_SEC || 'vida-carbono,vida-nitrogeno').split(',')) {
@@ -174,6 +190,6 @@ export async function correr(h) {
     }
   }
 
-  const HACER = { carbono, salidas, antes, tabla, piso, estrados, tierra, hermanas, recursos, e21: async () => { await tierra(); await hermanas(); await recursos(); } };
+  const HACER = { carbono, nitrogeno, salidas, antes, tabla, piso, estrados, tierra, hermanas, recursos, e21: async () => { await tierra(); await hermanas(); await recursos(); } };
   for (const p of PARTES) await HACER[p]();
 }

@@ -1,31 +1,18 @@
-// OA 15 · Ciclos del carbono y del nitrógeno: un mismo átomo pasa del aire a los seres vivos, al suelo y vuelve.
-// En el carbono hay además una segunda parte: cómo ha cambiado el CO₂ del aire desde 1750.
+// OA 15 · Ciclo del carbono: un mismo átomo pasa del aire a los seres vivos, al suelo, al mar y vuelve.
+// Hay además una segunda parte: cómo ha cambiado el CO₂ del aire desde 1750.
 import * as THREE from 'three';
 import { h, reproductor, ponerTexto, IC, menosMovimiento } from '../../ui.js';
-import { TONO, crearPaisaje, terreno, arbol, vaca, hongos, troncoCaido, fabrica, auto, sol, planta as plantaKit, bloque, tubo, unir, ruido } from '../../paisaje.js';
+import { TONO, crearPaisaje, arbol, vaca, hongos, troncoCaido, fabrica, auto, sol, bloque, tubo, unir } from '../../paisaje.js';
 import { texto, crearClickeables } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3, esAlta, esBaja, porForma } from './taller.js';
-import { montar, atomo, molecula, enTramo, azar } from './reac_comun.js';
-import { enUna, matAtomos, moleculas, bocanadas } from './enjambre.js';
+import { atomo, enTramo, azar } from './reac_comun.js';
+import { moleculas, bocanadas } from './enjambre.js';
 import { suave } from './util.js';
-import { especie } from './reac_datos.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { co2En } from './atomos_datos.js';
-import { figura, campo, sembrarCampo, mar, veta, granos, flechas, minis, motas, rayos, asoma, reloj } from './ciclos_piezas.js';
+import { figura, campo, sembrarCampo, mar, veta, granos, flechas, minis, motas, rayos, asoma, reloj, enRuta, companeros } from './ciclos_piezas.js';
 
-/* ---------- piezas del paisaje (K = crearPaisaje(app) de la escena) ---------- */
-const f1 = ruido(17), RGB = (hex) => { const q = new THREE.Color(hex); return [q.r, q.g, q.b]; }, mezcla = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const [PASTO, PASTO2, ARENA] = [TONO.pasto, TONO.pastoOscuro, TONO.arena].map(RGB);
-// terreno en corte: pasto con lomas suaves al fondo, capas a la vista por delante y, si hay mar, una playa que baja hasta el lecho
-function suelo(tl, K, { x0, x1, z0, z1, arriba, capas, playa = Infinity }) {
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, baja = (x) => suave((x - playa) / 1.5);
-  K.malla(terreno({
-    ancho: x1 - x0, fondo: z1 - z0, radio: 0.35, bisel: 0.1, capas, semilla: 5, xs: Number.isFinite(playa) ? [0, 0.4, 0.8, 1.15, 1.5].map((d) => playa + d - cx) : [], zs: [-1.2 - cz],
-    relieve: (x, z) => { const w = z + cz, q = baja(x + cx), lejos = suave((-1 - w) / 1.4) * (1 - q); return arriba - 0.95 * q + lejos * (0.3 + 0.32 * f1(x * 0.4, 3)) + 0.05 * q * f1(x * 1.4, w * 1.4); },
-    tono: (x, z) => { const w = z + cz; return mezcla(mezcla(PASTO, PASTO2, Math.min(1, Math.max(0, 0.35 + 0.5 * f1(x * 0.5, w * 0.9) + 0.4 * suave((-1 - w) / 1.4)))), ARENA, suave((x + cx - playa + 0.35) / 0.4)); },
-  }), { en: [cx, 0, cz], material: K.suelo(), padre: tl.raiz }).raycast = () => {};
-}
 // El yacimiento en el corte: una bóveda de roca dura guarda arriba el gas y debajo el petróleo, dentro de una roca con poros; más
 // abajo, una veta de carbón en capas. Arriba, el balancín, con su tubo que baja hasta el petróleo. z: el frente del corte
 const CX = 3.43, boveda = (x) => -2.42 - 0.475 * (1 - Math.cos(Math.PI * Math.min(1, Math.abs(x - CX) / 2.4)));
@@ -59,12 +46,6 @@ function yacimiento(tl, K, ySuelo, z) {
   // realce: el petróleo brilla un poco más; nada se sale del corte
   return { g, viga, guias, realce: (k) => crudo.emissive.setRGB(0.1 * k, 0.06 * k, 0.02 * k) };
 }
-// posición sobre una línea quebrada, k de 0 a 1
-function enRuta(out, ruta, k) {
-  const n = ruta.length - 1, x = Math.max(0, Math.min(0.9999, k)) * n, i = Math.floor(x), f = x - i;
-  return out.set(ruta[i][0] + (ruta[i + 1][0] - ruta[i][0]) * f, ruta[i][1] + (ruta[i + 1][1] - ruta[i][1]) * f, 1.3);
-}
-
 /* ---------- ciclo del carbono ---------- */
 // cambia: en qué molécula va nuestro átomo durante el paso ([modelo, rótulo]) · en: en qué parte del camino cambia (como en el nitrógeno)
 const PASOS_C = [
@@ -84,17 +65,6 @@ const FICHAS_C = {
   industria: ['Industrias y vehículos', 'Al <b>quemar</b> combustibles fósiles sale CO₂. Es la principal causa de que hoy haya más CO₂ en el aire.'],
   mar: ['Mar', 'El mar disuelve parte del CO₂ del aire. Si disuelve mucho, el agua se vuelve un poco más ácida.'],
 };
-
-// Molécula en que viaja nuestro átomo: queda corrida para que su primer carbono esté en el centro. Ese carbono no se
-// dibuja aquí, porque es siempre el mismo: el átomo marcado del viajero.
-function companeros(guardar, k, escala) {
-  const modelo = molecula(k, escala, false), at = especie(k).at, c = modelo.children[at.findIndex(([s]) => s === 'C')];
-  modelo.position.copy(c.position).negate(); c.visible = false;
-  // todo en una sola pieza: la glucosa son 24 átomos y sus enlaces
-  const m = new THREE.Mesh(guardar(enUna(modelo)), matAtomos(guardar));
-  m.userData.alto = Math.max(0.42, ...at.map((_, i) => modelo.children[i].position.y + modelo.children[i].scale.y - c.position.y));
-  return m;
-}
 
 const DIR_C = v3(0, 0.2, 1);
 function paisajeCarbono(app, fin) {
@@ -288,93 +258,4 @@ export function escenaCarbono(app, grupo) {
   ], { unaVez: true });
   const esc = conPartes(app, grupo, [['ciclo', 'El ciclo', paisajeCarbono(app, fin)], ['aire', 'El aire cambia', aireCambia(app, fin)]], { titulo: 'Ver' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
-}
-
-/* ---------- ciclo del nitrógeno ---------- */
-const PASOS_N = [
-  { t: 'Fijación', ruta: [[-1.6, 2.4], [-3.0, 0.9], [-4.3, -1.5], [-2.6, -2.2]], cambia: [['n2', 'N₂'], ['nh4', 'NH₄⁺ amonio']], en: [0.7],
-    frase: 'Bacterias de las raíces de porotos y lentejas (y los rayos) convierten el N₂ del aire en compuestos útiles.' },
-  { t: 'Nitrificación', ruta: [[-2.6, -2.2], [-0.4, -2.3], [2.0, -2.2]], cambia: [['nh4', 'NH₄⁺ amonio'], ['no2m', 'NO₂⁻ nitrito'], ['no3', 'NO₃⁻ nitrato']], en: [0.4, 0.75],
-    frase: 'Bacterias del suelo transforman el amonio en nitrito y después en nitrato.' },
-  { t: 'Asimilación', ruta: [[2.0, -2.2], [-1.6, -2.4], [-4.1, -1.7], [-4.1, 0.7]], cambia: [['no3', 'NO₃⁻ nitrato'], [null, 'en proteínas y ADN']], en: [0.75],
-    frase: 'La planta absorbe nitratos por las raíces y con ellos fabrica proteínas y ADN.' },
-  { t: 'Consumo', ruta: [[-4.1, 0.7], [-2.2, 1.0], [0.2, 0.2]], cambia: [[null, 'en proteínas']], en: [],
-    frase: 'El animal come la planta y usa esas moléculas para formar las suyas.' },
-  { t: 'Descomposición', ruta: [[0.2, 0.2], [2.9, -0.2], [2.4, -1.9]], cambia: [[null, 'en los restos'], ['nh4', 'NH₄⁺ amonio']], en: [0.6],
-    frase: 'Al morir o con los desechos, los descomponedores devuelven el nitrógeno al suelo como amonio.' },
-  { t: 'Desnitrificación', ruta: [[2.4, -1.9], [3.9, -2.2], [4.4, -0.4], [2.6, 2.4]], cambia: [['no3', 'NO₃⁻ nitrato'], ['n2', 'N₂']], en: [0.45],
-    frase: 'El amonio vuelve a pasar a nitrato; donde falta oxígeno, otras bacterias lo convierten en N₂, que regresa al aire.' },
-];
-
-export function escenaNitrogeno(app, grupo) {
-  const DIR = [0, 0.13, 1], cajaN = () => (esAlta(app) ? cajaDe(-6.9, -5.1, 6.9, 4.7) : cajaDe(-6.9, -3.75, 6.9, 4.15));
-  const tl = montar(app, grupo, cajaN(), DIR, 40);
-  const fin = cierre(app, 'vida/nitrogeno', [
-    { id: 'triple', q: 'El aire es 78 % N₂. ¿Por qué las plantas no lo usan directamente?', op: ['Sus dos átomos están unidos por un triple enlace muy difícil de romper', 'Porque en el aire hay muy poco', 'Porque es un veneno'], ok: 0,
-      si: 'Romper ese enlace cuesta mucha energía; lo logran ciertas bacterias y los rayos.', no: 'Mire la molécula de N₂: cada varilla es un enlace, un par de electrones compartido. ¿Cuántas hay?' },
-    { id: 'fija', q: '¿Quién convierte en la naturaleza casi todo el N₂ en compuestos útiles?', op: ['Bacterias, como las de las raíces de las legumbres', 'Las plantas solas', 'Los animales al respirar'], ok: 0,
-      si: 'Por eso se rotan cultivos con porotos o lentejas: dejan nitrógeno en el suelo.', no: 'Mire el primer paso del ciclo.' },
-  ], { unaVez: true });
-  const rep = reproductor({ pasos: PASOS_N.map((p) => ({ t: p.t, dur: 4 })), accion: { texto: 'Seguir el nitrógeno', icono: IC.play } });
-  const estado = h('p', { class: 'nota-estado', role: 'status' });
-  app.panel.append(
-    texto('Las proteínas y el ADN llevan <b>nitrógeno</b>. Siga su camino del aire a los seres vivos y de vuelta.'),
-    h('div', { 'data-dock': '' }, rep), estado,
-    texto('Los fertilizantes agregan nitratos al suelo. Si sobran, la lluvia los lleva a lagos y ríos y crecen demasiadas algas.', 'suave'));
-
-  const Y = -0.8;
-  const K = crearPaisaje(app);
-  suelo(tl, K, { x0: -7, x1: 7, z0: -2.8, z1: 0.04, arriba: Y, capas: [[-1.3, TONO.tierraHonda], [-3, '#A98A60'], [-3.75, TONO.roca]] });
-  // la planta crece justo en el borde del corte: se le ven las raíces y sus nódulos
-  figura(tl, K, plantaKit({ alto: 1.95, hojas: 8, ancho: 1, raices: 1, nodulos: { tono: '#D99AA8', lugares: [[-0.3, -0.48, 0.16, 0.12], [-0.45, -0.74, 0.16, 0.13], [0.25, -0.6, 0.16, 0.12], [0.36, -0.86, 0.16, 0.12], [0.02, -0.92, 0.2, 0.13]] } }), -4.2, Y, [0.6, 0.3]);
-  figura(tl, K, vaca(), -0.2, Y, [1.2, 0.5], { brillo: true, z: -0.75 });
-  figura(tl, K, hongos(), 3.0, Y, [0.8, 0.4], { z: -0.5 });
-  // bacterias del suelo: bastones con su cola, en dos grupos
-  const baston = ([x, y], i) => { const a = azar(i, 2) * 3, C = Math.cos(a), S = Math.sin(a), cola = (k) => [x - C * (0.26 + k * 0.17) - S * (k % 2 ? 0.05 : -0.04), y - S * (0.26 + k * 0.17) + C * (k % 2 ? 0.05 : -0.04), 0.2, 0.02 - k * 0.004];
-    return [{ geo: new THREE.CapsuleGeometry(0.12, 0.3, 4, 10), tono: '#8E6BBF', en: [x, y, 0.2], giro: [0, 0, a - Math.PI / 2] }, { geo: tubo([0, 1, 2, 3].map(cola), 4, 6), tono: '#B29AD3' }]; };
-  const bacterias = [[[-0.9, -2.9], [0.2, -2.75], [1.1, -3.0]], [[4.6, -2.8], [5.3, -2.5], [4.2, -3.15]]].map((grupo_, j) => K.malla(unir(grupo_.flatMap((p, i) => baston(p, i + 3 * j))), { brillo: true, padre: tl.raiz }));
-  const aire = moleculas(tl, 'n2', 4, 0.5, false);
-  [[-3.6, 2.45], [-0.4, 2.3], [1.4, 2.2], [3.9, 2.45]].forEach(([x, y], i) => { aire.lista[i].position.set(x, y, 0); aire.lista[i].rotation.z = azar(i, 4) - 0.5; });
-  aire.seguir();
-  const L = [['N₂ del aire', 5.7, 2.4, 2, 5.4, 3.2], ['Nódulos con bacterias', -4.6, -2.3, 2, -4.2, -4.15], ['Animal', -0.45, 1.25, 1, -0.45, 1.35], ['Descomponedores', 3.3, 0.55, 2, 3.9, 0.65], ['Bacterias nitrificantes', 0.1, -3.45, 2, -0.2, -4.85], ['Bacterias desnitrificantes', 4.9, -3.45, 2, 3.5, -4.15]]
-    .map(([t, x, y, prio, vx, vy]) => [rotulo(tl, t, x, y, { prio }), [x, y], [vx, vy]]);
-  const titulo = rotulo(tl, 'El ciclo del nitrógeno', 0, 3.55, { prio: 3, extra: COLOR_FUERTE });
-  L.push([titulo, [0, 3.8], [0, 4.3]]);
-  const repartir = porForma(app, L, () => app.encuadrarLibre(cajaN(), v3(...DIR))); repartir();
-  // el viajero cambia de compañeros: un modelo por cada especie
-  const viajero = new THREE.Group(); tl.raiz.add(viajero);
-  const modelos = {};
-  for (const k of ['n2', 'nh4', 'no2m', 'no3']) { modelos[k] = molecula(k, 0.55, true); viajero.add(modelos[k]); }
-  modelos.N = atomo('N', 0.36); viajero.add(modelos.N);
-  const eViajero = rotulo(tl, 'N₂', 0, 0, { prio: 3, z: 1.6 });
-  fin.decir('Apriete <b>Seguir el nitrógeno</b>. ¿En qué se va transformando?');
-  let listo = false, antes = -1, especie = 'n2', espera = 0, segunda = false;
-  app.extra.vida = { paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso), especie: () => especie };
-
-  return {
-    actualizar(dt) {
-      repartir();
-      const e = rep.actualizar(Math.min(dt, 1 / 20));
-      const p = PASOS_N[e.nuevo ? 0 : e.paso], k = e.nuevo ? 0 : enTramo(e.k, 0.06, 0.88);
-      enRuta(viajero.position, p.ruta, k);
-      const i = p.en.filter((u) => k >= u).length;
-      const [mod, nombre] = p.cambia[i];
-      especie = mod || 'N';
-      Object.entries(modelos).forEach(([id, m]) => { m.visible = id === especie; });
-      escribir(tl, eViajero, nombre);
-      eViajero.position.set(viajero.position.x, viajero.position.y + 0.78, 1.6);
-      bacterias.forEach((b, j) => { b.position.z = Math.sin((e.t || 0) * 3 + j) * 0.05; });
-      const paso = e.nuevo ? -1 : e.paso;
-      if (paso !== antes) { antes = paso; escribir(tl, titulo, paso < 0 ? 'El ciclo del nitrógeno' : `${paso + 1} de 6 · ${p.t}`); }
-      ponerTexto(estado, e.nuevo ? 'Parte en el aire, como molécula N₂.' : p.frase);
-      estado.hidden = false;
-      // primero la pregunta del triple enlace; un rato después de acertarla, la otra
-      if (e.fin) {
-        if (!listo) { listo = true; segunda = false; espera = 0; fin.preguntar('triple'); }
-        else if (!segunda && !app.anuncio.hayPregunta()) { espera += dt; if (espera > 0.5) { segunda = true; fin.preguntar('fija'); } }
-      } else if (listo) { listo = false; fin.ocultar(); }
-    },
-    caja: cajaN,
-    salir() { tl.salir(); K.dispose(); fin.quitar(); },
-  };
 }

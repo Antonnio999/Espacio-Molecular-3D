@@ -334,8 +334,8 @@ export function arbol({ frondoso = false, tipo = 'copa', claro = TONO.hojaClara,
   return unir(P);
 }
 /** Planta con tallo, hojas curvas y (si se pide) raíces a la vista y nódulos. */
-export function planta({ alto = 1.9, hojas = 7, ancho = 0.95, tono = TONO.hojaClara, oscuro = TONO.hoja, raices = 0, nodulos = null, semilla = 4 } = {}, fino = FINO) {
-  const r = azar(semilla), n = fino ? 7 : 5, P = [pieza(tubo([[0, 0, 0, 0.1], [0.04, alto * 0.35, 0.02, 0.075], [-0.03, alto * 0.7, 0, 0.055], [0.02, alto, 0, 0.03]], fino ? 8 : 5, fino ? 8 : 5), oscuro)];
+export function planta({ alto = 1.9, hojas = 7, ancho = 0.95, tono = TONO.hojaClara, oscuro = TONO.hoja, raices = 0, nodulos = null, semilla = 4, tallo = 1 } = {}, fino = FINO) {
+  const r = azar(semilla), n = fino ? 7 : 5, P = [pieza(tubo([[0, 0, 0, 0.1 * tallo], [0.04, alto * 0.35, 0.02, 0.075 * tallo], [-0.03, alto * 0.7, 0, 0.055 * tallo], [0.02, alto, 0, 0.03]], fino ? 8 : 5, fino ? 8 : 5), oscuro)];
   const c = lineal(tono), o = lineal(oscuro), verde = (x, y, z, nx, ny) => mezclar(o, c, 0.4 + 0.6 * Math.max(0, ny));
   for (let i = 0; i < hojas; i++) { // de a pares, a un lado y al otro, más chicas hacia arriba
     const u = i / Math.max(1, hojas - 1), lado = i % 2 ? Math.PI : 0, l = ancho * (1 - 0.42 * u);
@@ -359,16 +359,19 @@ export function hongos({ lista = [[-0.45, 0.45, 0.3], [0.05, 0.66, 0.34], [0.5, 
 }
 
 /* ---------- lo chico del campo: se siembra por montones con K.sembrar() ---------- */
-/** Mata de pasto, de alto 1: hojas finas que se abren. Recibe la luz como el suelo, así no se ve recortada. */
+// lo que tiene hojas finas recibe la luz como el suelo: así ninguna queda negra por mirar para otro lado
+const alSol = (g) => { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) { _v.set(N.getX(i) * 0.35, 1, N.getZ(i) * 0.35).normalize(); N.setXYZ(i, _v.x, _v.y, _v.z); } return g; };
+/** Mata de pasto, de alto 1: hojas finas que se abren. */
 export function mata(hojas = 5, semilla = 1) {
   const r = azar(semilla), P = [];
   for (let i = 0; i < hojas; i++) {
     const a = (i + r() * 0.6) / hojas * Math.PI * 2, l = 0.6 + r() * 0.4, g = new THREE.ConeGeometry(0.065, l, 3, 1, true); g.translate(0, l / 2, 0);
     P.push(pieza(g, (x, y) => mezclar(lineal('#5C8450'), lineal('#94B577'), Math.min(1, y * 1.1)), { en: [Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07], giro: [Math.sin(a) * (0.25 + r() * 0.35), 0, -Math.cos(a) * (0.25 + r() * 0.35)] }));
   }
-  const g = unir(P), N = g.attributes.normal; for (let i = 0; i < N.count; i++) { _v.set(N.getX(i) * 0.35, 1, N.getZ(i) * 0.35).normalize(); N.setXYZ(i, _v.x, _v.y, _v.z); }
-  return g;
+  return alSol(unir(P));
 }
+/** Planta de poroto joven, para sembrar en hileras: de alto 1,8 (se siembra más chica). */
+export const brote = () => alSol(planta({ alto: 1.75, hojas: 8, ancho: 1.05, tallo: 0.5, semilla: 9, tono: '#86B07A', oscuro: TONO.hoja }, false));
 /** Flor de campo, de alto 1: tallo, hojita y cinco pétalos blancos, que toman el tono que se le dé a cada una al sembrarla. */
 export function flor() {
   const P = [pieza(new THREE.CylinderGeometry(0.03, 0.04, 0.9, 3, 1, true), '#6B9160', { en: [0, 0.45, 0] }), pieza(new THREE.ConeGeometry(0.09, 0.4, 3, 1, true), '#6B9160', { en: [0.12, 0.3, 0], giro: [0, 0, -0.9] })];
