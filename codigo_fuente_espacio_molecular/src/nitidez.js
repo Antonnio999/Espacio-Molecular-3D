@@ -52,12 +52,14 @@ export function crearNitidez(app) {
         if (!campo.intersectsSphere(bola)) continue; // la que está fuera de la pantalla no necesita detalle, por cerca que esté
         const mide = enPantalla(bola.center, propia * k);
         px = Math.max(px, mide);
-        if (lados && ladosDe(mide) > lados * (C.lista.includes(i) ? 0.95 : 1.15)) grandes.push(i); // la que ya está afinada necesita alejarse un poco más para volver
+        if (lados && ladosDe(mide) > lados * 1.15) grandes.push(i);
       }
       if (lados) {
         const base = deFabrica(o.geometry), g = grandes.length && grandes.length <= C.tope ? formaLisa(C.forma || base, px, grandes.length, CARAS_CERCA) : base;
         C.poner(g === base ? [] : grandes, g);
-        if (g !== base) { if (o.geometry !== base) o.geometry = base; return; } // solo esas llevan más caras; las demás, las de siempre
+        // solo esas llevan más caras; las demás, las de siempre. Se parte cada vez de la normal: así ninguna queda fina «por si acaso» al alejarse
+        if (o.geometry !== base) o.geometry = base;
+        if (g !== base) return;
       }
     } else px = enPantalla(_p.set(e[12], e[13], e[14]), propia);
     const g = formaLisa(o.geometry, px, o.isInstancedMesh ? o.count : 1);
