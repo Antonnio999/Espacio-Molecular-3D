@@ -12,6 +12,44 @@ const recetas = new WeakMap(); // forma normal → { lados, radio, esferas, hace
 const origen = new WeakMap();  // forma fina → la normal de la que salió
 const altoDe = (n) => Math.round(n * 0.7);
 
+/* ---------- casquetes ----------
+   De una esfera opaca nunca se ve la mitad de atrás. En un conjunto grande (los 108 átomos del cobre) dibujarla costaba la mitad de las
+   caras. Un casquete es solo la mitad que mira a la cámara: lotes.js lo gira en cada cuadro, así que se ve igual que la esfera entera.
+   Va tejido como un panal: del polo hacia afuera cada anillo tiene seis puntos más que el anterior. Así todos los triángulos miden casi
+   lo mismo: con anillos de igual número de puntos sobran junto al polo y faltan entre un anillo y otro, y donde dos átomos se cruzan la
+   línea se veía ondulada. */
+export const CARAS_CONJUNTO = 57600; // todas las esferas de un conjunto juntas (presupuesto de la escena: 60.000)
+const CASQUETES = [6, 9, 10, 12, 14, 16, 18, 20, 22, 25, 28].map((anillos) => ({ anillos, caras: 6 * anillos ** 2, geo: null })); // en el borde, 6 lados por anillo
+function casquete(anillos) {
+  const P = [0, 0, 1], I = []; // el polo mira hacia +Z
+  for (let j = 1; j <= anillos; j++) {
+    const a = Math.PI / 2 * j / anillos, s = Math.sin(a), z = j === anillos ? 0 : Math.cos(a);
+    for (let i = 0; i < 6 * j; i++) { const b = i / (6 * j) * 2 * Math.PI; P.push(s * Math.cos(b), s * Math.sin(b), z); }
+  }
+  const v = (j, i) => (j ? 1 + 3 * j * (j - 1) + i % (6 * j) : 0); // punto i del anillo j
+  for (let j = 0; j < anillos; j++) for (let g = 0; g < 6; g++) for (let k = 0; k <= j; k++) {
+    I.push(v(j, g * j + k), v(j + 1, g * (j + 1) + k), v(j + 1, g * (j + 1) + k + 1));
+    if (k < j) I.push(v(j, g * j + k), v(j + 1, g * (j + 1) + k + 1), v(j, g * j + k + 1));
+  }
+  const g = new THREE.BufferGeometry(), p = new THREE.Float32BufferAttribute(P, 3);
+  g.setAttribute('position', p); g.setAttribute('normal', p.clone()); g.setIndex(I); // en una esfera de radio 1 la normal es el punto mismo
+  g.userData.casquete = 6 * anillos;
+  return g;
+}
+const deCasquete = (n) => { const c = CASQUETES[n]; return (c.geo ||= casquete(c.anillos)); }; // compartidos, como los de GEO: no se sueltan
+const nivel = (cumple) => { const n = CASQUETES.findIndex(cumple); return n < 0 ? CASQUETES.length - 1 : n; };
+const nivelDe = (r, error) => nivel((c) => r * (Math.PI / 4 / c.anillos) ** 2 / 2 <= error); // cuánto se hunde una cara bajo la esfera, en píxeles
+const minimoDe = (r) => nivel((c) => 6 * c.anillos >= ladosDe(r));                        // el borde no se ve quebrado (lo mismo que se le pide a todo)
+/** Los casquetes para un conjunto de esferas, según el radio de cada una en la pantalla. Todas llevan al menos el mínimo, aunque se pase
+    del presupuesto. Lo que queda se reparte con la misma vara para todas: el hundimiento de sus caras empieza en 0,35 px y crece de a
+    poco hasta que el conjunto cabe. Así las más cercanas, donde más se nota, llevan más caras. Devuelve radio → forma */
+export function casquetesPara(radios, caras = CARAS_CONJUNTO) {
+  const pisos = radios.map(minimoDe); let error = 0.35;
+  const suma = () => { let s = 0; for (let i = 0; i < radios.length; i++) s += CASQUETES[Math.max(pisos[i], nivelDe(radios[i], error))].caras; return s; };
+  while (error < 8 && suma() > caras) error *= 1.04;
+  return (r) => deCasquete(Math.max(minimoDe(r), nivelDe(r, error)));
+}
+
 /** Cómo rehacer una forma con más lados. radio: el de su esfera más grande · esferas: cuántas trae */
 export function conReceta(geo, r) { recetas.set(geo, { esferas: 1, hechas: new Map(), ...r }); return geo; }
 

@@ -5,7 +5,7 @@
 // su lugar, tamaño, giro y color se copian a unas pocas InstancedMesh, que dibujan cientos de piezas de una vez.
 import * as THREE from 'three';
 import { GEO } from './graficos.js';
-import { formaLisa } from './finas.js';
+import { formaLisa, casquetesPara, CARAS_CONJUNTO } from './finas.js';
 
 export const CAPA_MOLDE = 1;
 export function molde(m) { m.layers.set(CAPA_MOLDE); m.userData.molde = true; return m; }
@@ -29,6 +29,13 @@ function acabado(m) {
   return a;
 }
 
+// La sombra se calcula mirando desde el Sol: ahí un casquete se vería cortado. La da esta esfera entera y sencilla, que solo existe
+// para la sombra (un borde de sombra es difuso: 14 lados bastan)
+const DE_SOMBRA = new THREE.SphereGeometry(1, 14, 10);
+const esEsfera = (geo) => geo === GEO.esfera || geo === GEO.esferaB;
+// ¿sigue siendo redonda? (una esfera estirada no se ve igual desde todos lados)
+const redonda = (e, a) => Math.abs(Math.hypot(e[4], e[5], e[6]) - a) < 1e-3 * a && Math.abs(Math.hypot(e[8], e[9], e[10]) - a) < 1e-3 * a;
+
 const activos = new Set();
 const sinToque = () => {};
 
@@ -38,6 +45,8 @@ export function crearLotes(app, origen) {
   app.scene.add(destino);
   const lotes = new Map(); // `forma|acabado|sombra` → { malla, capacidad, piezas }
   let factor = 0;
+  const esferas = [], radios = []; // las del cuadro que se está armando, y el radio en píxeles de las que se ven
+  const arriba = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
   const camara = new THREE.Vector3(), campo = new THREE.Frustum(), bola = new THREE.Sphere(), _m = new THREE.Matrix4();
   function aLaVista(o) {
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
@@ -47,7 +56,7 @@ export function crearLotes(app, origen) {
   function lote(geo, mat, sombra) {
     const k = `${geo.id}|${mat.id}|${sombra ? 1 : 0}`;
     let L = lotes.get(k);
-    if (!L) { L = { geo, mat, sombra, malla: null, capacidad: 0, piezas: [] }; lotes.set(k, L); crecer(L, 32); }
+    if (!L) { L = { geo, mat, sombra, deFrente: !!geo.userData.casquete, malla: null, capacidad: 0, piezas: [] }; lotes.set(k, L); crecer(L, 32); }
     return L;
   }
   function crecer(L, capacidad) {
@@ -58,6 +67,7 @@ export function crearLotes(app, origen) {
     malla.castShadow = L.sombra;
     malla.raycast = sinToque; // para tocar se usan los moldes
     malla.userData.derivado = true;
+    if (L.geo === DE_SOMBRA) { malla.onBeforeRender = () => { malla.count = 0; }; malla.onAfterRender = () => { malla.count = L.piezas.length; }; } // solo da sombra
     L.malla = malla; L.capacidad = capacidad;
     destino.add(malla);
   }
@@ -67,15 +77,41 @@ export function crearLotes(app, origen) {
     const e = o.matrixWorld.elements;
     const d = Math.hypot(e[12] - camara.x, e[13] - camara.y, e[14] - camara.z);
     let geo = o.geometry;
-    const radio = Math.hypot(e[0], e[1], e[2]) * factor / d; // en píxeles
+    const tam = Math.hypot(e[0], e[1], e[2]), radio = tam * factor / d; // en píxeles
+    o.userData.dist = d;
+    if (esEsfera(geo) && redonda(e, tam)) { o.userData.radio = radio; esferas.push(o); return; } // se reparten todas juntas
     if (geo === GEO.esfera && radio < RADIO_CHICO) geo = GEO.esferaB;
     else {
       const fina = formaLisa(geo, radio); // de cerca, con más caras
       if (fina === geo || aLaVista(o)) geo = fina;
       else if (!o.castShadow) return; // quedó fuera de la pantalla y no da sombra: no se dibuja
     }
-    o.userData.dist = d;
     lote(geo, acabado(o.material), o.castShadow).piezas.push(o);
+  }
+  // Las esferas, con el conjunto a la vista. Si entre todas caben en el presupuesto, cada una lleva las caras que pide su tamaño. Si no
+  // caben, van de a medias: solo el casquete que mira a la cámara
+  const suya = (o) => (o.geometry === GEO.esfera && o.userData.radio < RADIO_CHICO ? GEO.esferaB : formaLisa(o.geometry, o.userData.radio));
+  function repartirEsferas(haySombra) {
+    let caras = 0, n = 0; radios.length = 0;
+    for (const o of esferas) {
+      if (aLaVista(o)) { caras += suya(o).index.count / 3; radios.push(o.userData.radio); esferas[n++] = o; }
+      if (haySombra && o.castShadow) lote(DE_SOMBRA, acabado(o.material), true).piezas.push(o);
+    }
+    esferas.length = n; // lo que quedó fuera de la pantalla no se dibuja: solo da sombra
+    const forma = caras > CARAS_CONJUNTO ? casquetesPara(radios) : null;
+    for (const o of esferas) lote(forma ? forma(o.userData.radio) : suya(o), acabado(o.material), false).piezas.push(o);
+    esferas.length = 0;
+  }
+  // el lugar y el tamaño de una esfera, girada para que su polo mire a la cámara
+  function deFrente(e, m, i) {
+    const s = Math.hypot(e[0], e[1], e[2]);
+    _z.set(camara.x - e[12], camara.y - e[13], camara.z - e[14]).normalize();
+    _x.crossVectors(arriba, _z); if (_x.lengthSq() < 1e-8) _x.set(_z.y, _z.z, _z.x).cross(_z); // justo encima o debajo de la cámara
+    _y.crossVectors(_z, _x.normalize());
+    m[i] = _x.x * s; m[i + 1] = _x.y * s; m[i + 2] = _x.z * s; m[i + 3] = 0;
+    m[i + 4] = _y.x * s; m[i + 5] = _y.y * s; m[i + 6] = _y.z * s; m[i + 7] = 0;
+    m[i + 8] = _z.x * s; m[i + 9] = _z.y * s; m[i + 10] = _z.z * s; m[i + 11] = 0;
+    m[i + 12] = e[12]; m[i + 13] = e[13]; m[i + 14] = e[14]; m[i + 15] = 1;
   }
   const deCerca = (a, b) => a.userData.dist - b.userData.dist;
 
@@ -87,7 +123,7 @@ export function crearLotes(app, origen) {
     const m = L.malla.instanceMatrix.array, a = L.malla.instanceColor.array;
     for (let i = 0; i < n; i++) {
       const o = L.piezas[i], c = o.material.color;
-      m.set(o.matrixWorld.elements, i * 16);
+      if (L.deFrente) deFrente(o.matrixWorld.elements, m, i * 16); else m.set(o.matrixWorld.elements, i * 16);
       a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b;
     }
     L.malla.count = n;
@@ -99,10 +135,11 @@ export function crearLotes(app, origen) {
   const yo = {
     sincronizar(renderer, camera) {
       factor = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; // píxeles por unidad a distancia 1
-      camara.setFromMatrixPosition(camera.matrixWorld);
+      camara.setFromMatrixPosition(camera.matrixWorld); arriba.setFromMatrixColumn(camera.matrixWorld, 1);
       campo.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const L of lotes.values()) L.piezas.length = 0;
       origen.traverseVisible(anotar);
+      repartirEsferas(!!app.sol && app.sol.castShadow);
       for (const L of lotes.values()) escribir(L);
     },
     quitar() {
