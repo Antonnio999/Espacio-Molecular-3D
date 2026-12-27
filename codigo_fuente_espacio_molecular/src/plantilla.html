@@ -1546,14 +1546,20 @@ img, a { -webkit-user-drag: none; }
 .preguntas-caja[hidden] { display: none; }
 .chip-preset { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 2px solid var(--vivo); border-radius: var(--r-2); background: var(--sup); color: var(--tinta); font-weight: 800; font-size: var(--t-2); }
 .chip-preset span { display: none; }
+/* hombre o mujer: chico y callado, al pie de la escena a la derecha. En el celular vertical va sobre la frase; al lado de ella en lo demás */
+#btnFigura { position: absolute; z-index: var(--z-escena); right: calc(8px + var(--sd)); bottom: calc(var(--piso) + 8px); width: 36px; height: 36px; background: var(--panel); border: 1px solid color-mix(in srgb, var(--borde-control) 70%, var(--suave)); border-radius: var(--r-full); color: var(--suave); }
+#btnFigura:hover { color: var(--tinta); background: var(--gris); }
+#btnFigura svg { width: 20px; height: 20px; }
+#btnFigura[data-figura="mujer"] [data-de="hombre"], #btnFigura[data-figura="hombre"] [data-de="mujer"] { display: none; }
+#app:has(#btnFigura) :is(.panel-der, #graficoVivo) { max-height: calc(100% - var(--piso) - var(--hoja-top, 8px) - 52px - var(--st)); }
 #verUI { position: absolute; z-index: var(--z-flotante); top: calc(8px + var(--st)); right: calc(8px + var(--sd)); min-height: 40px; box-shadow: var(--s-1); }
 /* qué se esconde en cada momento */
-#app:is(.en-portada, .sin-ui) :is(#arribaIzq, #panel, #inferior, #arribaCentro, #ficha, .panel-der, #graficoVivo, #desafio, #desLista, .ficha-enlace, .preguntas-caja, .tablero, .pista3d) { display: none; }
+#app:is(.en-portada, .sin-ui) :is(#arribaIzq, #panel, #inferior, #arribaCentro, #ficha, .panel-der, #graficoVivo, #desafio, #desLista, .ficha-enlace, .preguntas-caja, .tablero, .pista3d, #btnFigura) { display: none; }
 /* Modo docente: el riel no existe. El panel, los controles y la hoja vuelven desde «⋯» (doc-leer, doc-controles, doc-hoja); si una
    sección los necesita siempre, lo dice en momentos_datos.js (ver) */
 #app.docente:not(.en-portada) :is(#arribaIzq, #pie, .hotbar, .preguntas-caja, .ficha-enlace, #ficha, #btnPanel) { display: none; }
 #app.docente:not(.en-portada, .doc-leer) :is(#panel, #desLista) { display: none; }
-#app.docente:not(.en-portada, .doc-controles, .doc-ecuacion) #barra { display: none; }
+#app.docente:not(.en-portada, .doc-controles, .doc-ecuacion) #barra, #app.docente:not(.doc-controles) #btnFigura { display: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra > :not(.ecuacion) { display: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra .ecuacion > :not(.ec-fila) { display: none; }
 /* la ecuación se lee: se cambia desde «Controles de la sección» */
@@ -1592,8 +1598,8 @@ img, a { -webkit-user-drag: none; }
 @media (min-width: 761px) { #app.docente.doc-controles.doc-leer:not(.en-portada) #arribaCentro { left: calc(376px + var(--si)); } }
 @media (max-width: 760px) { #app.docente.doc-controles.doc-leer:not(.en-portada) #panel { top: calc(var(--hoja-top) + 52px); max-height: calc(100% - var(--piso) - var(--hoja-top) - 68px); } }
 #app.docente #anuncio .fr-txt { font-size: var(--t-doc-1); }
-#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja { transition: opacity var(--m-2); }
-#app.girando :is(#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #docTitulo, #docPregunta) { opacity: 0.18; }
+#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #btnFigura { transition: opacity var(--m-2); }
+#app.girando :is(#arribaIzq, #panel, #inferior, #arribaCentro, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #btnFigura, #docTitulo, #docPregunta) { opacity: 0.18; }
 /* sala (proyector o pantalla grande), letra grande y Modo docente: los mismos tokens, más grandes */
 #app.grande, #app.docente { --t-1: 16px; --t-2: 18px; --t-3: 20px; --t-4: 24px; --t-5: 28px; --t-6: 36px; --t-7: 56px; --w-panel: 360px; --w-hoja: 380px; --ctl: 44px; --fila: 56px; }
 @media (min-width: 1600px) {
@@ -1643,6 +1649,7 @@ img, a { -webkit-user-drag: none; }
   #vistaCtl { margin: 0 0 0 auto; flex-direction: row; gap: 0; }
   .vbtn { border-radius: var(--r-full); }
   #masCaja .vbtn { min-height: var(--toque); border-radius: var(--r-2); }
+  #btnFigura { width: var(--toque); height: var(--toque); }
   .tecla-esq { display: none; }
   #masCaja, #claseCaja { left: auto; right: calc(8px + var(--sd)); top: calc(58px + var(--st)); bottom: auto; width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 72px - var(--st)); }
   #secciones { left: calc(8px + var(--si)); top: calc(58px + var(--st)); width: min(340px, calc(100% - 16px)); max-height: calc(100% - 72px - var(--st)); }
@@ -1723,7 +1730,8 @@ img, a { -webkit-user-drag: none; }
   #docFranja > .doc-z:has(> #docMas) { margin-left: auto; }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 12px - max(52px + var(--st), var(--tb-top, 0px)))); }
   #panel::before, .panel-der::before, #graficoVivo::before, #ficha::before, .preguntas-caja::before { content: ''; flex: none; align-self: center; display: block; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
-  #app.hoja-abierta #anuncio[data-tipo="guia"] { display: none; }
+  #app.hoja-abierta #anuncio[data-tipo="guia"], #app.hoja-abierta #btnFigura { display: none; }
+  #btnFigura { bottom: calc(var(--sobre) + 6px); }
   /* la tabla de la guía: cada módulo en su bloque, con el nombre arriba y su OA abajo */
   #guia .tablita thead { display: none; }
   #guia .tablita :is(tbody, tr, td) { display: block; border: 0; padding: 0; }
@@ -1853,6 +1861,8 @@ img, a { -webkit-user-drag: none; }
   #barra .sigue-der::after { right: -6px; margin-left: -40px; background: linear-gradient(to left, var(--panel) 25%, transparent); }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { top: calc(58px + var(--st)); bottom: auto; width: min(320px, 44%); max-height: calc(100% - var(--piso) - 64px - var(--st)); }
   #panel:has(.pal-b, .nom-rejilla, [data-trabajo]) { width: min(352px, 44%); }
+  #app:has(:is(.panel-der, #graficoVivo):not(.oculto, [hidden]), #ficha:not([hidden])) #btnFigura { display: none; } /* la hoja de la derecha llega hasta ahí */
+  #btnFigura { bottom: calc(var(--piso) + 1px); }
   #panel, .preguntas-caja { left: calc(8px + var(--si)); }
   .centro-abajo #arribaCentro { top: calc(6px + max(var(--des-alto), 52px + var(--st))); }
   #arribaCentro { top: calc(6px + max(var(--des-alto), var(--st))); }

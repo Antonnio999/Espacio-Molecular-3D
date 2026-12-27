@@ -134,7 +134,7 @@ const controlesSala = async (si = true) => { await js(`(()=>{const m=__em3d.mome
 export const herramientas = {
   docente, controlesSala,
   c, js, esperar, log, falla, comprobar, clic, clicEn, punto, arrastrar, mouseFuera, panel, girar, captura, solapes, menuLibre, ir, tam,
-  errores, donde: nav.donde, abrirPagina: nav.abrirPagina,
+  errores, silencio: nav.silencio, donde: nav.donde, abrirPagina: nav.abrirPagina,
 };
 
 /* ---------- recorrido: cada control de arriba y de abajo en cada sección ---------- */

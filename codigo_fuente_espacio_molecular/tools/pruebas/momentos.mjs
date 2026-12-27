@@ -179,7 +179,8 @@ const g = C.tamLetra(1366), g19 = C.tamLetra(1920), cel = C.tamLetra(390);
 ok('1366: momentos 22,5 y pregunta 36', Math.abs(g.momentos - 22.5) < 0.1 && Math.abs(g.pregunta - 36) < 0.1, `${g.momentos} ${g.pregunta}`);
 ok('1366: letreros 3D de 22 px o más al redondear', Math.ceil(g.letreros) >= 22, String(g.letreros));
 ok('1920: crece con la pantalla', g19.momentos > 31 && g19.pregunta > 50);
-igual('celular: mínimos 16, 20 y 14', cel, { momentos: 16, pregunta: 20, letreros: 14 });
+igual('celular: mínimos 16, 20 y 22', cel, { momentos: 16, pregunta: 20, letreros: 22 });
+ok('los letreros 3D nunca quedan más chicos que fuera del Modo docente (15 px), ni con A−', [320, 390, 844, 1366, 1920].every((w) => C.tamLetra(w, 0.85).letreros > 15));
 igual('A− y A+ con tope', [C.otraEscala(1, 1), C.otraEscala(1.3, 1), C.otraEscala(1, -1), C.otraEscala(0.85, -1)], [1.15, 1.3, 0.85, 0.85]);
 
 if (mal) { console.log(`\n${mal} de ${n} fallaron`); process.exit(1); }

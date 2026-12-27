@@ -166,6 +166,21 @@ export function interruptorSonido() {
   return b;
 }
 
+// Hombre o mujer: un botón chico al pie de la escena, a la derecha. Va fuera de la barra, que es de los controles del modelo.
+// Muestra el símbolo de la figura que se ve y al tocarlo pasa a la otra. irModo() lo saca al cambiar de sección
+const FIGURA = {
+  mujer: ['La figura es una mujer. Cambiar a hombre', '<circle cx="12" cy="8.5" r="5"/><path d="M12 13.5V21M8.5 17.5h7"/>'],
+  hombre: ['La figura es un hombre. Cambiar a mujer', '<circle cx="10" cy="14" r="5"/><path d="M13.6 10.4 20 4M14.8 4H20v5.2"/>'],
+};
+export function botonFigura(app, valor, alCambiar) {
+  const b = h('button', { type: 'button', id: 'btnFigura', class: 'vbtn', html: Object.entries(FIGURA).map(([k, [, d]]) => `<svg viewBox="0 0 24 24" aria-hidden="true" data-de="${k}">${d}</svg>`).join('') });
+  const pintar = (v) => { b.dataset.figura = v; b.title = FIGURA[v][0]; b.setAttribute('aria-label', FIGURA[v][0]); };
+  b.addEventListener('click', () => { const v = b.dataset.figura === 'mujer' ? 'hombre' : 'mujer'; pintar(v); alCambiar(v); });
+  pintar(valor); quitarFigura(); app.raiz.append(b);
+  return b;
+}
+export function quitarFigura() { const b = document.getElementById('btnFigura'); if (b) b.remove(); }
+
 export function seccion(titulo, ...hijos) {
   return h('section', { class: 'psec' }, titulo ? h('h3', { class: 'ptit' }, titulo) : null, ...hijos);
 }

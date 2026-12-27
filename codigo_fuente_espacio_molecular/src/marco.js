@@ -168,9 +168,9 @@ export function iniciarMarco(app) {
       const finIzq = cel ? 0 : (p || c || rect(riel) || { right: A.left }).right - A.left;
       px('--panel-fin', p && !cel ? p.bottom - A.top : 8);
       // la frase y lo que va sobre la barra se centran entre los recuadros que llegan hasta ahí abajo
-      const X0 = inferior.getBoundingClientRect().left, bajo = (r) => r && r.bottom > piso - 70 && r.top < piso && r.width < A.width * 0.7;
+      const X0 = inferior.getBoundingClientRect().left, bajo = (r) => r && r.bottom > piso - 70 && r.top < piso && r.width < A.width * 0.7, fig = VERTICAL.matches ? null : rect($('btnFigura'));
       px('--fr-izq', Math.max(0, ...[p, preg].filter(bajo).map((r) => r.right - X0)));
-      px('--fr-der', Math.max(0, ...hojas.filter(bajo).map((r) => A.right - r.left)));
+      px('--fr-der', Math.max(0, ...[...hojas, fig].filter(bajo).map((r) => A.right - r.left)));
       // arriba al centro: entre el título y la hoja; en el celular, en la fila de arriba si cabe y, si no, debajo
       const alta = hojas.filter((r) => r.top < A.top + 90 && r.left > A.left + A.width * 0.4).map((r) => A.right - r.left);
       const der = Math.max(sal ? A.right - sal.left : 0, ...alta) + 12;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { crearLuz } from './luz.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarRelatos, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarFigura, quitarRelatos, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
 import { barraEnUnaFila } from './barra.js';
 import { iniciarMarco } from './marco.js';
 import { barraSubs } from './modos/comun.js';
@@ -405,7 +405,7 @@ btnMenu.addEventListener('click', () => (menu.hidden ? abrirMenu() : cerrarMenu(
 
 function irModo(id, sub) {
   // lo primero, en los dos caminos (otra pestaña del mismo módulo y otro módulo)
-  app.barrer('irModo'); quitarRelatos(); saleSeccion();
+  app.barrer('irModo'); quitarRelatos(); quitarFigura(); saleSeccion();
   const def = MODOS.find(m => m.id === id) || MODOS[0];
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();

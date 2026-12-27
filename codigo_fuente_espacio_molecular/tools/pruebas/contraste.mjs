@@ -51,6 +51,8 @@ const PARES = [
   ['perilla del interruptor apagado', '--sup', ['--apagado'], 3],
   ['perilla del interruptor encendido', '--sup', ['--vivo'], 3],
   ['contorno de foco', '--foco', [...SUP, '--vivo-suave'], 3],
+  // el botón ♂/♀: su símbolo (también con el mouse encima)
+  ['símbolo del botón de figura', '--suave', ['--panel', '--gris'], 4.5],
 ];
 
 let malos = 0, casos = 0;
@@ -69,6 +71,12 @@ for (const [nombre, p] of PALETAS) {
     }
     linea.push(peor.toFixed(1));
   }
+  // el borde del botón ♂/♀, por dentro (el botón) y por fuera (el cielo de la escena, que en la esquina es donde menos contrasta)
+  const [, a, k, b] = /#btnFigura \{[^}]*border: 1px solid color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)/.exec(css), A = color(p[a]), B = color(p[b]), borde = A.map((x, i) => (x * k + B[i] * (100 - k)) / 100);
+  let figura = 99;
+  for (const f of [p['--panel'], p['--gris'], ...p['--fondo-app'].match(/#[0-9A-F]{6}/gi)]) { casos++; figura = Math.min(figura, contraste(borde, color(f))); }
+  if (figura < 3.2) { malos++; console.log(`MAL  ${nombre}: el borde del botón de figura da ${figura.toFixed(2)} : 1, mínimo 3.2`); }
+  linea.push(`♂/♀ ${figura.toFixed(1)}`);
   // el panel es opaco (en el celular se veían sombras del modelo detrás del texto) y «hecho» no es del color de «actual»
   casos += 2;
   if (color(p['--panel'])[3] !== 1) { malos++; console.log(`MAL  ${nombre}: --panel no es opaco`); }

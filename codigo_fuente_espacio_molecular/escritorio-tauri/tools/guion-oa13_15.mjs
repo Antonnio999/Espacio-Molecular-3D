@@ -155,6 +155,20 @@ export async function correr(h) {
     await hitos('alotropos');
   }
 
+  // hombre o mujer: el botón ♂/♀ al pie de la escena, fuera de la barra
+  async function figura(quien = null) {
+    const ve = () => js(`(()=>{ const b = document.getElementById('btnFigura'); if (!b) return null; const s = [...b.querySelectorAll('svg')].filter((x) => x.getBoundingClientRect().width > 0); return { figura: b.dataset.figura, simbolos: s.map((x) => x.dataset.de).join(), nombre: b.getAttribute('aria-label'), titulo: b.title, texto: b.textContent.trim() }; })()`);
+    comprobar(!(await js(`[...document.querySelectorAll('#barra .segb')].some((b) => /Hombre|Mujer/.test(b.textContent))`)), 'la barra ya no lleva «Hombre / Mujer»');
+    await panel('oculto'); await esperar(400); // en el celular vertical, con «Leer» abierto el botón se guarda
+    const a = await ve();
+    comprobar(!!a && a.figura === 'mujer' && a.simbolos === 'mujer' && !a.texto && /mujer/.test(a.nombre) && a.titulo === a.nombre, 'el botón de figura muestra solo su símbolo y dice qué hace');
+    for (const v of ['hombre', 'mujer']) {
+      await clic('#btnFigura'); const b = await ve();
+      comprobar(b.figura === v && b.simbolos === v && (!quien || (await quien()) === v), `un clic y la figura es ${v}`);
+    }
+    await panel('abierto');
+  }
+
   async function tierra() {
     log('\n== La Tierra y los seres vivos ==');
     await abrir('tierra', 3500);
@@ -164,7 +178,7 @@ export async function correr(h) {
     await responder('El oxígeno');
     await parte('Agua'); await esperar(1800);
     comprobar((await vida('lugar()')) === 'oceano', 'cambia al agua del océano');
-    await parte('Hombre'); comprobar((await vida('quien()')) === 'hombre', 'la persona cambia a hombre'); await parte('Mujer'); comprobar((await vida('quien()')) === 'mujer', 'y vuelve a mujer');
+    await figura(() => vida('quien()'));
     await revisar('tierra-oceano');
     await responder('Muy poco');
     await parte('Aire'); await esperar(1500);
@@ -245,6 +259,7 @@ export async function correr(h) {
   async function traza() {
     log('\n== Elementos traza ==');
     await abrir('traza');
+    await figura();
     for (const [i, id] of ['Fe', 'I', 'F', 'Zn'].entries()) {
       if (i) await siguiente();
       comprobar((await vida('elemento()')) === id, `elemento ${id}`);

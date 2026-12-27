@@ -40,7 +40,7 @@ export function parteDe(lista, parte) {
 export const JS_SOLAPES = `(()=>{
   // en escritorio y sala el riel y la barra son una sola pieza; en el celular, cada cápsula cuenta por su lado
   const cel = !!window.__em3d && __em3d.compacto();
-  const sel = (cel ? '#btnMenu, #arribaIzq > .panel-cab, #vistaCtl, #pie > *, #barra > *, ' : '#arribaIzq, #barra, ') + '#panel, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-caja, #graficoVivo, .panel-der, #ficha, #hotbar, .ecf, #desafio, .ficha-enlace, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #docTitulo, #docSalir, #docFranja, #docPregunta, #verUI, #menu, #desLista, .nom-tablon';
+  const sel = (cel ? '#btnMenu, #arribaIzq > .panel-cab, #vistaCtl, #pie > *, #barra > *, ' : '#arribaIzq, #barra, ') + '#btnFigura, #panel, #arribaCentro .selector-grande, #arribaCentro .btn-centro, #arribaCentro .instruccion, #arribaCentro .franja, #arribaCentro .fila-centro, #anuncio, .preguntas-caja, #graficoVivo, .panel-der, #ficha, #hotbar, .ecf, #desafio, .ficha-enlace, .pt-marca h1, .pt-filtro, .pt-tarjetas, .pt-mapa, .pt-pie, .pt-inst, .pt-esquina, .pt-temas, .tablero, #docTitulo, #docSalir, #docFranja, #docPregunta, #verUI, #menu, #desLista, .nom-tablon';
   // el menú se abre a propósito encima de los recuadros: solo no debe tapar su propio botón ni salirse de la pantalla
   const hoja = (e) => e.matches('#panel, .panel-der, #graficoVivo, #ficha, .preguntas-caja'), tablero = (e) => e.matches('.tablero');
   const encima = (e) => e.id === 'menu', conMenu = (e) => e.id === 'btnMenu' || e.id === 'arribaIzq';
@@ -167,8 +167,11 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
 
   const nav = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((r) => fs.existsSync(r));
   if (!nav) { console.error('No se encontró Microsoft Edge'); process.exit(2); }
-  const edge = spawn(nav, ['--headless=new', `--remote-debugging-port=${puerto}`, `--user-data-dir=${PERFIL}`, '--window-size=1920,1080',
-    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  const opciones = ['--headless=new', `--remote-debugging-port=${puerto}`, `--user-data-dir=${PERFIL}`, '--window-size=1920,1080',
+    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'];
+  // ninguna prueba suena por los parlantes, ni las que activan el sonido de la app
+  if (!opciones.includes('--mute-audio')) { console.error('Falta --mute-audio: las pruebas van siempre en silencio'); process.exit(2); }
+  const edge = spawn(nav, opciones, { stdio: 'ignore' });
 
   let c = null, cerrando = false;
   // se cierra el navegador entero (con sus procesos hijos) y se borra el perfil de prueba
@@ -241,7 +244,7 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   await tam([1366, 768]);
   await abrirPagina();
 
-  return { c, errores, tam, ir, quieta, docente, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
+  return { c, errores, silencio: opciones.includes('--mute-audio'), tam, ir, quieta, docente, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
 }
 
 // Cuánto de la pantalla tapa la interfaz, en %: la misma cuenta con que se midió la 1.3.0 (cuadritos de 8 px con algo pintado

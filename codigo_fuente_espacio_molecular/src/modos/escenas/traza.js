@@ -1,7 +1,7 @@
 // OA 15 · Elementos traza: se necesitan muy poco, pero se necesitan. Cuerpo, órgano donde actúa cada uno y
 // una curva (esquemática) de cuánta salud hay según la cantidad que se consume.
 import * as THREE from 'three';
-import { h, carrusel, segmentado, ponerTexto } from '../../ui.js';
+import { h, carrusel, botonFigura, ponerTexto } from '../../ui.js';
 import { texto, miniAtomos, liberarGrupo } from '../comun.js';
 import { cierre, taller, cajaDe, v3 } from './taller.js';
 import { montar, atomo, enTramo, azar } from './reac_comun.js';
@@ -9,7 +9,7 @@ import { rotulo, escribir, deslizador, COLOR_FUERTE, COLOR_ROJO } from './estequ
 import { graficoVivo } from './grafico_vivo.js';
 import { TRAZA, zona, salud } from './atomos_datos.js';
 import { crearPaisaje } from '../../paisaje.js';
-import { pareja, PERSONAS, MARCAS } from '../../personas.js';
+import { pareja, MARCAS } from '../../personas.js';
 import { copias } from './enjambre.js';
 
 const ZONA = { poco: 'Falta', justo: 'Lo justo', mucho: 'De más' };
@@ -122,12 +122,13 @@ export function escenaTraza(app, grupo) {
   const efecto = h('p', { class: 'nota-estado', role: 'status' });
   app.panel.append(
     texto('Del cuerpo, <b>96 %</b> es O, C, H y N. Otros elementos están en cantidades muy pequeñas: se llaman <b>traza</b>.'),
-    h('div', { 'data-dock': '' }, car), des, h('div', { 'data-dock': '' }, segmentado(PERSONAS, quien.quien(), (v) => { quien.poner(v); app.despertar(400); })), efecto, datos,
+    h('div', { 'data-dock': '' }, car), des, efecto, datos,
     h('table', { class: 'tablita compacta', 'data-quedar': '' }, h('tbody', {},
       h('tr', {}, h('td', {}, h('b', {}, 'Primarios')), h('td', {}, 'O, C, H, N (y P, S)')),
       h('tr', {}, h('td', {}, h('b', {}, 'Secundarios')), h('td', {}, 'Ca, K, Na, Cl, Mg')),
       h('tr', {}, h('td', {}, h('b', {}, 'Traza')), h('td', {}, 'Fe, Zn, I, F, Cu, Se…')))),
     texto('En Chile se agrega yodo a la sal, flúor al agua potable y hierro a la harina de trigo.', 'suave'));
+  botonFigura(app, quien.quien(), (v) => { quien.poner(v); app.despertar(400); });
 
   function pintar() {
     const z = zona(cantidad);

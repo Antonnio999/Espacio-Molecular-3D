@@ -77,7 +77,9 @@ export const pasosDeEntrada = (haz) => haz.map(([f, ...a]) => (f === 'tramo' ? [
 export const momentoDeEjemplo = (momentos, id) => momentos.findIndex((m) => m.haz.some(([f, ...a]) => (f === 'ejemplo' || f === 'gancho') && a.includes(id)));
 
 /* ---------- letra y avisos ---------- */
-export const tamLetra = (ancho, k = 1) => ({ momentos: Math.max(16, 0.0165 * ancho) * k, pregunta: Math.max(20, 0.0264 * ancho) * k, letreros: Math.max(14, 0.016 * ancho) * k });
+// letreros: el alto mínimo de cada línea. En un celular manda el piso de 22 px, el mismo de un computador (con 14 quedaban más chicos
+// que fuera del Modo docente, donde el mínimo es 15)
+export const tamLetra = (ancho, k = 1) => ({ momentos: Math.max(16, 0.0165 * ancho) * k, pregunta: Math.max(20, 0.0264 * ancho) * k, letreros: Math.max(22, 0.016 * ancho) * k });
 export const ESCALAS = [0.85, 1, 1.15, 1.3];
 export const otraEscala = (k, d) => ESCALAS[Math.max(0, Math.min(ESCALAS.length - 1, ESCALAS.reduce((m, x, i) => (Math.abs(x - k) < Math.abs(ESCALAS[m] - k) ? i : m), 0) + d))];
 

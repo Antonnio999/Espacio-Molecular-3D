@@ -23,6 +23,9 @@ export async function correr(h) {
   const cerrarMas = () => js(`(()=>{const c=document.getElementById('masCaja'); if (!c.hidden) document.getElementById('btnMas').click(); return true;})()`);
   const poner = (texto, v) => js(`(()=>{const d=[...document.querySelectorAll('input[type=range]')].find((r)=>(r.getAttribute('aria-label')||r.closest('label,.desl,.deslizador')?.textContent||'').includes(${JSON.stringify(texto)})); if(!d) return false; d.value=${v}; d.dispatchEvent(new Event('input',{bubbles:true})); d.dispatchEvent(new Event('change',{bubbles:true})); return true;})()`);
 
+  // aquí se activa el sonido de verdad: el navegador tiene que estar en silencio (--mute-audio) antes de tocar nada
+  comprobar(h.silencio, 'el Edge de prueba va con --mute-audio: nada sale por los parlantes'); if (!h.silencio) return;
+
   /* ---------- parte apagado ---------- */
   await js(`localStorage.clear()`); await h.abrirPagina();
   let e = await estado();

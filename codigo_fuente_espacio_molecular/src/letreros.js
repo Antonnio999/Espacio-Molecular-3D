@@ -263,6 +263,10 @@ export function crearLetreros(app) {
   // La zona libre, la caja «Preguntas» y el cartel de arriba se preguntan al navegador, y eso cuesta: se guardan. Se vuelven a medir
   // cuando algo de la interfaz cambió (app.vista.n) y de vez en cuando por si acaso; en medio de un arrastre de la cámara, no.
   const zona = { area: null, tapas: [], n: -1, cuando: 0 };
+  const rectFigura = () => { // el botón ♂/♀, al pie de la escena
+    const b = document.getElementById('btnFigura'), r = b && b.getBoundingClientRect(), A = r && r.width ? app.raiz.getBoundingClientRect() : null;
+    return A && { x: r.left - A.left, y: r.top - A.top, w: r.width, h: r.height };
+  };
   function medirZona() {
     const v = app.vista, dura = v.movida ? (v.quieta < 0.3 ? Infinity : 1) : 0.25;
     if (zona.area && zona.n === v.n && reloj - zona.cuando < dura) return;
@@ -272,6 +276,7 @@ export function crearLetreros(app) {
     const an = app.anuncio;
     zona.tapas.length = 0;
     if (an) for (const r of [an.rectPreguntas(), an.rectCartel()]) if (r) zona.tapas.push({ ...r, umbral: 0.02 });
+    const f = rectFigura(); if (f) zona.tapas.push({ ...f, umbral: 0.1 }); // es redondo: rozar una esquina no es pisarlo
   }
 
   const pantalla = { x0: 0, y0: 0, x1: 1, y1: 1 }, _punto1 = { x: 1, y: 1, w: 0, h: 0 };

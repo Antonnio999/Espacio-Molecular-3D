@@ -4,9 +4,9 @@
 // compara (tierra_piezas.js). En un celular vertical los dos pedestales van arriba del gráfico.
 // Las cifras van siempre encima de su barra. Si las de una pareja quedan a la misma altura, la de la barra más alta sube un renglón.
 import * as THREE from 'three';
-import { h, segmentado } from '../../ui.js';
+import { h, segmentado, botonFigura } from '../../ui.js';
 import { texto } from '../comun.js';
-import { pareja, PERSONAS } from '../../personas.js';
+import { pareja } from '../../personas.js';
 import { crearPaisaje, terreno, bloque, unir } from '../../paisaje.js';
 import { corteza, mar, cielo, pedestal, PEDESTAL, ANCHO as LARGO_PIEZA, FONDO, ALTO as ALTO_PIEZA } from './tierra_piezas.js';
 import { cierre, cajaDe, v3, esAlta, esBaja, porForma } from './taller.js';
@@ -135,10 +135,11 @@ export function escenaTierra(app, grupo) {
   app.panel.append(
     texto('¿De qué elementos están hechos el planeta y nuestro cuerpo? Porcentaje <b>en masa</b>: de cada 100 g, cuántos son de ese elemento.'),
     h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Ser humano y…'), segmentado(LUGARES, lugar, (v) => poner(v))),
-    h('div', { 'data-dock': '' }, segmentado(PERSONAS, quien.quien(), (v) => { quien.poner(v); app.despertar(400); })),
     idea,
     texto('En el ser humano, <b>O, C, H y N</b> suman cerca del 96 %: son los principales <b>bioelementos</b>. Cifras redondeadas.', 'suave'),
     texto('Toque una barra para leer sus dos cifras.', 'suave'));
+
+  botonFigura(app, quien.quien(), (v) => { quien.poner(v); app.despertar(400); });
 
   function poner(v) {
     lugar = v; t = 0; listo = false;

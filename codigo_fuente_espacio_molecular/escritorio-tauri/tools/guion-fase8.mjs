@@ -433,6 +433,7 @@ export async function correr(h) {
   await ir('modelos-dalton', 2500);
   await flechas('línea de tiempo', '#secciones .linea', () => js(`__em3d.subId`), true);
   await ir('libre', 2000);
+  if (await js('__em3d.compacto()')) await panel('abierto'); // en un celular las pestañas van en la hoja «Leer», que parte cerrada
   const cam0 = await flechas('laboratorio', '#panel [role=tablist]', () => texto('#panel [role=tab][aria-selected=true]'));
   comprobar(cam0 === (await js(`__em3d.camera.position.toArray().map((v)=>v.toFixed(1)).join()`)), 'las flechas en las pestañas no mueven la vista');
 

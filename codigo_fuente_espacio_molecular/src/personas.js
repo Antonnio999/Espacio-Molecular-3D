@@ -170,12 +170,12 @@ export function ponerPersona(K, { sombra = true, alto = 1.8, ...o } = {}) {
 }
 
 /* ---------- hombre o mujer: lo elige quien usa la app y vale para todas las escenas hasta que se cierra ---------- */
-export const PERSONAS = [['mujer', 'Mujer'], ['hombre', 'Hombre']];
+const PERSONAS = ['mujer', 'hombre'];
 let elegida = 'mujer';
 export const quienEs = () => elegida;
 /** Las dos figuras ya armadas y una sola a la vista. poner(quien) cambia cuál se ve, sin crear ni borrar nada. */
 export function pareja(K, opciones = {}) {
-  const g = new THREE.Group(), dos = Object.fromEntries(PERSONAS.map(([quien]) => { const p = ponerPersona(K, { ...opciones, quien }); g.add(p.g); return [quien, p]; }));
+  const g = new THREE.Group(), dos = Object.fromEntries(PERSONAS.map((quien) => { const p = ponerPersona(K, { ...opciones, quien }); p.g.userData.figura = quien; g.add(p.g); return [quien, p]; }));
   const poner = (quien) => { elegida = quien; for (const k in dos) dos[k].g.visible = k === quien; };
   poner(elegida);
   return { g, dos, poner, quien: quienEs };
