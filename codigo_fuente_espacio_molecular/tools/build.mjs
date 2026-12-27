@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// el aviso de uso, el mismo que muestra la app (se lee así porque src/ no se marca como módulo y Node avisaría cada vez)
+const { DERECHOS, AVISO_USO, AVISO_PERMISO } = await import(`data:text/javascript,${encodeURIComponent(fs.readFileSync(path.join(raiz, 'src/aviso_uso.js'), 'utf8'))}`);
 // número de versión oficial (el de la pantalla de inicio, Ajustes y version.json): el de la app de escritorio
 // (escritorio-tauri/src-tauri/tauri.conf.json), que también da nombre al instalador. Si esa carpeta no está, el de package.json.
 const confTauri = path.join(raiz, 'escritorio-tauri/src-tauri/tauri.conf.json');
@@ -27,7 +29,7 @@ const r = await esbuild.build({
   loader: { '.png': 'dataurl' },
   bundle: true, format: 'iife', minify: true, target: 'es2020', write: false, legalComments: 'none',
   define: { EM3D_VERSION: JSON.stringify(VERSION_APP) },
-  banner: { js: '/*! Espacio Molecular 3D · © 2026 Sebastián Ramírez · Todos los derechos reservados. Prohibida su reproducción, distribución o modificación sin autorización del autor. */' },
+  banner: { js: `/*! Espacio Molecular 3D · ${DERECHOS} ${AVISO_USO} ${AVISO_PERMISO} */` },
 });
 let js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 

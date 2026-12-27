@@ -14,6 +14,7 @@ import { borrarProgreso } from './progreso.js';
 import { armarCurriculo, barraAvance, chipsOA } from './portada_curriculo.js';
 import { ponerOpciones, redibujarTodo, bloqueCalculo, dato, cociente } from './notacion_vista.js';
 import { opciones as opcionesNotacion } from './notacion_mat.js';
+import { DERECHOS, AVISO_USO, AVISO_PERMISO } from './aviso_uso.js';
 
 // versión instalada: la pone tools/build.mjs al armar (la de tauri.conf.json); en Tauri, la del ejecutable
 export { VERSION };
@@ -295,7 +296,7 @@ export function abrirAjustes(app, origen) {
         this.textContent = '✓ Se borró el cuaderno'; this.classList.remove('peligro'); this.disabled = true;
       })),
     h('p', { class: 'ptxt suave' }, `Espacio Molecular 3D · versión ${VERSION}. Funciona sin internet. Lo construido y los ajustes se guardan solo en este computador.`),
-    h('p', { class: 'ptxt suave' }, '© 2026 Sebastián Ramírez. Todos los derechos reservados. Prohibida su reproducción, distribución o modificación sin autorización del autor.'),
+    h('p', { class: 'ptxt suave' }, `${DERECHOS} ${AVISO_USO} ${AVISO_PERMISO}`),
   );
   abrirDialogo(document.getElementById('ajustes'), { origen: origen || document.activeElement });
 }
@@ -345,7 +346,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
   logo.addEventListener('error', () => { logo.hidden = true; }); // si el archivo del logo no está, no se muestra nada
   // abajo a la derecha: derechos de autor y, a su lado, la versión instalada (la misma que dice Ajustes)
   p.append(logo, h('div', { class: 'pt-esquina' },
-    h('p', { class: 'pt-autor', title: 'Prohibida su reproducción, distribución o modificación sin autorización del autor.' }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'),
+    h('p', { class: 'pt-autor', title: AVISO_USO }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'),
     h('span', { class: 'pt-version', title: `Espacio Molecular 3D, versión ${VERSION}` }, `v${VERSION}`)));
   p.dataset.continuar = defUlt ? JSON.stringify([defUlt.id, ult.sub]) : '';
   cur.pintar();
