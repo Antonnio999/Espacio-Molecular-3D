@@ -265,6 +265,13 @@ for (const f of [true, false]) {
     const malas = c.flatMap((p, i) => c.slice(i + 1).filter((q) => chocan(p, q, 0.12)).map((q) => `${p.de} con ${q.de}`));
     ok(!malas.length, `${lugar} en celular vertical (letra de ${alto}): ninguna cifra tapa a otra${malas.length ? ': ' + malas.join(', ') : ''}`);
   }
+  // de lado (computador, sala y Modo docente, con la letra cada vez más grande): ninguna tapa a otra y ninguna queda lejos de su barra
+  for (const lugar of ['corteza', 'oceano', 'aire']) for (const alto of [0.39, 0.55, 0.705, 0.8]) {
+    const P = ELEMENTOS_BARRA.map((el, i) => { const v = [valorBarra('cuerpo', el), valorBarra(lugar, el)]; return { x: i * 2.2, altos: v.map(alturaBarra), anchos: v.map((q) => alto * (0.62 + 0.3 * cifraPct(q).length)) }; });
+    const c = lugaresCifras(P, { alto }).flatMap((l, n) => [0, 1].map((i) => ({ de: `${ELEMENTOS_BARRA[n]} ${cifraPct(valorBarra(i ? lugar : 'cuerpo', ELEMENTOS_BARRA[n]))}`, sobra: l.y[i] - alto / 2 + 2.5 - P[n].altos[i], x: P[n].x + l.dx[i] - P[n].anchos[i] / 2, y: l.y[i] - alto / 2, w: P[n].anchos[i], h: alto })));
+    const malas = c.flatMap((p, i) => c.slice(i + 1).filter((q) => chocan(p, q, 0.12)).map((q) => `${p.de} con ${q.de}`)), lejos = Math.max(...c.map((p) => p.sobra)) / alto;
+    ok(!malas.length && c.every((p) => p.sobra > 0.07) && lejos < 2.2, `${lugar} de lado (letra de ${alto}): ninguna cifra tapa a otra y la que más sube queda a ${lejos.toFixed(1)} renglones de su barra${malas.length ? ': ' + malas.join(', ') : ''}`);
+  }
   ok(Math.abs(alturaBarra(80) - 80 * alturaBarra(1)) < 1e-9 && cifraPct(0) === '0 %' && cifraPct(0.02) === '<0,1 %' && cifraPct(9.5) === '9,5 %' && cifraPct(65) === '65 %', 'el alto de una barra es proporcional a su porcentaje y su cifra se escribe con coma');
 }
 

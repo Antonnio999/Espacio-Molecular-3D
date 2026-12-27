@@ -132,7 +132,7 @@ function porConfiguracion(app) {
     if (c) return `Esa fila es de lantánidos y actínidos. Este elemento va en el período ${p.periodo}.`;
     const [pp, gg] = clave.split('-').map(Number);
     if (pp !== p.periodo) return capas ? `Revise el período: tiene ${capas.length} ${capas.length === 1 ? 'nivel' : 'niveles'} de energía.` : 'Revise el período. Toque «Pista» para ayudarse.';
-    if (gg !== p.grupo) return z === 2 ? 'El helio tiene su único nivel completo: va con los gases nobles.' : capas && z <= 20 ? `Revise el grupo: en el último nivel hay ${capas[capas.length - 1]} electrones.` : 'Revise el grupo. Toque «Pista» para ayudarse.';
+    if (gg !== p.grupo) return z === 2 ? 'El helio tiene su único nivel completo: va con los gases nobles.' : capas && z <= 20 ? `Revise el grupo: en el último nivel hay ${capas[capas.length - 1]} ${capas[capas.length - 1] === 1 ? 'electrón' : 'electrones'}.` : 'Revise el grupo. Toque «Pista» para ayudarse.';
     return '';
   }
   function intentar(clave) {

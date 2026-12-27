@@ -28,6 +28,8 @@ export const cifraPct = (v) => (v === 0 ? '0 %' : v < 0.1 ? '<0,1 %' : `${v < 10
 const BASE = -2.5, ALTO = 5.4, TOPE = 90, PASO = 2.2, ANCHO = 0.85, DESV = 0.5, ALTO_CIFRA = 0.42, PISO = 0.34, MARCAS = [0, 20, 40, 60, 80];
 const X_EJE = -10.3, NOMBRE_ELEMENTO = { O: 'Oxígeno', C: 'Carbono', H: 'Hidrógeno', N: 'Nitrógeno', Si: 'Silicio', Al: 'Aluminio', Fe: 'Hierro', Ca: 'Calcio' };
 export const alturaBarra = (v) => (v <= 0 ? 0.001 : Math.max(0.04, (v / TOPE) * ALTO));
+// PISO: la cifra de una barra casi vacía no se apoya en la base clara, queda sobre el fondo y así contrasta en todos los temas
+const sobreBarra = (h, alto) => BASE + Math.max(h + 0.08, PISO) + alto / 2;
 
 /**
  * Dónde van las dos cifras de una pareja: encima de su barra. alto: alto que ocupa una cifra; anchos: lo que miden; separa: distancia
@@ -37,8 +39,7 @@ export const alturaBarra = (v) => (v <= 0 ? 0.001 : Math.max(0.04, (v / TOPE) * 
  * de la pareja
  */
 export function lugarCifras([a, b], { alto = ALTO_CIFRA, anchos = [1, 1], separa = 2 * DESV, juntas = false, apilar = false } = {}) {
-  // PISO: la cifra de una barra casi vacía no se apoya en la base clara, queda sobre el fondo y así contrasta en todos los temas
-  const sobre = (h) => BASE + Math.max(h + 0.08, PISO) + alto / 2, y = [sobre(a), sobre(b)], falta = alto - Math.abs(y[0] - y[1]);
+  const sobre = (h) => sobreBarra(h, alto), y = [sobre(a), sobre(b)], falta = alto - Math.abs(y[0] - y[1]);
   if (juntas && (apilar || Math.min(a, b) < alto * 1.5 || falta > 0)) return { y: [sobre(Math.max(a, b)) + alto, sobre(Math.max(a, b))], dx: [0, 0] };
   if (falta > 0 && separa < (anchos[0] + anchos[1]) / 2) y[a > b ? 0 : 1] += falta;
   // un texto ancho al lado de una barra más alta se corre hacia afuera, lo justo para no taparla
@@ -47,18 +48,26 @@ export function lugarCifras([a, b], { alto = ALTO_CIFRA, anchos = [1, 1], separa
 }
 /**
  * Las cifras de todas las parejas a la vez: si en un celular una alcanza a la de la pareja de al lado, las dos suyas se ponen una sobre
- * otra, encima de su barra más alta (sin esto una de las dos se apagaba). parejas: [{ x, altos, anchos }]
+ * otra, encima de su barra más alta. Y si todavía alguna toca a otra (en Modo docente la letra es más grande), se reparten de izquierda
+ * a derecha: cada una sobre su barra o, si ahí toca a otra, un renglón más arriba. Sin esto una de las dos se apagaba.
+ * parejas: [{ x, altos, anchos }]
  */
 export function lugaresCifras(parejas, { alto = ALTO_CIFRA, juntas = false } = {}) {
   const L = parejas.map((p) => lugarCifras(p.altos, { alto, anchos: p.anchos, juntas }));
-  if (!juntas) return L;
   const caja = (n, i) => ({ x: parejas[n].x + L[n].dx[i] - parejas[n].anchos[i] / 2, y: L[n].y[i] - alto / 2, w: parejas[n].anchos[i], h: alto });
   const seTocan = (n) => [0, 1].some((i) => [0, 1].some((j) => pisa(caja(n, i), caja(n + 1, j), 0.08)));
-  for (let n = 0; n < L.length - 1; n++) if (seTocan(n)) {
+  if (juntas) for (let n = 0; n < L.length - 1; n++) if (seTocan(n)) {
     // se apila la que todavía no lo está; la de la barra más alta, primero
     const suelta = [n, n + 1].filter((k) => L[k].dx[0] !== L[k].dx[1]).sort((p, q) => Math.max(...parejas[q].altos) - Math.max(...parejas[p].altos));
     for (const k of suelta) { L[k] = lugarCifras(parejas[k].altos, { alto, anchos: parejas[k].anchos, juntas, apilar: true }); if (!seTocan(n)) break; }
   }
+  if (!L.some((l, n) => n < L.length - 1 && seTocan(n))) return L;
+  const listas = [];
+  parejas.forEach((p, n) => [0, 1].forEach((i) => {
+    if (L[n].dx[0] !== L[n].dx[1]) L[n].y[i] = sobreBarra(p.altos[i], alto);
+    for (let choca; (choca = listas.find((c) => pisa(caja(n, i), c, 0.1)));) L[n].y[i] = choca.y + alto * 1.5;
+    listas.push(caja(n, i));
+  }));
   return L;
 }
 // los pedestales: [lugar en ancho, lugar en vertical]. De lado, fuera del gráfico; en un celular vertical, arriba de él
