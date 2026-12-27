@@ -1,7 +1,7 @@
 // Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 92 secciones. También vigila el carácter: tonos puros, sin ruido, sin graves ni filo.
 //   node --no-warnings tools/pruebas/sonido.mjs
 import fs from 'node:fs';
-import { crearSonido, sonido, GOLPES, CAPAS, TOPE_VOCES, TOPE_CAPAS, VOLUMEN, FUNDIDO, FUNDIDO_CAPA, GRAVES, AGUDOS, ATAQUE, TECHO, CODO, ECO, Q_ONDA, curvaTecho } from '../../src/sonido.js';
+import { crearSonido, sonido, GOLPES, CAPAS, TOPE_VOCES, TOPE_CAPAS, VOLUMEN, FUNDIDO, FUNDIDO_CAPA, GRAVES, AGUDOS, ATAQUE, UI, TECHO, CODO, curvaTecho } from '../../src/sonido.js';
 import { tonoDeslizador } from '../../src/sonido_paleta.js';
 import { MAPA, GRUPOS_SONIDO, sonidosDelPaso, sonidosDe } from '../../src/sonido_mapa.js';
 import { SECCIONES } from '../../escritorio-tauri/tools/edge.mjs';
@@ -24,7 +24,7 @@ es('sin audio nada lanza un error', cayo === null, String(cayo));
 es('un nombre que no existe no molesta', sonido.tocar('no-existe') === false && sonido.mantener('no-existe') === false);
 
 /* ---------- 2 · un AudioContext de mentira que lleva la cuenta ---------- */
-const cuenta = { fuentes: [], ganancias: [], filtros: [], ecos: [], ctx: 0 };
+const cuenta = { fuentes: [], ganancias: [], filtros: [], ecos: 0, ctx: 0 };
 class Param {
   constructor(v = 0) { this.value = v; this.ev = []; }
   ok(...x) { if (!x.every(Number.isFinite)) throw new Error('parámetro que no es número'); }
@@ -49,8 +49,8 @@ class CtxFalso {
   createBufferSource() { const f = new Fuente(this); f.deAire = true; return f; }
   createBiquadFilter() { const f = new Nodo(this); f.frequency = new Param(350); f.Q = new Param(1); cuenta.filtros.push(f); return f; }
   createWaveShaper() { const t = new Nodo(this); cuenta.techo = t; return t; }
-  createDelay(tope) { const d = new Nodo(this); d.tope = tope; d.delayTime = new Param(0); cuenta.ecos.push(d); return d; }
-  createConvolver() { return new Nodo(this); }
+  createDelay() { const d = new Nodo(this); d.delayTime = new Param(0); d.deEco = true; cuenta.ecos++; return d; }
+  createConvolver() { const c = new Nodo(this); c.deEco = true; return c; }
   createDynamicsCompressor() { const d = new Nodo(this); for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release']) d[k] = new Param(); cuenta.limitador = d; return d; }
   createBuffer(c, l) { const d = Array.from({ length: c }, () => new Float32Array(l)); return { getChannelData: (i) => d[i] }; }
 }
@@ -93,7 +93,7 @@ es('con el primer gesto ya suena', s.tocar('clic') === true);
 
 /* ---------- 4 · cada receta se arma sin errores, en todas sus variantes ---------- */
 const VARIANTES = { clic: ['si', 'no'], marcha: ['inicio', 'pausa', 'reinicio'], panel: ['abrir', 'cerrar'], agarrar: ['soltar'], acierto: ['logro'], metal: ['suave'], interruptor: ['no'], chispa: ['chica', 'rayo'], nota: ['campana'], enlace: ['ion', 'romper', 'completa'], detector: ['tenue', 'fuerte'], foton: ['absorbe', 'emite', 'electron'] };
-const UI = ['clic', 'pestana', 'seccion', 'panel', 'agarrar', 'marcha', 'paso', 'deslizador'];
+const DE_UI = ['clic', 'pestana', 'seccion', 'panel', 'agarrar', 'marcha', 'paso', 'deslizador'], BAJA = ['panel:cerrar', 'agarrar:soltar', 'marcha:pausa']; // lo que se cierra, se suelta o se pausa, baja
 for (const [g, R] of Object.entries(GOLPES)) {
   for (const v of ['', ...(VARIANTES[g] || [])]) for (const x of [0, 0.5, 1]) {
     pasar(3000);
@@ -102,55 +102,57 @@ for (const [g, R] of Object.entries(GOLPES)) {
     es(`${g}${v ? ':' + v : ''} (x=${x}) suena y termina solo`, ok && mias.length > 0 && mias.every((f) => f.ini !== null && f.para < Infinity) && dura < (v === 'rayo' ? 3 : 2), `ok=${ok} dura=${dura}`);
     // carácter: nada empieza de golpe, nada retumba y nada chilla
     const suben = cuenta.ganancias.slice(g0).map((z) => z.gain.ev).filter((e) => e[0] && e[0][0] === 'valor' && e[1] && e[1][0] === 'recta').map((e) => e[1][2] - e[0][2]);
-    es(`${g}${v ? ':' + v : ''} (x=${x}) aparece en 6 a 25 ms`, suben.length === mias.length / (UI.includes(g) ? 3 : 1) && suben.every((d) => d >= ATAQUE - 1e-9 && d <= 0.0251), `${suben.map((d) => (d * 1000).toFixed(1))}`);
+    es(`${g}${v ? ':' + v : ''} (x=${x}) aparece sin golpe`, suben.length === mias.length && suben.every((d) => d >= UI.ataque - 1e-9 && d <= 0.0251), `${suben.map((d) => (d * 1000).toFixed(1))}`);
     es(`${g}${v ? ':' + v : ''} (x=${x}) es puro tono, sin nada de ruido`, mias.every((f) => !f.deAire && ['sine', 'triangle'].includes(f.type)));
-    const pone = cuenta.filtros.slice(k0);
-    if (UI.includes(g)) {
-      // cada onda son tres tonos (el principal y dos armónicos muy tenues): se mira el principal
-      const ondas = mias.filter((_, i) => i % 3 === 0).map((f) => f.frequency.ev.map((e) => e[1])), razon = ondas.map(([a, b]) => Math.max(a / b, b / a));
-      es(`${g}${v ? ':' + v : ''} (x=${x}) es una onda calma: aparece en 6 a 12 ms y se desliza entre 1,2 y 1,55 veces`, suben.every((d) => d <= 0.0121) && mias.length === pone.length * 3 && razon.every((r) => r <= 1.55 && (r >= 1.2 || g === 'deslizador')), `${razon.map((r) => r.toFixed(2))}`);
-      es(`${g}${v ? ':' + v : ''} (x=${x}) queda en el medio cálido, de 260 a 680 Hz`, ondas.flat().every((f) => f >= 255 && f <= 680), JSON.stringify(ondas));
-      es(`${g}${v ? ':' + v : ''} (x=${x}) abre y cierra su filtro, apenas resonante`, pone.length > 0 && pone.every((k) => k.type === 'lowpass' && k.Q.value === Q_ONDA && k.frequency.ev.length === 3 && k.frequency.ev[1][1] > k.frequency.ev[0][1] * 1.5 && k.frequency.ev[2][1] < k.frequency.ev[1][1] / 1.5));
-      es(`${g}${v ? ':' + v : ''} (x=${x}) se apaga pronto`, cuenta.ganancias.slice(g0).map((z) => z.gain.ev.find((e) => e[0] === 'hacia')).filter(Boolean).every((e) => e[3] * 4.6 >= 0.045 && e[3] * 4.6 <= (g === 'seccion' ? 0.2001 : 0.1101)));
-      es(`${g}${v ? ':' + v : ''} pasa por el micro-eco`, R.onda > 0 && R.onda <= 1);
-    } else es(`${g}${v ? ':' + v : ''} (x=${x}) no usa el timbre de la interfaz`, pone.length === 0 && (!R.onda || ['acierto', 'aviso'].includes(g)));
+    es(`${g}${v ? ':' + v : ''} (x=${x}) no agrega filtros ni ecos propios`, cuenta.filtros.length === k0 && cuenta.ecos === 0);
+    if (DE_UI.includes(g)) {
+      // el «blup»: un tono puro, cortísimo, que sube (o baja) cerca de una octava y termina en silencio
+      const tonos = mias.map((f) => f.frequency.ev.map((e) => e[1])), sube = mias.map((f) => (f.frequency.ev[1][2] - f.frequency.ev[0][2]) * 1000), razon = tonos.map(([a, b]) => Math.max(a / b, b / a));
+      const sobres = cuenta.ganancias.slice(g0).map((z) => z.gain.ev).filter((e) => e.length === 5), dur = sobres.map((e) => (e[4][2] - e[0][2]) * 1000), chico = g === 'deslizador', q = `${g}${v ? ':' + v : ''} (x=${x})`;
+      es(`${q}: ${chico ? 'dura de 25 a 32 ms' : 'cada «blup» dura de 35 a 55 ms'}`, dur.length === mias.length && dur.every((d) => (chico ? d >= 25 && d <= 32 : d >= 35 && d <= 55.01)), `${dur.map((d) => d.toFixed(1))}`);
+      es(`${q}: aparece en 2 a 4 ms y termina en cero, sin corte`, suben.every((d) => d >= 0.002 && d <= 0.004) && sobres.every((e) => e[3][0] === 'exp' && e[4][0] === 'recta' && e[4][1] === 0));
+      es(`${q}: tono puro que se desliza rápido`, mias.every((f) => f.type === 'sine' && f.frequency.ev[1][0] === 'exp') && sube.every((m, i) => m >= (chico ? 24 : 30) && m <= 50 && m < dur[i]) && razon.every((r) => r >= (chico ? 1.6 : 1.65) && r <= 2.4), `${razon.map((r) => r.toFixed(2))} · ${sube.map((m) => m.toFixed(0))} ms`);
+      es(`${q}: rango medio y claro`, tonos.flat().every((f) => f >= 375 && f <= 1300), JSON.stringify(tonos));
+      es(`${q}: ${BAJA.includes(g + ':' + v) ? 'baja' : 'sube'}`, BAJA.includes(g + ':' + v) ? tonos[0][1] < tonos[0][0] : tonos.at(-1)[1] > tonos.at(-1)[0]);
+      es(`${q}: va por el camino claro, sin eco`, R.ui === true && !R.sala);
+    } else es(`${g}${v ? ':' + v : ''} (x=${x}) no usa el camino de la interfaz`, !R.ui && suben.every((d) => d >= ATAQUE - 1e-9));
     const notas = mias.flatMap((f) => f.frequency.ev.map((e) => e[1]));
     es(`${g}${v ? ':' + v : ''} (x=${x}) sin notas graves ni agudas de más`, notas.every((f) => f >= 190 && f <= 2700), `${Math.min(...notas)} a ${Math.max(...notas)}`);
   }
   es(`${g} tiene nombre, nivel y espera`, !!R.t && R.nivel > 0 && R.nivel <= 0.7 && R.cada >= 80);
 }
-es('la app responde en calma: deslizador cada 110 a 140 ms, choques y detector cada 160 o más', GOLPES.deslizador.cada >= 110 && GOLPES.deslizador.cada <= 140 && GOLPES.choque.cada >= 160 && GOLPES.detector.cada >= 160);
-// el micro-eco: corto, tenue, opaco, y se apaga con lo demás
-const [e1, e2] = cuenta.ecos.slice(-2);
-es('el micro-eco repite entre 55 y 90 ms', ECO.en.every((t) => t >= 0.055 && t <= 0.09) && Math.abs(e1.delayTime.value - ECO.en[0]) < 1e-9 && Math.abs(e1.delayTime.value + e2.delayTime.value - ECO.en[1]) < 1e-9);
-es('se oye entre un 14 y un 18 %, casi no vuelve y es opaco', Math.hypot(...ECO.mezcla) >= 0.14 && Math.hypot(...ECO.mezcla) <= 0.18 && ECO.vuelve <= 0.25 && ECO.opaco >= 1300 && ECO.opaco <= 1500 && Q_ONDA >= 1.8 && Q_ONDA <= 2.8);
-const llega = (x, a, visto = new Set()) => x === a || (!!x.a && !visto.has(x) && (visto.add(x), [...x.a].some((y) => llega(y, a, visto))));
-const daVueltas = () => [...e1.a].some((x) => llega(x, e1));
-es('el eco suena y da vueltas mientras se usa', llega(e1, ctx.destination) && daVueltas());
-s.tocar('clic'); s.callar(); pasar(400);
-es('al callar, el eco se corta con lo demás y no queda dando vueltas', !llega(e1, ctx.destination) && !llega(e2, ctx.destination) && !daVueltas());
-// la gota del laboratorio no se confunde con un botón: más aguda, sube casi el doble y salpica dos veces
+es('la app responde en calma: deslizador cada 100 a 120 ms, choques y detector cada 160 o más', GOLPES.deslizador.cada >= 100 && GOLPES.deslizador.cada <= 120 && GOLPES.choque.cada >= 160 && GOLPES.detector.cada >= 160);
+// la interfaz tiene su propia salida: más clara que el resto, sin graves, y sin resonancia de pieza ni eco
+s.callar(); pasar(3000); cuenta.ganancias.length = 0; s.tocar('clic');
+const recorre = (x, visto = new Set()) => { if (x && x.a && !visto.has(x)) { visto.add(x); x.a.forEach((y) => recorre(y, visto)); } return visto; };
+const pasa = [...recorre(cuenta.ganancias[0])], por = (tipo) => pasa.filter((x) => x.type === tipo).map((x) => x.frequency.value);
+es('la interfaz: pasa-altos en unos 220 Hz y pasa-bajos de 3.200 a 3.800 Hz', por('highpass').join() === String(UI.graves) && por('lowpass').join() === String(UI.agudos) && Math.abs(UI.graves - 220) <= 20 && UI.agudos >= 3200 && UI.agudos <= 3800, `${por('highpass')} · ${por('lowpass')}`);
+es('la interfaz suena seca: nada de eco ni resonancia en su camino', !pasa.some((x) => x.deEco) && cuenta.ecos === 0);
+es('y también pasa por el limitador y el techo', pasa.includes(cuenta.limitador) && pasa.includes(cuenta.techo));
+s.callar(); pasar(400);
+es('al callar, la interfaz también se corta', !recorre(cuenta.ganancias[0]).has(cuenta.limitador));
+// la gota del laboratorio no se confunde con un botón: deja el agua vibrando y salpica
 for (const x of [0, 0.5, 1]) {
   pasar(3000); cuenta.fuentes.length = 0; s.tocar('gota', { x });
-  const g = cuenta.fuentes.map((f) => f.frequency.ev.map((e) => e[1])), partes = new Set(cuenta.fuentes.map((f) => f.ini.toFixed(3)));
-  es(`la gota (x=${x}) se distingue de la interfaz`, g[0][1] > 700 && g[0][1] / g[0][0] > 1.7 && g[0][1] / g[0][0] < 2.5 && partes.size === 2 && !GOLPES.gota.onda, JSON.stringify(g));
+  const g = cuenta.fuentes, dura = Math.max(...g.map((f) => f.para)) - ctx.currentTime, partes = new Set(g.map((f) => f.ini.toFixed(3)));
+  es(`la gota (x=${x}) se distingue de la interfaz: dura bastante más, vibra y salpica`, dura > 0.25 && partes.size === 3 && GOLPES.gota.sala > 0 && !GOLPES.gota.ui, `${dura} · ${partes.size}`);
 }
 es('entre 20 y 25 golpes, más las capas que duran', Object.keys(GOLPES).length >= 20 && Object.keys(GOLPES).length <= 25 && Object.keys(CAPAS).length === 6, `${Object.keys(GOLPES).length}`);
 
 /* ---------- 5 · espera entre iguales y tope de voces ---------- */
 pasar(3000);
 let sonaron = 0;
-const tonos = () => cuenta.fuentes.splice(0).filter((_, i) => i % 3 === 0).map((f) => f.frequency.ev.map((e) => e[1])); // [parte, llega]
+const tonos = () => cuenta.fuentes.splice(0).map((f) => f.frequency.ev.map((e) => e[1])); // [parte, llega]
 cuenta.fuentes.length = 0; let antesN = s.estado().sonados;
 for (let i = 0; i <= 100; i++) { s.deslizador(i / 100); pasar(5); }
 pasar(200); sonaron = s.estado().sonados - antesN;
 let linea = tonos();
 es('un deslizador que se mueve 100 veces en medio segundo hace unas pocas burbujas', sonaron >= 4 && sonaron <= 6, `${sonaron}`);
-es('subiendo el valor, cada burbuja es más aguda que la anterior y sube', linea.length === sonaron && linea.every(([a, b], i) => b > a && (!i || b > linea[i - 1][1] * 1.02)), JSON.stringify(linea));
-es('va de unos 300 Hz en 0 a unos 620 Hz en 1, y la última es la del valor en que quedó', Math.abs(linea[0][1] - 300) < 1 && Math.abs(linea.at(-1)[1] - 620) < 1 && Math.abs(tonoDeslizador(0) - 300) < 1e-9 && Math.abs(tonoDeslizador(1) - 620) < 1e-9);
+es('subiendo el valor, cada cuenta es más aguda que la anterior', linea.length === sonaron && linea.every(([a], i) => !i || a > linea[i - 1][0] * 1.02), JSON.stringify(linea));
+es('va de unos 420 Hz en 0 a unos 780 Hz en 1, y la última es la del valor en que quedó', Math.abs(linea[0][0] - 420) < 1 && Math.abs(linea.at(-1)[0] - 780) < 1 && Math.abs(tonoDeslizador(0) - 420) < 1e-9 && Math.abs(tonoDeslizador(1) - 780) < 1e-9);
 for (let i = 100; i >= 0; i--) { s.deslizador(i / 100); pasar(5); }
 pasar(200); linea = tonos();
-es('bajando el valor, el tono baja', linea.length >= 4 && linea.every(([a, b], i) => b < a && (!i || b < linea[i - 1][1])), JSON.stringify(linea));
+es('bajando el valor, el tono baja', linea.length >= 4 && linea.every(([a], i) => !i || a < linea[i - 1][0]), JSON.stringify(linea));
 pasar(1000); antesN = s.estado().sonados;
 for (let i = 0; i < 40; i++) { s.deslizador(0.005 * (i % 2)); pasar(50); }
 es('si el valor casi no cambia, no suena', s.estado().sonados === antesN);

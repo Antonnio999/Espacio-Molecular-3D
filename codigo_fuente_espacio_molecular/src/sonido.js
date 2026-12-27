@@ -3,8 +3,8 @@
 //   sonido.mantener('turbina', 0.6)      una capa que dura mientras se la siga pidiendo en cada cuadro
 //   sonido.callar()                      silencio: los golpes en 80 ms y los ambientes en 300 (cambio de sección, pestaña oculta, botón apagado)
 //   sonido.deslizador(0.3)               una burbujita que sigue el valor de un deslizador (de 0 a 1)
-// Carácter: burbujas y notas redondas; la interfaz, además, con un aire de agua calma (la receta onda() y un micro-eco). Los golpes son solo tonos puros: la mesa no tiene con qué hacer ruido. Todo pasa por dos
-// filtros —sin graves que retumben ni agudos filosos— y nada empieza de golpe.
+// Carácter: burbujas y notas redondas, sin nada de ruido en los golpes. La interfaz va aparte: es un «blup» hueco hecho con la boca,
+// cortísimo y seco (la receta blup()), que sale por su propio camino, más claro y sin eco. El resto pasa por dos filtros más cerrados.
 // Seguridad:
 //   - Parte apagado. Se recuerda la elección. El audio se abre recién con un gesto de la persona, como exige el navegador.
 //   - Sin Web Audio (Node) o bloqueado (pruebas), todo responde false y nada falla.
@@ -16,17 +16,15 @@ import { GOLPES, CAPAS } from './sonido_paleta.js';
 export const VOLUMEN = 0.22, TOPE_VOCES = 6, TOPE_CAPAS = 3;
 export const FUNDIDO = 0.08, FUNDIDO_CAPA = 0.3; // segundos en apagarse: un golpe suelto y un ambiente
 export const GRAVES = 140, AGUDOS = 2200;        // Hz: bajo el primero no queda retumbo; sobre el segundo todo se va opacando
-export const ATAQUE = 0.006;                     // segundos: lo mínimo que demora en aparecer cualquier sonido
+export const ATAQUE = 0.006;                     // segundos: lo mínimo que demora en aparecer un golpe
+// El camino de la interfaz: más claro que el resto, sin graves, y un ataque ágil (lo justo para que no haga «tic»)
+export const UI = { graves: 220, agudos: 3500, ataque: 0.003 };
 const VIDA = 0.3;       // segundos que dura una capa si nadie la vuelve a pedir
 const RENUEVA = 90;     // milisegundos entre dos avisos al hilo de audio por la misma capa
 const DORMIR = 20000;   // sin sonar nada, el audio se duerme y no gasta
 const AJUSTE = 1.32;    // después del limitador, para que un sonido suelto quede en su volumen
 export const TECHO = 0.36, CODO = 0.24; // lo máximo que sale (de 0 a 1). Bajo el codo, el sonido pasa intacto; sobre él se va aplanando suave
 const CASI = 0.015;      // un deslizador que se movió menos que esto (de 0 a 1) no suena
-const SIGUE = 600;       // milisegundos en que dos movimientos del deslizador se oyen como una misma línea
-// El micro-eco de la interfaz: dos repeticiones (segundos y cuánto se oye cada una; juntas, un 15 %), lo poco que vuelve a empezar y su filtro (Hz)
-export const ECO = { en: [0.056, 0.088], mezcla: [0.13, 0.08], vuelve: 0.18, opaco: 1400 };
-export const Q_ONDA = 2.4;   // resonancia (en dB) del filtro que abre y cierra con cada sonido de la interfaz
 const CLAVE = 'sonido';
 
 // La elección se guarda igual que el resto de la app (almacen.js), pero sin importarla: así el motor anda solo en cualquier parte
@@ -83,17 +81,14 @@ function crearMesa(ctx, ruidos, salida, inicio) {
       if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t0 + baja);
       o.connect(g); echar(o, t0, t1);
     },
-    // la burbuja de la interfaz: un tono puro con dos armónicos muy tenues, y un filtro que se abre al aparecer y se cierra al
-    // irse. Es lo que la vuelve líquida sin que parezca una gota de verdad
-    onda({ f, hasta, dura = 0.07, nivel = 0.4, ataque = 0.011, cae = 0.1, en = 0 }) {
-      const k = ctx.createBiquadFilter(), { g, t0, t1 } = sobre(nivel, ataque, cae, en), alto = Math.max(f, hasta);
-      k.type = 'lowpass'; k.Q.value = Q_ONDA; k.connect(g);
-      k.frequency.setValueAtTime(f * 1.15, t0); k.frequency.exponentialRampToValueAtTime(alto * 2.6, t0 + ataque + dura * 0.5); k.frequency.setTargetAtTime(hasta * 1.15, t0 + ataque + dura * 0.5, cae / 3);
-      for (const [n, cuanto] of [[1, 1], [2, 0.16], [3, 0.05]]) {
-        const o = ctx.createOscillator(), a = ctx.createGain(); a.gain.value = cuanto;
-        o.type = 'sine'; o.frequency.setValueAtTime(f * n, t0); o.frequency.exponentialRampToValueAtTime(hasta * n, t0 + dura);
-        o.connect(a); a.connect(k); echar(o, t0, t1);
-      }
+    // el «blup» de la interfaz: un solo tono puro que sube (o baja) rápido y desaparece. «sube» es lo que demora el tono en llegar y
+    // «dura» el sonido entero, de punta a punta: aparece en 3 ms, se sostiene un instante y cae parejo hasta el silencio
+    blup({ f, hasta, sube = 0.042, dura = 0.05, nivel = 0.4, en = 0 }) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t0 = base + en, lleno = t0 + UI.ataque, t1 = t0 + dura;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(nivel, lleno); g.gain.setValueAtTime(nivel, lleno + dura * 0.16);
+      g.gain.exponentialRampToValueAtTime(nivel * 0.016, t1 - 0.004); g.gain.linearRampToValueAtTime(0, t1);
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(hasta, t0 + sube);
+      o.connect(g); g.connect(salida); echar(o, t0, t1 + 0.002);
     },
     // — para las capas: fuentes que siguen andando —
     aire({ f, nivel, vaiven = null, corre = null }) { // un soplo: pasa por dos filtros muy redondos, sin silbido
@@ -119,9 +114,10 @@ function crearMesa(ctx, ruidos, salida, inicio) {
 
 export function crearSonido({ Contexto, ahora = () => performance.now(), poner = (f, ms) => setTimeout(f, ms), quitar = (id) => clearTimeout(id), guardado = LOCAL } = {}) {
   let activo = guardado.leer(CLAVE, false) === true; // apagado la primera vez
-  let ctx = null, ruidos = null, maestro = null, bus = null, aire = null, oculto = false, roto = false, siesta = null;
+  let ctx = null, ruidos = null, maestro = null, claro = null, oculto = false, roto = false, siesta = null;
   let mudo = false;               // mientras una escena se arma, sus pedidos no cuentan ni suenan
   let voces = [];                 // { nombre, peso, fin, salida, fuentes }
+  const buses = { ui: null, golpes: null, aire: null };
   const capas = new Map();        // nombre → { salida, fuentes, poner, ultimo, lleno, muere }
   const ultimos = new Map();      // nombre → cuándo sonó
   const pedidas = new Map();      // nombre de la capa → cuándo se pidió (para las pruebas, suene o no)
@@ -146,34 +142,26 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
       const limpio = [filtro('highpass', GRAVES, -3), filtro('highpass', GRAVES, -3), filtro('lowpass', AGUDOS, -5)]; // Q en dB: sin realce en la esquina
       const ajuste = ctx.createGain(); ajuste.gain.value = AJUSTE;
       const techo = ctx.createWaveShaper(); techo.curve = curvaTecho();
-      [...limpio, lim, ajuste, techo, ctx.destination].reduce((a, b) => (a.connect(b), b), maestro);
+      const enFila = (...l) => l.reduce((a, b) => (a.connect(b), b));
+      enFila(maestro, ...limpio, lim, ajuste, techo, ctx.destination);
+      claro = ctx.createGain(); claro.gain.value = VOLUMEN; enFila(claro, filtro('highpass', UI.graves, -3), filtro('lowpass', UI.agudos, -3), lim);
       return true;
     } catch (_) { ctx = null; roto = true; return false; }
   }
-  // Todo pasa por un «bus» —uno para los golpes y otro, de aire, para los ambientes—: para callar se baja ese bus y el
-  // siguiente sonido estrena otro, sin colas ni restos
-  function elBus(deAire) {
-    const ya = deAire ? aire : bus;
-    if (ya) return ya;
-    const entrada = ctx.createGain(), sala = ctx.createGain(), eco = ctx.createConvolver(), salida = ctx.createGain();
-    eco.buffer = ruidos.eco;
-    entrada.connect(salida); sala.connect(eco); eco.connect(salida); salida.connect(maestro);
-    const nuevo = { entrada, sala, salida, cerrar: () => salida.disconnect() };
-    if (!deAire) { // el micro-eco: tan juntas y opacas que se oyen como una cola suave, no como otro golpe
-      const onda = ctx.createGain(), opaco = ctx.createBiquadFilter(), vuelve = ctx.createGain(), [r1, r2] = [0, 1].map(() => ctx.createDelay(0.2)), [m1, m2] = [0, 1].map(() => ctx.createGain());
-      r1.delayTime.value = ECO.en[0]; r2.delayTime.value = ECO.en[1] - ECO.en[0]; m1.gain.value = ECO.mezcla[0]; m2.gain.value = ECO.mezcla[1]; vuelve.gain.value = ECO.vuelve;
-      opaco.type = 'lowpass'; opaco.frequency.value = ECO.opaco; opaco.Q.value = -3;
-      onda.connect(r1); r1.connect(opaco); opaco.connect(m1); m1.connect(salida); opaco.connect(r2); r2.connect(m2); m2.connect(salida); r2.connect(vuelve); vuelve.connect(r1);
-      nuevo.onda = onda; nuevo.cerrar = () => { vuelve.disconnect(); salida.disconnect(); };
-    }
-    if (deAire) aire = nuevo; else bus = nuevo;
+  // Todo pasa por un «bus» —interfaz, golpes y ambientes tienen cada uno el suyo—: para callar se baja ese bus y el siguiente
+  // sonido estrena otro, sin colas ni restos. El de la interfaz va directo, sin resonancia de pieza
+  function elBus(cual) {
+    if (buses[cual]) return buses[cual];
+    const salida = ctx.createGain(), nuevo = buses[cual] = { salida, entrada: salida, sala: null };
+    if (cual === 'ui') { salida.connect(claro); return nuevo; }
+    const sala = nuevo.sala = ctx.createGain(), eco = ctx.createConvolver();
+    eco.buffer = ruidos.eco; sala.connect(eco); eco.connect(salida); salida.connect(maestro);
     return nuevo;
   }
-  function salidaDe(nivel, sala, deAire = false, onda = 0) {
-    const b = elBus(deAire), g = ctx.createGain(), e = ctx.createGain();
-    g.gain.value = nivel; e.gain.value = sala;
-    g.connect(b.entrada); g.connect(e); e.connect(b.sala);
-    if (onda) { const m = ctx.createGain(); m.gain.value = onda; g.connect(m); m.connect(b.onda); }
+  function salidaDe(nivel, sala, cual) {
+    const b = elBus(cual), g = ctx.createGain();
+    g.gain.value = nivel; g.connect(b.entrada);
+    if (b.sala && sala) { const e = ctx.createGain(); e.gain.value = sala; g.connect(e); e.connect(b.sala); }
     return g;
   }
   const despierto = () => {
@@ -216,7 +204,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         if (!hacerLugar(R.peso)) return false;
         ultimos.set(nombre, ms);
         despierto();
-        const salida = salidaDe(R.nivel * calma * (op.nivel === undefined ? 1 : Math.min(1, Math.max(0, op.nivel))), R.sala, false, R.onda);
+        const salida = salidaDe(R.nivel * calma * (op.nivel === undefined ? 1 : Math.min(1, Math.max(0, op.nivel))), R.sala, R.ui ? 'ui' : 'golpes');
         const { mesa, fuentes, fin } = crearMesa(ctx, ruidos, salida, ctx.currentTime + 0.004);
         R.hacer(mesa, { ...op, v });
         voces.push({ nombre, peso: R.peso, fin: fin(), salida, fuentes });
@@ -234,9 +222,8 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         return false;
       }
       if (desliza.t !== null && Math.abs(x - desliza.t) < CASI) return false;
-      const de = ms - desliza.ms < SIGUE ? desliza.t : undefined; // si viene de recién, la nota parte desde el valor anterior
       desliza.t = x; desliza.ms = ms;
-      return api.tocar('deslizador', { x, de });
+      return api.tocar('deslizador', { x });
     },
     /** Una capa: se pide en cada cuadro mientras ocurre. nivel 0 a 1; x (0 a 1) cambia su carácter. Con nivel 0 se apaga */
     mantener(id, nivel = 1, x = nivel) {
@@ -252,7 +239,7 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         if (c && ms - c.ultimo < RENUEVA) return true;
         if (!c) {
           if (capas.size >= TOPE_CAPAS || !hacerLugar(9)) return false;
-          const salida = salidaDe(0, R.sala, true), hecha = crearMesa(ctx, ruidos, salida, t + 0.004);
+          const salida = salidaDe(0, R.sala, 'aire'), hecha = crearMesa(ctx, ruidos, salida, t + 0.004);
           c = { salida, hecha, fuentes: hecha.fijas, poner: R.hacer(hecha.mesa), lleno: t, muere: Infinity };
           capas.set(id, c);
         }
@@ -268,17 +255,17 @@ export function crearSonido({ Contexto, ahora = () => performance.now(), poner =
         return true;
       });
     },
-    /** Silencio: golpes y eco bajan en 80 ms; los ambientes, en 300, para que no se corten */
+    /** Silencio: interfaz, golpes y su resonancia bajan en 80 ms; los ambientes, en 300, para que no se corten */
     callar() {
-      const lista = [[bus, voces.flatMap((v) => v.fuentes), FUNDIDO], [aire, [...capas.values()].flatMap((c) => c.fuentes), FUNDIDO_CAPA]];
-      bus = aire = null; voces = []; capas.clear();
+      const lista = [[buses.ui, [], FUNDIDO], [buses.golpes, voces.flatMap((v) => v.fuentes), FUNDIDO], [buses.aire, [...capas.values()].flatMap((c) => c.fuentes), FUNDIDO_CAPA]];
+      buses.ui = buses.golpes = buses.aire = null; voces = []; capas.clear();
       if (desliza.cita !== null) { quitar(desliza.cita); desliza.cita = null; }
       if (!ctx) return;
       for (const [b, fuentes, seg] of lista) if (b) seguro(() => {
         const t = ctx.currentTime, g = b.salida.gain;
         g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + seg);
         parar(fuentes, t + seg + 0.02);
-        poner(() => seguro(b.cerrar), seg * 1000 + 120);
+        poner(() => seguro(() => b.salida.disconnect()), seg * 1000 + 120);
       });
     },
     /** Solo lo que dura (al pausar una animación): los golpes ya dados terminan solos */
