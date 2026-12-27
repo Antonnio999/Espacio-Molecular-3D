@@ -310,7 +310,9 @@ export function crearLetreros(app) {
       // un celular vertical es alto pero angosto: sus letreros se pueden agrandar lo mismo que en uno acostado (los símbolos de los
       // átomos y los números de la tabla no: se saldrían de su esfera o de su casilla)
       const altoTope = s.userData.letrero && W < ANGOSTA ? 0 : altoLibre;
-      lt.min = minimo; lt.max = MAX_PX * cuerpo * legible / ALTO_LEGIBLE * lineas; lt.agr = topeAgranda(natural / cuerpo / lineas, altoTope, sube ? agranda : AGRANDA) / cuerpo;
+      lt.min = minimo; lt.max = MAX_PX * cuerpo * legible / ALTO_LEGIBLE * lineas;
+      // agranda: tope propio de una pieza (las cifras de un gráfico, que con «Leer» abierto quedan lejos). El de los demás no cambia
+      lt.agr = Math.max(topeAgranda(natural / cuerpo / lineas, altoTope, sube ? agranda : AGRANDA), s.userData.agranda || 0) / cuerpo;
       lt.kMeta = factor(natural, lt.min, lt.max, lt.agr);
       lt.padre = natural / r.ppu / (s.scale.y / k); // con esto el tamaño se sigue ajustando en cada cuadro (ver aTamano)
       if (!s.userData.letrero) { // solo se agranda: no se corre, y se apaga nada más si algo macizo (o una cifra más cercana) lo tapa

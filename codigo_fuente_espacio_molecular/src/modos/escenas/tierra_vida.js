@@ -9,7 +9,7 @@ import { texto } from '../comun.js';
 import { pareja } from '../../personas.js';
 import { crearPaisaje, terreno, bloque, unir } from '../../paisaje.js';
 import { corteza, mar, cielo, pedestal, PEDESTAL, ANCHO as LARGO_PIEZA, FONDO, ALTO as ALTO_PIEZA } from './tierra_piezas.js';
-import { cierre, cajaDe, v3, esAlta, esBaja, porForma } from './taller.js';
+import { cierre, cajaDe, v3, esAlta, esBaja, altaLibre, porForma } from './taller.js';
 import { montar, atomo, enTramo } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
 import { ELEMENTOS_BARRA, COMPOSICION, valorBarra } from './atomos_datos.js';
@@ -25,6 +25,12 @@ const IDEA = {
   aire: 'El aire es sobre todo <b>N₂</b> y <b>O₂</b>. El carbono está como CO₂, en muy poca cantidad.',
 };
 export const cifraPct = (v) => (v === 0 ? '0 %' : v < 0.1 ? '<0,1 %' : `${v < 10 ? v.toFixed(1).replace('.', ',') : Math.round(v)} %`);
+// en un celular las cifras y el eje van sin el signo: lo dice el título («% en masa»), y así caben con letra de 12 px o más
+export const cifraCorta = (v) => cifraPct(v).replace(' %', '');
+// lo que se pueden agrandar las cifras y los rótulos de esta escena (lo normal es 1,9 veces): en un celular la cámara queda lejos, y con
+// «Leer» abierto, más. Los rótulos no pasan de lo que ya usa el Modo docente ahí
+const AGRANDA_CIFRA = 3.4, AGRANDA_ROTULO = 2.8;
+const CORRIDO = 0.5; // «Ser humano», en un celular acostado: así la letra grande del Modo docente cabe sin saltar sobre los átomos
 const BASE = -2.5, ALTO = 5.4, TOPE = 90, PASO = 2.2, ANCHO = 0.85, DESV = 0.5, ALTO_CIFRA = 0.42, PISO = 0.34, MARCAS = [0, 20, 40, 60, 80];
 const X_EJE = -10.3, NOMBRE_ELEMENTO = { O: 'Oxígeno', C: 'Carbono', H: 'Hidrógeno', N: 'Nitrógeno', Si: 'Silicio', Al: 'Aluminio', Fe: 'Hierro', Ca: 'Calcio' };
 export const alturaBarra = (v) => (v <= 0 ? 0.001 : Math.max(0.04, (v / TOPE) * ALTO));
@@ -93,8 +99,12 @@ function barras(K, padre, m, xs) {
   };
 }
 
+// una cifra del gráfico: no es un letrero que se corra, solo se agranda si queda chica
+const esCifra = (s) => { s.userData.letrero = false; s.userData.minPx = 23; s.userData.agranda = AGRANDA_CIFRA; return s; };
+
 export function escenaTierra(app, grupo) {
-  const DIR = [0, 0.12, 1], caja = () => (esAlta(app) ? cajaDe(-11.4, -4.9, 10.6, 18.2) : cajaDe(-15.3, -4.5, 15.5, 4.6)), tl = montar(app, grupo, caja(), DIR, 35);
+  let apretado = false; // celular acostado con «Leer» abierto (ver medirPantalla)
+  const DIR = [0, 0.12, 1], caja = () => (esAlta(app) ? cajaDe(-11.4, -4.9, 10.6, 18.2) : apretado ? cajaDe(-15.3, -6, 15.5, 6.1) : cajaDe(-15.3, -4.5, 15.5, 4.6)), tl = montar(app, grupo, caja(), DIR, 35);
   const K = crearPaisaje(app);
   const fin = cierre(app, 'vida/tierra', [
     { id: 'oxigeno', q: '¿Qué elemento es muy abundante en la corteza y también en el ser humano?', op: ['El oxígeno', 'El carbono', 'El silicio'], ok: 0,
@@ -115,8 +125,7 @@ export function escenaTierra(app, grupo) {
     if (m) guias.push({ geo: new THREE.BoxGeometry(10.2 - X_EJE, 0.015, 0.02), tono: '#FFFFFF', en: [(10.2 + X_EJE) / 2, y - BASE, -0.55] });
     // las marcas del eje no son letreros que se corran: quedan siempre junto a su línea (solo se agrandan si son muy chicas)
     const mk = rotulo(tl, `${m} %`, X_EJE - 0.12, y, { alto: 0.34, lado: 'der', z: 0 });
-    escribir(tl, mk, `${m} % `); mk.userData.letrero = false; mk.userData.minPx = 23; // con 15 quedaban en 9 px
-    marcas.push([mk, y - BASE]);
+    marcas.push([mk, y - BASE, m]);
   });
   tl.malla(tl.guardar(unir(guias)), matGuia, 0, 0, 0, eje);
   // las barras: el ser humano a la izquierda de cada pareja y lo que se compara a la derecha
@@ -126,10 +135,11 @@ export function escenaTierra(app, grupo) {
     const x = enX[i];
     if (el === 'otros') pies.push(rotulo(tl, 'otros', x, BASE - 0.75, { prio: 2 }));
     else { const at = atomo(el, 0.42); at.position.set(x, BASE - 0.75, 0.72); tl.raiz.add(at); pies.push(at); }
-    const cifra = (dx, color) => { const s = rotulo(tl, ' ', x + dx, 0, { alto: ALTO_CIFRA, prio: 2, z: ANCHO / 2 + 0.05, extra: { color: '#FFFFFF', fondo: color, borde: color } }); s.userData.letrero = false; s.userData.minPx = 23; return s; };
+    const cifra = (dx, color) => { const s = rotulo(tl, ' ', x + dx, 0, { alto: ALTO_CIFRA, prio: 2, z: ANCHO / 2 + 0.05, extra: { color: '#FFFFFF', fondo: color, borde: color } }); return esCifra(s); };
     return { el, x, cifras: [cifra(-DESV, COLOR.cuerpo), cifra(DESV, COLOR.corteza)], de: [0, 0], ahora: [0, 0] };
   });
   const titulo = rotulo(tl, ' ', 0, 4.05, { prio: 3 });
+  titulo.userData.agranda = AGRANDA_ROTULO; pies[pies.length - 1].userData.agranda = AGRANDA_CIFRA; // «otros»
 
   // a los lados: la persona y un trozo de lo que se compara, cada uno en su pedestal, con su nombre abajo
   let lugar = 'corteza';
@@ -137,6 +147,7 @@ export function escenaTierra(app, grupo) {
   for (const [k, color] of [['persona', COLOR.cuerpo], ['pieza', COLOR.corteza]]) {
     const g = lados[k] = new THREE.Group(); tl.raiz.add(g); const base = K.malla(pedestal(k === 'persona'), { padre: g }); base.rotation.y = k === 'pieza' ? GIRO : 0; pedestales.push(base);
     nombres[k] = rotulo(tl, ' ', 0, -0.95, { prio: 3, z: 1.6, padre: g, extra: { color: '#FFFFFF', fondo: color, borde: color } });
+    nombres[k].userData.agranda = AGRANDA_ROTULO;
   }
   escribir(tl, nombres.persona, 'Ser humano\n(barra izquierda)');
   const quien = pareja(K, { alto: 5.2 }); quien.g.position.y = PEDESTAL; lados.persona.add(quien.g);
@@ -153,9 +164,26 @@ export function escenaTierra(app, grupo) {
   const repartir = porForma(app, [[titulo, [0, 4.05], [0, 17.7]]], () => app.encuadrarLibre(caja(), v3(...DIR)), (v) => {
     alta = v; estira = v ? ESTIRA : 1; eje.scale.y = estira; marcas.forEach(([m, y]) => { m.position.y = BASE + y * estira; });
     for (const k in lados) lados[k].position.set(...LADO[k][v ? 1 : 0]);
-    for (const k in nombres) nombres[k].position.y = v ? -1.35 : -0.95;
-    pies.forEach((p) => { p.position.y = BASE - (v ? 1.1 : 0.75); if (!p.isSprite) p.scale.setScalar(v ? 0.6 : 0.42); });
+    apretado = false; for (const k in nombres) nombres[k].position.set(k === 'persona' && !v && esBaja(app) ? CORRIDO : 0, v ? -1.35 : -0.95, 1.6);
   }); repartir();
+
+  // celular: no caben dos cifras una al lado de la otra. Van una sobre otra y sin el signo, y los átomos de abajo crecen para que se
+  // lea su símbolo (con «Leer» abierto en vertical, más: ahí la cámara queda más lejos)
+  let juntas = null, radioPie = 0;
+  const ponerMarcas = () => marcas.forEach(([s, , m]) => { escribir(tl, s, juntas ? `${m} ` : `${m} % `); esCifra(s); }); // con 15 de mínimo quedaban en 9 px
+  const ponerCifras = () => columnas.forEach((c) => c.cifras.forEach((s, i) => { escribir(tl, s, (juntas ? cifraCorta : cifraPct)(valorBarra(i ? lugar : 'cuerpo', c.el))); esCifra(s); }));
+  const medirPantalla = () => {
+    const j = alta || esBaja(app), r = alta ? (altaLibre(app) ? 0.62 : 0.78) : j ? 0.6 : 0.42;
+    if (r !== radioPie) { radioPie = r; pies.forEach((p) => { p.position.y = BASE - (alta ? 0.5 + r : j ? 0.85 : 0.75); if (!p.isSprite) p.scale.setScalar(r); else p.position.x = enX[enX.length - 1] + (alta ? 0.5 : 0); }); }
+    if (j !== juntas) { juntas = j; ponerMarcas(); ponerCifras(); if (!alta) nombres.persona.position.x = j ? CORRIDO : 0; }
+    // acostado y con «Leer» abierto, los nombres quedan más anchos que su pedestal y caerían sobre los átomos de al lado: pasan bajo la
+    // fila de átomos (ahí el alto sobra), y el título sube para dejarle lugar a las cifras apiladas
+    const a = !alta && j && !!app.libreCfg && app.libreCfg.ancho < 620;
+    if (a !== apretado) {
+      apretado = a; app.cambiarEncuadre(caja());
+      if (!alta) { titulo.position.y = a ? 5.6 : 4.05; nombres.persona.position.set(a ? 1.3 : j ? CORRIDO : 0, a ? -2.5 : -0.95, 1.6); nombres.pieza.position.set(a ? -1.2 : 0, a ? -2.5 : -0.95, 1.6); }
+    }
+  };
 
   let t = 0, listo = false, ladoMarcas = 1;
   const idea = h('p', { class: 'ptxt', html: IDEA.corteza });
@@ -169,14 +197,14 @@ export function escenaTierra(app, grupo) {
   botonFigura(app, quien.quien(), (v) => { quien.poner(v); app.despertar(400); });
 
   function poner(v) {
-    lugar = v; t = 0; listo = false;
+    lugar = v; t = 0; listo = false; medirPantalla();
     columnas.forEach((c) => { c.de = [...c.ahora]; });
     mats.lugar.color.set(COLOR[v]);
     Object.entries(piezas).forEach(([k, g]) => { g.visible = k === v; });
     const extra = { color: '#FFFFFF', fondo: COLOR[v], borde: COLOR[v] };
     for (const s of [nombres.pieza, ...columnas.map((c) => c.cifras[1])]) { s.userData.extra = extra; s.userData.texto = null; }
     escribir(tl, nombres.pieza, `${NOMBRE[v]}\n(barra derecha)`);
-    columnas.forEach((c) => c.cifras.forEach((s, i) => { escribir(tl, s, cifraPct(valorBarra(i ? v : 'cuerpo', c.el))); s.userData.letrero = false; s.userData.minPx = 23; }));
+    ponerCifras();
     escribir(tl, titulo, `Ser humano y ${NOMBRE[v].toLowerCase()}: % en masa`);
     idea.innerHTML = IDEA[v];
     fin.decir(`El <b>ser humano</b> y ${{ corteza: 'la <b>corteza terrestre</b>', oceano: 'el <b>agua del océano</b>', aire: 'el <b>aire</b>' }[v]}: ¿qué elementos se repiten?`);
@@ -188,12 +216,12 @@ export function escenaTierra(app, grupo) {
 
   return {
     actualizar(dt) {
-      repartir();
+      repartir(); medirPantalla();
       // mirando desde atrás, las marcas del eje pasan al otro lado de su línea: siempre hacia afuera del gráfico
       const lado = app.camera.position.z < tl.raiz.position.z ? 0 : 1;
       if (lado !== ladoMarcas) { ladoMarcas = lado; marcas.forEach(([m]) => { m.center.x = lado; if (m.userData.lt) m.userData.lt.centro.x = lado; }); }
       t += Math.min(dt, 1 / 20);
-      const k = enTramo(t, 0, 0.9), juntas = alta || esBaja(app); // en un celular no caben una al lado de la otra
+      const k = enTramo(t, 0, 0.9);
       let alto = 0;
       const parejas = columnas.map((c, n) => {
         const metas = [valorBarra('cuerpo', c.el), valorBarra(lugar, c.el)];
