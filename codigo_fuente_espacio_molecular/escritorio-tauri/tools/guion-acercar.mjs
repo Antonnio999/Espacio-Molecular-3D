@@ -23,7 +23,7 @@ const NITIDEZ = `(()=>{ const a = __em3d, V = a.THREE.Vector3, p = new V(), q = 
   a.scene.traverseVisible((o) => {
     if (o.isSprite && o.userData.opt && o.material.opacity > 0.3) { o.getWorldPosition(q); if (!dentro(q)) return; o.getWorldScale(e); const prof = -p.copy(q).applyMatrix4(a.camera.matrixWorldInverse).z; r.letras++;
       const k = Math.hypot(o.matrixWorld.elements[4], o.matrixWorld.elements[5], o.matrixWorld.elements[6]) * F / prof / o.material.map.image.height; if (k > r.estira) { r.estira = k; r.texto = o.userData.dice; } }
-    else if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); bola(o.geometry, q.setFromMatrixPosition(M), M.getMaxScaleOnAxis()); } }
+    else if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { if (o.userData.cerca && o.userData.cerca.lista.includes(i)) continue; M.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld); bola(o.geometry, q.setFromMatrixPosition(M), M.getMaxScaleOnAxis()); } }
     else if (o.isMesh && !o.userData.molde) bola(o.geometry, o.getWorldPosition(q), o.getWorldScale(e).x); });
   return r; })()`;
 

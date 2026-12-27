@@ -6,7 +6,7 @@
 //   node tools/medir-alternada.mjs --base=… --tamanos=1920x1080,celular --vueltas=5 --solo=carbono,nitrogeno-p5
 //
 // celular: 390×844 a densidad 3, con dedo y el procesador 4 veces más lento. «-paneo» arrastra con el botón derecho en cada
-// cuadro; «-zoom» acerca hasta el tope y sigue acercando, alejando y corriendo la vista.
+// cuadro; «-zoom» acerca con la rueda y sigue acercando y alejando (sin botones apretados: con uno apretado la app ignora la rueda).
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -96,7 +96,7 @@ for (const T of TAMANOS) {
       if (mueve) {
         await js(`(()=>{ window.__dedo=null; __em3d.renderer.domElement.addEventListener('pointerdown', (e)=>{ window.__dedo=e.pointerId; }, { once:true, capture:true }); })()`);
         const [x, y] = [w * 0.5, h * 0.45];
-        if (cel) { if (mueve === 'paneo') continue; } // en el celular no hay botón derecho: solo el zoom
+        if (mueve === 'zoom') { if (!cel) await c.enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 }); } else if (cel) continue; // en el celular no hay botón derecho: solo el zoom
         else { await c.enviar('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 0 }); await c.enviar('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'right', buttons: 2, clickCount: 1 }); }
         await js(`(()=>{ const m=${MOVER}; for (let i=0;i<${mueve === 'zoom' ? 60 : 6};i++) { if ('${mueve}'==='zoom') __em3d.renderer.domElement.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:${x},clientY:${y},bubbles:true,cancelable:true})); else m('paneo',i); __paso(1); } })()`);
         await esperar(150);
@@ -104,7 +104,7 @@ for (const T of TAMANOS) {
       const m = await js(`(()=>{const a=__em3d, gl=a.renderer.getContext(), px=new Uint8Array(4), ms=[], mover=${mueve ? MOVER : 'null'}, r=a.renderer.info.render; let tri=0, ll=0; if(a.reposo) a.reposo.activo=false; const p0=a.camera.position.clone(), q0=a.controls ? a.controls.target.clone() : null; let corrio=0;
         for(let i=0;i<${CUADROS};i++){const t0=__real(); if(mover) mover('${mueve}',i); __paso(1); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); ms.push(__real()-t0); if(r.triangles>tri) tri=r.triangles; if(r.calls>ll) ll=r.calls; corrio=Math.max(corrio, a.camera.position.distanceTo(p0));}
         if(a.reposo) a.reposo.activo=true; ms.sort((x,y)=>x-y); return { ms:ms[ms.length>>1], p95:ms[Math.floor(ms.length*0.95)], tri, ll, corrio:+corrio.toFixed(2) };})()`);
-      if (mueve && !cel) await c.enviar('Input.dispatchMouseEvent', { type: 'mouseReleased', x: w * 0.5, y: h * 0.45, button: 'right', buttons: 0, clickCount: 1 });
+      if (mueve === 'paneo' && !cel) await c.enviar('Input.dispatchMouseEvent', { type: 'mouseReleased', x: w * 0.5, y: h * 0.45, button: 'right', buttons: 0, clickCount: 1 });
       if (!v && ver === 'nueva') await c.captura(path.join(SALIDA, `${nombre}_${T}.png`));
       ((D[nombre] ??= {})[ver] ??= []).push(m);
     }
