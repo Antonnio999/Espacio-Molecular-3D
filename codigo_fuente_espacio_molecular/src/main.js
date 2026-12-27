@@ -409,7 +409,7 @@ function irModo(id, sub) {
   const def = MODOS.find(m => m.id === id) || MODOS[0];
   if (def.subs && !def.subs.find(s => s.id === sub)) sub = def.subs[0].id;
   app.inmersiva = false; teclasInm.clear(); desactivarHotbar();
-  app.limitarGiro(null);
+  app.limitarGiro(null); app.letreros.solidos = null;
   app.clics = []; app.ganchos = {}; app.cierresAqui = []; // lo que usan los momentos: cada sección anota lo suyo al entrar
   if (app.modoActivo && app.modoId === def.id && app.modoActivo.cambiarSub) {
     app.subId = sub;

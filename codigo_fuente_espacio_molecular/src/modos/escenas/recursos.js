@@ -137,11 +137,7 @@ export function escenaRecursos(app, grupo) {
   });
   const contornos = new THREE.LineSegments(tl.guardar(new THREE.BufferGeometry().setFromPoints(lineas)), tl.guardar(new THREE.LineBasicMaterial({ color: '#7A6745' })));
   contornos.raycast = () => {}; tl.raiz.add(contornos);
-  const ref = tl.mat({ color: '#5B667A' });
-  [['Arica', -70.3, -18.5, 0], ['Santiago', -70.65, -33.45, 0.32]].forEach(([n, lon, lat, sube]) => { // Santiago sube un poco: deja pasar la flecha de El Teniente
-    const p = enMapa(lon, lat); tl.bola(0.05, ref, p.x, p.y, 0.1);
-    rotulo(tl, n, p.x - 0.3, p.y + sube, { prio: 1, lado: 'der' }).userData.ancla = v3(p.x, p.y, 0.1);
-  });
+  // el mapa no lleva ciudades fijas: señala y nombra solo las regiones y los lugares de donde sale el recurso elegido (dibujar())
   // rótulo de la región: uno solo, que aparece al pasar o tocar (no todos a la vez); queda arriba del punto para no tapar la marca
   const rotRegion = rotulo(tl, ' ', MX, 0, { prio: 4, z: 0.7, extra: { color: '#FFFFFF', fondo: '#8A5A2E', borde: '#8A5A2E' } });
   rotRegion.visible = false;

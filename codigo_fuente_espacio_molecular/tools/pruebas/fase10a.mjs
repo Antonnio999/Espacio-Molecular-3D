@@ -1,6 +1,6 @@
 // Fase 10A · pruebas puras: letreros con tope, reproductor que pausa al elegir paso, registro de efímeros.
 import assert from 'node:assert/strict';
-import { factorAlto, pisa, dentro, elegirHueco, tapado, masCercano, topeAgranda, decidirLugar, fueraDeVista, guiaHasta } from '../../src/letreros_calc.js';
+import { factorAlto, pisa, dentro, elegirHueco, tapado, tapaCaja, masCercano, topeAgranda, decidirLugar, fueraDeVista, guiaHasta } from '../../src/letreros_calc.js';
 import { irPaso, estado, avanzar, total } from '../../src/reproductor_calc.js';
 import { crearEfimeros } from '../../src/efimeros.js';
 import { limitesTramo } from '../../src/momentos_calc.js';
@@ -117,6 +117,14 @@ const esf = [{ x: 200, y: 200, r: 40, prof: 5 }];
 ok(tapado({ x: 210, y: 195 }, 8, esf), 'átomo delante tapa el rótulo');
 ok(!tapado({ x: 210, y: 195 }, 4, esf), 'átomo detrás no tapa');
 ok(!tapado({ x: 300, y: 195 }, 8, esf), 'fuera del disco no tapa');
+// lo macizo tapa los textos de atrás (E2.1): una barra de 1 × 3 × 1 parada en el origen y la cámara a 10 de distancia
+const b0 = { x: -0.5, y: 0, z: -0.5 }, b1 = { x: 0.5, y: 3, z: 0.5 }, de = (x, y, z) => ({ x, y, z });
+ok(tapaCaja(de(0, 1, 10), de(0, 1, -2), b0, b1), 'una cifra detrás de la barra queda tapada');
+ok(!tapaCaja(de(0, 1, 10), de(0, 1, 0.55), b0, b1), 'la cifra pegada a su cara de adelante se lee');
+ok(!tapaCaja(de(0, 1, 10), de(0, 3.4, 0), b0, b1), 'la cifra que va encima de la barra se lee');
+ok(!tapaCaja(de(0, 1, 10), de(2, 1, -2), b0, b1), 'la que va al lado se lee');
+ok(tapaCaja(de(10, 1, 0), de(-3, 1, 0), b0, b1) && !tapaCaja(de(10, 1, 0), de(3, 1, 0), b0, b1), 'mirando de lado: tapa a la de atrás y no a la de adelante');
+ok(!tapaCaja(de(0, 9, 10), de(0, 0.2, 9), b0, b1), 'lo que está antes de la barra nunca queda tapado');
 const pts = [{ id: 'O', x: 100, y: 100, r: 30, prof: 5 }, { id: 'H', x: 140, y: 100, r: 8, prof: 6 }];
 ok(masCercano(pts, 150, 104) === 'H', 'un H chico se toca con tolerancia');
 ok(masCercano(pts, 110, 100) === 'O', 'gana el más cercano a la cámara');

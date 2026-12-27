@@ -103,6 +103,20 @@ export function tapado(c, prof, esferas, margen = 0.02) {
   return esferas.some((e) => e.prof < prof * (1 - margen) && Math.hypot(c.x - e.x, c.y - e.y) < e.r * 0.92);
 }
 
+// ¿Una caja maciza (una barra, un pedestal) tapa el punto p visto desde o? Todo en los ejes de la caja: puntos {x, y, z} y sus
+// esquinas min y max. Solo cuenta lo que está ANTES del punto: lo que queda detrás de él, o lo que apenas lo toca, no lo tapa.
+export function tapaCaja(o, p, min, max, holgura = 0.004) {
+  let entra = 0, sale = 1 - holgura;
+  for (const k of ['x', 'y', 'z']) {
+    const d = p[k] - o[k];
+    if (Math.abs(d) < 1e-9) { if (o[k] <= min[k] || o[k] >= max[k]) return false; continue; }
+    const a = (min[k] - o[k]) / d, b = (max[k] - o[k]) / d;
+    entra = Math.max(entra, Math.min(a, b)); sale = Math.min(sale, Math.max(a, b));
+    if (entra >= sale) return false;
+  }
+  return true;
+}
+
 // Toque con tolerancia: el punto proyectado más cercano al puntero dentro de tolPx; si hay varios, el más cercano a la cámara.
 // puntos: [{ id, x, y, r, prof }] (r = radio en pantalla). Devuelve el id o null. Sirve para los H chicos de C, H, O y N.
 export function masCercano(puntos, x, y, tolPx = 18) {

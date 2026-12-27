@@ -132,6 +132,7 @@ function proust(app, fin) {
       });
       return { polvo, barra };
     });
+    app.letreros.solidos = piezas.flatMap((p) => p.barra.map((x) => x.b)); // de lado, una columna tapa los porcentajes de la otra
     tl.cartel('Carbonato de cobre (CuCO₃)', 0.5, 0, 3.3, 0);
     const razon = tl.cartel('Cobre : carbono : oxígeno = 5,3 : 1 : 4', 0.48, 0, -4.8, 0, { color: '#0F5132', fondo: '#E7F7EC', borde: '#9FD3B0' });
 

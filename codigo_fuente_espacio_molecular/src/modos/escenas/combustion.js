@@ -246,9 +246,10 @@ function calefactor(app, fin) {
     const luz = tl.mat({ color: '#2E8B57', emissive: new THREE.Color('#2E8B57'), emissiveIntensity: 0.8 });
     tl.bola(0.11, luz, 1.9, 2.1, -1.02);
     const detT = tl.cartel('Detector de CO', 0.44, 1.9, 2.75, -0.8);
+    const macizas = []; app.letreros.solidos = macizas; // de lado, una barra tapa la cifra de la otra
     const barra = (x, color, rot) => {
       tl.malla(tl.guardar(cajita(0.66, 4.08, 0.2, 0.08)), tl.mat({ color: '#C3CBD8' }), x, -0.6, -0.1);
-      const lleno = tl.caja(0.54, 1, 0.3, tl.mat({ color }), x, -0.6, 0);
+      const lleno = tl.caja(0.54, 1, 0.3, tl.mat({ color }), x, -0.6, 0); macizas.push(lleno);
       tl.cartel(rot, 0.42, x, -3.3, 0.4);
       return { poner: (v) => { lleno.scale.y = Math.max(0.02, 4 * v); lleno.position.y = -2.6 + 2 * v; }, valor: tl.cartel(' ', 0.4, x, 1.85, 0.4) };
     };

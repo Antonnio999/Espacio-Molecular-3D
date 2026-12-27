@@ -43,7 +43,7 @@ if (HTML) {
   PUERTO = 9231;
   // sin ventana, perfil aparte (dentro de verificacion\.datos-medicion), con la tarjeta de video
   hijo = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${DATOS}`, `--window-size=${ANCHO},${ALTO}`,
-    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars',
+    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars',
     pathToFileURL(HTML).href], { stdio: 'ignore' });
 } else {
   PUERTO = 9223;

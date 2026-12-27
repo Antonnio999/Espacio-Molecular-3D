@@ -57,7 +57,8 @@ export function escenaFormula(app, grupo) {
   /* ---------- el bloque de la muestra ---------- */
   const plato = tl.mat({ color: '#5B667A', metalness: 0.4, roughness: 0.35 });
   tl.caja(1.7, 0.16, 1.2, plato, X_BLOQUE, PISO - 0.1, 0);
-  const franjas = [0, 1, 2].map(() => { const m = tl.mat({ color: '#888888', roughness: 0.5 }); const o = tl.caja(1.1, 1, 0.85, m, X_BLOQUE, PISO, 0); return { o, m }; });
+  const macizas = []; app.letreros.solidos = macizas; // desde atrás, el bloque tapa las cifras
+  const franjas = [0, 1, 2].map(() => { const m = tl.mat({ color: '#888888', roughness: 0.5 }); const o = tl.caja(1.1, 1, 0.85, m, X_BLOQUE, PISO, 0); macizas.push(o); return { o, m }; });
   const lFranja = [0, 1, 2].map(() => rotulo(tl, ' ', X_BLOQUE + 0.8, 0, { z: 0.6, lado: 'izq', prio: 2 }));
   const lBloque = rotulo(tl, ' ', X_BLOQUE, PISO - 0.65, { prio: 2 });
   // combustión: muestra que arde y los dos productos que se pesan

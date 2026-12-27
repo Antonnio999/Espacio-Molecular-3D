@@ -192,6 +192,7 @@ function enGramos(app, fin) {
         abajo: rotulo(tl, ' \n ', XS[f], BASE - 0.75, { prio: 2, alto: 0.96 }),
       };
     }
+    app.letreros.solidos = Object.values(columnas).map((c) => c.queda); // de lado, una columna tapa las cifras de la otra
     rotulo(tl, '¿Para cuántas veces alcanza?', 0, 2.85, { prio: 2, extra: COLOR_FUERTE });
     const lRes = rotulo(tl, ' ', 0, -3.1, { prio: 2 });
 

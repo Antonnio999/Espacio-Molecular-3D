@@ -35,6 +35,7 @@ export function escenaMatriz(app, grupo) {
     clics.agregar(g, { nombre: m.n, punto: null, alClic: () => elegir(m.id) });
     return { m, mat, b, valor, nombre, alto };
   });
+  app.letreros.solidos = () => barras.filter((o) => o.mat.opacity > 0.5).map((o) => o.b); // de lado, cada barra tapa las cifras de las de atrás
   // los nombres de la segunda fila llevan una línea fina hasta su barra
   barras.forEach((o, i) => { if (i % 2) o.nombre.userData.ancla = v3(x(i), BASE - 0.2, 0.55); });
   const marco = tl.toro(0.82, 0.07, tl.mat({ color: '#F59E0B', emissive: new THREE.Color('#7A4A00') }), 0, BASE + 0.05, 0.1);

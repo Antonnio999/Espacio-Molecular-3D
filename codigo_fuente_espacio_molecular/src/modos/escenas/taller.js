@@ -133,6 +133,7 @@ export function conPartes(app, grupo, partes, { titulo = 'Experimento', antes = 
   function quitar() {
     if (!act) return;
     if (act.salir) act.salir();
+    app.letreros.solidos = null; // cada parte dice cuáles de sus piezas tapan textos
     liberarGrupo(app, sub); tl.salir(); act = null;
   }
   function encuadrar() { if (act) app.encuadrarLibre(act.caja ? act.caja() : new THREE.Box3().setFromObject(sub), act.dir || v3(0, 0.15, 1)); }

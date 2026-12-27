@@ -168,7 +168,7 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   const nav = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((r) => fs.existsSync(r));
   if (!nav) { console.error('No se encontró Microsoft Edge'); process.exit(2); }
   const edge = spawn(nav, ['--headless=new', `--remote-debugging-port=${puerto}`, `--user-data-dir=${PERFIL}`, '--window-size=1920,1080',
-    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+    '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 
   let c = null, cerrando = false;
   // se cierra el navegador entero (con sus procesos hijos) y se borra el perfil de prueba

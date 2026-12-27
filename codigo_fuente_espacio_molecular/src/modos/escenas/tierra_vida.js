@@ -8,7 +8,7 @@ import { h, segmentado } from '../../ui.js';
 import { texto } from '../comun.js';
 import { pareja, PERSONAS } from '../../personas.js';
 import { crearPaisaje, terreno, bloque, unir } from '../../paisaje.js';
-import { corteza, mar, cielo, pedestal, PEDESTAL } from './tierra_piezas.js';
+import { corteza, mar, cielo, pedestal, PEDESTAL, ANCHO as LARGO_PIEZA, FONDO, ALTO as ALTO_PIEZA } from './tierra_piezas.js';
 import { cierre, cajaDe, v3, esAlta, esBaja, porForma } from './taller.js';
 import { montar, atomo, enTramo } from './reac_comun.js';
 import { rotulo, escribir } from './estequio_comun.js';
@@ -53,9 +53,11 @@ function barras(K, padre, m, xs) {
   const una = bloque(ANCHO, 1, ANCHO, 0.05), n = una.attributes.position.count, y0 = Array.from({ length: n }, (_, i) => una.attributes.position.getY(i));
   const o = K.malla(unir(xs.map((x) => ({ geo: una.clone(), tono: '#FFFFFF', en: [x, 0, 0] }))), { en: [0, BASE, 0], material: m, padre }), P = o.geometry.attributes.position, altos = xs.map(() => null);
   una.dispose();
+  const cajas = xs.map((x) => ({ en: o, caja: new THREE.Box3(new THREE.Vector3(x - ANCHO / 2, 0, -ANCHO / 2), new THREE.Vector3(x + ANCHO / 2, 0, ANCHO / 2)) }));
   return {
-    malla: o,
+    malla: o, cajas, // cajas: lo que cada barra tapa de lo que le queda detrás (letreros.js)
     subir(i, alto) {
+      cajas[i].caja.max.y = alto;
       if (altos[i] !== null && Math.abs(alto - altos[i]) < 1e-4) return;
       altos[i] = alto; const k = Math.min(1, alto / 0.16);
       y0.forEach((v, j) => P.setY(i * n + j, v > 0 ? alto - (0.5 - v) * k : (0.5 + v) * k));
@@ -103,9 +105,10 @@ export function escenaTierra(app, grupo) {
   const titulo = rotulo(tl, ' ', 0, 4.05, { prio: 3 });
 
   // a los lados: la persona y un trozo de lo que se compara, cada uno en su pedestal, con su nombre abajo
-  const lados = {}, nombres = {}, GIRO = -0.32;
+  let lugar = 'corteza';
+  const lados = {}, nombres = {}, pedestales = [], GIRO = -0.32;
   for (const [k, color] of [['persona', COLOR.cuerpo], ['pieza', COLOR.corteza]]) {
-    const g = lados[k] = new THREE.Group(); tl.raiz.add(g); K.malla(pedestal(k === 'persona'), { padre: g }).rotation.y = k === 'pieza' ? GIRO : 0;
+    const g = lados[k] = new THREE.Group(); tl.raiz.add(g); const base = K.malla(pedestal(k === 'persona'), { padre: g }); base.rotation.y = k === 'pieza' ? GIRO : 0; pedestales.push(base);
     nombres[k] = rotulo(tl, ' ', 0, -0.95, { prio: 3, z: 1.6, padre: g, extra: { color: '#FFFFFF', fondo: color, borde: color } });
   }
   escribir(tl, nombres.persona, 'Ser humano\n(barra izquierda)');
@@ -113,6 +116,10 @@ export function escenaTierra(app, grupo) {
   const piezas = { corteza: new THREE.Group(), oceano: mar(K).g, aire: cielo(K).g }; K.malla(corteza(), { padre: piezas.corteza });
   for (const g of Object.values(piezas)) { g.position.y = PEDESTAL; g.rotation.y = GIRO; g.visible = false; lados.pieza.add(g); }
   lados.persona.rotation.y = 0.12;
+  // barras, pedestales, persona y trozo de planeta son macizos: mirando de lado o desde atrás tapan las cifras y los nombres de atrás
+  const cajaPieza = { en: piezas.corteza, caja: new THREE.Box3(v3(-LARGO_PIEZA / 2, 0, -FONDO / 2), v3(LARGO_PIEZA / 2, ALTO_PIEZA, FONDO / 2)) };
+  const macizos = [...dosBarras.flatMap((b) => b.cajas), ...pedestales, quien.g, cajaPieza];
+  app.letreros.solidos = () => { cajaPieza.en = piezas[lugar]; return macizos; };
 
   // en un celular vertical los pedestales suben y el gráfico queda abajo, con todo el ancho para sus cifras
   let alta = false, estira = 1;
@@ -123,7 +130,7 @@ export function escenaTierra(app, grupo) {
     pies.forEach((p) => { p.position.y = BASE - (v ? 1.1 : 0.75); if (!p.isSprite) p.scale.setScalar(v ? 0.6 : 0.42); });
   }); repartir();
 
-  let lugar = 'corteza', t = 0, listo = false;
+  let t = 0, listo = false, ladoMarcas = 1;
   const idea = h('p', { class: 'ptxt', html: IDEA.corteza });
   app.panel.append(
     texto('¿De qué elementos están hechos el planeta y nuestro cuerpo? Porcentaje <b>en masa</b>: de cada 100 g, cuántos son de ese elemento.'),
@@ -154,6 +161,9 @@ export function escenaTierra(app, grupo) {
   return {
     actualizar(dt) {
       repartir();
+      // mirando desde atrás, las marcas del eje pasan al otro lado de su línea: siempre hacia afuera del gráfico
+      const lado = app.camera.position.z < tl.raiz.position.z ? 0 : 1;
+      if (lado !== ladoMarcas) { ladoMarcas = lado; marcas.forEach(([m]) => { m.center.x = lado; if (m.userData.lt) m.userData.lt.centro.x = lado; }); }
       t += Math.min(dt, 1 / 20);
       const k = enTramo(t, 0, 0.9), juntas = alta || esBaja(app); // en un celular no caben una al lado de la otra
       columnas.forEach((c, n) => {

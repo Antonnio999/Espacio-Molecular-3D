@@ -83,7 +83,7 @@ if (await fetch(`http://127.0.0.1:${PUERTO}/json/version`).then(() => true, () =
   process.exit(2);
 }
 const edge = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${PERFIL}`, '--window-size=1920,1080',
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 
 /* ---------- cierre: no queda ningún navegador sin ventana ni servidor abierto ---------- */
 let navegador = null, cerrando = false;

@@ -77,7 +77,7 @@ const nav = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
 if (!nav) { console.error('No encontré Edge'); process.exit(2); }
 const PUERTO = 9234;
 const hijo = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${path.join(trabajo, 'perfil')}`, '--window-size=400,400',
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', '--force-color-profile=srgb', pathToFileURL(pagina).href], { stdio: 'ignore' });
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--force-color-profile=srgb', pathToFileURL(pagina).href], { stdio: 'ignore' });
 let c = null;
 try {
   let ws = null;

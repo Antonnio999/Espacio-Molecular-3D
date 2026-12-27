@@ -46,7 +46,7 @@ fs.mkdirSync(trabajo, { recursive: true });
 
 const PUERTO = 9236, ANCHO = 1940;
 const hijo = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${path.join(trabajo, 'perfil')}`, '--no-first-run',
-  '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', '--force-color-profile=srgb', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
+  '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--force-color-profile=srgb', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
 let c = null;
 try {
   let ws = null;

@@ -185,6 +185,7 @@ function barras(app, d) {
   const base = propia(new THREE.BoxGeometry(d.items.length * 2.2 + 1, 0.12, 2.6), matColor('#E6EBF2'));
   base.position.y = -0.06;
   grupo.add(base);
+  const macizos = app.letreros.solidos = []; // de lado, cada columna tapa los porcentajes de las de atrás
   d.items.forEach(([s, pct], i) => {
     const x = (i - (d.items.length - 1) / 2) * 2.2;
     const alto = pct * 0.2;
@@ -194,7 +195,7 @@ function barras(app, d) {
     const r = radioVis('O') * 1.1; /* todas iguales: lo que se compara es la altura */ at.scale.setScalar(r); at.position.set(x, alto + r, 0);
     const et = spriteTexto(`${s} · ${num(pct, 1)} %`, 0.5, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
     et.position.set(x, alto + 2 * r + 0.55, 0);
-    grupo.add(col, at, et);
+    grupo.add(col, at, et); macizos.push(col, at);
   });
 }
 

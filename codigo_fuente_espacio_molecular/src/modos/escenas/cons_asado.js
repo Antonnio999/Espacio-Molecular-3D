@@ -54,6 +54,7 @@ export function escenaAsado(app, grupo) {
   const antes = [barra(X_ANTES, COLORES.carbon), barra(X_ANTES, COLORES.o2)];
   const ahora = [barra(X_AHORA, COLORES.ceniza), barra(X_AHORA, COLORES.carbon), barra(X_AHORA, COLORES.co2), barra(X_AHORA, COLORES.o2)];
   tl.malla(tl.guardar(juntar([X_ANTES, X_AHORA].map((x) => [cajita(1.8, 0.14, 1.2, 0.05), [x, PISO - 0.09, 0]]))), reja);
+  app.letreros.solidos = [...antes, ...ahora]; // de lado, una columna tapa las cifras de la otra
   const lAntes = rotulo(tl, ' ', X_ANTES, PISO - 0.75, { prio: 3, alto: 0.96 });
   const lAhora = rotulo(tl, ' ', X_AHORA, PISO - 0.75, { prio: 3, alto: 0.96 });
   const etq = (x, lado) => rotulo(tl, ' ', x, 0, { z: 0.55, lado, prio: 1 });

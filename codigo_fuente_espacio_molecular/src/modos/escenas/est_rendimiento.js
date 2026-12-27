@@ -62,6 +62,7 @@ export function escenaRendimiento(app, grupo) {
   // columnas finales: teórico y pesado (1 g = 1 unidad de alto)
   const barraT = tl.caja(1, 1, 1, tl.mat({ color: '#8A93A3', roughness: 0.5 }), X_BARRA[0], PISO, 0);
   const barraP = tl.caja(1, 1, 1, tl.mat({ color: '#C8754A', metalness: 0.4, roughness: 0.4 }), X_BARRA[1], PISO, 0);
+  app.letreros.solidos = [barraT, barraP]; // de lado, una columna tapa los textos de la otra
   const lT = rotulo(tl, `Teórico\n${cifra(teorico)} g`, X_BARRA[0], PISO - 0.75, { prio: 2, alto: 0.96 });
   const lP = rotulo(tl, 'Pesado\n? g', X_BARRA[1], PISO - 0.75, { prio: 2, alto: 0.96 });
   rotulo(tl, 'Balanza', X_BAL, PISO - 0.65);

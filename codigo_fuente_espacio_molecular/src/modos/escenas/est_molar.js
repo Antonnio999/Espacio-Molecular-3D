@@ -117,6 +117,7 @@ export function escenaMolar(app, grupo) {
     bloques.push({ s, d, alto, abajo, cuerpo, mat, l, k: 0 });
     colocarRotulos();
   }
+  app.letreros.solidos = () => bloques.map((b) => b.cuerpo); // desde atrás, la columna tapa sus cifras
   // los rótulos quedan a 0,6 o más uno del otro, sin salirse por arriba
   function colocarRotulos() {
     const ys = bloques.map((b) => b.abajo + b.alto / 2);

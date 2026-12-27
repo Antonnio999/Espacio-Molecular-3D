@@ -38,7 +38,7 @@ if (HTML) {
   if (!nav) { console.error('No encontré el navegador'); process.exit(2); }
   PUERTO = 9232;
   hijo = spawn(nav, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${DATOS}`, '--window-size=1920,1080', '--no-first-run',
-    '--no-default-browser-check', '--disable-extensions', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', pathToFileURL(HTML).href], { stdio: 'ignore' });
+    '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--ignore-gpu-blocklist', '--enable-gpu', '--hide-scrollbars', pathToFileURL(HTML).href], { stdio: 'ignore' });
 } else {
   PUERTO = 9223;
   hijo = spawn(EXE, [], { stdio: 'ignore', env: { ...process.env, EM3D_DATOS: DATOS, EM3D_WEB: 'http://127.0.0.1:9/', EM3D_PUERTO_DEPURACION: String(PUERTO), EM3D_SIN_OCLUSION: 'CalculateNativeWinOcclusion' } });
