@@ -164,6 +164,28 @@ export async function correr(h) {
       await foto(`leer-${s}`);
     }
   }
-  const TAREAS = { leer, antes, tablas, base, octeto, enlaces, armar };
+  // «Arma la tabla» de verdad: una ronda completa tocando los casilleros, un error a propósito, la pista y «Otra ronda»
+  async function tabla() {
+    const G = '__em3d.extra.armarTabla', nota = () => ex(`${G}.nota()`);
+    await entrar('tabla-armar', 1000); await h.clic('.tb-cab .btn', 'Empezar de nuevo', { pausa: 500 });
+    const n = await ex(`${G}.ronda()`), z0 = await ex(`${G}.carta()`);
+    const otra = await js(`(()=>[...document.querySelectorAll('.at-celda[data-z]:not(:disabled)')].map((c)=>+c.dataset.z).find((z)=>z!==${z0}))()`);
+    await h.clic(`.at-celda[data-z="${otra}"]`, '', { pausa: 400 });
+    comprobar(/^(Revise|El helio|Esa fila|Esa es)/.test(await nota()) && await ex(`${G}.carta()`) === z0, `un casillero equivocado explica por qué y no avanza: “${await nota()}”`);
+    await h.clic('.at-carta .btn', 'Pista', { pausa: 400 });
+    comprobar(await js(`document.querySelectorAll('.at-carta span').length > 0`), 'la pista aparece en la carta'); await sinSolapes('arma la tabla con pista');
+    for (let i = 0; i < n; i++) if (!(await h.clic(`.at-celda[data-z="${await ex(`${G}.carta()`)}"]`, '', { pausa: 260 }))) break;
+    comprobar(await ex(`${G}.puestos()`) === n && await ex(`${G}.carta()`) === null, `ronda completa con toques reales: ${await ex(`${G}.puestos()`)} de ${n} elementos en su lugar`);
+    await sinSolapes('arma la tabla, ronda completa'); await foto('armar-ronda');
+    await h.clic('.at-carta .btn', 'Otra ronda', { pausa: 500 });
+    comprobar(await ex(`${G}.carta()`) !== null, '«Otra ronda» trae una carta nueva');
+    await h.clic('#barra .segb', 'Como Mendeléiev', { pausa: 700 }); await sinSolapes('arma la tabla, como Mendeléiev'); await foto('armar-mendeleiev');
+    for (let i = 0; i < 5; i++) { const col = await js(`(()=>{const k=document.querySelector('.at-mano .jg-carta'); return k ? +k.dataset.col : -1;})()`); if (col < 0) break;
+      await h.clic('.at-mano .jg-carta', '', { pausa: 200 }); await h.clic(`.at-celda[aria-label="Fila 3, columna ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][col]}"]`, '', { pausa: 260 }); }
+    comprobar(await js(`!document.querySelector('.at-mano .jg-carta')`), 'Mendeléiev: las cinco tarjetas quedan en su columna con toques reales');
+    await sinSolapes('arma la tabla, Mendeléiev terminada'); await foto('armar-mendeleiev-fin');
+    await h.clic('#barra .segb', 'Por configuración', { pausa: 500 });
+  }
+  const TAREAS = { leer, antes, tabla, tablas, base, octeto, enlaces, armar };
   for (const p of PARTES) { log(`\n== ${p} · ${W}×${tam[1]} ==`); await TAREAS[p](); }
 }
