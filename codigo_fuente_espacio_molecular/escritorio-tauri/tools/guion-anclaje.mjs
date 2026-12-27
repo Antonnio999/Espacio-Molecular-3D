@@ -28,7 +28,9 @@ const VIGIA = `(()=>{
       // corrido más de una línea (o de 80 px) por más de un instante: despegado. Un salto es un cambio brusco de un cuadro al siguiente
       const d = Math.hypot(l.dx, l.dy); l.n = d > Math.max(80, 1.2 * l.h) ? (b ? b.n : 0) + 1 : 0;
       if (l.n > 24) v.lejos[l.t] = Math.max(v.lejos[l.t] || 0, Math.round(d));
-      if (b && Math.hypot(l.dx - b.dx, l.dy - b.dy) > 14) { v.saltos++; v.cual = b.t + ' → ' + l.t + ' ' + [b.dx, b.dy, b.w, b.h, b.op, l.dx, l.dy, l.w, l.h, l.op].map((n) => +n.toFixed(2)); }
+      // al acercarse todo crece junto, también lo corrido que está: eso no es un salto (con el mismo texto se descuenta lo que creció el letrero)
+      const mismo = b && b.t === l.t, kx = mismo ? l.w / b.w : 1, ky = mismo ? l.h / b.h : 1;
+      if (b && Math.hypot(l.dx - b.dx * kx, l.dy - b.dy * ky) > 14) { v.saltos++; v.cual = b.t + ' → ' + l.t + ' ' + [b.dx, b.dy, b.w, b.h, b.op, l.dx, l.dy, l.w, l.h, l.op].map((n) => +n.toFixed(2)); }
       v.antes.set(l.s, l); } };
   requestAnimationFrame(mirar);
   // en quietud: letreros a la vista cuyo punto quedó fuera de la pantalla
