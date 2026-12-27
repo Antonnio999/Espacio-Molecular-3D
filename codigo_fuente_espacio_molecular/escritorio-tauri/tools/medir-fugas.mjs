@@ -39,6 +39,7 @@ const medir = async () => {
 const QUE = { g: 'geometrías', t: 'texturas', p: 'programas', a: 'nodos de audio', n: 'elementos', e: 'escuchas' };
 
 let malas = 0;
+const medio = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
 const crece = (v) => v.slice(2).every((x, i) => x > v[i + 1]);
 if (USAR) { await c.eval('__em3d.sonido.activar()', true, true); await esperar(300); console.log('sonido:', JSON.stringify(await js('__em3d.sonido.estado()'))); }
 for (const s of SOLO) {
@@ -50,8 +51,10 @@ for (const s of SOLO) {
     await nav.ir(fuera, USAR ? 900 : 500);
     L.push({ ...(await medir()), dentroG: video.g, dentroT: video.t, pedidos: dentro });
   }
-  // la primera entrada llena las cachés (textos y formas compartidas): se mira desde la segunda en adelante. Los programas y el audio no pueden subir nada
-  const v = (k) => L.map((x) => x[k]), sube = Object.keys(QUE).filter((k) => crece(v(k)) || (/[pa]/.test(k) && v(k).at(-1) > Math.max(...v(k).slice(1, 4))));
+  // la primera entrada llena las cachés (textos y formas compartidas): se mira desde la segunda en adelante. Los programas no pueden subir nada;
+  // el audio se compara por su nivel de siempre (el del medio de tres visitas): el último sonido se desconecta recién con el que sigue,
+  // así que una muestra puede traer uno de más. Una fuga de un solo nodo por visita ya da 5 de diferencia
+  const v = (k) => L.map((x) => x[k]), sube = Object.keys(QUE).filter((k) => crece(v(k)) || (k === 'p' && v(k).at(-1) > v(k)[1]) || (k === 'a' && medio(v(k).slice(-3)) - medio(v(k).slice(1, 4)) >= 4));
   if (crece(v('dentroG')) || crece(v('dentroT'))) sube.push('dentro');
   if (sube.length) malas++;
   console.log(`${sube.length ? 'FUGA' : 'ok  '} ${s}${uso ? ` (${uso})` : ''}${sube.length ? ` · crece: ${sube.map((k) => QUE[k] || k).join(', ')}` : ''}`);

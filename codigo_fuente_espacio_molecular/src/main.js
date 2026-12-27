@@ -76,7 +76,6 @@ const scene = new THREE.Scene();
 // se preparan los programas otra vez y se redibuja, sin recargar la página.
 renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
 renderer.domElement.addEventListener('webglcontextrestored', () => {
-  nProgramas = 0;
   luz.rehacer();
   if (app.piezas) app.piezas.refrescar();
   app.prepararDibujo();
@@ -222,12 +221,10 @@ app.calidad = {
 
 // Los "programas de dibujo" (shaders) que prepara la tarjeta de video se guardan para siempre:
 // así, al volver a una sección, no hay que prepararlos de nuevo (eso congelaba la app hasta medio segundo)
-let nProgramas = 0;
+// Los de código propio (la llama, el vapor, la nube de atracción) no: three.js les da un número nuevo cada vez que se vuelven a
+// crear, así que el guardado no servía y se juntaba uno más en cada visita. Esos se sueltan con su escena
 function fijarProgramas() {
-  const P = renderer.info.programs || [];
-  if (P.length === nProgramas) return;
-  for (const p of P) if (!p.__fijo) { p.__fijo = true; p.usedTimes++; }
-  nProgramas = P.length;
+  for (const p of renderer.info.programs || []) if (!p.__fijo && p.type !== 'ShaderMaterial') { p.__fijo = true; p.usedTimes++; }
 }
 // Al entrar a una sección, los programas nuevos se preparan en segundo plano (sin congelar la página);
 // mientras tanto se sigue viendo el último cuadro y el panel ya responde
