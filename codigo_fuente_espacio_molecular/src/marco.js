@@ -176,7 +176,9 @@ export function iniciarMarco(app) {
       const der = Math.max(sal ? A.right - sal.left : 0, ...alta) + 12;
       if (cel) {
         const vc = rect(ctl), a = (c ? c.right - A.left : 0) + 8, b = vc ? A.right - vc.left + 8 : der;
-        const ancho = Math.max(0, ...[...app.centro.children].filter((e) => rect(e)).map((e) => e.scrollWidth));
+        // un selector que ya se partió en dos renglones no cabe, aunque así mida poco de ancho: tapaba el botón de cerrar «Leer»
+        const partido = (e) => e.matches('.seg') && e.children.length > 1 && e.offsetHeight > 1.7 * e.firstElementChild.offsetHeight;
+        const ancho = Math.max(0, ...[...app.centro.children].filter((e) => rect(e)).map((e) => (partido(e) ? Infinity : e.scrollWidth)));
         const cabe = ACOSTADO.matches && !alta.length && ancho <= A.width - a - b;
         raiz.classList.toggle('centro-abajo', !cabe && !!(c || sal));
         px('--centro-izq', cabe ? a : ACOSTADO.matches && p ? p.right - A.left + 8 : 8); px('--centro-der', cabe ? b : ACOSTADO.matches ? der : 8);

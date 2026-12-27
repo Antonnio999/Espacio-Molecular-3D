@@ -375,20 +375,22 @@ export function ventanita(boton_, caja) {
     if (!caja.hidden) acomodar(caja);
   });
 }
-// que la ventanita no se salga de la pantalla por los lados
+// que la ventanita no se salga de la pantalla: ni por los lados ni por arriba (una lista larga se desliza y parte en lo elegido)
 function acomodar(caja) {
+  const aLoElegido = () => { const s = caja.querySelector('[aria-selected="true"]'); if (s && caja.scrollHeight > caja.clientHeight + 1) caja.scrollTop = s.offsetTop - (caja.clientHeight - s.offsetHeight) / 2; };
   caja.style.marginLeft = '0px';
   // celular acostado: la barra se desliza hacia el lado y cortaría lo que sale de ella; la ventanita se fija a la pantalla
   const fija = ACOSTADO.matches && !!caja.closest('.dock, .ecuacion'), boton_ = VENTANAS.get(caja);
-  for (const k of ['position', 'left', 'right', 'bottom', 'transform', 'maxHeight', 'overflow']) caja.style[k] = '';
+  for (const k of ['position', 'left', 'right', 'bottom', 'transform', 'maxHeight', 'overflow', 'overscrollBehavior']) caja.style[k] = '';
   if (fija && boton_) {
     const b = boton_.getBoundingClientRect();
     Object.assign(caja.style, { position: 'fixed', left: '0px', right: 'auto', transform: 'none', overflow: 'auto', bottom: `${window.innerHeight - b.top + 6}px`, maxHeight: `${b.top - 14}px` });
     const w = caja.getBoundingClientRect().width;
     caja.style.left = `${Math.max(8, Math.min(window.innerWidth - 8 - w, b.left + b.width / 2 - w / 2))}px`;
-    return;
+    aLoElegido(); return;
   }
-  const r = caja.getBoundingClientRect();
+  let r = caja.getBoundingClientRect();
+  if (r.top < 8 && r.bottom > 160) { Object.assign(caja.style, { maxHeight: `${Math.floor(r.bottom - 8)}px`, overflow: 'hidden auto', overscrollBehavior: 'contain' }); aLoElegido(); r = caja.getBoundingClientRect(); }
   const dx = r.left < 8 ? 8 - r.left : r.right > window.innerWidth - 8 ? window.innerWidth - 8 - r.right : 0;
   if (dx) caja.style.marginLeft = `${Math.round(dx)}px`;
 }

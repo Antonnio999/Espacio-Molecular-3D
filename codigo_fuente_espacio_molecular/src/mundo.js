@@ -885,6 +885,17 @@ export class Mundo {
     }
   }
 
+  // Biomoléculas en un celular: el nombre va en un renglón y la fórmula en otro, con la letra de al menos 12 px (en uno solo y a su
+  // tamaño quedaba en 8 px, y agrandado chocaba con el de al lado)
+  _nombreLegible(s, cam) {
+    const u = s.userData, dos = !!(this.app.compacto && this.app.compacto());
+    u.junto = u.junto || u.dice;
+    if (!!u.dos !== dos) { u.dos = dos; u.alto = dos ? 0.052 : 0.026; cambiarTexto(s, dos ? u.junto.replace(' · ', '\n') : u.junto, u.opt); }
+    if (!dos) return;
+    const alto = u.alto * u.cuerpo, letra = alto * u.letra * this.app.vista.h / (2 * Math.tan(cam.fov * Math.PI / 360)), k = Math.max(1, 12 / letra);
+    s.scale.set(alto * s.material.map.userData.aspecto * k, alto * k, 1);
+  }
+
   setRep(rep) {
     this.rep = rep;
     this.enlaces.forEach(e => this._construirEnlace(e));
@@ -939,7 +950,7 @@ export class Mundo {
       if (c.eti && this.nombresAbajo) {
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity; const cen = this.centroComp(c);
         c.atomos.forEach(a => { const r = this.radio(a); x0 = Math.min(x0, a.p.x - r); x1 = Math.max(x1, a.p.x + r); y0 = Math.min(y0, a.p.y - r); });
-        c.eti.position.set((x0 + x1) / 2, y0 - 0.25, cen.z);
+        c.eti.position.set((x0 + x1) / 2, y0 - 0.25, cen.z); this._nombreLegible(c.eti, cam);
       } else if (c.eti) {
         let ymax = -Infinity; const cen = this.centroComp(c);
         c.atomos.forEach(a => { ymax = Math.max(ymax, a.p.y + this.radio(a)); });
