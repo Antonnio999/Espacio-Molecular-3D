@@ -116,3 +116,66 @@ PARTES.lectura = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, guardad
   await captura(`lectura-regla_${medida}`); await tecla('Escape');
   bien(await js(`!document.querySelector('.lec-on') && document.getElementById('ajustes').hidden`), 'regla de lectura: Esc la termina sin abrir Ajustes');
 };
+
+/* ---------- movimiento y «Necesito calma» ---------- */
+// huella de lo que muestra el 3D, para saber si algo se movió sin que nadie toque nada
+const HUELLA = `(()=>{ const a = __em3d, l = []; a.scene.traverseVisible((o) => { if (o.isMesh || o.isSprite || o.isPoints) { const e = o.matrixWorld.elements; l.push(Math.round((e[12] * 7 + e[13] * 11 + e[14] * 13 + e[0] * 3) * 200)); } }); return l.join(); })()`;
+PARTES.calma = async ({ js, c, ir, esperar, tecla, bien, ajustes, elegir, guardado, recargar, raiz, clic, captura, medida, sinSolapes, cel, clicEn, W, H }) => {
+  const quietud = async (ms = 1000) => { const a = await js(HUELLA), n = await js('__em3d.renderer.info.render.frame'); await esperar(ms); return { igual: a === await js(HUELLA), cuadros: await js('__em3d.renderer.info.render.frame') - n }; };
+  await ir('materia-estados', 1200);
+  bien(!(await quietud(500)).igual, 'de fábrica, las partículas del agua se mueven');
+  await ajustes(); await elegir('Movimiento', 'Quieto'); await js(`document.querySelector('#ajAcceso [aria-label="Movimiento"]').scrollIntoView()`); await esperar(150); await captura(`calma-ajustes_${medida}`); await tecla('Escape');
+  await recargar(); await ir('materia-estados', 1200); await esperar(1700);
+  bien((await guardado()).mov === 'quieto' && (await raiz()).mov === '0', 'Quieto sigue después de recargar');
+  const q = await quietud(1500); bien(q.igual && q.cuadros <= 1, `Quieto: sin tocar nada no se mueve ni se dibuja (${q.cuadros} cuadros en 1,5 s)`);
+  // girar la vista no echa a andar la escena, tocar un control sí
+  await tecla('ArrowRight', { alt: true }); await esperar(300); bien((await quietud(500)).igual, 'Quieto: girar la vista no mueve la escena');
+  // cámara: de una vez
+  const viaje = await js(`(()=>{const a=__em3d; a.irA(a.controls.target.clone(), a.camera.position.distanceTo(a.controls.target)*1.4); return new Promise((ok)=>setTimeout(()=>ok(a.viajando),120));})()`);
+  bien(viaje === false, 'Quieto: la vista cambia de una vez, sin deslizarse');
+  // reproductor por pasos
+  await ir('modelos-leyes', 1200);
+  const rep = () => js(`(()=>{const b=document.querySelector('#barra .baccion'); return { t:b.querySelector('.ba-txt').textContent, e:b.dataset.estado, pasos:[...document.querySelectorAll('#barra .rp-paso')].map((x)=>x.classList.contains('ok')?'✓':x.getAttribute('aria-current')?'•':'-').join('') };})()`);
+  const r0 = await rep(); await clic('#barra .baccion'); const r1 = await rep(); await clic('#barra .baccion'); const r2 = await rep(); await clic('#barra .baccion'); const r3 = await rep();
+  bien(r1.t === 'Siguiente' && r1.pasos === '•--' && r2.pasos === '✓•-' && r3.pasos === '✓✓✓' && r3.e === 'hecho', `Quieto: el reproductor va paso a paso (${r0.t}: ${[r1, r2, r3].map((x) => x.pasos).join(' → ')})`);
+  await captura(`calma-pasos_${medida}`);
+  // suave
+  await ajustes(); await elegir('Movimiento', 'Suave'); await tecla('Escape'); await esperar(200);
+  const ritmo = (dt) => js(`__em3d.marcha(${dt})`);
+  bien((await raiz()).mov === '1' && Math.abs(await ritmo(1) - 0.75) < 1e-9, 'Suave: lo que enseña va a 0,75×');
+  // necesito calma, de un toque
+  await ajustes(); await elegir('Movimiento', 'Todo'); await tecla('Escape'); await ir('materia-estados', 900); await tecla('u'); await esperar(200);
+  await clic('#btnCalma'); await esperar(300);
+  const g = await guardado();
+  bien(!!g.calma && g.mov === 'todo' && await js(`document.getElementById('btnSonido').getAttribute('aria-pressed') === 'false' && !__em3d.polvo.visible && document.documentElement.hasAttribute('data-calma')`), 'Necesito calma: un toque en Más deja todo quieto, en silencio y sin polvo de fondo');
+  await sinSolapes('con calma'); await captura(`calma-lista_${medida}`);
+  await recargar(); await ir('materia-estados', 1200); await esperar(1700);
+  bien((await quietud(700)).igual, 'Necesito calma: sigue después de recargar');
+  await tecla('Pause'); await esperar(300);
+  bien((await guardado()).calma === null && (await raiz()).mov === '2' && await js(`document.getElementById('btnSonido').getAttribute('aria-pressed')`) === 'true' && !(await quietud(400)).igual, 'Pausa: otro toque devuelve el sonido y el movimiento');
+  await tecla('u');
+  // lo que pide el sistema se respeta sin tocar nada, y en vivo
+  await js(`localStorage.removeItem('em3d-accesibilidad')`); await recargar(); await ir('enlace-redes', 900);
+  const antes = (await raiz()).mov; await c.enviar('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  // el aviso del sistema llega con el cuadro siguiente: se espera a que llegue y se anota cuánto tardó
+  const t0 = Date.now(); let tardo = -1;
+  while (Date.now() - t0 < 4000) { if ((await raiz()).mov === '0') { tardo = Date.now() - t0; break; } await esperar(50); }
+  const luego = (await raiz()).mov, gira = await js(`__em3d.controls.autoRotate`);
+  bien(antes === '2' && luego === '0' && gira === false, `«Reducir movimiento» del sistema se nota al tiro, sin recargar (nivel ${antes} → ${luego} en ${tardo} ms, gira sola: ${gira}, el sistema pide: ${await js(`matchMedia('(prefers-reduced-motion: reduce)').matches`)})`);
+  await c.enviar('Emulation.setEmulatedMedia', { features: [] });
+};
+
+// «reducir movimiento» del sistema, prendido y apagado varias veces: que nunca se pierda el cambio
+PARTES.sistema = async ({ js, c, ir, esperar, bien, recargar, raiz }) => {
+  const pedir = (v) => c.enviar('Emulation.setEmulatedMedia', { features: v ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
+  await js(`localStorage.removeItem('em3d-accesibilidad')`); await recargar(); await ir('enlace-redes', 900);
+  const tardes = [];
+  for (let i = 0; i < 10; i++) {
+    const quiere = i % 2 ? '2' : '0', t0 = Date.now(); await pedir(quiere === '0');
+    while ((await raiz()).mov !== quiere && Date.now() - t0 < 3000) await esperar(30);
+    const llego = (await raiz()).mov === quiere;
+    tardes.push(llego ? Date.now() - t0 : -1); await esperar(120 + i * 40);
+  }
+  await pedir(false);
+  bien(!tardes.includes(-1), `el cambio del sistema llega siempre (${tardes.join(', ')} ms)`);
+};

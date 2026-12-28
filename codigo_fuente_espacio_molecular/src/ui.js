@@ -1,7 +1,8 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
 import { MAC, accionMac } from './plataforma.js';
-import { estado as estadoDe, total as totalDe, irPaso, durDe } from './reproductor_calc.js';
+import { estado as estadoDe, total as totalDe, irPaso, durDe, saltar } from './reproductor_calc.js';
+import { nivelMovimiento } from './accesibilidad.js';
 import { limitesTramo } from './momentos_calc.js';
 import { oirReproductor } from './sonido_app.js';
 import { sonido } from './sonido.js';
@@ -55,7 +56,7 @@ export function aviso(texto, tipo = 'info', ms, { explica = false } = {}) {
   el.innerHTML = `<span class="ne-ico" aria-hidden="true"></span><span class="ne-txt">${texto}</span>`;
   reavivar(el, ms);
   // si el panel está desplazado, la línea de estado se trae a la vista sin saltos bruscos
-  if (el.closest('#panelCuerpo')) try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+  if (el.closest('#panelCuerpo')) try { el.scrollIntoView({ block: 'nearest', behavior: menosMovimiento() ? 'auto' : 'smooth' }); } catch (_) {}
 }
 function reavivar(el, ms) {
   el.classList.remove('nueva', 'vieja'); void el.offsetWidth; el.classList.add('nueva');
@@ -403,8 +404,8 @@ if (typeof window.addEventListener === 'function') {
 }
 
 /* ---------- teclado y ventanas de la clase (cuaderno, ticket, glosario) ---------- */
-// la persona pidió menos movimiento en su sistema: sin giros solos ni latidos en el 3D
-export const menosMovimiento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// la persona pidió la app quieta (en Ajustes, con «Necesito calma» o en su sistema): sin giros solos ni latidos en el 3D
+export const menosMovimiento = () => nivelMovimiento() === 0;
 // ¿la tecla se está escribiendo en una casilla? Entonces no es un atajo de la app ni de la sección.
 // Copia texto al portapapeles. navigator.clipboard falla sin permiso o sin un gesto reciente de la persona (WKWebView en
 // macOS): entonces se usa un textarea escondido con document.execCommand('copy'). Devuelve true si se copió.
@@ -587,16 +588,17 @@ export function botonAccion({ icono = IC.play, texto = '', alPresionar, titulo }
   const ico = h('span', { class: 'ba-ico', 'aria-hidden': 'true' });
   const txt = h('span', { class: 'ba-txt' });
   const b = h('button', { class: 'baccion', title: titulo || null, onclick: () => alPresionar && alPresionar() }, rel, ico, txt);
-  let estado = 'listo', ic = icono, tx = texto, p = 0;
+  let estado = 'listo', ic = icono, tx = texto, p = 0, sigue = false; // sigue: con la app quieta, el botón pasa al paso siguiente
   const pintar = () => {
     b.dataset.estado = estado;
     ico.innerHTML = estado === 'corriendo' ? IC.pausa : estado === 'pausado' ? IC.play : estado === 'hecho' ? IC.check : ic;
-    txt.textContent = tx;
-    b.setAttribute('aria-label', `${tx}: ${NOMBRE_ESTADO[estado]}`);
+    txt.textContent = sigue ? 'Siguiente' : tx;
+    b.setAttribute('aria-label', sigue ? `${tx}: ver el paso siguiente` : `${tx}: ${NOMBRE_ESTADO[estado]}`);
   };
   b.estado = (e) => { if (e !== estado) { estado = e; pintar(); } };
   b.avance = (v) => { v = Math.max(0, Math.min(1, v)); if (Math.abs(v - p) > 0.002) { p = v; rel.style.transform = `scaleX(${v})`; } };
   b.rotular = (t, i) => { tx = t; if (i) ic = i; pintar(); };
+  b.porPasos = (v) => { if (v !== sigue) { sigue = v; pintar(); } };
   pintar();
   return b;
 }
@@ -625,6 +627,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
     oirReproductor(el, e, lista[e.paso]); // qué suena en cada paso: sonido_mapa.js
     principal.estado(e.andando ? 'corriendo' : e.fin ? 'hecho' : e.nuevo ? 'listo' : 'pausado');
     principal.avance(e.total ? e.t / e.total : 0);
+    principal.porPasos(menosMovimiento() && !e.nuevo && !e.fin);
     const clave = `${e.paso}|${e.andando}|${e.fin}|${e.nuevo}|${vel}`;
     if (clave === previo && !forzar) return;
     previo = clave;
@@ -637,13 +640,15 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
     });
     if (alCambiar) alCambiar(e);
   }
-  function reproducir() { alto = null; if (t >= total() - 1e-4) t = 0; andando = true; pintar(); }
+  // quieto: en vez de correr, queda a la vista el final del paso
+  const quieto = (hasta) => { if (!menosMovimiento()) return false; t = hasta === undefined ? saltar(lista, t) : hasta; alto = null; andando = false; pintar(true); return true; };
+  function reproducir() { alto = null; if (t >= total() - 1e-4) t = 0; if (quieto()) return; andando = true; pintar(); }
   function pausar() { alto = null; andando = false; pintar(); }
   function reiniciar() { alto = null; t = 0; andando = false; pintar(true); }
   // Elegir un paso lo deja en pausa al inicio del paso (Fase 10A); con { seguir: true } sigue reproduciendo, como antes
-  function ir(i, { seguir = false } = {}) { alto = null; const r = irPaso(lista, i, { seguir }); t = r.t; andando = r.andando; pintar(true); }
+  function ir(i, { seguir = false } = {}) { alto = null; const r = irPaso(lista, i, { seguir }); t = r.t; if (r.andando && quieto()) return; andando = r.andando; pintar(true); }
   // Un paso (o de uno a otro), de principio a fin, y se detiene ahí (Modo docente)
-  function tramo(i, hasta = i, corte = 1) { const r = limitesTramo(lista.map(durDe), i, hasta, corte); t = r.desde; alto = r.alto; andando = true; pintar(true); }
+  function tramo(i, hasta = i, corte = 1) { const r = limitesTramo(lista.map(durDe), i, hasta, corte); if (quieto(r.alto)) return; t = r.desde; alto = r.alto; andando = true; pintar(true); }
   function completar() { if (!andando) return false; t = alto === null ? total() : alto; alto = null; andando = false; pintar(true); return true; }
   el.estado = estado;
   el.reproducir = reproducir;
@@ -656,7 +661,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   el.nombre = (i) => (lista[i] ? lista[i].t || '' : '');
   el.fijar = (seg) => { alto = null; t = Math.min(total(), Math.max(0, seg)); andando = false; pintar(true); }; // deja la escena en un instante
   el.actualizar = (dt) => {
-    if (andando) { const tope = alto === null ? total() : alto; t = Math.min(tope, t + dt * vel); if (t >= tope - 1e-4) { andando = false; alto = null; } }
+    if (andando && !quieto(alto === null ? undefined : alto)) { const tope = alto === null ? total() : alto; t = Math.min(tope, t + dt * vel); if (t >= tope - 1e-4) { andando = false; alto = null; } }
     pintar();
     return estado();
   };

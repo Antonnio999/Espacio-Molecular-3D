@@ -15,6 +15,12 @@ export function irPaso(pasos, i, { seguir = false } = {}) {
   const j = Math.max(0, Math.min(pasos.length - 1, i | 0));
   return { t: inicio(pasos, j) + 0.001, andando: !!seguir };
 }
+// Con la app quieta (Accesibilidad) nada corre: cada toque muestra el final del paso que sigue. Si hay un solo paso, se ve en cuatro partes
+export function saltar(pasos, t) {
+  const T = total(pasos);
+  const cortes = pasos.length > 1 ? pasos.map((_, i) => (i === pasos.length - 1 ? T : inicio(pasos, i + 1) - 0.001)) : [T / 4, T / 2, (3 * T) / 4, T];
+  return cortes.find((c) => c > t + 1e-4) ?? T;
+}
 export function avanzar(pasos, t, andando, dt, vel = 1) {
   if (!andando) return { t, andando };
   const T = total(pasos), n = Math.min(T, t + dt * vel);

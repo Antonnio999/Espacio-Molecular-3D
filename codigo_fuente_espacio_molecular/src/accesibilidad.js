@@ -8,10 +8,12 @@ const CLAVE = 'accesibilidad';
 let prefs = sanear(leer(CLAVE, null));
 const oyentes = [];
 const pide = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (_) { return null; } })();
+// se lee una vez y después solo cambia con el aviso: si se mira .matches en cada cuadro, el navegador puede darlo por visto y no avisar
+let reducido = !!pide && pide.matches;
 
 export const acceso = () => prefs;
 /** 2 = todo en movimiento, 1 = suave, 0 = quieto */
-export const nivelMovimiento = () => nivelDe(prefs, !!pide && pide.matches);
+export const nivelMovimiento = () => nivelDe(prefs, reducido);
 
 // lo que leen los estilos (plantilla.html), en la raíz de la página
 function pintar() {
@@ -40,4 +42,4 @@ export const alCambiarAcceso = (f) => { oyentes.push(f); };
 
 pintar();
 // si la persona cambia «reducir movimiento» en su sistema con la app abierta, se nota al tiro
-if (pide && pide.addEventListener) pide.addEventListener('change', () => { const n = nivelMovimiento(); pintar(); for (const f of oyentes) f(prefs, prefs, n === 2 ? 0 : 2); });
+if (pide && pide.addEventListener) pide.addEventListener('change', (e) => { const nivel = nivelMovimiento(); reducido = e.matches; pintar(); for (const f of oyentes) f(prefs, prefs, nivel); });

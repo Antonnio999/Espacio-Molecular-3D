@@ -3,9 +3,10 @@
 //   - Las escenas leen app.ambiente.t y calculan con él dónde va cada cosa. Nunca mueve letreros, cajas, cámara ni lo que se toca.
 //   - Descansa: si nadie toca nada por un rato, se frena de a poco y la app vuelve a reposo (src/reposo.js), sin gastar batería.
 //     Con un gesto sigue desde donde quedó.
-//   - Con «reducir movimiento» del sistema, o sin tarjeta de video, se queda quieto en 0: esa pose también tiene que verse bien.
+//   - Con la app quieta (Ajustes, «Necesito calma» o «reducir movimiento» del sistema), o sin tarjeta de video, se queda en 0: esa pose
+//     también tiene que verse bien. Con «movimiento suave» va a la mitad.
 import { LIVIANO, SOFTWARE } from './dispositivo.js';
-import { menosMovimiento } from './ui.js';
+import { nivelMovimiento } from './accesibilidad.js';
 import { sonido } from './sonido.js';
 
 const ESPERA = LIVIANO ? 15 : 30, ESPERA_CLASE = 180; // segundos sin tocar nada; en el Modo docente se proyecta y se habla encima
@@ -27,12 +28,13 @@ export function crearAmbiente(app) {
     actualizar(dt) {
       this.dt = 0;
       if (!usos || fijo || SOFTWARE) return;
-      if (menosMovimiento()) { this.t = 0; return; }
+      const nivel = nivelMovimiento();
+      if (!nivel) { this.t = 0; return; }
       const quieto = (performance.now() - toque) / 1000 > (app.ajustes.docente ? ESPERA_CLASE : ESPERA);
       const antes = marcha;
       marcha = quieto ? Math.max(0, marcha - dt / FRENAR) : Math.min(1, marcha + dt / PARTIR);
       if (antes > 0 && marcha === 0) sonido.callar(); // al descansar, también en silencio
-      this.dt = dt * marcha * marcha * (3 - 2 * marcha);
+      this.dt = dt * marcha * marcha * (3 - 2 * marcha) * (nivel === 1 ? 0.5 : 1);
       this.t += this.dt;
     },
   };

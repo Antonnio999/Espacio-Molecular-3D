@@ -5,6 +5,7 @@ import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
 import { ajustesTeclas } from './controles.js';
 import { ajustesAcceso } from './ajustes_acceso.js';
+import { acceso } from './accesibilidad.js';
 import { TEMAS } from './temas.js';
 import { ponerTema3D, tema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
@@ -161,7 +162,7 @@ function medidorRendimiento(app) {
 export function aplicarAjustes(app) {
   const a = app.ajustes;
   app.calidad.poner(a.calidad);
-  app.polvo.visible = a.polvo;
+  app.polvo.visible = a.polvo && !acceso().calma;
   app.raiz.classList.toggle('grande', a.escala === 'grande');
   app.ajustar();
 }

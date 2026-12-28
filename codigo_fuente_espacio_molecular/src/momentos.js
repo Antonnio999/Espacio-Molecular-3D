@@ -1,6 +1,7 @@
 // Modo docente 2.0 · pantalla de sala: el modelo, el título con la parada, la franja de momentos y, si se pide, una pregunta.
 // Los momentos usan los mismos controles de cada sección (aunque estén guardados siguen en la página): los datos están en
 // momentos_datos.js y las reglas, sin página, en momentos_calc.js. La clase (qué paradas tiene) la lleva docente.js.
+import { interruptorCalma } from './calma.js';
 import { h, aviso, interruptor, interruptorSonido, ventanita, cerrarVentanitas, abrirDialogo, buscarControl, disponible, encendido, IC } from './ui.js';
 import { escribir } from './almacen.js';
 import { rotulo } from './plataforma.js';
@@ -208,7 +209,7 @@ export function iniciarMomentos(app) {
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
     const letraB = (t, d, nom, tope) => h('button', { class: 'doc-b', 'aria-label': nom, 'aria-disabled': String(k === tope), onclick: () => { cambia(d); cMas.querySelector(`[aria-label="${nom}"]`).focus({ preventScroll: true }); } }, t);
     l.push(h('div', { class: 'doc-letra', role: 'group', 'aria-label': 'Tamaño de la letra' }, h('b', {}, 'Letra'), letraB('A−', -1, 'Letra más chica', ESCALAS[0]), letraB('A+', 1, 'Letra más grande', ESCALAS[ESCALAS.length - 1])));
-    l.push(interruptorSonido());
+    l.push(interruptorSonido(), interruptorCalma(app));
     l.push(interruptor('Mostrar las respuestas de inmediato', app.ajustes.ocultarRespuestas === false, (v) => { app.ajustes.ocultarRespuestas = !v; escribir('ajustes', app.ajustes); if (v && abierta) revelar(); retener(ocultas()); }));
     l.push(op('Oscurecer la pantalla', () => ponerNegro(true), { tecla: 'B' }), op('Ayuda', () => abrirDialogo($('ayuda'), { origen: bMas, tecla: 'F1' }), { tecla: rotulo('ayuda') }), op('Salir del Modo docente', () => app.ponerDocente(false), { tecla: rotulo('docente') }));
     cMas.replaceChildren(...l);

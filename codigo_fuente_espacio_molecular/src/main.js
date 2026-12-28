@@ -30,6 +30,8 @@ import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plat
 import { rotularAtajos } from './atajos.js';
 import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
+import { iniciarCalma } from './calma.js';
+import { nivelMovimiento } from './accesibilidad.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
 import { minimoDe } from './acercar_calc.js';
@@ -286,6 +288,12 @@ const SIGUE = 14; // qué tan rápido lo persigue (por segundo)
 app.irA = (destino, distancia, dir, dur = 0.7) => {
   const d = dir ? dir.clone().normalize() : camera.position.clone().sub(controls.target).normalize();
   if (app.libreCfg) app.libreCfg.llegando = false; // este viaje no es el del encuadre
+  // movimiento suave: viajes cortos. Quieto: la vista cambia de una vez, con un fundido breve si el cambio es grande
+  const nivel = nivelMovimiento();
+  if (dur !== 'vivo' && nivel < 2) {
+    if (!nivel && dur > 0.3 && lienzo.animate) lienzo.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    dur = nivel ? Math.min(dur, 0.35) : 0.001;
+  }
   anim = {
     t: 0, dur, vivo: dur === 'vivo',
     t0: controls.target.clone(), t1: destino.clone(),
@@ -478,7 +486,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -902,8 +910,8 @@ function cuadro() {
   app.calidad.objetivo = refresco / div;
   if (div > 1 && (++tick % div) !== 0) return;
   const crudo = reloj.getDelta();
-  const dt = Math.min(crudo, 0.05);
-  app.t += dt;
+  const dt = Math.min(crudo, 0.05), dtE = app.marcha(dt); // dtE: el tiempo de la escena, según el movimiento elegido en Accesibilidad
+  app.t += dtE;
   if (anim) {
     if (anim.vivo) {
       const k = 1 - Math.exp(-SIGUE * Math.min(crudo, 0.1)), fin = camera.position.distanceTo(anim.p1) < 1e-3 * anim.p1.distanceTo(anim.t1);
@@ -923,7 +931,7 @@ function cuadro() {
       desf.x += (desf.mx - desf.x) * k; desf.y += (desf.my - desf.y) * k;
       if (Math.abs(desf.mx - desf.x) + Math.abs(desf.my - desf.y) < 0.4) Object.assign(desf, { x: desf.mx, y: desf.my, t: 1, vivo: false });
     } else {
-      desf.t = Math.min(1, desf.t + Math.min(crudo, 0.25) / 0.7);
+      desf.t = Math.min(1, desf.t + Math.min(crudo, 0.25) / [0.001, 0.35, 0.7][nivelMovimiento()]);
       const s = desf.t * desf.t * (3 - 2 * desf.t);
       desf.x = desf.x0 + (desf.mx - desf.x0) * s; desf.y = desf.y0 + (desf.my - desf.y0) * s;
     }
@@ -936,7 +944,8 @@ function cuadro() {
   seguirVista(crudo);
   if (app.libreCfg && app.libreCfg.llegando && !anim) Object.assign(app.libreCfg, { llegando: false, pos: camera.position.clone(), mira: controls.target.clone() });
   app.ambiente.actualizar(dt);
-  if (app.modoActivo && app.modoActivo.actualizar) app.modoActivo.actualizar(app, dt, app.t);
+  // con la app quieta y la vista detenida no hay nada que poner al día: así vuelve a reposo y no gasta batería
+  if (app.modoActivo && app.modoActivo.actualizar && (dtE || vista.quieta < 0.3 || desf.t < 1)) app.modoActivo.actualizar(app, dtE, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
   app.nitidez.actualizar(crudo);
@@ -945,7 +954,7 @@ function cuadro() {
   // si nada cambió, no se vuelve a dibujar (la pantalla conserva la imagen anterior)
   if (!app.reposo.hayCambios()) { app.calidad.pausa(); return; }
   app.calidad.medir(crudo);
-  polvo.rotation.y += dt * 0.004;
+  polvo.rotation.y += dt * 0.002 * nivelMovimiento();
   renderer.render(scene, camera); fijarProgramas();
   app.reposo.dibujado();
   if (primero) { primero = false; $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 600); }
@@ -972,6 +981,7 @@ function inicio() {
   iniciarClase(app).aplicar();
   marcarSueltas();
   iniciarLectura(app);
+  iniciarCalma(app);
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);
