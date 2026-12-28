@@ -42,9 +42,18 @@ export function detalleDe(px, antes = 0) {
   for (let d = 2; d > 0; d--) if (px >= DETALLE[d] * (antes >= d ? 0.92 : 1)) return d;
   return 0;
 }
-/** El número, el símbolo y el nombre de un elemento en un rectángulo de w × h */
-export function pintarCasilla(g, e, w, h, detalle) {
+/** Una banda, siempre del mismo largo: ahí hay un texto tapado («Interrogar») */
+export function banda(g, x, y, w, h) { g.save(); g.globalAlpha *= 0.24; recuadro(g, x, y, w, h, h * 0.4); g.fill(); g.restore(); }
+/** El número, el símbolo y el nombre de un elemento en un rectángulo de w × h. ve: { s, n } dice si el símbolo y el nombre están a la vista */
+export function pintarCasilla(g, e, w, h, detalle, ve = null) {
   const alta = h > w * 1.3, m = w * 0.08;
+  if (ve && !ve.s) { // sin su símbolo manda el número: con él se pregunta
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    const n = detalle === 2;
+    escribir(g, String(e.z), w / 2, h * (n ? 0.4 : 0.53), w * 0.9, 900, w * (n ? 0.4 : 0.52));
+    if (n) { if (ve.n) escribir(g, e.n, w / 2, h * 0.83, w - m * 2, 700, w * 0.145); else banda(g, w * 0.2, h * 0.75, w * 0.6, w * 0.13); }
+    return;
+  }
   g.textBaseline = 'middle';
   if (detalle === 0) {
     g.textAlign = 'center';
@@ -56,7 +65,7 @@ export function pintarCasilla(g, e, w, h, detalle) {
   escribir(g, String(e.z), m, h * (alta ? 0.13 : 0.17), w * 0.8, 800, w * (detalle === 1 ? 0.27 : 0.19));
   g.textAlign = 'center';
   escribir(g, e.s, w / 2, h * (detalle === 1 ? 0.62 : 0.52), w * 0.9, 900, w * (detalle === 1 ? 0.6 : 0.5));
-  if (detalle === 2) escribir(g, e.n, w / 2, h * 0.83, w - m * 2, 700, w * 0.145);
+  if (detalle === 2) { if (ve && !ve.n) banda(g, w * 0.2, h * 0.76, w * 0.6, w * 0.13); else escribir(g, e.n, w / 2, h * 0.83, w - m * 2, 700, w * 0.145); }
 }
 
 /** Un atlas con n casillas de w × h. dibujar(g, i, w, h) pinta cada una; uv(i) dice dónde quedó [u0, v0, u1, v1] */
@@ -65,13 +74,10 @@ export function crearAtlas({ n, w, h, cols, escala = 1, dibujar }) {
   cv.width = Math.ceil(cols * w * escala); cv.height = Math.ceil(filas * h * escala);
   const g = cv.getContext('2d');
   g.scale(escala, escala);
-  for (let i = 0; i < n; i++) {
-    g.save();
-    g.translate((i % cols) * w + 3, Math.floor(i / cols) * h + 3);
-    dibujar(g, i, w - 6, h - 6);
-    g.restore();
-  }
+  const una = (i) => { g.save(); g.translate((i % cols) * w + 3, Math.floor(i / cols) * h + 3); dibujar(g, i, w - 6, h - 6); g.restore(); };
+  for (let i = 0; i < n; i++) una(i);
   const t = new THREE.CanvasTexture(cv);
+  t.userData.repintar = () => { g.clearRect(0, 0, cv.width / escala, cv.height / escala); for (let i = 0; i < n; i++) una(i); t.needsUpdate = true; };
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }

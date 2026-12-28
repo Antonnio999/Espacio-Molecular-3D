@@ -8,7 +8,7 @@ import { EL, esNoble } from '../../quimica.js';
 import { FICHAS, NO_DISP, columna, planOcteto, lecturaOcteto, puntosLewis } from '../../octeto_calc.js';
 import { spriteTexto } from '../../graficos.js';
 import { sinOrilla } from '../../arte3d.js';
-import { crearAtlas, uvDe, tapasJuntas, coloresUI, escribir, letra, recuadro, parrafo } from '../casillas.js';
+import { crearAtlas, uvDe, tapasJuntas, coloresUI, escribir, letra, recuadro, parrafo, banda } from '../casillas.js';
 
 const ESCALA = 2.1, ALTO = 0.2, SUBE = 0.3, INCLINA = 0.16, LADO = 0.92; // LADO: lo que mide la casilla dentro de su lugar de 1 × 1
 // R: cuánto se estiran las filas para usar el alto libre. La tarjeta de la lectura va en el hueco del período 1 (normal), sobre la
@@ -26,16 +26,16 @@ export function formaDe(ancho, alto, celularAlto) {
 }
 
 /** Un elemento con sus electrones de valencia como puntos de Lewis. c: { tinta, punto }; vivo: además marca los que faltan o se van */
-function pintarLewis(g, s, w, h, c, { nombre = true, vivo = false, numero = true } = {}) {
+function pintarLewis(g, s, w, h, c, { nombre = true, vivo = false, numero = true, tapado = false } = {}) {
   const alta = h > w * 1.3, P = puntosLewis(s), se = vivo && P[0].tipo === 'cede'; // con lugar para la flecha del que se va
   const tam = w * (alta ? 0.44 : nombre ? 0.36 : 0.42) * (se && s.length > 1 ? 0.86 : 1), cy = h * (nombre ? 0.51 : alta ? 0.59 : 0.55), r = w * (nombre ? 0.038 : 0.052);
   g.fillStyle = c.tinta; g.textBaseline = 'middle';
   if (numero) { g.textAlign = 'left'; escribir(g, String(EL[s].z), w * 0.07, w * (nombre ? 0.13 : 0.16), w * 0.4, 800, w * (nombre ? 0.15 : 0.22), 0.01); }
   g.textAlign = 'center';
-  if (nombre) escribir(g, EL[s].n, w / 2, h * 0.9, w * 0.9, 800, w * 0.135, 0.01);
+  if (nombre && !tapado) escribir(g, EL[s].n, w / 2, h * 0.9, w * 0.9, 800, w * 0.135, 0.01);
   letra(g, 900, tam);
   const ancho = g.measureText(s).width;
-  g.fillText(s, w / 2, cy + tam * 0.04);
+  if (tapado) banda(g, (w - tam) / 2, cy - tam * 0.3, tam, tam * 0.6); else g.fillText(s, w / 2, cy + tam * 0.04);
   const rx = Math.min(w * 0.5 - r * 1.8, Math.max(ancho / 2 + r * 2.7, w * 0.27)), ry = tam * 0.5 + r * 1.9, par = r * 1.55;
   g.fillStyle = g.strokeStyle = c.punto;
   for (const p of P) {
@@ -71,11 +71,14 @@ export function crearTablaOcteto(app, padre, [forma, R]) {
   caja(8.14, 0.1, 4 * R + 0.14, UI.sup2, -0.1, 0, 1.5 * R);
   const cubos = new THREE.InstancedMesh(guardar(new RoundedBoxGeometry(LADO, ALTO, LADO + R - 1, 2, 0.06)), mate(canto), FICHAS.length), m4 = new THREE.Matrix4();
   const atlas = { n: FICHAS.length, cols: 9, w: F.w, h: F.h };
+  // «Interrogar»: en las casillas quedan solo los puntos; lo que está pintado aparte lleva su ficha
+  let conoce = app.interrogar && app.interrogar.tapa('formulas') ? () => false : null;
   const hoja = guardar(crearAtlas({ ...atlas, dibujar: (c, i, w, h) => {
     const s = FICHAS[i], fuera = NO_DISP.includes(s);
     c.fillStyle = fondo(s); recuadro(c, 0, 0, w, h, w * 0.08); c.fill();
-    pintarLewis(c, s, w, h, { tinta: fuera ? UI.suave : UI.tinta, punto: fuera ? UI.suave : UI.vivo }, { nombre: F.nombre });
+    pintarLewis(c, s, w, h, { tinta: fuera ? UI.suave : UI.tinta, punto: fuera ? UI.suave : UI.vivo }, { nombre: F.nombre, tapado: !!conoce && !conoce(s) });
   } }));
+  app.ganchos.tapar = (v) => { conoce = v.activo && v.que !== 'numeros' ? v.conoce : null; hoja.userData.repintar(); app.despertar(); };
   const tapas = tapasJuntas(FICHAS.length, LADO, LADO + R - 1, (i) => uvDe(i, atlas), guardar(new THREE.MeshBasicMaterial({ map: hoja, transparent: true, toneMapped: false })));
   guardar(tapas.malla.geometry);
   FICHAS.forEach((s, i) => { const p = lugar(s); cubos.setMatrixAt(i, m4.makeTranslation(p.x, ALTO / 2, p.z)); tapas.poner(i, p.x, ALTO + 0.004, p.z); });
@@ -95,7 +98,7 @@ export function crearTablaOcteto(app, padre, [forma, R]) {
     const cubo = new THREE.Mesh(guardar(new RoundedBoxGeometry(w, ALTO, h, 2, 0.06)), mate(mezcla(bg, '#000000', 0.25))); cubo.position.y = ALTO / 2;
     const f = cara(w, h, F.w, (c, a, b, s) => { c.fillStyle = bg; recuadro(c, 0, 0, a, b, a * 0.08); c.fill(); pintarLewis(c, s, a, b, { tinta, punto: tinta }, { nombre: F.nombre, vivo: true }); });
     f.m.position.y = ALTO + 0.004; e.add(cubo, f.m); e.visible = false; g.add(e);
-    return { e, s: null, k: 0, poner(s) { this.s = s; this.k = 0; e.visible = !!s; if (s) { f.pintar(s); const p = lugar(s); e.position.set(p.x, 0, p.z); } } };
+    return { e, s: null, k: 0, poner(s) { this.s = s; this.k = 0; e.visible = !!s; if (s) { Object.assign(f.m.userData, { pintado: true, dice: `${s}\n${EL[s].n}`, prio: 2 }); f.pintar(s); const p = lugar(s); e.position.set(p.x, 0, p.z); } } };
   };
   const elegida = encendida(UI.vivo, UI.sobreVivo), noble = encendida(UI.ok, UI.sobreOk);
   // el borde de la casilla que se está señalando
@@ -161,6 +164,7 @@ export function crearTablaOcteto(app, padre, [forma, R]) {
       const n = planOcteto(s).noble;
       if (elegida.s === s) return;
       if (s === n) { elegida.poner(null); noble.poner(s); } else { elegida.poner(s); if (noble.s !== n) noble.poner(n); }
+      const L = lecturaOcteto(s); Object.assign(tarjeta.m.userData, { pintado: true, dice: `${L.quien}: ${L.tiene} → ${L.hace}`, prio: 1 });
       tarjeta.pintar(s); borde.visible = false;
     },
     // qué casilla toca el rayo (o ninguna)

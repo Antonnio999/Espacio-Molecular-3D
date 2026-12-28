@@ -1,6 +1,7 @@
 // El marco de la pantalla (1.4.0): riel a la izquierda, panel «Leer», una hoja a la derecha y la barra de abajo.
 // En el celular no hay riel: sus mismos botones pasan a la fila de arriba y a la de abajo. Aquí se reparten los botones,
 // se abren y cierran los recuadros y se mide lo que ocupan; el dibujo está en plantilla.html y la zona libre en area_calc.js.
+import { htmlReal } from './tapar_dom.js';
 import { ventanita, cerrarVentanitas, VERTICAL, ACOSTADO, SALA } from './ui.js';
 import { leer, escribir } from './almacen.js';
 import { iniciarAnchoPanel } from './panel_ancho.js';
@@ -86,7 +87,7 @@ export function iniciarMarco(app) {
   let escrito = null;
   const pintarResumen = () => {
     const todos = [...$('panelCuerpo').querySelectorAll('.ptxt')].filter((x) => !x.closest('[hidden], .preg') && x.textContent.trim().length > 20);
-    const p = todos.find((x) => !x.classList.contains('suave')) || todos[0], t = p ? p.innerHTML : '';
+    const p = todos.find((x) => !x.classList.contains('suave')) || todos[0], t = p ? htmlReal(p) : '';
     if (t !== escrito) { escrito = t; resumen.innerHTML = t; resumen.hidden = !t; }
   };
   let pedido = 0;

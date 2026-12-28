@@ -88,6 +88,7 @@ export function ficha(arriba, centro, abajo, opt = {}, tam = 1.6) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(tam * ((opt.ancho || 256) / (opt.alto || 256)), tam), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
   m.userData.propio = true;
   m.userData.tex = tex;
+  m.userData.pintado = true; m.userData.dice = [arriba, centro, abajo].filter(Boolean).join('\n'); // para «Interrogar»
   return conEspalda(m);
 }
 // Cartel plano que también se lee por detrás: lleva pegada una copia girada (con dibujo por los dos lados se vería al revés)
@@ -123,7 +124,7 @@ export function spriteNotacion(A, Z, S, alto = 1.2, { carga = '', color = '#1720
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
   s.renderOrder = 20; s.scale.set(alto * W / H, alto, 1);
-  s.userData.tex = t;
+  s.userData.tex = t; s.userData.dice = `${A} ${S}${carga}`;
   return s;
 }
 

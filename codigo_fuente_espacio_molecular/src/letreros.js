@@ -98,7 +98,8 @@ export function crearLetreros(app) {
   let nivel = leer('letreros', 'todos');
   if (!NIVELES.some(([v]) => v === nivel)) nivel = 'todos';
   let lista = [], acompanan = [], enViaje = false, tBuscar = 0, tCalcular = 0, reloj = 0;
-  let altoLegible = ALTO_LEGIBLE, agranda = AGRANDA, soloNombres = false;
+  let altoLegible = ALTO_LEGIBLE, agranda = AGRANDA, soloNombres = false, forzado = null; // forzado: el nivel que pide «Interrogar» mientras dura
+  const elNivel = () => forzado || nivel;
   const puntero = { x: -1e4, y: -1e4 };
   const lienzo = app.renderer.domElement;
   const mover = (e) => { const r = app.vista.rect; puntero.x = e.clientX - r.left; puntero.y = e.clientY - r.top; };
@@ -231,7 +232,7 @@ export function crearLetreros(app) {
   function seguirLetreros() {
     for (const o of acompanan) {
       const s = o.userData.deLetrero, lt = s.isSprite && s.userData.lt;
-      fSigue = !s.isSprite ? (nivel === 'ninguno' ? 0 : 1) : !s.visible ? 0 : lt ? lt.f : 1;
+      fSigue = !s.isSprite ? (elNivel() === 'ninguno' ? 0 : 1) : !s.visible ? 0 : lt ? lt.f : 1;
       o.traverse(seguirUna);
     }
   }
@@ -336,11 +337,12 @@ export function crearLetreros(app) {
     // al mirar un gráfico de lado sus cifras se amontonan: se lee la más cercana
     cifras.sort((a, b) => a.userData.lt.r.prof - b.userData.lt.r.prof);
     cifras.forEach((s, i) => { const lt = s.userData.lt; for (let j = 0; j < i; j++) { const o = cifras[j].userData.lt; if (!o.pisado && pisa(lt.r, o.r, 0.12)) { lt.pisado = true; lt.fMeta = 0; break; } } });
-    if (nivel === 'todos') {
+    if (elNivel() === 'todos') {
       // los lejanos van al final: así nunca desplazan a los que están en foco
       datos.sort(porOrden);
       // la caja «Preguntas» abierta y el cartel de arriba también ocupan lugar
       puestos.length = 0; puestos.push(...zona.tapas);
+      const itr = app.interrogar && app.interrogar.rect(); if (itr) puestos.push({ ...itr, umbral: 0.02 });
       let escondido = null; // el que no cupo y está bajo el puntero
       const esf = datos.some(({ s }) => s.userData.ocluible) ? esferasEnPantalla(W, H) : null;
       for (const { s, r, lejos, prio } of datos) {
@@ -379,7 +381,7 @@ export function crearLetreros(app) {
       for (const { s, r } of datos) {
         const lt = s.userData.lt;
         lt.dxM = lt.dyM = 0; lt.ya = false;
-        if (nivel === 'ninguno') { lt.fMeta = 0; continue; }
+        if (elNivel() === 'ninguno') { lt.fMeta = 0; continue; }
         lt.fMeta = alPuntero(r) < 75 && !lt.fuera && !lt.tapa ? 1 : 0;
       }
     }
@@ -401,6 +403,9 @@ export function crearLetreros(app) {
     // que lo devuelve. Se olvida solo al cambiar de sección
     solidos: null,
     get nivel() { return nivel; },
+    /** «Interrogar al curso»: todos los letreros reparten su lugar aunque estén en «Ninguno», sin cambiar lo que la persona eligió */
+    forzar(v) { forzado = v; tCalcular = 0; },
+    zona: () => { if (!zona.area) medirZona(); return zona; },
     poner(v) { nivel = NIVELES.some(([x]) => x === v) ? v : 'todos'; escribir('letreros', nivel); tCalcular = 0; },
     actualizar(dt) {
       tBuscar -= dt; tCalcular -= dt; reloj += dt;

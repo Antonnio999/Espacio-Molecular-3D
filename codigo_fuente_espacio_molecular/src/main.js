@@ -32,6 +32,8 @@ import { rotularAtajos } from './atajos.js';
 import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
+import { iniciarInterrogar } from './interrogar.js';
+import { textoReal } from './tapar_dom.js';
 import { iniciarSenas } from './senas_atomos.js';
 import { iniciarVoz } from './voz.js';
 import { nivelMovimiento } from './accesibilidad.js';
@@ -492,7 +494,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnInterrogar', 'I'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -560,7 +562,7 @@ $('btnInicio').addEventListener('click', () => irModo('inicio'));
 $('cerrarAjustes').addEventListener('click', () => cerrarDialogo());
 $('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') cerrarDialogo(); });
 $('btnPresentar').addEventListener('click', () => app.alternarDocente($('btnPresentar')));
-$('btnCaptura').addEventListener('click', () => capturar(app, $('modoTitulo').textContent));
+$('btnCaptura').addEventListener('click', () => capturar(app, textoReal($('modoTitulo'))));
 app.capturar = (n) => capturar(app, n);
 $('abrirGuia').addEventListener('click', () => abrirDialogo($('guia')));
 $('cerrarGuia').addEventListener('click', () => cerrarDialogo());
@@ -719,6 +721,7 @@ window.addEventListener('keydown', (e) => {
     if (app.modoId !== 'inicio' && controls.enabled) app.girarVista(...GIRO_TECLA[e.key]);
     return;
   }
+  if (app.interrogar.tecla(e)) { e.preventDefault(); return; } // sin nombres: Av Pág y Espacio muestran el siguiente
   // Modo docente: Av Pág, 1 a 5, P, B y «.» mandan antes que las teclas de movimiento
   if (!(e.ctrlKey || e.metaKey || e.altKey) && app.momentos.tecla(e)) { e.preventDefault(); return; }
   if (app.inmersiva && !e.metaKey) {
@@ -745,6 +748,7 @@ window.addEventListener('keydown', (e) => {
     if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
     if (menuAbierto) { cerrarMenu(); return; }
+    if (app.interrogar.escape()) return;
     if (app.momentos.escape()) return; // Modo docente: de a uno, hasta salir del modo
     abrirAjustes(app);
     return;
@@ -957,6 +961,7 @@ function cuadro() {
   if (app.modoActivo && app.modoActivo.actualizar && (dtE || vista.quieta < 0.3 || desf.t < 1)) app.modoActivo.actualizar(app, dtE, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
+  app.interrogar.actualizar(crudo);
   app.nitidez.actualizar(crudo);
   luz.seguir();
   if (!dibujar) return;
@@ -987,7 +992,7 @@ function inicio() {
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   iniciarSonido(app);
-  iniciarClase(app).aplicar();
+  const clase = iniciarClase(app); iniciarInterrogar(app); clase.aplicar();
   iniciarBuscador(app);
   marcarSueltas();
   iniciarLectura(app);

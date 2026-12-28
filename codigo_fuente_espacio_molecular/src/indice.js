@@ -245,6 +245,8 @@ export const ACCIONES = [
   { id: 'sonido-no', t: 'Apagar el sonido', d: 'La app queda en silencio', alt: 'sin sonido, silencio, mudo, silenciar', si: (app) => app.conSonido() },
   { id: 'sonido-si', t: 'Encender el sonido', d: 'Vuelven los sonidos de la app', alt: 'con sonido, activar sonido, volumen, no se escucha', si: (app) => !app.conSonido() },
   { id: 'calma', t: 'Necesito calma', d: 'Quieta la app: sin movimientos ni sonidos', alt: 'modo calma, sin movimiento, me mareo, tranquilo, sin animaciones' },
+  { id: 'interrogar', t: 'Practicar sin nombres', d: 'Cambia los nombres por números y los muestra de a uno', alt: 'interrogar al curso, sin etiquetas, esconder los nombres, tapar respuestas, preguntar, estudiar, prueba muda, autoevaluacion', si: (app) => app.modoId !== 'inicio' && !app.interrogar.activo },
+  { id: 'interrogar', t: 'Volver a mostrar los nombres', d: 'Quita los números y deja la escena como siempre', alt: 'interrogar, sin etiquetas, practicar sin nombres', si: (app) => app.interrogar.activo },
   { id: 'docente', t: 'Modo docente', d: 'La pantalla para proyectar en la sala', alt: 'proyectar, presentar, modo profesor, modo clase, proyector, data', si: (app) => !app.ajustes.docente },
   { id: 'docente', t: 'Salir del Modo docente', d: 'Vuelve la pantalla con todos los botones', alt: 'modo docente', si: (app) => !!app.ajustes.docente },
   { id: 'completa', t: 'Pantalla completa', d: 'Usa toda la pantalla, o vuelve a la ventana', alt: 'agrandar la ventana' },

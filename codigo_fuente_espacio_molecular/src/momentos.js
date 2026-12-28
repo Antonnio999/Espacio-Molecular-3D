@@ -3,6 +3,7 @@
 // momentos_datos.js y las reglas, sin página, en momentos_calc.js. La clase (qué paradas tiene) la lleva docente.js.
 import { interruptorCalma } from './calma.js';
 import { h, aviso, interruptor, interruptorSonido, ventanita, cerrarVentanitas, abrirDialogo, buscarControl, disponible, encendido, IC } from './ui.js';
+import { ICONO } from './interrogar.js';
 import { escribir } from './almacen.js';
 import { rotulo } from './plataforma.js';
 import { MOMENTOS } from './momentos_datos.js';
@@ -145,10 +146,11 @@ export function iniciarMomentos(app) {
   const cAct = h('div', { id: 'docLista', class: 'ventanita', role: 'group', 'aria-label': 'Momentos', hidden: true });
   const zAct = h('div', { class: 'doc-z doc-solo-cel' }, bAct, cAct);
   const bPreg = h('button', { id: 'docPreg', class: 'doc-b', title: 'Pregunta para el curso (P)', 'aria-expanded': 'false', 'aria-controls': 'docPregunta', onclick: () => ponerPregunta(!abierta) }, h('span', { class: 'preguntas-ico', 'aria-hidden': 'true' }, '?'), h('span', { class: 'doc-t' }, 'Pregunta'));
+  const bItr = h('button', { id: 'docItr', class: 'doc-b', title: 'Interrogar al curso: números en vez de nombres (I)', 'aria-pressed': 'false', onclick: () => app.interrogar.alternar() }, h('span', { class: 'doc-i', html: ICONO }), h('span', { class: 'doc-t' }, 'Interrogar'));
   const bMas = h('button', { id: 'docMas', class: 'doc-b doc-ico', title: 'Más: controles, explicación y herramientas', 'aria-label': 'Más: controles, explicación y herramientas', html: PUNTOS });
   const cMas = h('div', { id: 'docMasCaja', class: 'ventanita', role: 'group', 'aria-label': 'Más', hidden: true });
   const zMas = h('div', { class: 'doc-z' }, bMas, cMas);
-  const franja = h('div', { id: 'docFranja', class: 'doc-ui', role: 'toolbar', 'aria-label': 'Momentos de la sección' }, zEj, bAnt, grupo, zAct, bSig, bPreg, zMas);
+  const franja = h('div', { id: 'docFranja', class: 'doc-ui', role: 'toolbar', 'aria-label': 'Momentos de la sección' }, zEj, bAnt, grupo, zAct, bSig, bPreg, bItr, zMas);
 
   const cortina = h('button', { id: 'docNegro', class: 'doc-ui', 'aria-label': 'Pantalla en pausa: toque para volver', hidden: true, onclick: () => ponerNegro(false) }, h('span', {}, 'Toque o apriete B para volver'));
   raiz.append(titulo, salir, caja, cortina);
@@ -211,6 +213,7 @@ export function iniciarMomentos(app) {
     l.push(op('Controles de la sección', () => ver('controles'), { on: muestra === 'controles', foco: true }));
     l.push(op('Explicación', () => ver('leer'), { on: muestra === 'leer', foco: true }), op('Escuchar la explicación', () => { if (muestra !== 'leer') ver('leer'); app.voz.panel(bMas); }));
     if (!hoja.hidden && !hoja.disabled) l.push(op(hoja.querySelector('.rb-t').textContent, () => ver('hoja'), { on: muestra === 'hoja' || conVer('hoja'), foco: true }));
+    l.push(op('Interrogar al curso', () => app.interrogar.alternar(), { detalle: 'Números en vez de nombres', tecla: 'I', on: app.interrogar.activo }));
     l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }));
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
     const letraB = (t, d, nom, tope) => h('button', { class: 'doc-b', 'aria-label': nom, 'aria-disabled': String(k === tope), onclick: () => { cambia(d); cMas.querySelector(`[aria-label="${nom}"]`).focus({ preventScroll: true }); } }, t);
@@ -308,6 +311,7 @@ export function iniciarMomentos(app) {
     zAct.hidden = !x;
     bAct.replaceChildren(h('span', { class: 'doc-num' }, i < 0 ? '–' : String(i + 1), `/${n()}`), h('span', { class: 'doc-t' }, i < 0 ? 'Momentos' : nombreDe(x.m[i])));
     bPreg.hidden = !preg;
+    bItr.setAttribute('aria-pressed', String(!!app.interrogar && app.interrogar.activo));
     bPreg.classList.toggle('doc-ahora', !!preg && preg.en === i + 1 && !abierta);
     const e = ejemplos(), it = e && e.l.find((y) => String(y.id) === String(e.ahora));
     zEj.hidden = !e;
@@ -391,6 +395,7 @@ export function iniciarMomentos(app) {
     raiz.classList.toggle('docente', v);
     letra();
     if (cambia) {
+      if (app.interrogar) app.interrogar.poner(false);
       if (!v && app.ganchos && app.ganchos.dejar) app.ganchos.dejar(); // el Laboratorio libre devuelve lo que se tenía construido
       limpio();
       // en medio de una sección, el modo no toca lo que se tenía armado: el primer Av Pág muestra el momento 1
@@ -408,7 +413,7 @@ export function iniciarMomentos(app) {
   }
 
   app.momentos = {
-    ir, llegar, paso, tecla, escape, pregunta: ponerPregunta, fallas, completar, animando, ver, negro: ponerNegro,
+    ir, llegar, paso, tecla, escape, pregunta: ponerPregunta, fallas, completar, animando, ver, negro: ponerNegro, repintar: () => { if (activo) pintar(); },
     estado: () => ({ clave, i, n: n(), abierta, revelada, anunciado, muestra, negro, animando: animando(), preg: preg ? { ...preg, r: respuesta() } : null }),
   };
   return { aplicar, entrar, pintar: () => { if (activo) { buscarPregunta(); pintarPregunta(); pintar(); } } };

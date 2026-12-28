@@ -149,6 +149,7 @@ export class Interaccion {
 
   abajo(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (this.app.interrogar && this.app.interrogar.toma(e)) return; // el toque es de una ficha numerada
     const modo = this.app.modoActivo;
     if (!this.mundo) {
       if (modo && (modo.alTocar || modo.alPresionar)) this.inicio = { x: e.clientX, y: e.clientY };

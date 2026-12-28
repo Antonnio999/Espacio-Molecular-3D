@@ -5,7 +5,7 @@ import { h, aviso, seccion, segmentado, interruptor, num } from '../ui.js';
 import { ELEMENTOS, EL, colorDe, configuracion, configAbreviada, electronesValencia, valencia } from '../quimica.js';
 import { GEO, matElemento, spriteTexto, flecha, ponerFlecha, temaActual } from '../graficos.js';
 import { PALETA, PALETA_SEGURA, TINTA, SIN_DATO, ESCALA, colorEscala } from './paleta_tabla.js';
-import { pintarCasilla, detalleDe, crearAtlas, uvDe, tapasJuntas, coloresUI, escribir, letra, recuadro } from './casillas.js';
+import { pintarCasilla, detalleDe, crearAtlas, uvDe, tapasJuntas, coloresUI, escribir, letra, recuadro, banda } from './casillas.js';
 import { sinOrilla } from '../arte3d.js';
 import { esAlta } from './escenas/taller.js';
 import { htmlElemento, filas } from '../fichas.js';
@@ -50,10 +50,14 @@ function posicion(e) {
 // guarda: de lejos solo el símbolo, grande; más cerca se suma el número, y al acercarse, el nombre
 const FORMA = { normal: { n: 118, cols: 12, w: 168, h: 168 }, alta: { n: 118, cols: 15, w: 136, h: 232 } };
 const hojas = {};
+// «Interrogar»: velo dice qué casillas ya se mostraron. Cada elemento lleva su número atómico, que es justo la pregunta
+let velo = null;
+const veEn = (e) => { if (!velo) return null; const v = velo.ve(e.z); return { s: v || velo.que === 'nombres', n: v || velo.que === 'formulas' }; };
+const LISTA = ELEMENTOS.map((e) => ({ id: `z${e.z}`, texto: `${e.s}\n${e.n}`, prio: 0, n: e.z }));
 const forma = () => (K > 1 ? 'alta' : 'normal');
 function hoja(d) {
   const f = forma(), id = f + d;
-  return hojas[id] || (hojas[id] = crearAtlas({ ...FORMA[f], escala: d ? 1 : 0.6, dibujar: (g, i, w, h) => { g.fillStyle = TINTA; pintarCasilla(g, ELEMENTOS[i], w, h, d); } }));
+  return hojas[id] || (hojas[id] = crearAtlas({ ...FORMA[f], escala: d ? 1 : 0.6, dibujar: (g, i, w, h) => { g.fillStyle = TINTA; pintarCasilla(g, ELEMENTOS[i], w, h, d, veEn(ELEMENTOS[i])); } }));
 }
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
@@ -132,7 +136,7 @@ function crearTarjeta(UI, z0, z1) {
   let previo = '';
   const casilla = (e, x, y, w, h) => {
     g.fillStyle = colorBase(e); recuadro(g, x, y, w, h, w * 0.09); g.fill();
-    g.fillStyle = TINTA; g.save(); g.translate(x, y); pintarCasilla(g, e, w, h, 2); g.restore();
+    g.fillStyle = TINTA; g.save(); g.translate(x, y); pintarCasilla(g, e, w, h, 2, veEn(e)); g.restore();
   };
   const mostrar = (e) => {
     const L = alto - 0.36, w = K > 1 ? L * 0.8 : L, x = w + 0.55, tam = K > 1 ? 0.74 : 0.42;
@@ -142,7 +146,8 @@ function crearTarjeta(UI, z0, z1) {
     const lineas = [[e.n, 900, nombre, UI.tinta], [e.serie, 800, tam, UI.suave],
       [e.y >= 9 ? `Período ${e.p}` : `Grupo ${e.x}, período ${e.p}`, 700, tam, UI.tinta],
       [ve ? `${ve} ${ve === 1 ? 'electrón' : 'electrones'} de valencia` : `Bloque ${e.b}`, 700, tam, UI.tinta]];
-    lineas.forEach(([t, peso, px_, color], i) => { g.fillStyle = color; escribir(g, t, x, 0.18 + L * [0.14, 0.4, 0.66, 0.9][i], ancho - x - 0.2, peso, px_, 0.1); });
+    const v = veEn(e);
+    lineas.forEach(([t, peso, px_, color], i) => { g.fillStyle = color; if (v && !v.n && i === 0) banda(g, x, 0.18 + L * 0.14 - px_ * 0.4, 3.2, px_ * 0.8); else escribir(g, t, x, 0.18 + L * [0.14, 0.4, 0.66, 0.9][i], ancho - x - 0.2, peso, px_, 0.1); });
   };
   const comoSeLee = () => {
     const e = EL.O, L = alto - 0.36, w = L * 0.8, x = w + 0.5;
@@ -150,6 +155,7 @@ function crearTarjeta(UI, z0, z1) {
     g.textAlign = 'left'; g.textBaseline = 'middle';
     [['8', 'número atómico', 0.17], ['O', 'símbolo', 0.52], ['Oxígeno', '', 0.83]].forEach(([a, b, y]) => {
       const yy = 0.18 + L * y; g.fillStyle = UI.tinta; letra(g, 900, 0.76);
+      const v = veEn(e); if (v && ((a === 'O' && !v.s) || (!b && !v.n))) { banda(g, x, yy - 0.3, 2, 0.6); if (b) { g.fillStyle = UI.suave; escribir(g, b, x + 2.3, yy, ancho - x - 2.5, 800, 0.72, 0.1); } return; }
       if (!b) { escribir(g, 'Oxígeno, su nombre', x, yy, ancho - x - 0.15, 800, 0.72, 0.1); return; }
       g.fillText(a, x, yy); const dx = g.measureText(a + ' ').width;
       g.fillStyle = UI.suave; escribir(g, b, x + dx, yy, ancho - x - dx - 0.15, 800, 0.72, 0.1);
@@ -172,13 +178,13 @@ function crearTarjeta(UI, z0, z1) {
     L.forEach(([t, c], i) => {
       const x = 0.34 + Math.floor(i / filas) * paso, y = 0.12 + fila * (i % filas + 0.5), q = tam * 0.95;
       g.fillStyle = c; recuadro(g, x, y - q / 2, q, q, q * 0.24); g.fill();
-      g.fillStyle = UI.tinta; letra(g, 700, tam); g.fillText(t, x + q + 0.14, y + 0.01);
+      g.fillStyle = UI.tinta; letra(g, 700, tam); if (velo && velo.que !== 'formulas') banda(g, x + q + 0.14, y - tam * 0.4, tam * 5, tam * 0.8); else g.fillText(t, x + q + 0.14, y + 0.01);
     });
   };
   return {
     m,
     pintar() {
-      const clave = [est.sel && est.sel.s, est.color, est.prop, temaActual()].join('|');
+      const clave = [est.sel && est.sel.s, est.color, est.prop, temaActual(), velo && velo.que + velo.ve((est.sel || EL.O).z)].join('|');
       if (clave === previo) return; previo = clave;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.scale(px, px);
       g.fillStyle = UI.sup; recuadro(g, 0.02, 0.02, ancho - 0.04, alto - 0.04, 0.18); g.fill();
@@ -297,6 +303,8 @@ export const tabla = {
     barraSubs(app, 'tabla', PARTES, ESCENAS[sub] ? sub : 'tabla3d');
     if (ESCENAS[sub]) { grupo = new THREE.Group(); app.scene.add(grupo); grupo.userData.propios = []; esc = ESCENAS[sub](app, grupo); return; }
     construir(app);
+    app.ganchos.taparLista = (que) => (que === 'numeros' ? [] : LISTA);
+    app.ganchos.tapar = (v) => { velo = v.activo && v.que !== 'numeros' ? v : null; for (const k in hojas) hojas[k].userData.repintar(); if (tarjeta) tarjeta.pintar(); app.despertar(); };
     app.ganchos.elemento = (s) => { if (EL[s]) seleccionar(app, EL[s]); }; // desde el buscador: la ficha de ese elemento
     ui.leyenda = h('div', { class: 'leyenda' });
     ui.tend = h('p', { class: 'ptxt' });
@@ -335,6 +343,7 @@ export const tabla = {
   salir(app) {
     if (esc) { esc.salir(); esc = null; liberarGrupo(app, grupo); grupo = null; return; }
     if (tarjeta) tarjeta.m.material.map.dispose();
+    if (velo) { velo = null; for (const k in hojas) hojas[k].userData.repintar(); }
     liberarGrupo(app, grupo); // las texturas de las casillas (hojas) se guardan para la próxima vez
     grupo = malla = tapas = marco = tarjeta = null; piezas = []; rotulos = []; ui = {}; est.sel = null;
   },
@@ -378,7 +387,9 @@ export const tabla = {
   alTocar(app, ray) {
     if (esc) return !!esc.alTocar && esc.alTocar(ray);
     const toque = ray.intersectObjects([malla, ...piezas.filter((p) => p.esfera.visible).map((p) => p.esfera)], false)[0];
-    seleccionar(app, toque ? (toque.object === malla ? piezas[toque.instanceId].e : toque.object.userData.el) : null);
+    const e = toque ? (toque.object === malla ? piezas[toque.instanceId].e : toque.object.userData.el) : null;
+    if (e && velo) { app.interrogar.alternarFicha(e.z); seleccionar(app, !velo || velo.ve(e.z) ? e : null); return; } // un toque la muestra, otro la vuelve a tapar
+    seleccionar(app, e);
   },
   seleccionado() { return est.sel; },
 };

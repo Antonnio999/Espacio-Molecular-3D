@@ -55,6 +55,10 @@ const PARES = [
   ['contorno de foco', '--foco', [...SUP, '--vivo-suave'], 3],
   // el botón ♂/♀: su símbolo (también con el mouse encima)
   ['símbolo del botón de figura', '--suave', ['--panel', '--gris'], 4.5],
+  // «Interrogar» (1.5.0): el número se lee desde el fondo de la sala y la ficha se separa de la escena
+  ['número de una ficha', '--tinta', ['--sup'], 7],
+  ['orilla de una ficha', '--vivo', ['--sup', '--fondo'], 3],
+  ['banda sobre un texto', '--vivo', ['--vivo-suave'], 4.5],
 ];
 
 let malos = 0, casos = 0;

@@ -52,7 +52,7 @@ export function iniciarClase(app) {
   return { aplicar: () => docente.aplicar() };
 }
 
-// F4, N, T, G y, en modo docente, Re Pág / Av Pág. Devuelve true si la tecla era de la clase.
+// F4, N, T, G, I y, en modo docente, Re Pág / Av Pág. Devuelve true si la tecla era de la clase.
 export function atajoClase(app, e) {
   if (!app.ponerDocente) return false;
   if (e.key === 'F4') { if (!e.repeat) app.alternarDocente(); return true; }
@@ -62,5 +62,6 @@ export function atajoClase(app, e) {
   if (k === 'n') { app.abrirCuaderno(); return true; }
   if (k === 't') { app.abrirTicket(); return true; }
   if (k === 'g') { app.abrirGlosario(); return true; }
+  if (k === 'i' && app.modoId !== 'inicio') { app.interrogar.alternar(); return true; }
   return false;
 }

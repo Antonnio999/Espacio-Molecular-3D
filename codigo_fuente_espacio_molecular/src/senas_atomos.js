@@ -27,7 +27,7 @@ function crearSenas(app) {
   const mallas = new Map(); // símbolo y color de su letra → { malla, asp, capacidad, n }
   const _c = new THREE.Vector3(), _i = new THREE.Matrix4(), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), campo = new THREE.Frustum(), bola = new THREE.Sphere();
   const ojo = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-  let factor = 1, minimo = 26, van = 0;
+  let factor = 1, minimo = 26, van = 0, tapadas = false;
   const letras = new Map(); // color de la esfera → estilo de su símbolo
   const estilo = (tono) => { let e = letras.get(tono); if (!e) letras.set(tono, e = { ...estiloSimbolo(tono), tam: 128, padding: 16 }); return e; };
   function malla(s, tono) {
@@ -79,6 +79,8 @@ function crearSenas(app) {
   }
   return {
     cuantos: () => van,
+    /** «Interrogar»: el símbolo sobre el átomo es justo la respuesta */
+    tapar(si) { if (si === tapadas) return; tapadas = si; grupo.visible = !si; app.despertar(); },
     sincronizar(renderer, camera) {
       factor = camera.projectionMatrix.elements[5] * renderer.domElement.clientHeight / 2; // píxeles por unidad a distancia 1
       minimo = app.compacto && app.compacto() ? DESDE.cel : DESDE.pc;

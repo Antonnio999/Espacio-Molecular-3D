@@ -1,5 +1,6 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
+import { textoReal, atrReal } from './tapar_dom.js';
 import { MAC, accionMac, esBuscar } from './plataforma.js';
 import { estado as estadoDe, total as totalDe, irPaso, durDe, saltar } from './reproductor_calc.js';
 import { nivelMovimiento } from './accesibilidad.js';
@@ -112,7 +113,7 @@ export function alAncho(el, pintar, defecto = 266) {
 }
 
 // cambia un texto solo si es distinto (lo que se actualiza en cada cuadro no debe rehacer el documento)
-export function ponerTexto(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+export function ponerTexto(el, t) { if (el && textoReal(el) !== t) el.textContent = t; }
 
 // "H2O" -> "H<sub>2</sub>O"
 export function formulaHTML(f) {
@@ -316,7 +317,7 @@ export function sincronizarControles(app) {
   // (lo que está guardado en «Capas» deja en su lugar una marca que apunta al control: ver barra.js)
   const ahora = [...d.children].map(n => n._de || n).filter(n => n.classList.contains('auto') || n.classList.contains('dk-auto'));
   const igual = ahora.length === meta.length && meta.every((m, i) => (typeof m !== 'string' ? ahora[i] === m
-    : m === '|' ? ahora[i].classList.contains('dk-sep') : ahora[i].classList.contains('dk-t') && ahora[i].textContent === m.slice(1)));
+    : m === '|' ? ahora[i].classList.contains('dk-sep') : ahora[i].classList.contains('dk-t') && textoReal(ahora[i]) === m.slice(1)));
   if (!igual) {
     d.querySelectorAll('.auto').forEach(s => s.remove());
     // vuelven de «Capas» solo los que siguen ahí: uno de la vista anterior, ya quitado, no se vuelve a poner
@@ -693,10 +694,11 @@ export function menuCapas(app, capas, { texto: rotulo = 'Capas' } = {}) {
 const DEL_MARCO = '#arribaIzq, #menu, #secciones, #portada, #pie, .doc-ui, .dlg, .ayuda, .preguntas-caja, .hoja-x, .an-x';
 const llano = (t) => String(t || '').normalize('NFC').replace(/[\s\u00A0]+/g, ' ').trim();
 const sinIcono = (t) => llano(t).replace(/^[^\p{L}\p{N}+−¿¡(«“]+/u, ''); // «↺ Vaciar» y «Vaciar» son el mismo botón
+// (textoReal y atrReal: con «Interrogar» el nombre a la vista puede estar tapado)
 export function textoControl(el) {
   const p = el.querySelector('.ba-txt, .rp-t');
-  if (p) return llano(p.textContent);
-  if (!el.querySelector('kbd')) return llano(el.textContent) || llano(el.getAttribute('aria-label'));
+  if (p) return llano(textoReal(p));
+  if (!el.querySelector('kbd')) return llano(textoReal(el)) || llano(atrReal(el, 'aria-label'));
   const c = el.cloneNode(true); c.querySelectorAll('kbd').forEach((k) => k.remove());
   return llano(c.textContent);
 }
@@ -709,10 +711,10 @@ export const disponible = (el) => {
 /** El control con ese texto. en: solo dentro de lo que calce con ese selector o ese aria-label */
 export function buscarControl(app, texto, { en = '', que = 'button' } = {}) {
   const T = llano(texto), S = sinIcono(texto);
-  const dentro = (el) => !en || [...app.raiz.querySelectorAll(/^[.#[]/.test(en) ? en : `[aria-label="${en}"]`)].some((c) => c.contains(el));
+  const dentro = (el) => !en || (/^[.#[]/.test(en) ? [...app.raiz.querySelectorAll(en)] : [...app.raiz.querySelectorAll('[aria-label]')].filter((c) => atrReal(c, 'aria-label') === en)).some((c) => c.contains(el));
   const l = [...app.raiz.querySelectorAll(que)].filter((el) => !el.closest(DEL_MARCO) && disponible(el) && dentro(el));
-  const nombre = (el) => (que === 'button' ? textoControl(el) : llano(el.getAttribute('aria-label')));
-  return l.find((el) => nombre(el) === T || llano(el.getAttribute('aria-label')) === T) || l.find((el) => sinIcono(nombre(el)) === S) || null;
+  const nombre = (el) => (que === 'button' ? textoControl(el) : llano(atrReal(el, 'aria-label')));
+  return l.find((el) => nombre(el) === T || llano(atrReal(el, 'aria-label')) === T) || l.find((el) => sinIcono(nombre(el)) === S) || null;
 }
 export const encendido = (el) => ['aria-pressed', 'aria-selected', 'aria-checked'].some((k) => el.getAttribute(k) === 'true') || (el.type === 'checkbox' && el.checked);
 

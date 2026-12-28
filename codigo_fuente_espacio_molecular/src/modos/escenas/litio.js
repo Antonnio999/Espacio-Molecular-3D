@@ -124,7 +124,7 @@ export function escenaLitio(app, grupo) {
     g.strokeStyle = '#FFFFFF'; g.lineWidth = 10; g.strokeRect(70, 150, 116, 210); g.fillStyle = '#FFFFFF'; g.fillRect(105, 132, 46, 18);
     const c = st.carga, col = c > 0.5 ? '#4CC488' : c > 0.2 ? '#F2C94C' : '#FF6B73';
     g.fillStyle = col; const hgt = 190 * c; g.fillRect(80, 350 - hgt, 96, hgt);
-    g.fillStyle = '#FFFFFF'; g.font = '900 54px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText(`${Math.round(c * 100)} %`, 128, 430);
+    g.fillStyle = '#FFFFFF'; g.font = '900 54px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText(app.interrogar && app.interrogar.tapa('numeros') ? '— %' : `${Math.round(c * 100)} %`, 128, 430);
     if (st.dir > 0) { g.font = '900 64px Nunito, sans-serif'; g.fillText('⚡', 128, 100); } else if (st.dir < 0) { g.font = '800 34px Nunito, sans-serif'; g.fillText('en uso', 128, 95); }
     texP.needsUpdate = true;
     return on;
@@ -200,6 +200,7 @@ export function escenaLitio(app, grupo) {
     else encuadrarVisible(app, p === 'planta' ? gP : gB, [0, 0.12, 1]);
   }
   poner('salar');
+  app.ganchos.tapar = () => { dibujarPantalla(); };
   Object.assign(app.ganchos, {
     cargada: (c = 1) => { st.carga = c; st.dir = 0; st.pausa = false; },
     corriendo: () => st.paso === 'bateria' && st.dir !== 0 && !st.pausa,
