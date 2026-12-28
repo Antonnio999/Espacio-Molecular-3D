@@ -1281,6 +1281,9 @@ img, a { -webkit-user-drag: none; }
   .hf table { width: 100%; table-layout: fixed; border-collapse: collapse; } .hf :is(th, td) { border: 0.25mm solid #777777; padding: 0.8mm 1.4mm; text-align: left; vertical-align: top; }
   .hf-notas { flex: 1 1 auto; min-height: 18mm; border: 0.25mm solid #777777; border-radius: 1.5mm; padding: 1.2mm 2mm; white-space: pre-wrap; }
   .hf footer { font-size: 6.6pt; line-height: 1.25; }
+  .hs table { border: 0; } .hs td { border-width: 0.25mm 0; } .hs tr { break-inside: avoid; }
+  .hs-n { width: 15mm; text-align: center !important; } .hs-n b { display: block; font-size: 15pt; line-height: 1.1; } .hs-n span { white-space: nowrap; }
+  .hs-f { width: 36mm; } .hs-q { width: 27mm; } #hojaImprimir .hs-q svg { display: block; width: 26mm; height: 26mm; } .hs-d { color: #333333; } .hs-nota { white-space: pre-wrap; }
 }
 @page ficha { size: A4; margin: 11mm 12mm; }
 /* «Interrogar»: fichas numeradas sobre el 3D, bandas en los textos y su barra. Los clics de las fichas los recibe el lienzo (interrogar.js) */
@@ -1524,6 +1527,59 @@ itr-b[data-n] { cursor: pointer; }
 .fd-tapa { display: flex; flex-direction: column; gap: var(--e-2); }
 .fd-indice { display: flex; flex-direction: column; gap: var(--e-1); }
 .ayuda-caja .fd-indice h3 { margin: 0; font-size: var(--t-2); }
+/* «Secuencia de clase» (1.6.0): el reloj junto al título de la sala, el armador y su hoja */
+#docTitulo > .sec-linea { position: absolute; left: 12px; right: 12px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--gris); overflow: hidden; pointer-events: none; }
+.sec-linea[hidden] { display: none; }
+.sec-linea > span { display: block; width: 0; height: 100%; background: var(--vivo); }
+#secReloj { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; border-left-color: var(--borde); border-radius: 0; }
+#docTitulo:has(#secReloj:not([hidden])) #docParada { min-width: 0; }
+#docTitulo:has(#secReloj:not([hidden])) .doc-cuenta { white-space: normal; }
+@media (max-width: 760px) { #docTitulo:has(#secReloj:not([hidden])) #docSigue { display: none; } } /* en el celular, el paso siguiente está en el menú del reloj */
+.sec-nota { margin: 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--vivo); font-size: var(--t-2); font-weight: 600; line-height: 1.45; white-space: pre-wrap; max-width: 34em; }
+.ayuda-caja.dlg-sec { max-width: 820px; height: 100%; }
+.sec-tit { display: flex; flex-direction: column; gap: var(--e-1); font-weight: 800; font-size: var(--t-2); }
+.sec-total { margin: 0; font-weight: 800; font-size: var(--t-3); }
+.sec-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); border: 1px solid var(--borde); border-left: 4px solid var(--vivo); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); }
+.sec-aviso[hidden], .sec-zona[hidden] { display: none; }
+.sec-aviso .ptxt { flex: 1 1 260px; }
+.sec-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-2); }
+.sec-lista:empty { display: none; }
+.sec-p { display: grid; grid-template-columns: auto 104px minmax(0, 1fr) auto; gap: var(--e-2) var(--e-3); align-items: start; border: 1px solid var(--borde); border-radius: var(--r-2); background: var(--sup); padding: var(--e-2) var(--e-3); }
+.sec-n { font-weight: 900; font-size: var(--t-4); min-width: 1.2em; text-align: center; padding-top: 6px; }
+.sec-mini { display: flex; align-items: center; justify-content: center; width: 104px; height: 66px; border: 1px solid var(--borde); border-radius: var(--r-1); background: var(--sup2); color: var(--suave); overflow: hidden; }
+.sec-mini img { width: 100%; height: 100%; object-fit: cover; }
+.sec-mini svg { width: 34px; height: 34px; }
+.sec-c { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.sec-c > small { color: var(--suave); font-weight: 700; font-size: var(--t-1); overflow-wrap: anywhere; }
+.sec-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.dlg .sec-fila select { flex: 0 1 260px; width: auto; min-width: 0; max-width: 100%; }
+.dlg .sec-c .sec-fila select { flex: 0 1 150px; }
+.sec-otra { display: flex; flex: 1 1 320px; gap: var(--e-2); min-width: 0; }
+.dlg .sec-otra select { flex: 1 1 auto; }
+.sec-otra .btn { flex: none; }
+.sec-min { display: inline-flex; align-items: center; gap: var(--e-1); font-weight: 700; font-size: var(--t-2); }
+.dlg .sec-min input[type="number"] { width: 72px; }
+.sec-rot { flex: 1 1 100%; font-weight: 800; font-size: var(--t-2); }
+.sec-mas > summary { cursor: pointer; font-weight: 800; font-size: var(--t-2); color: var(--vivo); min-height: 28px; display: flex; align-items: center; width: fit-content; }
+.sec-mas-c { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding-top: var(--e-1); }
+.sec-mas-c textarea { width: 100%; box-sizing: border-box; }
+.sec-orden { display: flex; flex-direction: column; gap: 2px; }
+.sec-ico { width: 36px; min-width: 36px; height: 32px; min-height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.sec-ico svg { width: 18px; height: 18px; }
+.sec-zona { display: flex; flex-direction: column; gap: var(--e-2); }
+.dlg-sec .dlg-pie { flex-wrap: wrap; }
+.dlg-sec .sec-estado { flex: 1 1 220px; }
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  .sec-ico { width: var(--toque); height: var(--toque); min-height: var(--toque); }
+  .sec-mas > summary { min-height: var(--toque); }
+  .dlg-sec :is(select, input:not([type="checkbox"]), .btn) { min-height: var(--toque); }
+}
+@media (max-width: 760px) {
+  .sec-p { grid-template-columns: auto minmax(0, 1fr); }
+  .sec-mini { display: none; }
+  .sec-orden { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
+  .dlg-sec .sec-estado { flex-basis: 100%; }
+}
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   .fd-partes { grid-template-columns: minmax(0, 1fr); gap: var(--e-2); }
   .fd-parte > summary, .fd-resp > summary { min-height: var(--toque); }
@@ -2374,6 +2430,7 @@ itr-b[data-n] { cursor: pointer; }
       <p class="ptxt">En <b>Más</b>, <b>Crear lámina</b> hace una imagen grande desde el mismo ángulo que se ve, para una guía, una prueba o una presentación. Se elige el tamaño, el fondo (blanco, del tema o transparente) y qué letreros lleva. Con <b>Números</b> en vez de nombres, <b>Lámina + pauta</b> guarda dos imágenes iguales: una para responder y otra con las respuestas. <b>Copiar imagen</b> la deja lista para pegar en Word o PowerPoint. Todo se hace aquí, sin internet.</p>
       <h3>Para preparar la clase</h3>
       <p class="ptxt">Con la tecla <kbd>O</kbd>, o en <b>Más</b>, <b>Clase</b>, <b>Para docentes</b> abre la ficha de la sección: el OA, lo que conviene saber antes, lo que suelen creer los estudiantes, tres preguntas y la clase en 45 o 90 minutos. Se puede copiar o imprimir en una hoja. Como trae respuestas, en <b>Modo docente</b> y con los nombres tapados pregunta antes de mostrarse. Lo que escriba en <b>Lo vi en mi curso</b> queda solo en este equipo.</p>
+      <p class="ptxt"><b>Dar esta clase</b>, en la ficha, proyecta sus cinco pasos con sus minutos. Para armar la suya, vaya a <b>Más</b>, <b>Clase</b>, <b>Secuencia de clase</b>: agregue lo que se ve, una sección o una plantilla, y ponga minutos, orden y notas. Al darla, el tiempo aparece junto al título: no suena ni avanza solo, y al tocarlo se pausa o se cambia de paso. <kbd data-atajo="siguiente">Av Pág</kbd> pasa al siguiente y la app recuerda en cuál quedó.</p>
       <h3>Para usarla sin internet</h3>
       <p class="ptxt">El archivo suelto y la app de Windows ya funcionan sin internet. En la web, la primera visita la deja guardada en el equipo: cuando dice «✓ Lista para usar sin internet», ya puede cortar la conexión. Si sale una versión nueva, la app pregunta antes de cambiar, y nunca durante el <b>Modo docente</b>. En <b>Ajustes</b>, <b>Preparar el curso</b> muestra el código y los pasos para dejarla en los celulares.</p>
       <h3>Para leer, escuchar y ver mejor</h3>
@@ -2419,6 +2476,7 @@ itr-b[data-n] { cursor: pointer; }
       <h3>Una forma de usarlo en clase</h3>
       <ul class="plista">
         <li><b>Para docentes:</b> antes de la clase, abra la ficha de la sección con la tecla O. Trae el OA, los errores más frecuentes con una forma de mostrarlos aquí y la clase paso a paso. Hay 24 secciones con ficha completa.</li>
+        <li><b>Secuencia de clase:</b> «Dar esta clase», en la ficha, la proyecta en cinco pasos con sus minutos. También puede armar la suya, imprimirla con el código de cada escena y seguirla otro día.</li>
         <li><b>Modo docente:</b> elija la clase y proyecte. Queda el modelo con los momentos de la sección abajo; Av Pág y Re Pág (o el control remoto) los recorren uno a uno.</li>
         <li><b>Pregunta:</b> el botón «Pregunta» la muestra sin alternativas ni respuesta. Dé tiempo para pensar y recién después toque «Mostrar respuesta».</li>
         <li><b>Interrogar:</b> cambia los nombres por números. Pida que cada estudiante escriba qué es el 1, el 2 y el 3, y muéstrelos después de a uno con Av Pág. Al tocar un número se ve solo ese.</li>

@@ -16,6 +16,7 @@ import { enSilencio } from './sonido_app.js';
 
 const QUIETA = 4000;   // ms sin moverse: la franja se atenúa
 const ESPERA = 6000;   // ms que dura «Sigue: …» esperando la segunda pulsación
+const sinHTML = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); // el nombre de un paso lo escribe el docente o viene en un archivo
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const PUNTOS = svg('<path class="ic-p" d="M5.5 12h.01M12 12h.01M18.5 12h.01"/>');
 
@@ -112,16 +113,17 @@ export function iniciarMomentos(app) {
   const sigue = (d) => app.clase.vecina(d);
   function soltarAnuncio() { anunciado = 0; clearTimeout(tAnuncio); }
   function paso(d) {
-    const v = d > 0 ? avanzarMomento({ i, n: n(), corriendo: animando(), aviso: anunciado }) : retrocederMomento({ i, n: n(), aviso: anunciado });
+    const fijo = app.clase.fija(); // un paso de la secuencia que dice qué mostrar: sus momentos quedan a mano en la franja, y Av Pág sigue con la clase
+    const v = d > 0 ? avanzarMomento({ i: fijo ? n() - 1 : i, n: n(), corriendo: animando(), aviso: anunciado }) : retrocederMomento({ i: fijo ? 0 : i, n: n(), aviso: anunciado });
     if (v.hacer === 'completar') { sonido.tocar('paso', { i }); completar(); return; }
     if (v.hacer === 'ir') { ir(v.i); return; }
     if (v.hacer === 'seccion') { soltarAnuncio(); app.pasoRuta(d); return; }
     const s = sigue(d);
     soltarAnuncio();
     sonido.tocar('clic');
-    if (!s) { aviso(d > 0 ? 'Es la última parada de la clase.' : 'Es la primera parada de la clase.', 'info', 3000); return; }
+    if (!s) { aviso(app.clase.tope(d), 'info', 3000); return; }
     anunciado = d; tAnuncio = setTimeout(soltarAnuncio, ESPERA);
-    aviso(`${d > 0 ? 'Sigue' : 'Antes'}: <b>${s.nombre}</b>. Apriete otra vez para cambiar.`, 'info', ESPERA);
+    aviso(`${d > 0 ? 'Sigue' : 'Antes'}: <b>${sinHTML(s.nombre)}</b>. Apriete otra vez para cambiar.`, 'info', ESPERA);
   }
 
   /* ---------- título con la parada, y salir ---------- */
@@ -167,7 +169,8 @@ export function iniciarMomentos(app) {
     const c = app.clase.actual();
     cParadas.replaceChildren(
       h('div', { class: 'doc-cab' }, h('b', {}, c.rotulo), h('span', {}, c.corto)),
-      ...c.secciones.map(([m, s], k) => h('button', { class: 'cl-op doc-parada', 'aria-current': k === c.pos ? 'true' : null, onclick: () => { cerrarVentanitas(); app.clase.irParada(k); } }, h('span', { class: 'ec-n' }, String(k + 1)), h('b', {}, app.nombreSeccion(m, s)))),
+      ...(c.paradas || []).map((p, k) => h('button', { class: 'cl-op doc-parada', 'aria-current': k === c.pos ? 'step' : null, onclick: () => { cerrarVentanitas(); app.clase.irParada(k); } }, h('span', { class: 'ec-n' }, String(k + 1)), h('span', {}, h('b', {}, app.clase.titulo(p)), h('small', {}, [`${p.min} min`, p.t ? app.nombreSeccion(...p.s) : ''].filter(Boolean).join(' · '))))),
+      ...(c.paradas ? [] : c.secciones).map(([m, s], k) => h('button', { class: 'cl-op doc-parada', 'aria-current': k === c.pos ? 'true' : null, onclick: () => { cerrarVentanitas(); app.clase.irParada(k); } }, h('span', { class: 'ec-n' }, String(k + 1)), h('b', {}, app.nombreSeccion(m, s)))),
       h('button', { class: 'cl-op doc-otra', onclick: () => { cerrarVentanitas(); app.elegirClase(bParada); } }, h('b', {}, 'Elegir otra clase…')));
     requestAnimationFrame(() => { const a = cParadas.querySelector('[aria-current]'); if (a) a.scrollIntoView({ block: 'center' }); });
   }
@@ -215,6 +218,7 @@ export function iniciarMomentos(app) {
     if (!hoja.hidden && !hoja.disabled) l.push(op(hoja.querySelector('.rb-t').textContent, () => ver('hoja'), { on: muestra === 'hoja' || conVer('hoja'), foco: true }));
     l.push(op('Interrogar al curso', () => app.interrogar.alternar(), { detalle: 'Números en vez de nombres', tecla: 'I', on: app.interrogar.activo }));
     l.push(op('Crear lámina', () => app.lamina.abrir(), { detalle: 'Una imagen para la guía o la prueba', foco: true }));
+    l.push(op('Agregar esta vista a mi clase', () => app.secuencia.agregar(), { detalle: 'Queda como un paso, con sus minutos', foco: true }));
     l.push(op('Código QR de esta vista', () => app.compartir.abrir({ sala: true }), { detalle: 'Para que la abran en sus celulares', tecla: 'Q', foco: true }));
     l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }), op('Ficha para docentes', () => app.paraDocentes.abrir(bMas), { detalle: 'Con respuestas: pregunta antes de mostrarla', tecla: 'O' }));
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
@@ -298,13 +302,14 @@ export function iniciarMomentos(app) {
     if (!enSala()) return;
     const c = app.clase.actual(), v = sigue(1), a = sigue(-1);
     tNombre.textContent = app.nombreSeccion(app.modoId, app.subId);
-    tCuenta.textContent = c.pos < 0 ? 'Elegir la clase' : `${c.pos + 1} de ${c.secciones.length}`;
-    bParada.title = `${c.rotulo} · ${c.corto}: ver las paradas`;
+    const pp = c.paradas ? 'Paso' : 'Parada', fijo = app.clase.fija();
+    tCuenta.textContent = c.pos < 0 ? 'Elegir la clase' : `${c.pos + 1} de ${c.secciones.length}${c.paradas ? ` · ${app.clase.titulo(c.paradas[c.pos])}` : ''}`;
+    bParada.title = `${c.rotulo} · ${c.corto}: ver ${c.paradas ? 'los pasos' : 'las paradas'}`;
     bSigue.disabled = !v;
-    bSigue.title = v ? `Parada siguiente: ${v.nombre}` : 'Es la última parada de la clase'; bSigue.setAttribute('aria-label', bSigue.title);
-    const antes = i > 0, despues = i < n() - 1;
-    bAnt.title = antes ? `Momento anterior (${rotulo('anterior')})` : a ? `Parada anterior: ${a.nombre}` : 'Es la primera parada';
-    bSig.title = despues ? `Momento siguiente (${rotulo('siguiente')})` : v ? `Sigue: ${v.nombre}` : 'Es la última parada';
+    bSigue.title = v ? `${pp} siguiente: ${v.nombre}` : app.clase.tope(1); bSigue.setAttribute('aria-label', bSigue.title);
+    const antes = !fijo && i > 0, despues = !fijo && i < n() - 1;
+    bAnt.title = antes ? `Momento anterior (${rotulo('anterior')})` : a ? `${pp} anterior: ${a.nombre}` : app.clase.tope(-1);
+    bSig.title = despues ? `Momento siguiente (${rotulo('siguiente')})` : v ? `Sigue: ${v.nombre}` : app.clase.tope(1);
     bAnt.setAttribute('aria-label', bAnt.title); bSig.setAttribute('aria-label', bSig.title);
     const foco = grupo.contains(document.activeElement) ? document.activeElement.dataset.m : null;
     pintarBotones(grupo, 'doc-b doc-m');
@@ -318,6 +323,7 @@ export function iniciarMomentos(app) {
     const e = ejemplos(), it = e && e.l.find((y) => String(y.id) === String(e.ahora));
     zEj.hidden = !e;
     if (e) { bEj.querySelector('.doc-t').replaceWith(enLineas(it ? it.t : 'Ejemplo')); bEj.title = 'Elegir el ejemplo'; }
+    if (app.secuencia) app.secuencia.pintar();
     ajustarFranja();
   }
   // de a poco, hasta que todo cabe en una fila: nombres en dos líneas, la pregunta queda en «?», márgenes chicos y, con la letra

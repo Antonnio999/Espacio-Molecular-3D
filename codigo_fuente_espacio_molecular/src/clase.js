@@ -1,5 +1,5 @@
 // El botón “Clase” (en Más) reúne las herramientas que sirven en cualquier sección: cuaderno de
-// laboratorio, ticket de salida, glosario, ficha para docentes, clase guardada y modo docente. Ninguna necesita cambiar las secciones una por una.
+// laboratorio, ticket de salida, glosario, ficha para docentes, secuencia, clase guardada y modo docente. Ninguna necesita cambiar las secciones una por una.
 import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
 import { rotulo } from './plataforma.js';
@@ -39,6 +39,7 @@ export function iniciarClase(app) {
     fila('Ticket de salida', 'Dos preguntas para cerrar', 'T', () => app.abrirTicket(btn)),
     fila('Glosario', 'Conceptos y habilidades', 'G', () => app.abrirGlosario(btn)),
     fila('Para docentes', 'OA, errores frecuentes y clase 5E', 'O', () => app.paraDocentes.abrir(btn)),
+    fila('Secuencia de clase', 'Pasos con minutos para proyectar', '', () => app.secuencia.abrir(btn)),
     preset, modo, ocultar);
   $('vistaCtl').append(caja);
   ventanita(btn, caja);

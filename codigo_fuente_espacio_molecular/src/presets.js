@@ -11,6 +11,7 @@ import { MOLECULAS } from './data/moleculas.js';
 import { todos } from './modos/escenas/nomenclatura_calc.js';
 import { VERSION_PAGINA } from './novedad.js';
 import * as P from './preset_calc.js';
+import { resumen, rutaDe } from './secuencia_calc.js';
 
 const CLAVE = 'preset'; // en almacenamiento local: { v, activo, preset, huella, previo }
 const ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>';
@@ -65,7 +66,7 @@ export function iniciarPresets(app) {
     const l = k && p.preguntas.cierre[k];
     return l && l.length ? { preguntas: l.map(P.aPreguntaCierre), modo: p.preguntas.modoCierre } : null;
   };
-  app.rutaAula = () => { const p = act(); return p && p.aula.ruta.length ? { id: 'preset', corto: recortar(p.ficha.titulo, 40), secciones: p.aula.ruta.map((s) => [s[0], s[1]]) } : null; };
+  app.rutaAula = () => { const p = act(); return p && p.aula.ruta.length ? { id: 'preset', corto: recortar(p.ficha.titulo, 40), secciones: (p.aula.paradas || p.aula.ruta.map((s) => ({ s }))).map(({ s }) => [s[0], s[1]]), paradas: p.aula.paradas || null } : null; };
   app.hayPresetGuardado = () => !!reg && !!reg.preset.aula.ruta.length; // para «Elegir la clase»: guardada, aunque esté desactivada
   app.presetContenido = (lista) => { const p = act(); return p ? p.aula.contenido[lista] || [] : []; };
 
@@ -189,7 +190,7 @@ export function iniciarPresets(app) {
       partes.push(datosFicha(p));
       const q = (o) => Object.values(o).reduce((s, l) => s + l.length, 0);
       partes.push(h('p', { class: 'ptxt suave' },
-        `Preguntas: ${q(p.preguntas.ticket)} para el ticket (${p.preguntas.modoTicket}) y ${q(p.preguntas.cierre)} de cierre (${p.preguntas.modoCierre}) · ruta de ${p.aula.ruta.length} secciones.`));
+        `Preguntas: ${q(p.preguntas.ticket)} para el ticket (${p.preguntas.modoTicket}) y ${q(p.preguntas.cierre)} de cierre (${p.preguntas.modoCierre}) · ${p.aula.paradas ? `secuencia de ${resumen(p.aula.paradas)}` : `ruta de ${p.aula.ruta.length} secciones`}.`));
     } else {
       partes.push(h('p', { class: 'ptxt' }, 'No hay ninguna clase guardada activa: la app se ve y funciona como siempre.'));
       partes.push(h('p', { class: 'ptxt suave' }, 'Una clase guardada es un archivo con la ficha de una actividad, preguntas propias para el ticket y el cierre, una ruta de secciones y listas de moléculas y compuestos. Cargarla no borra nada: puede volver a los valores por defecto cuando quiera.'));
@@ -199,7 +200,7 @@ export function iniciarPresets(app) {
       btn('Crear una nueva', () => { borrador = nuevoBorrador(); mostrar('editor'); }),
       btn('Importar…', () => entrada.click()),
       p ? btn('Editar', () => { borrador = aBorrador(p); mostrar('editor'); }) : null,
-      p ? btn('Exportar…', exportar) : null,
+      p ? btn('Exportar…', () => exportar()) : null,
       p ? (activo() ? btn('Desactivar', () => { desactivar(); decir('Clase desactivada. Sigue guardada: puede activarla de nuevo.'); mostrar('inicio'); })
         : btn('Activar', () => { activar(p); decir(`Se activó «${p.ficha.titulo}».`); mostrar('inicio'); }, 'primario')) : null,
       p || hayEdicion() ? btn('Volver a los valores por defecto', () => mostrar('confirmar'), 'pr-peligro') : null,
@@ -255,14 +256,37 @@ export function iniciarPresets(app) {
   });
 
   /* ----- exportar ----- */
-  async function exportar() {
-    const p = reg && reg.preset;
-    if (!p) return;
+  async function exportar({ sinNotas = false } = {}) {
+    let p = reg && reg.preset;
+    if (!p) return null;
+    if (sinNotas && p.aula.paradas) p = { ...p, aula: { ...p.aula, paradas: p.aula.paradas.map(({ nota, ...q }) => q) } };
     const texto = P.serializarPreset(p, { app: VERSION_PAGINA, ahora: new Date().toISOString().slice(0, 19) });
     const r = await guardarComo(`${P.nombreBase(p).replace(/^Preset · /, 'Clase · ')} ${fechaArchivo()}.json`, texto, 'application/json', '.json', 'Clase guardada');
-    if (r === 'dialogo') decir('Clase guardada.');
-    else if (r === 'descarga') decir('Clase guardada en la carpeta Descargas.');
+    const conNotas = p.aula.paradas && p.aula.paradas.some((q) => q.nota) ? ' El archivo lleva sus notas de cada paso: téngalo en cuenta si lo va a entregar.' : '';
+    const dice = r === 'dialogo' ? 'Clase guardada.' : r === 'descarga' ? 'Clase guardada en la carpeta Descargas.' : '';
+    if (dice) decir(dice + conNotas);
+    return dice ? dice + conNotas : null;
   }
+
+  /* ----- la secuencia con tiempos (secuencia.js) vive dentro de la clase guardada: es el mismo archivo, con sus pasos ----- */
+  app.claseMia = {
+    leer: () => (reg ? { titulo: reg.preset.ficha.titulo, paradas: (reg.preset.aula.paradas || []).map((p) => ({ ...p, s: p.s.slice() })), activa: reg.activo } : null),
+    /** Guarda los pasos sin tocar lo demás de la clase. Devuelve null o el motivo por el que no se pudo */
+    poner({ titulo, paradas }) {
+      const c = aCrudo(reg ? aBorrador(reg.preset) : nuevoBorrador());
+      c.ficha.titulo = String(titulo || '').trim() || 'Mi clase';
+      if (paradas.length || (reg && reg.preset.aula.paradas)) c.aula.ruta = rutaDe(paradas); // si solo tenía una ruta, no se pierde por abrir el armador
+      c.aula.paradas = paradas;
+      const r = P.validarPreset(c, catalogo());
+      if (!r.ok) return r.errores[0].mensaje;
+      reg = { activo: false, previo: null, ...reg, preset: r.preset, huella: P.huella(r.preset) };
+      guardarReg(); pintarChip();
+      if (reg.activo && app.refrescarRutaAula) app.refrescarRutaAula();
+      return null;
+    },
+    activar: () => { if (reg && !reg.activo) activar(reg.preset, { navegar: false }); },
+    exportar,
+  };
 
   /* =====================================================================================================
      El editor
@@ -275,7 +299,7 @@ export function iniciarPresets(app) {
     const dc = p.aula.docente;
     return { titulo: p.ficha.titulo, curso: p.ficha.curso, consigna: p.ficha.consigna, autor: p.ficha.autor, inicio: p.ficha.inicio ? p.ficha.inicio.join('/') : '',
       modoTicket: p.preguntas.modoTicket, modoCierre: p.preguntas.modoCierre, ticket: mapaP(p.preguntas.ticket), cierre: mapaP(p.preguntas.cierre),
-      ruta: p.aula.ruta.map((s) => s.join('/')), docente: { usar: !!dc, activo: dc ? dc.activo : true, ocultas: dc ? dc.respuestasOcultas : true },
+      paradas: p.aula.paradas || null, ruta: p.aula.ruta.map((s) => s.join('/')), docente: { usar: !!dc, activo: dc ? dc.activo : true, ocultas: dc ? dc.respuestasOcultas : true },
       libre: p.aula.contenido.libre.slice(), nomen: p.aula.contenido.nomenclatura.slice(), notas: p.aula.notas ? { ...p.aula.notas } : null };
   }
   // del borrador al objeto que lee el validador (el mismo que tiene el archivo .json)
@@ -285,7 +309,7 @@ export function iniciarPresets(app) {
       formato: P.FORMATO, version: P.VERSION_ESQUEMA,
       ficha: { titulo: b.titulo, curso: b.curso, consigna: b.consigna, autor: b.autor, inicio: b.inicio || undefined },
       preguntas: { modoTicket: b.modoTicket, ticket: lleno(b.ticket), modoCierre: b.modoCierre, cierre: lleno(b.cierre) },
-      aula: { ruta: b.ruta, docente: b.docente.usar ? { activo: b.docente.activo, respuestasOcultas: b.docente.ocultas } : undefined, contenido: { libre: b.libre, nomenclatura: b.nomen }, notas: b.notas || undefined },
+      aula: { ruta: b.ruta, paradas: b.paradas || undefined, docente: b.docente.usar ? { activo: b.docente.activo, respuestasOcultas: b.docente.ocultas } : undefined, contenido: { libre: b.libre, nomenclatura: b.nomen }, notas: b.notas || undefined },
     }));
   }
 
@@ -394,7 +418,8 @@ export function iniciarPresets(app) {
       h('p', { class: 'ptxt suave' }, 'Salen en la sección que elija, después de su pregunta. Sus respuestas no cuentan en el avance.'),
       seg2(b, 'modoCierre', ['agregar', 'Agregar a las de la sección'], ['reemplazar', 'Reemplazar las de la sección']),
       porClave(b, 'cierre', P.CIERRES.map((c) => [c, nombreSec(c)]), P.LIMITES.preguntasPorSeccion, 'Sección de la pregunta de cierre'));
-    const ruta = bloque('Ruta del aula', editorRuta(b));
+    // con una secuencia, la ruta sale de sus pasos: se edita allá, para no tener dos listas distintas de lo mismo
+    const ruta = b.paradas ? bloque('Secuencia de clase', h('p', { class: 'ptxt' }, resumen(b.paradas)), h('p', { class: 'ptxt suave' }, 'Los pasos y sus minutos se cambian en «Secuencia de clase». Lo que edite aquí y no haya guardado se pierde al ir.'), fila(btn('Editar la secuencia', () => app.secuencia.abrir()))) : bloque('Ruta del aula', editorRuta(b));
     const doc = bloque('Modo docente', (() => {
       const uso = h('input', { type: 'checkbox', id: 'prDocUsar' }); uso.checked = b.docente.usar;
       const sub = h('div', { class: 'pr-docente', hidden: !b.docente.usar });

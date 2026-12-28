@@ -10,7 +10,7 @@ export const LIMITES = Object.freeze({
   titulo: 80, curso: 40, consigna: 600, autor: 80,
   pregunta: 300, opcion: 120, por: 300, opcionesMin: 2, opcionesMax: 5,
   preguntasPorOA: 20, oasTicket: 20, seccionesCierre: 30, preguntasPorSeccion: 5,
-  ruta: 40, nota: 600, notas: 40, contenidoPorLista: 40, idTexto: 40, profundidad: 8,
+  ruta: 40, nota: 600, notas: 40, paradas: 30, minutos: 120, tituloPaso: 60, notaPaso: 600, enlace: 600, contenidoPorLista: 40, idTexto: 40, profundidad: 8,
 });
 const PROHIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -142,6 +142,12 @@ export function validarPreset(obj, cat = CATALOGO_VACIO) {
       if (c[lista].length > LIMITES.contenidoPorLista) avi(`aula.contenido.${lista}`, 'muchos', `Solo se usan los primeros ${LIMITES.contenidoPorLista}.`);
     }
     // «Lo vi en mi curso» (1.6.0). Solo se escribe si hay notas: así la huella de las clases de antes no cambia
+    // la secuencia con tiempos (1.6.0), por la misma razón: solo si trae pasos. Las versiones anteriores leen «ruta» y se la saltan sin quejarse
+    const paradas = paradasLimpias(a.paradas, cat, avi);
+    if (paradas.length) {
+      preset.aula.paradas = paradas;
+      if (!preset.aula.ruta.length) for (const { s } of paradas) if (!preset.aula.ruta.some((r) => r.join('/') === s.join('/'))) preset.aula.ruta.push(s.slice());
+    }
     const notas = notasLimpias(a.notas, cat.seccionExiste);
     if (notas) preset.aula.notas = notas;
     else if (a.notas != null) avi('aula.notas', 'notas', 'Se ignoraron las notas del docente: no se pudieron leer.');
@@ -171,6 +177,28 @@ export function notasLimpias(x, existe) {
     if (t) r[s.filter(Boolean).join('-')] = t;
   }
   return Object.keys(r).length ? r : null;
+}
+
+/** Los pasos de una secuencia: { s: sección, min, tipo: etapa 5E (0: ninguna), t: título, m: momento o e: vista exacta, nota, itr: parte interrogando, h: herramienta } */
+export function paradasLimpias(x, cat, avi = () => {}) {
+  if (x == null) return [];
+  if (!Array.isArray(x)) { avi('aula.paradas', 'tipo', 'Se ignoró la secuencia de la clase (formato no válido).'); return []; }
+  if (x.length > LIMITES.paradas) avi('aula.paradas', 'muchos', `La secuencia se cortó a ${LIMITES.paradas} pasos.`);
+  const l = [];
+  for (const p of x.slice(0, LIMITES.paradas)) {
+    const s = p && typeof p === 'object' ? seccion(p.s) : null;
+    if (!s || !cat.seccionExiste(s[0], s[1])) { avi('aula.paradas', 'seccion', 'Se saltó un paso de una sección que no existe en esta versión.'); continue; }
+    const q = { s, min: Number.isFinite(p.min) ? Math.max(1, Math.min(LIMITES.minutos, Math.round(p.min))) : 5, tipo: Number.isInteger(p.tipo) && p.tipo >= 0 && p.tipo <= 5 ? p.tipo : 0 };
+    const t = textoPlano(p.t, LIMITES.tituloPaso), nota = textoPlano(p.nota, LIMITES.notaPaso, { lineas: true });
+    if (t) q.t = t;
+    const de = typeof p.e === 'string' && p.e.length <= LIMITES.enlace ? /^e1\.([a-z0-9-]+)\.[\w-]+$/.exec(p.e) : null;
+    if (de && de[1] === s.filter(Boolean).join('-')) q.e = p.e; else if (Number.isInteger(p.m) && p.m >= 1 && p.m <= 5) q.m = p.m;
+    if (nota) q.nota = nota;
+    if (p.itr === true) q.itr = true;
+    if (p.h === 'ticket' || p.h === 'compartir') q.h = p.h;
+    l.push(q);
+  }
+  return l;
 }
 
 function listaPreguntas(x, campo, max, err, avi) {

@@ -20,7 +20,7 @@ function abrirBase() {
     } catch (_) { ok(null); }
   }));
 }
-async function enBase(modo, hacer) {
+export async function enBase(modo, hacer) {
   const d = await abrirBase();
   if (!d) return { ok: false };
   return new Promise((ok) => {
@@ -31,16 +31,16 @@ async function enBase(modo, hacer) {
     } catch (_) { ok({ ok: false }); }
   });
 }
-async function guardarImagen(id, blob) {
+export async function guardarImagen(id, blob) {
   memoria.set(id, blob);
   if (!(await enBase('readwrite', (s) => s.put(blob, id))).ok) sinDisco = true;
 }
-async function leerImagen(id) {
+export async function leerImagen(id) {
   if (memoria.has(id)) return memoria.get(id);
   const r = await enBase('readonly', (s) => s.get(id));
   return r.ok ? r.valor || null : null;
 }
-function borrarImagen(id) { memoria.delete(id); enBase('readwrite', (s) => s.delete(id)); }
+export function borrarImagen(id) { memoria.delete(id); enBase('readwrite', (s) => s.delete(id)); }
 
 /* ---------- dibujo ---------- */
 const aBlob = (lienzo) => new Promise((ok) => lienzo.toBlob(ok, 'image/png'));

@@ -263,6 +263,7 @@ export const ACCIONES = [
   { id: 'cuaderno', t: 'Cuaderno', d: 'Para anotar en esta sección', alt: 'apuntes, notas, anotar, escribir' },
   { id: 'ticket', t: 'Ticket de salida', d: 'Preguntas para cerrar la clase', alt: 'prueba, evaluacion, preguntas, quiz' },
   { id: 'para-docentes', t: 'Para docentes: ficha de esta sección', d: 'OA, errores frecuentes, preguntas y la clase en 5E', alt: 'ficha docente, guia didactica, planificacion, planificar, errores conceptuales, errores frecuentes, ideas previas, concepciones alternativas, 5e, ciclo 5e, secuencia de clase, objetivo de aprendizaje, bases curriculares, mineduc, johnstone, dua, pie' },
+  { id: 'secuencia', t: 'Secuencia de clase', d: 'Ordena la clase en pasos con minutos y la proyecta', alt: 'armar la clase, planificar la clase, plan de clase, pasos, minutos, tiempo, temporizador, cronometro, reloj, 45 minutos, 90 minutos, 5e, mi clase' },
   { id: 'guia', t: 'Ideas para la clase', d: 'Sugerencias para usar la app con su curso', alt: 'guia docente, planificar, actividades para la clase' },
   { id: 'voz', t: 'Escuchar la explicación', d: 'La app lee en voz alta', alt: 'leer en voz alta, voz, audio, narrador' },
 ];

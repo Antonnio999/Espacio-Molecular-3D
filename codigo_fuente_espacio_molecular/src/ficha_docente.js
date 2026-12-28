@@ -11,6 +11,7 @@ import { AVISOS } from './avisos_modelo_datos.js';
 import { acceso } from './accesibilidad.js';
 import { imprimirHoja } from './imprimir.js';
 import { LIMITES } from './preset_calc.js';
+import { claveFicha } from './secuencia_calc.js';
 import { DURACIONES, ETAPAS, TIPOS, NIVELES, AVISO_IDEAS, AVISO_5E, AVISO_FICHA, MARCO, seccionDe, cursoDe, indiceFichas, armarFicha, minutos, cita, textoFicha } from './ficha_calc.js';
 
 const NOTAS = 'notas-docente'; // { 'modo-sub': lo que escribió el docente }
@@ -37,13 +38,14 @@ export function iniciarFichaDocente(app) {
     if (app.ajustes.docente) app.momentos.ir(j - 1); else app.momentos.llegar(m.m[j - 1].haz);
   }
   const irSeccion = (k) => { salir(); app.irModo(...seccionDe(k)); };
-  // «Dar esta clase»: a la pantalla de sala, en esta sección y con el OA de la ficha
+  // «Dar esta clase»: a la pantalla de sala con los cinco pasos de la ficha, cada uno en su momento y con sus minutos (secuencia.js). La clase
+  // guardada del docente no se toca. Una sección sin ficha completa no tiene pasos: se proyecta con su OA, como siempre
   function dar() {
+    const { f, clave } = x, oa = x.oa.id;
     cerrarDialogo();
-    const f = x.f, oa = x.oa.id;
+    if (f) { app.secuencia.dar(claveFicha(clave, dur)); return; }
     if (!app.ajustes.docente) app.ponerDocente(true);
     if (app.clase.actual().id !== 'preset') app.clase.elegir(oa);
-    if (f && f.c5[0][1]) app.momentos.ir(f.c5[0][1] - 1);
   }
   const HERRAMIENTAS = {
     interrogar: ['Interrogar', 'I', (m) => { if (m) ver(m); else salir(); if (!app.interrogar.activo) app.interrogar.alternar(); }],
@@ -107,7 +109,7 @@ export function iniciarFichaDocente(app) {
     const sel = segmentado(DURACIONES.map((n) => [n, `${n} minutos`]), dur, (v) => { dur = +v; pintar(); }, 'fd-dur'); sel.setAttribute('aria-label', 'Duración de la clase');
     pintar();
     return parte('5e', 'La clase paso a paso (5E)', false, sel, lista, p(AVISO_5E, 'suave'),
-      h('div', { class: 'fd-dar' }, boton('Dar esta clase', dar, 'primario'), p('Abre la pantalla de sala en esta escena. Av Pág pasa los momentos.', 'suave')));
+      h('div', { class: 'fd-dar' }, boton('Dar esta clase', dar, 'primario'), boton('Cambiarla antes', () => { const ficha = { clave: x.clave, dur }; cerrarDialogo(); app.secuencia.abrir(null, { ficha }); }, 'fd-cambiar'), p('Abre la pantalla de sala con estos cinco pasos y un reloj que no suena. Av Pág pasa al siguiente.', 'suave')));
   }
   const parteNiveles = () => parte('niveles', 'Los tres niveles', false, defs(x.f.niveles.map((t, i) => [NIVELES[i], t])));
   const parteApoyo = () => parte('apoyo', 'Más apoyo o más desafío', false, defs([['Más apoyo', x.f.apoyo], ['Más desafío', x.f.desafio]]),
