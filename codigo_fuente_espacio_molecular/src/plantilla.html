@@ -1312,6 +1312,16 @@ img, a { -webkit-user-drag: none; }
 .acc, .acc-g { display: flex; flex-direction: column; gap: var(--e-2); }
 .acc { gap: var(--e-3); }
 .acc-g > * { margin: 0; }
+.acc-perfiles { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.acc-muestra { border: 1px dashed var(--borde-control); border-radius: var(--r-2); padding: var(--e-3); }
+.acc-fino { font-size: var(--t-2); }
+.acc-fino > summary { min-height: var(--toque); display: flex; align-items: center; gap: var(--e-2); font-weight: 700; color: var(--vivo); cursor: pointer; }
+.acc-fino > summary::before { content: '›'; transition: transform var(--m-1); }
+.acc-fino[open] > summary::before { transform: rotate(90deg); }
+.acc-fino > :not(summary) { margin-bottom: var(--e-2); }
+.acc-des { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(110px, 2fr) 84px; align-items: center; gap: var(--e-3); min-height: var(--toque); font-weight: 700; }
+.acc-des input { width: 100%; accent-color: var(--vivo); }
+.acc-des output { color: var(--suave); font-variant-numeric: tabular-nums; text-align: right; }
 #ajustesCuerpo .nm-rotulo { font-weight: 700; font-size: var(--t-3); margin-top: 2px; }
 .nm-exp { font-size: 0.75em; line-height: 0; vertical-align: super; margin-left: 0.05em; }
 .nm-u, .nm-de { color: inherit; }
@@ -1412,9 +1422,28 @@ img, a { -webkit-user-drag: none; }
   #app.panel-propio:not(.docente) #panel .paleta { width: 100%; max-width: 480px; margin-inline: auto; }
 }
 #app.ajustando-panel, #app.ajustando-panel * { cursor: col-resize !important; }
-/* texto corrido: parejo a los dos lados y con guiones. Títulos, listas, fórmulas, botones y tablas siguen como estaban */
-#panelResumen, #panelCuerpo p.ptxt, #panelCuerpo .resultado:is(.corrido, [data-escena], .t-ionico, .t-polar, .t-apolar, .t-metalico) p, #panelCuerpo .fe-ley p.suave, .ficha-cuerpo > p, .dlg-cuerpo p.ptxt { text-align: justify; hyphens: auto; hyphenate-limit-chars: 7 3 3; text-wrap: pretty; }
-#panelCuerpo p.ptxt.clave { text-align: left; } /* una leyenda de colores no se estira */
+/* texto corrido: parejo a la izquierda y sin cortar palabras, también con la lectura de siempre (1.5.0): los espacios disparejos del texto
+   justificado cuestan más a quien lee con dificultad. Ningún renglón pasa de unas 75 letras */
+#panelResumen, #panelCuerpo p.ptxt, #panelCuerpo .resultado p, #panelCuerpo .fe-ley p.suave, .ficha-cuerpo > p, .dlg-cuerpo p.ptxt { text-align: left; hyphens: manual; text-wrap: pretty; }
+#panelCuerpo :is(p.ptxt, .plista) { max-width: 60ch; }
+/* Lectura cómoda: el perfil elegido en Ajustes llega en las variables --lec-… (accesibilidad.js). Solo el texto que se lee; los botones,
+   los cálculos y los letreros del 3D siguen igual, y las fórmulas nunca se separan ni se parten */
+#app { --l-1: calc(var(--t-1) * var(--lec-tam, 1)); --l-2: calc(var(--t-2) * var(--lec-tam, 1)); --l-3: calc(var(--t-3) * var(--lec-tam, 1)); --l-4: calc(var(--t-4) * var(--lec-tam, 1)); }
+:root[data-lectura] :is(#panelCuerpo, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, ul, ol, dl, table, .nota, .resultado, .leyenda, .ptit), :root[data-lectura] #panelResumen {
+  --t-1: var(--l-1); --t-2: var(--l-2); --t-3: var(--l-3); --t-4: var(--l-4); line-height: var(--lec-alto); letter-spacing: var(--lec-letra); word-spacing: var(--lec-palabra); }
+:root[data-lectura] :is(#panelCuerpo, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, ul, ol), :root[data-lectura] #panelResumen { max-width: var(--lec-ancho); font-weight: var(--lec-peso); }
+:root[data-legible] :is(#panelCuerpo, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, ul, ol, dl, table, .nota, .resultado, .leyenda, .ptit), :root[data-legible] #panelResumen { font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'DejaVu Sans', var(--f); }
+:root[data-legible] :is(#panelCuerpo, #panelResumen, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, li) :is(b, strong) { box-shadow: inset 0 -.14em 0 color-mix(in srgb, var(--vivo) 40%, transparent); } /* la negrita se nota aunque toda la letra sea gruesa */
+:root[data-lectura] :is(#panelCuerpo, #panelResumen, .ficha-cuerpo, .gl-item, .acc-muestra) :is(.fq, .nm-bloque, .nm-frac, .btn, .segb, .chip, svg) { letter-spacing: 0; word-spacing: 0; }
+.fq { white-space: nowrap; }
+@media (min-width: 760.02px) and (min-height: 520.02px), (min-width: 760.02px) and (orientation: portrait) {
+  :root[data-lectura] #app:not(.docente, .panel-propio) #panel:not(.oculto) { width: min(42vw, calc(max(var(--w-panel), 352px) * var(--lec-tam))); }
+}
+@media (max-width: 760px) and (orientation: portrait) { :root[data-lectura] #panel { max-height: min(70%, calc(100% - var(--sobre) - 12px - max(52px + var(--st), var(--tb-top, 0px)))); } }
+/* el párrafo que se está leyendo: con la regla de lectura los demás se atenúan; la voz usa la misma marca */
+.lec-on { background: color-mix(in srgb, var(--vivo) 10%, transparent); box-shadow: -5px 0 0 color-mix(in srgb, var(--vivo) 10%, transparent), -8px 0 0 var(--vivo); }
+:root[data-regla] .lec-zona .lec-b:not(.lec-on) { opacity: .55; }
+:root[data-regla] #panelCuerpo .lec-b { cursor: pointer; }
 /* hojas de la derecha: Lewis, ficha, tablero, gráfico y lista de desafíos. Una a la vez */
 .panel-der, #graficoVivo, #ficha, #desLista { position: absolute; z-index: var(--z-hoja); top: calc(var(--hoja-top, 8px) + var(--st)); right: calc(8px + var(--sd)); width: var(--w-hoja); max-height: calc(100% - var(--piso) - var(--hoja-top, 8px) - 8px - var(--st)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); overflow: hidden; }
 .panel-der.oculto, #graficoVivo.oculto { display: none; }

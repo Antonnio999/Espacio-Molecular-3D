@@ -1,5 +1,5 @@
 // Borde arrastrable del panel «Leer» (1.4.1, bloque A): ancho mínimo, mitad de la ventana, cierre a la izquierda, pestaña para
-// traerlo de vuelta, teclado, gráfico que se rehace, texto corrido parejo y nada de esto en el celular ni en el Modo docente.
+// traerlo de vuelta, teclado, gráfico que se rehace, texto a la izquierda y nada de esto en el celular ni en el Modo docente.
 //
 //   node tools/probar-clics.mjs --guion=panel --tamanos=1366x768,390x844,844x390 --salida=panel
 const TEXTO = ['modelos-leyes', 'vida-tierra', 'generacion-matriz']; // secciones con harto texto corrido
@@ -15,9 +15,10 @@ const ESTADO = `(()=>{
       pisados: (()=>{ const L = [...s.querySelectorAll('text')].map((x) => [x.textContent, x.getBBox()]), o = []; L.forEach(([n, a], i) => L.slice(i + 1).forEach(([m, b]) => { if (Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 3) o.push(n + ' / ' + m); })); return o; })() } : null,
     desfase: v && v.enabled ? Math.round(-v.offsetX) : 0 };
 })()`;
-// qué quedó parejo a los dos lados y qué no
-const PAREJO = `(()=>{ const g = (q) => [...document.querySelectorAll('#panelCuerpo ' + q)].filter((e) => e.getClientRects().length); const j = (e) => getComputedStyle(e).textAlign === 'justify';
-  return { parrafos: g('p.ptxt').length, si: g('p.ptxt').filter(j).length, mal: g(':is(h2, h3, h4, .ptit, .btn, .segb, .chip, li, td, th, .notacion, .nm-frac, .tb-nom)').filter(j).map((e) => e.className || e.tagName).slice(0, 5) }; })()`;
+// texto parejo a la izquierda, sin cortar palabras y con renglones que no se hacen eternos (1.5.0)
+const IZQUIERDA = `(()=>{ const L = [...document.querySelectorAll('#panelCuerpo p.ptxt')].filter((e) => e.getClientRects().length), s = (e) => getComputedStyle(e);
+  const largo = (e) => { const r = document.createRange(), w = document.createTreeWalker(e, 4); let max = 0, n = 0, y = null; for (let t = w.nextNode(); t; t = w.nextNode()) for (let i = 0; i < t.length; i++) { r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getBoundingClientRect(); if (!b.width) continue; if (y !== null && b.top > y + 3) n = 0; if (y === null || b.top > y + 3 || n === 0) y = b.bottom - 3; max = Math.max(max, ++n); } return max; }; // letras del renglón más largo
+  return { parrafos: L.length, si: L.filter((e) => s(e).textAlign !== 'justify' && s(e).hyphens !== 'auto').length, letras: Math.max(0, ...L.map(largo)) }; })()`;
 
 export async function correr(h) {
   const { js, comprobar, arrastrar, clicEn, panel, captura, solapes, ir, tam, esperar, docente, c } = h;
@@ -74,12 +75,12 @@ export async function correr(h) {
   const [fin, menos, ini] = [await tecla('End'), await tecla('ArrowLeft'), await tecla('Home')];
   comprobar(fin === Math.floor(W / 2) && menos === fin - 24 && ini === min.ancho, `${medida}: teclado: Fin ${fin}, ← ${menos}, Inicio ${ini}`);
 
-  // el ancho elegido se mantiene en las demás secciones, y lo que va parejo es solo el texto corrido
+  // el ancho elegido se mantiene en las demás secciones, y el texto va a la izquierda con renglones de largo cómodo
   for (const [i, ancho2] of [['Home', 'mínimo'], ['End', 'mitad']].entries()) for (const s of TEXTO) {
     await ir(s, 350); await panel('abierto'); await tecla(ancho2[0]); await esperar(350);
-    const e = await estado(), p = await js(PAREJO);
+    const e = await estado(), p = await js(IZQUIERDA);
     comprobar(e.sobraX <= 1, `${medida}: ${s} (${ancho2[1]}), nada se sale a lo ancho (${e.sobraX})`);
-    comprobar(p.parrafos > 0 && p.si === p.parrafos && !p.mal.length, `${medida}: ${s}, párrafos parejos ${p.si}/${p.parrafos}${p.mal.length ? ` · de más: ${p.mal.join(', ')}` : ''}`);
+    comprobar(p.parrafos > 0 && p.si === p.parrafos && p.letras <= 80, `${medida}: ${s}, párrafos a la izquierda ${p.si}/${p.parrafos}, renglones de hasta ${p.letras} letras`);
     await sinSolapes(`${s} (${ancho2[1]})`); await captura(`a1-${s}-${i ? 'mitad' : 'minimo'}_${medida}`);
   }
   // en el Modo docente no va; al salir vuelve el ancho elegido

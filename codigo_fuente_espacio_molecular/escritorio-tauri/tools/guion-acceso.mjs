@@ -74,3 +74,45 @@ PARTES.atajos = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, guardado
   bien(Math.abs(b.po - d.po - 15) < 1.5 || d.po < 3, `Alt + ↑ mira desde más arriba (${(b.po - d.po).toFixed(1)}°)`);
   bien(await js(`location.href.includes('Espacio_Molecular_3D') && __em3d.modoId === 'modelos'`), 'Alt + flechas no cambia de página');
 };
+
+/* ---------- lectura cómoda ---------- */
+const LETRA = `(()=>{ const p = [...document.querySelectorAll('#panelCuerpo p.ptxt')].filter((e) => e.getClientRects().length).sort((a, b) => b.textContent.length - a.textContent.length)[0]; if (!p) return null; const s = getComputedStyle(p), t = parseFloat(s.fontSize), largo = (e) => { const r = document.createRange(), w = document.createTreeWalker(e, 4); let max = 0, n = 0, y = null; for (let t = w.nextNode(); t; t = w.nextNode()) for (let i = 0; i < t.length; i++) { r.setStart(t, i); r.setEnd(t, i + 1); const b = r.getBoundingClientRect(); if (!b.width) continue; if (y !== null && b.top > y + 3) n = 0; if (y === null || b.top > y + 3 || n === 0) y = b.bottom - 3; max = Math.max(max, ++n); } return max; };
+  const c = document.getElementById('panelCuerpo'), P = document.getElementById('panel').getBoundingClientRect();
+  return { tam: t, alto: parseFloat(s.lineHeight) / t, sep: (parseFloat(s.letterSpacing) || 0) / t, pal: (parseFloat(s.wordSpacing) || 0) / t, fam: s.fontFamily, izq: s.textAlign !== 'justify', letras: largo(p), sobra: c.scrollWidth - c.clientWidth, parte: P.width / innerWidth, altoPanel: P.height / innerHeight }; })()`;
+PARTES.lectura = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, guardado, recargar, captura, medida, sinSolapes, cel, panel, clicEn, docente, W, H }) => {
+  const abre = async (s) => { await ir(s, 700); await panel('abierto'); await esperar(500); return js(LETRA); };
+  const base = await abre('enlace-covalente');
+  bien(base.izq && base.sep === 0 && base.letras <= 80, `de fábrica: a la izquierda y sin aire de más (${base.tam} px, ${base.letras} letras por renglón)`);
+  await panel(cel ? 'oculto' : 'plegado');
+  for (const [nombre, id, min] of [['Lectura cómoda', 'comoda', 1.1], ['Más espacio', 'espacio', 1.15], ['Letra grande', 'grande', 1.45]]) {
+    await ajustes(); await elegir('Cómo quiero leer', nombre);
+    const m = await js(`(()=>{const p=document.querySelector('.acc-muestra p'), s=getComputedStyle(p); return parseFloat(s.fontSize);})()`);
+    if (id === 'espacio') { await js(`document.querySelector('.acc-perfiles').scrollIntoView()`); await esperar(200); await sinSolapes('Ajustes con la lectura elegida'); await captura(`lectura-ajustes_${medida}`); }
+    await tecla('Escape'); await esperar(200);
+    const e = await abre('enlace-covalente');
+    bien(Math.abs(e.tam / base.tam - min) < 0.03 && Math.abs(m / base.tam - min) < 0.03, `${nombre}: la letra crece y la muestra lo anticipa (${base.tam} → ${e.tam.toFixed(1)} px)`);
+    bien(e.letras <= 80 && e.sobra <= 1 && e.parte <= (cel ? 1 : 0.425), `${nombre}: ${e.letras} letras por renglón, nada se sale y el panel ocupa ${Math.round(e.parte * 100)} % del ancho`);
+    if (id === 'espacio') {
+      bien(e.alto >= 1.5 && e.sep >= 0.119 && e.pal >= 0.159, `${nombre}: aire de la norma (renglón ${e.alto.toFixed(2)}, letras ${e.sep.toFixed(2)}, palabras ${e.pal.toFixed(2)})`);
+      const f = await js(`(()=>{const l=[...document.querySelectorAll('#panelCuerpo .fq')]; return { n:l.length, mal:l.filter((x)=>parseFloat(getComputedStyle(x).letterSpacing) || x.getClientRects().length > [...x.querySelectorAll('sub,sup')].length*2+1 || getComputedStyle(x).whiteSpace!=='nowrap').map((x)=>x.textContent), t:l.slice(0,6).map((x)=>x.textContent) };})()`);
+      bien(f.n > 0 && !f.mal.length, `${nombre}: ${f.n} fórmulas enteras y sin separar (${f.t.join(', ')})${f.mal.length ? ` · mal: ${f.mal.join(', ')}` : ''}`);
+    }
+    await sinSolapes(`${nombre}, Leer abierto`); await captura(`lectura-${id}_${medida}`);
+    await panel(cel ? 'oculto' : 'plegado');
+  }
+  // queda guardado, y las secciones con más texto y tablas también caben
+  await recargar(); const g = await guardado();
+  bien(g.lectura === 'grande', 'el perfil sigue después de recargar');
+  for (const s of cel ? ['vida-tierra', 'compuestos-nombres'] : ['vida-tierra', 'generacion-matriz', 'compuestos-nombres', 'materia-estados']) { const e = await abre(s); bien(!e || (e.sobra <= 1 && e.letras <= 80), `${s} con letra grande: nada se sale a lo ancho${e ? ` (${e.sobra} px, ${e.letras} letras)` : ''}`); await sinSolapes(`${s} con letra grande`); await panel(cel ? 'oculto' : 'plegado'); }
+  // regla de lectura con el teclado
+  await ajustes(); await elegir('Cómo quiero leer', 'Normal'); await elegir('Cómo quiero leer', 'Regla de lectura'); await tecla('Escape'); await esperar(200);
+  await abre('modelos-leyes');
+  const donde = await js(`(()=>{const p=[...document.querySelectorAll('#panelCuerpo p.ptxt')].filter((e)=>e.getClientRects().length)[0]; p.scrollIntoView({block:'nearest'}); const r=p.getBoundingClientRect(); return [r.left+20, r.top+8];})()`);
+  await clicEn(...donde); await esperar(200);
+  const uno = await js(`[...document.querySelectorAll('.lec-on')].map((e)=>e.textContent.slice(0,40))`);
+  const cam = await js(`__em3d.controls.target.toArray().join()`); await tecla('ArrowDown'); await esperar(150);
+  const dos = await js(`({ on:[...document.querySelectorAll('.lec-on')].map((e)=>e.textContent.slice(0,40)), opaco:+getComputedStyle([...document.querySelectorAll('.lec-b:not(.lec-on)')][0]).opacity })`);
+  bien(uno.length === 1 && dos.on.length === 1 && dos.on[0] !== uno[0] && dos.opaco < 0.6 && cam === await js(`__em3d.controls.target.toArray().join()`), 'regla de lectura: ↓ pasa al párrafo siguiente, los demás se atenúan y la vista 3D no se mueve');
+  await captura(`lectura-regla_${medida}`); await tecla('Escape');
+  bien(await js(`!document.querySelector('.lec-on') && document.getElementById('ajustes').hidden`), 'regla de lectura: Esc la termina sin abrir Ajustes');
+};

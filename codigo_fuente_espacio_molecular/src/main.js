@@ -29,6 +29,7 @@ import { crearAmbiente } from './ambiente.js';
 import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plataforma.js';
 import { rotularAtajos } from './atajos.js';
 import { marcarSueltas } from './atajos_sueltos.js';
+import { iniciarLectura } from './lectura.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
 import { minimoDe } from './acercar_calc.js';
@@ -970,6 +971,7 @@ function inicio() {
   iniciarSonido(app);
   iniciarClase(app).aplicar();
   marcarSueltas();
+  iniciarLectura(app);
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);

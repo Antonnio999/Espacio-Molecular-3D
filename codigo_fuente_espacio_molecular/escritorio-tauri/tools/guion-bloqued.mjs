@@ -156,9 +156,9 @@ export async function correr(h) {
     for (const s of S) {
       await ir(s, 1300); await h.panel('abierto'); await esperar(500);
       const r = await js(`(()=>{const p=document.getElementById('panelCuerpo'); const J=[...p.querySelectorAll('p')].filter((e)=>e.getClientRects().length && e.textContent.trim().length>90);
-        return { t: p.innerText.replace(/\\n+/g,' ¶ '), sin: J.filter((e)=>getComputedStyle(e).textAlign!=='justify').map((e)=>e.textContent.trim().slice(0,60)), largo: J.map((e)=>e.textContent.trim().length) };})()`);
+        return { t: p.innerText.replace(/\\n+/g,' ¶ '), sin: J.filter((e)=>getComputedStyle(e).textAlign==='justify').map((e)=>e.textContent.trim().slice(0,60)), largo: J.map((e)=>e.textContent.trim().length) };})()`);
       log(`\n[${s}] ${r.t}`);
-      log(`  párrafos largos: ${r.largo.join(', ') || 'ninguno'}${r.sin.length ? ` · sin justificar: ${r.sin.join(' | ')}` : ''}`);
+      log(`  párrafos largos: ${r.largo.join(', ') || 'ninguno'}${r.sin.length ? ` · justificados: ${r.sin.join(' | ')}` : ''}`);
       const corte = await js(`(()=>{const r=document.createRange(), an=(e)=>{r.selectNodeContents(e); return r.getBoundingClientRect().width-e.getBoundingClientRect().width;}; return [...document.querySelectorAll('#barra .rp-t')].filter((e)=>e.getClientRects().length && an(e)>0.1).map((e)=>e.textContent+' (le faltan '+an(e).toFixed(1)+' px)');})()`);
       comprobar(!corte.length, `${s}: los nombres de los pasos no quedan cortados${corte.length ? `: ${corte.join(', ')}` : ''}`);
       await foto(`leer-${s}`);

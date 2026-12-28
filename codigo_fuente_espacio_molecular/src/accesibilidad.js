@@ -25,7 +25,7 @@ function pintar() {
   r.toggleAttribute('data-regla', prefs.regla);
   if (propia) r.dataset.lectura = prefs.lectura; else delete r.dataset.lectura;
   r.toggleAttribute('data-legible', L.letra === 'legible');
-  for (const [k, v] of Object.entries({ tam: L.tam, alto: L.alto, letra: `${L.sep}em`, palabra: `${L.pal}em`, ancho: `${L.ancho}ch`, peso: L.peso })) {
+  for (const [k, v] of Object.entries({ tam: L.tam, alto: L.alto, letra: `${L.sep}em`, palabra: `${L.pal}em`, ancho: `${Math.round(L.ancho * 0.83)}ch`, peso: L.peso })) {
     if (propia) r.style.setProperty(`--lec-${k}`, String(v)); else r.style.removeProperty(`--lec-${k}`);
   }
 }

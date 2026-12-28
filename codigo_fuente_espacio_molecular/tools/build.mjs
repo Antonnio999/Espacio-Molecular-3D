@@ -37,7 +37,10 @@ const dirF = path.join(raiz, 'fuentes');
 const fuentes = [600, 700, 800, 900].map(w => {
   const b = fs.readFileSync(path.join(dirF, `nunito-latin-${w}-normal.woff2`)).toString('base64');
   return `@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:${w};src:url(data:font/woff2;base64,${b}) format('woff2');}`;
-}).join('\n');
+}).join('\n')
+  // letra «Más legible» de Ajustes → Accesibilidad: va dentro si sus archivos están en fuentes/; si no, se usa una del sistema (Verdana)
+  + [400, 700].map((w) => path.join(dirF, `atkinson-hyperlegible-next-latin-${w}-normal.woff2`)).filter((f) => fs.existsSync(f))
+    .map((f) => `\n@font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-display:swap;font-weight:${/-(\d+)-normal/.exec(f)[1]};src:url(data:font/woff2;base64,${fs.readFileSync(f).toString('base64')}) format('woff2');}`).join('');
 
 const plantilla = fs.readFileSync(path.join(raiz, 'src/plantilla.html'), 'utf8');
 // versión: fecha y hora de esta compilación (la app de escritorio la compara para saber si hay una más nueva)
