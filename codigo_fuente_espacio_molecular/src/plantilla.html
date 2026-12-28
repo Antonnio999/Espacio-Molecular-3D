@@ -788,10 +788,17 @@ button.at-celda:not(:disabled):hover { border-color: var(--vivo); cursor: pointe
 @media (max-width: 760px) {
   .tj-txt > span:not(.tj-av) { display: none; }
   .tj-txt .tj-oas { display: none; }
+  /* el avance: la barra en su línea y el texto debajo, que si hace falta se parte (salía 26 px de la tarjeta) */
+  .tj-av { flex-wrap: wrap; gap: 3px var(--e-2); }
+  .tj-av .tj-barra { flex: 1 0 100%; }
+  .tj-txt .tj-av .tj-t { white-space: normal; min-width: 0; }
+  .tj-txt .tj-av .tj-p { display: none; }
+  .apilada .tarjeta { flex-direction: column; align-items: stretch; }
+  .pt-marca h1 { font-size: min(var(--t-7), 13.8vw); }
   .pt-mapa { grid-template-columns: 1fr; height: auto; }
   .mp-oas { max-height: 246px; }
   .mp-lista { grid-template-columns: 1fr; }
-  .tarjeta { align-items: center; padding: var(--e-2) var(--e-3); gap: var(--e-2); }
+  .tarjeta { align-items: center; padding: var(--e-2) var(--e-2) var(--e-2) 10px; gap: var(--e-2); }
   .tj-ico { width: 34px; height: 34px; }
 }
 /* movimiento (Accesibilidad): data-mov lo escribe accesibilidad.js; hasta entonces manda lo que pide el sistema */

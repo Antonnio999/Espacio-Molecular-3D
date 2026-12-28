@@ -35,7 +35,8 @@ export function barraAvance(m) {
   if (!a.hechas) return null; // lo que no se ha empezado no dice nada
   return h('span', { class: 'tj-av' + (a.completo ? ' ok' : a.hechas ? ' medio' : '') },
     h('span', { class: 'tj-barra', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.round(100 * a.hechas / a.total)}%` } })),
-    h('span', {}, (a.completo ? '✓ ' : '') + a.texto));
+    // en el celular no cabe «partes»: dice «1 de 11 vistas»
+    h('span', { class: 'tj-t' }, a.completo ? '✓ ' : null, ...a.texto.split(/(partes )/).map((t) => (t === 'partes ' ? h('span', { class: 'tj-p' }, t) : t))));
 }
 
 export const chipsOA = (id) => {

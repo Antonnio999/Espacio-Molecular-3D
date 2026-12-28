@@ -369,13 +369,17 @@ export function encajarPortada(app) {
   const enMapa = caja.classList.contains('en-mapa'), cel = app.compacto();
   // en pantallas grandes se agranda un poco (se lee mejor proyectado)
   const base = (app.ajustes.escala === 'grande' ? 1.18 : 1) * (p.clientWidth > 1500 && p.clientHeight > 820 ? 1.15 : 1);
-  caja.classList.remove('sin-desc', 'justa');
+  caja.classList.remove('sin-desc', 'justa', 'apilada');
   const medir = (c, ancho) => { caja.style.width = ancho + 'px'; caja.style.setProperty('--cols', c); return caja.offsetHeight; };
   caja.style.zoom = '1';
   // al medir se cuentan todas las tarjetas: filtrar no cambia el tamaño de la pantalla
   caja.classList.add('midiendo');
   let mejor = null;
-  if (cel) mejor = { c: aw > 520 ? 3 : 2, ancho: aw, s: 0 }; // celular: a todo el ancho y siempre se desliza
+  if (cel) { // celular: a todo el ancho y siempre se desliza
+    mejor = { c: aw > 520 ? 3 : 2, ancho: aw, s: 0 }; medir(mejor.c, aw);
+    // con letra grande o un celular angosto, «Estequiometría» no cabe al lado de su ícono: el ícono pasa arriba (5 px se los presta el margen)
+    caja.classList.toggle('apilada', [...caja.querySelectorAll('.tarjeta b')].some((b) => b.scrollWidth > b.clientWidth + 5));
+  }
   else {
     const probar = () => {
       mejor = null;
