@@ -75,12 +75,17 @@ const cabezaWeb = [
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-status-bar-style" content="default">',
   '<meta name="apple-mobile-web-app-title" content="Espacio Molecular">',
+  // si la versión recién guardada no alcanza a partir, se lo dice al service worker y la próxima vez abre la anterior
+  `<script>addEventListener('error',function(){var s=navigator.serviceWorker,m=document.querySelector('meta[name="em3d-version"]');if(m&&s&&s.controller&&!window.__em3dAbrio)s.controller.postMessage({tipo:'fallo',fecha:m.content})})</script>`,
 ].join('\n');
 const web = local.replace('<meta name="viewport"', cabezaWeb + '\n<meta name="viewport"');
 fs.writeFileSync(path.join(dirWeb, 'index.html'), web);
 const version = (await import('node:crypto')).createHash('sha256').update(web).digest('hex').slice(0, 12);
-fs.writeFileSync(path.join(dirWeb, 'sw.js'), fs.readFileSync(path.join(raiz, 'web/sw.plantilla.js'), 'utf8').replace('__VERSION__', version));
+fs.writeFileSync(path.join(dirWeb, 'sw.js'), fs.readFileSync(path.join(raiz, 'web/sw.plantilla.js'), 'utf8')
+  .replaceAll('__VERSION__', version).replace('__FECHA__', VERSION).replace('__APP__', VERSION_APP).replace('__PESO__', String(Buffer.byteLength(web))));
 fs.copyFileSync(path.join(raiz, 'web/manifest.webmanifest'), path.join(dirWeb, 'manifest.webmanifest'));
+// capturas que muestra el navegador al ofrecer la instalación: solo van en la web y no se guardan para usar sin internet
+fs.cpSync(path.join(raiz, 'web/capturas'), path.join(dirWeb, 'capturas'), { recursive: true });
 for (const f of fs.readdirSync(path.join(raiz, 'web/iconos'))) fs.copyFileSync(path.join(raiz, 'web/iconos', f), path.join(dirWeb, 'iconos', f));
 // version.json: archivo liviano que leen todas las ediciones para saber si hay algo nuevo (sin la API de GitHub,
 // así no hay límite de consultas aunque un colegio entero comparta la misma dirección de internet).

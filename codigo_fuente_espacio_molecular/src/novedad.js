@@ -1,7 +1,8 @@
 // Versión instalada y aviso de una versión oficial más nueva: botón "Actualizar a vX.Y.Z" en la pantalla de inicio.
 // © 2026 Sebastián Ramírez · Todos los derechos reservados.
 //
-//   · Web (GitHub Pages): lee version.json del mismo sitio; el botón recarga la página con la versión nueva.
+//   · Web (GitHub Pages): lee version.json del mismo sitio; el botón cambia a la versión nueva, que ya se guardó aparte
+//     (sin_internet.js). Con el Modo docente encendido no se muestra: la clase no se interrumpe.
 //   · Archivo suelto (.html): lee version.json del sitio publicado; el botón abre la página de descargas en otra pestaña.
 //   · App de escritorio Tauri: la página no se conecta a internet (su CSP no lo permite). Busca Rust
 //     (escritorio-tauri/src-tauri/src/actualizacion.rs) y avisa por el puente (`window.escritorio.novedad()` y el
@@ -10,6 +11,7 @@
 // Actualizar es siempre opcional y nunca bloquea nada. Sin internet, con la versión al día o ante cualquier problema,
 // no se muestra nada: ni mensajes, ni ventanas, ni demoras al abrir.
 import { h, aviso } from './ui.js';
+import { alCambiarCopia, enEspera, usarNueva } from './sin_internet.js';
 import { SITIO, DESCARGAS, MAXIMO_VERSION, esMasNueva, leerInfo, urlSegura } from './versiones.js';
 
 const TAURI = window.__EM3D_ESCRITORIO__ === 'tauri';
@@ -49,8 +51,12 @@ export function botonesNovedad() {
 }
 function pintar(b, d) {
   if (b) {
-    b.hidden = !nueva;
-    if (nueva) {
+    const lista = WEB ? enEspera() : null;
+    b.hidden = !nueva && !lista;
+    if (lista) {
+      b.textContent = '↻ Hay una versión nueva. ¿Usarla ahora?';
+      b.title = 'Ya está guardada en este equipo. Al usarla, la página se abre de nuevo; lo construido y los ajustes se mantienen.';
+    } else if (nueva) {
       b.textContent = `${WEB ? '↻' : '⤓'} Actualizar a v${nueva}`;
       b.title = WEB
         ? 'Recarga la página con la versión más nueva. Lo construido y los ajustes se mantienen.'
@@ -66,19 +72,10 @@ function refrescar() {
 }
 
 function actualizar() {
+  if (WEB && (nueva || enEspera())) { usarNueva(); return; }
   if (!nueva) return;
-  if (WEB) { recargar(); return; }
   // Tauri y Electron: el pedido de ventana nueva se abre en el navegador del sistema. Archivo suelto: otra pestaña.
   try { window.open(enlace, '_blank', 'noopener,noreferrer'); } catch (_) { /* nada */ }
-}
-
-// Web: se avisa al service worker y se recarga; la página siempre se pide primero a internet (sw.js)
-async function recargar() {
-  try {
-    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    if (reg) await Promise.race([reg.update(), new Promise((z) => setTimeout(z, 3000))]);
-  } catch (_) { /* sin internet: se recarga igual */ }
-  location.reload();
 }
 
 // Tauri: Rust cambia la página que entrega por la descargada y la página se recarga (al salir guarda el laboratorio)
@@ -117,6 +114,7 @@ export function buscarNovedades(fn) {
     }
     return;
   }
+  if (WEB) alCambiarCopia(refrescar);
   if (navigator.onLine === false) return;
   setTimeout(() => { consultar().catch(() => {}); }, ESPERA_INICIAL);
 }

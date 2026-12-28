@@ -17,5 +17,15 @@
     { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "iconos/icono-mascara-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
     { "src": "iconos/icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Laboratorio libre", "url": "./#libre", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Tabla periódica", "url": "./#tabla", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Glosario", "url": "./#glosario", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mi avance", "url": "./#inicio-mapa", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "capturas/ancha.webp", "sizes": "1280x720", "type": "image/webp", "form_factor": "wide", "label": "Un modelo 3D con su explicación" },
+    { "src": "capturas/angosta.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "La misma escena en el celular" }
   ]
 }

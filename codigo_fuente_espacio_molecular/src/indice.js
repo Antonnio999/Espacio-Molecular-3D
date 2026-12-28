@@ -250,6 +250,7 @@ export const ACCIONES = [
   { id: 'compartir', t: 'Compartir esta vista', d: 'Un código QR y un enlace que abren lo mismo que se ve', alt: 'qr, codigo qr, enlace, link, copiar enlace, mandar a los estudiantes, abrir en el celular, un ejemplo por grupo', si: (app) => app.modoId !== 'inicio' },
   { id: 'lamina', t: 'Crear lámina', d: 'Una imagen grande y limpia de lo que se ve, para guías y presentaciones', alt: 'guardar imagen, captura, foto, png, lamina, imprimir, guia, prueba, pauta, powerpoint, word, copiar imagen, fondo transparente, fondo blanco', si: (app) => app.modoId !== 'inicio' },
   { id: 'pegar-enlace', t: 'Abrir un enlace que me dieron', d: 'Pega el enlace y salta a la misma vista, sin internet', alt: 'pegar enlace, link, codigo, abrir vista compartida' },
+  { id: 'preparar-curso', t: 'Preparar el curso', d: 'Un código para que cada celular guarde la app y la use sin internet', alt: 'instalar, instalar en el celular, sin internet, sin conexion, offline, modo avion, descargar la app, celulares del curso' },
   { id: 'docente', t: 'Modo docente', d: 'La pantalla para proyectar en la sala', alt: 'proyectar, presentar, modo profesor, modo clase, proyector, data', si: (app) => !app.ajustes.docente },
   { id: 'docente', t: 'Salir del Modo docente', d: 'Vuelve la pantalla con todos los botones', alt: 'modo docente', si: (app) => !!app.ajustes.docente },
   { id: 'completa', t: 'Pantalla completa', d: 'Usa toda la pantalla, o vuelve a la ventana', alt: 'agrandar la ventana' },

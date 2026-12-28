@@ -11,6 +11,7 @@ import { ponerTema3D, tema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
 import { SOFTWARE, NAVEGADOR, NOMBRE_GPU, ES_ESCRITORIO } from './dispositivo.js'; // logo oficial de la Universidad de O'Higgins (va dentro de la app)
 import { VERSION, botonesNovedad } from './novedad.js';
+import { ES_WEB, INSTALADA, botonInstalar, tarjetaInstalar, senalSinInternet, prepararCurso } from './sin_internet.js';
 import { NIVELES } from './letreros.js';
 import { borrarProgreso } from './progreso.js';
 import { armarCurriculo, barraAvance, chipsOA } from './portada_curriculo.js';
@@ -27,35 +28,6 @@ export function cerrarApp() {
   if (window.escritorio && window.escritorio.cerrar) { window.escritorio.cerrar(); return; }
   window.close();
   setTimeout(() => aviso(`Para cerrar la aplicación, apriete <b>${MAC ? '⌘ Q' : 'Alt + F4'}</b>.`, 'info', 4000), 400);
-}
-/* ---------- app instalable (solo en la versión publicada en internet) ---------- */
-export const ES_WEB = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') && !!document.querySelector('link[rel="manifest"]');
-const mm = (q) => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
-export const INSTALADA = mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)') || navigator.standalone === true;
-const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
-let pedidoInstalar = null; // el navegador avisa que se puede instalar (Chrome, Edge, Android)
-const puedeInstalar = () => ES_WEB && !INSTALADA && (!!pedidoInstalar || ES_IOS);
-function refrescarInstalar() { document.querySelectorAll('.btn-instalar').forEach(b => { b.hidden = !puedeInstalar(); }); }
-export function prepararInstalacion() {
-  if (!ES_WEB) return;
-  // guarda la app en el equipo: abre más rápido y funciona sin internet
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalar = e; refrescarInstalar(); });
-  window.addEventListener('appinstalled', () => { pedidoInstalar = null; refrescarInstalar(); aviso('Listo: la aplicación quedó instalada. La próxima vez ábrala desde su ícono.', 'ok', 5000); });
-}
-async function instalar() {
-  if (pedidoInstalar) {
-    const p = pedidoInstalar; pedidoInstalar = null;
-    try { p.prompt(); await p.userChoice; } catch (_) {}
-    refrescarInstalar();
-    return;
-  }
-  if (ES_IOS) aviso('En el iPhone o iPad: toque el botón <b>Compartir</b> (el cuadrado con una flecha hacia arriba) y elija <b>Agregar a pantalla de inicio</b>.', 'info', 9000);
-}
-export function botonInstalar(clase = '') {
-  const b = boton('⤓ Instalar como app', instalar, 'btn-instalar ' + clase, 'Abre Espacio Molecular 3D en su propia ventana, sin la barra del navegador, y funciona sin internet');
-  b.hidden = !puedeInstalar();
-  return b;
 }
 
 const AJ_DEF = { calidad: 'auto', fps: '60', escala: 'normal', polvo: true, piso: false, directo: false, tema: 'claro', v: 2 };
@@ -116,6 +88,8 @@ export function aplicarTema(app, id, reconstruir) {
   const t = TEMAS.find(x => x.id === id) ? id : 'claro';
   if (t === 'claro') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = t;
   ponerTema3D(t);
+  const barra = document.querySelector('meta[name="theme-color"]'); // la barra del teléfono acompaña a la paleta (solo la web la trae)
+  if (barra) barra.content = getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim();
   app.luz.aplicar();
   if (app.polvo) app.polvo.material.opacity = tema3D().polvo;
   if (reconstruir && app.modoId) app.irModo(app.modoId, app.subId); // las etiquetas 3D se vuelven a dibujar con la nueva paleta
@@ -284,11 +258,15 @@ export function abrirAjustes(app, origen) {
     ajustesTeclas(app, () => guardarAjustes(app)),
     ...(ES_WEB ? [
       h('h3', {}, 'Usar como aplicación'),
+      h('p', { class: 'ptxt' }, senalSinInternet(VERSION)),
       h('p', { class: 'ptxt suave' }, INSTALADA
-        ? 'Ya está usando la aplicación instalada: funciona sin internet y se actualiza sola cuando hay conexión.'
+        ? 'Ya está usando la aplicación instalada: abre sin internet. Cuando sale una versión nueva, la guarda aparte y le pregunta antes de cambiar.'
         : 'Al instalarla, se abre desde un ícono en su propia ventana, sin la barra del navegador, y funciona sin internet. En Chrome o Edge use este botón; en el iPhone, Compartir → Agregar a pantalla de inicio.'),
       h('div', { class: 'acciones' }, botonInstalar()),
     ] : []),
+    h('h3', {}, 'En los celulares del curso'),
+    h('p', { class: 'ptxt suave' }, 'Una pantalla para proyectar, con el código y los pasos para que cada estudiante deje la aplicación guardada en su celular y la use sin internet.'),
+    h('div', { class: 'acciones' }, boton('Preparar el curso', () => prepararCurso(origen))),
     h('h3', {}, 'Datos guardados en este computador'),
     h('div', { class: 'acciones' },
       boton('Borrar lo construido en el laboratorio', function () { borrar('lab'); app.extra.labBorrado = true; this.textContent = '✓ Se borró lo construido en el laboratorio'; }),
@@ -334,7 +312,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
       h('div', { class: 'pt-marca' },
         h('div', { class: 'pt-logo', html: '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="emF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D85FF"/><stop offset="1" stop-color="#1443B0"/></linearGradient><radialGradient id="emO" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#FF9A8F"/><stop offset="0.5" stop-color="#E8402F"/><stop offset="1" stop-color="#A11A15"/></radialGradient><radialGradient id="emH" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#EDF1F7"/><stop offset="1" stop-color="#AEB9CB"/></radialGradient></defs><rect x="6" y="6" width="244" height="244" rx="58" fill="url(#emF)"/><path d="M64 14h128a52 52 0 0 1 52 52v10C190 52 66 52 12 76V66a52 52 0 0 1 52-52z" fill="#FFFFFF" opacity="0.09"/><ellipse cx="128" cy="214" rx="84" ry="12" fill="#0B2C7A" opacity="0.35"/><g stroke="#DCE5F5" stroke-width="20" stroke-linecap="round"><line x1="128" y1="112" x2="58" y2="170"/><line x1="128" y1="112" x2="198" y2="170"/></g><circle cx="128" cy="108" r="54" fill="url(#emO)"/><circle cx="56" cy="172" r="33" fill="url(#emH)"/><circle cx="200" cy="172" r="33" fill="url(#emH)"/></svg>' }),
         h('div', {}, h('h1', {}, 'Espacio Molecular ', h('span', {}, '3D')), h('p', {}, 'Simulador de química · Ciencias Naturales'))),
-      ayudaSinTarjeta(),
+      ayudaSinTarjeta(), ES_WEB ? tarjetaInstalar() : null,
       acciones, cur.barra, cur.res, cont, cur.mapa,
       h('div', { class: 'pt-pie' },
         boton('Ideas para la clase', () => abrirDialogo(document.getElementById('guia'))),
@@ -352,6 +330,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
   // abajo a la derecha: derechos de autor y, a su lado, la versión instalada (la misma que dice Ajustes)
   p.append(logo, h('div', { class: 'pt-esquina' },
     h('p', { class: 'pt-autor', title: AVISO_USO }, 'Creado por Sebastián Ramírez · © 2026 · Todos los derechos reservados'),
+    ES_WEB ? senalSinInternet() : null,
     h('span', { class: 'pt-version', title: `Espacio Molecular 3D, versión ${VERSION}` }, `v${VERSION}`)));
   p.dataset.continuar = defUlt ? JSON.stringify([defUlt.id, ult.sub]) : '';
   cur.pintar();

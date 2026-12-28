@@ -168,6 +168,6 @@ export function iniciarCompartir(app) {
   $('btnCompartir').addEventListener('click', () => abrir());
   // alguien pega otro enlace con la app abierta
   window.addEventListener('hashchange', () => { if (app.estado.leerEnlace(location.hash)) { cerrarDialogo(); abrirEnlace(location.hash); } });
-  app.compartir = { abrir, abrirEnlace, url: ({ entero: e = true } = {}) => urlDe(app.estado.enlace({ entero: e })), base, get codigo() { return ahora && ahora.url; } };
+  app.compartir = { abrir, abrirEnlace, url: ({ entero: e = true } = {}) => urlDe(app.estado.enlace({ entero: e })), base, dibujo, get codigo() { return ahora && ahora.url; } };
   return app.compartir;
 }

@@ -19,7 +19,8 @@ import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
 import { accionDe } from './controles.js';
-import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, capturar, EN_EXE, cerrarApp, aplicarTema, prepararInstalacion } from './extras.js';
+import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, capturar, EN_EXE, cerrarApp, aplicarTema } from './extras.js';
+import { iniciarSinInternet, avisarQueAbrio } from './sin_internet.js';
 import { leer, escribir } from './almacen.js';
 import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
 import { iniciarComoApp } from './comoapp.js';
@@ -986,7 +987,7 @@ function cuadro() {
   polvo.rotation.y += dt * 0.002 * nivelMovimiento();
   renderer.render(scene, camera); fijarProgramas();
   app.reposo.dibujado();
-  if (primero) { primero = false; $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 600); }
+  if (primero) { primero = false; $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 600); avisarQueAbrio(); }
 }
 
 /* ---------- inicio ---------- */
@@ -994,7 +995,7 @@ function inicio() {
   rotularAtajos(); // Ayuda y botones: en Mac, ⌘ ⌥ ⌃ ⇧ en vez de Ctrl, Alt y F1 a F11
   iniciarGestos(app); // pellizco, dos dedos, ⌥ + arrastrar y gestos de Safari
   iniciarComoApp();
-  prepararInstalacion();
+  iniciarSinInternet(app);
   iniciarHotbar(app);
   let id = 'inicio', sub = null;
   const ult = leer('ultimo', null);
@@ -1019,6 +1020,7 @@ function inicio() {
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && (enlace || id !== 'inicio')) setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   if (enlace) app.compartir.abrirEnlace(hsh); else irModo(id, sub);
+  if (hsh === 'glosario') app.abrirGlosario(); // acceso directo del ícono instalado
   requestAnimationFrame(cuadro);
   // versión oficial más nueva: se busca en segundo plano y, si hay, aparece un botón en la pantalla de inicio
   buscarNovedades(() => encajarPortada(app));
