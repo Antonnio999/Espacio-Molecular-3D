@@ -92,12 +92,22 @@ PARTES.lectura = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, guardad
     const e = await abre('enlace-covalente');
     bien(Math.abs(e.tam / base.tam - min) < 0.03 && Math.abs(m / base.tam - min) < 0.03, `${nombre}: la letra crece y la muestra lo anticipa (${base.tam} → ${e.tam.toFixed(1)} px)`);
     bien(e.letras <= 80 && e.sobra <= 1 && e.parte <= (cel ? 1 : 0.425), `${nombre}: ${e.letras} letras por renglón, nada se sale y el panel ocupa ${Math.round(e.parte * 100)} % del ancho`);
+    if (id !== 'comoda') {
+      const f = await js(`(()=>{ const p=[...document.querySelectorAll('#panelCuerpo p.ptxt')].filter((e)=>e.getClientRects().length)[0], x=document.createElement('canvas').getContext('2d'), w=(f)=>{x.font='40px '+f; return x.measureText('Il1 O0 agua').width;}; return { cargadas:[...document.fonts].filter((f)=>/Atkinson/.test(f.family)&&f.status==='loaded').map((f)=>f.weight), propia:w("'Atkinson Hyperlegible Next', monospace")!==w('monospace'), peso:getComputedStyle(p).fontWeight, fuera:performance.getEntriesByType('resource').filter((r)=>/^http/.test(r.name)&&!/version\\.json/.test(r.name)).length }; })()`);
+      bien(f.propia && f.cargadas.includes(f.peso) && f.fuera === 0, `${nombre}: usa la letra Atkinson que va dentro (peso ${f.peso}), sin pedirla a internet (lo único que se consulta es si hay versión nueva)`);
+    }
     if (id === 'espacio') {
       bien(e.alto >= 1.5 && e.sep >= 0.119 && e.pal >= 0.159, `${nombre}: aire de la norma (renglón ${e.alto.toFixed(2)}, letras ${e.sep.toFixed(2)}, palabras ${e.pal.toFixed(2)})`);
       const f = await js(`(()=>{const l=[...document.querySelectorAll('#panelCuerpo .fq')]; return { n:l.length, mal:l.filter((x)=>parseFloat(getComputedStyle(x).letterSpacing) || x.getClientRects().length > [...x.querySelectorAll('sub,sup')].length*2+1 || getComputedStyle(x).whiteSpace!=='nowrap').map((x)=>x.textContent), t:l.slice(0,6).map((x)=>x.textContent) };})()`);
       bien(f.n > 0 && !f.mal.length, `${nombre}: ${f.n} fórmulas enteras y sin separar (${f.t.join(', ')})${f.mal.length ? ` · mal: ${f.mal.join(', ')}` : ''}`);
     }
     await sinSolapes(`${nombre}, Leer abierto`); await captura(`lectura-${id}_${medida}`);
+    if (id === 'espacio') { // en las fichas la letra trae normal y negrita: los datos no pueden salir todos en negrita
+      await panel(cel ? 'oculto' : 'plegado'); await js(`__em3d.ficha.mostrar({ titulo: 'Agua', html: '<dl class="fl"><dt>Masa molar</dt><dd>18,02 g/mol</dd></dl><p class="nota">Forma puentes de hidrógeno.</p>' })`); await esperar(250);
+      const d = await js(`['dt','dd','.nota'].map((q)=>{const s=getComputedStyle(document.querySelector('#ficha .ficha-cuerpo '+q)); return [s.fontWeight, /Atkinson/.test(s.fontFamily)];})`);
+      bien(d.every((x) => x[1]) && d.map((x) => x[0]).join() === '400,700,400', `${nombre}: en la ficha, solo el dato va en negrita (${d.map((x) => x[0]).join(', ')})`);
+      await captura(`lectura-ficha_${medida}`); await js(`__em3d.ficha.ocultar()`);
+    }
     await panel(cel ? 'oculto' : 'plegado');
   }
   // queda guardado, y las secciones con más texto y tablas también caben

@@ -34,13 +34,13 @@ const r = await esbuild.build({
 let js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
 const dirF = path.join(raiz, 'fuentes');
-const fuentes = [600, 700, 800, 900].map(w => {
-  const b = fs.readFileSync(path.join(dirF, `nunito-latin-${w}-normal.woff2`)).toString('base64');
-  return `@font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:${w};src:url(data:font/woff2;base64,${b}) format('woff2');}`;
-}).join('\n')
-  // letra «Más legible» de Ajustes → Accesibilidad: va dentro si sus archivos están en fuentes/; si no, se usa una del sistema (Verdana)
-  + [400, 700].map((w) => path.join(dirF, `atkinson-hyperlegible-next-latin-${w}-normal.woff2`)).filter((f) => fs.existsSync(f))
-    .map((f) => `\n@font-face{font-family:'Atkinson Hyperlegible Next';font-style:normal;font-display:swap;font-weight:${/-(\d+)-normal/.exec(f)[1]};src:url(data:font/woff2;base64,${fs.readFileSync(f).toString('base64')}) format('woff2');}`).join('');
+// Nunito es la letra de la app; Atkinson Hyperlegible Next, la «Más legible» de Ajustes → Accesibilidad. Créditos en fuentes/LICENCIAS.txt
+const letra = (familia, archivo, pesos) => pesos.map((w) => {
+  const b = fs.readFileSync(path.join(dirF, `${archivo}-latin-${w}-normal.woff2`)).toString('base64');
+  return `@font-face{font-family:'${familia}';font-style:normal;font-display:swap;font-weight:${w};src:url(data:font/woff2;base64,${b}) format('woff2');}`;
+});
+const fuentes = ['/* Nunito y Atkinson Hyperlegible Next: SIL Open Font License 1.1, openfontlicense.org */',
+  ...letra('Nunito', 'nunito', [600, 700, 800, 900]), ...letra('Atkinson Hyperlegible Next', 'atkinson-hyperlegible-next', [400, 700])].join('\n');
 
 const plantilla = fs.readFileSync(path.join(raiz, 'src/plantilla.html'), 'utf8');
 // versión: fecha y hora de esta compilación (la app de escritorio la compara para saber si hay una más nueva)

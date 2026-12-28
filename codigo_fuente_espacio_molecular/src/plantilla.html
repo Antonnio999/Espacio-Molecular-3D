@@ -1467,6 +1467,7 @@ img, a { -webkit-user-drag: none; }
   --t-1: var(--l-1); --t-2: var(--l-2); --t-3: var(--l-3); --t-4: var(--l-4); line-height: var(--lec-alto); letter-spacing: var(--lec-letra); word-spacing: var(--lec-palabra); }
 :root[data-lectura] :is(#panelCuerpo, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, ul, ol), :root[data-lectura] #panelResumen { max-width: var(--lec-ancho); font-weight: var(--lec-peso); }
 :root[data-legible] :is(#panelCuerpo, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, ul, ol, dl, table, .nota, .resultado, .leyenda, .ptit), :root[data-legible] #panelResumen { font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'DejaVu Sans', var(--f); }
+:root[data-legible] :is(#panelCuerpo, .ficha-cuerpo, .gl-item) :is(dl, dl dt, table, td, .nota, .resultado, .leyenda) { font-weight: var(--lec-peso); } /* la letra trae normal y negrita: con un peso intermedio saldría todo en negrita */
 :root[data-legible] :is(#panelCuerpo, #panelResumen, .ficha-cuerpo, .gl-item, .acc-muestra) :is(p, li) :is(b, strong) { box-shadow: inset 0 -.14em 0 color-mix(in srgb, var(--vivo) 40%, transparent); } /* la negrita se nota aunque toda la letra sea gruesa */
 :root[data-lectura] :is(#panelCuerpo, #panelResumen, .ficha-cuerpo, .gl-item, .acc-muestra) :is(.fq, .nm-bloque, .nm-frac, .btn, .segb, .chip, svg) { letter-spacing: 0; word-spacing: 0; }
 .fq { white-space: nowrap; }

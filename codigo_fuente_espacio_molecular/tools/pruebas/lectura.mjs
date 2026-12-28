@@ -14,6 +14,11 @@ for (const [id, p] of Object.entries(PERFILES)) {
   ok(`${id}: lo que trae se puede volver a poner a mano`, Object.keys(LIMITES).every((k) => p[k] >= LIMITES[k][0] && p[k] <= LIMITES[k][1]));
 }
 ok('«Más espacio» cumple WCAG 1.4.12: letras 0,12 em y palabras 0,16 em', PERFILES.espacio.sep >= 0.12 && PERFILES.espacio.pal >= 0.16);
+// la letra «Más legible» va dentro de la app: los perfiles solo piden pesos que existen (con uno intermedio saldría todo en negrita)
+const FUENTES = new URL('../../fuentes/', import.meta.url), pesos = fs.readdirSync(FUENTES).map((f) => /^atkinson-hyperlegible-next-latin-(\d+)-normal\.woff2$/.exec(f)).filter(Boolean).map((m) => +m[1]);
+ok('la letra legible está en normal y negrita, y es WOFF2', pesos.join() === '400,700' && pesos.every((w) => fs.readFileSync(new URL(`atkinson-hyperlegible-next-latin-${w}-normal.woff2`, FUENTES)).toString('latin1', 0, 4) === 'wOF2'));
+ok('los perfiles con letra legible usan solo esos pesos', Object.values(PERFILES).filter((p) => p.letra === 'legible').every((p) => pesos.includes(p.peso)));
+ok('los créditos de las letras están escritos', /Nunito Project Authors[^]*Atkinson Hyperlegible Next Project Authors/.test(fs.readFileSync(new URL('LICENCIAS.txt', FUENTES), 'utf8')));
 ok('a mano se llega al 200 % de tamaño (WCAG 1.4.4)', LIMITES.tam[1] >= 2);
 
 /* ---------- estilos ---------- */

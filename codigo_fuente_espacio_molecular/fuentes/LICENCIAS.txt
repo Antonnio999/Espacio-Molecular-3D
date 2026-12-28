@@ -1,0 +1,14 @@
+Letras incluidas en Espacio Molecular 3D
+========================================
+
+Las dos se usan sin modificar y bajo la SIL Open Font License, versión 1.1.
+Texto completo de la licencia: https://openfontlicense.org
+
+Nunito (600, 700, 800 y 900)
+  Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+Atkinson Hyperlegible Next 2.001 (400 y 700)
+  Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
+  (https://github.com/googlefonts/atkinson-hyperlegible-next)
+  Archivos: Fontsource, subconjunto latino.
+  Se usa en Ajustes, Accesibilidad: perfiles «Más espacio» y «Letra grande», y en la letra «Más legible».
