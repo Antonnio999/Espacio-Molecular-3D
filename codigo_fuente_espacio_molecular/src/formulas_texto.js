@@ -6,6 +6,7 @@ export const SUBS = '₀₁₂₃₄₅₆₇₈₉', SUPS = '⁰¹²³⁴⁵⁶
 const SIMBOLOS = ELEMENTOS.map((e) => e.s).sort((a, b) => b.length - a.length).join('|');
 export const CARGA = '[⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻]';
 const ATOMO = `(?:${SIMBOLOS})[${SUBS}]*`, NUCLEO = `(?:${ATOMO}|\\((?:${ATOMO})+\\)[${SUBS}]*|\\[(?:${ATOMO}|\\((?:${ATOMO})+\\)[${SUBS}]*)+\\][${SUBS}]*)+`;
+export const NUCLEO_QUIMICO = NUCLEO;
 const RE = new RegExp(`(?<![\\p{L}\\d₀-₉⁰¹²³⁴-⁹⁺⁻])(${NUCLEO})(${CARGA})?(?:\\((s|l|g|ac)\\))?(?![\\p{L}₀-₉⁰¹²³⁴-⁹⁺⁻])`, 'gu');
 // todas mayúsculas y sin números, «CO» es una fórmula y «NO», «COCO» o «HOY» son palabras: valen solo estas
 const MAYUSCULAS = new Set(['CO', 'HF', 'HI', 'KI', 'KF', 'KOH', 'OH', 'HCN', 'CH', 'NH', 'BF', 'CN']);

@@ -32,6 +32,7 @@ import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
 import { iniciarSenas } from './senas_atomos.js';
+import { iniciarVoz } from './voz.js';
 import { nivelMovimiento } from './accesibilidad.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
@@ -274,7 +275,7 @@ app.ficha = {
     fichaEl.append(
       h('div', { class: 'ficha-cab' }, h('h2', { html: titulo }), h('button', { class: 'cerrar hoja-x', title: 'Cerrar ficha', 'aria-label': 'Cerrar ficha', onclick: () => app.ficha.ocultar(), html: IC.x })),
       h('div', { class: 'ficha-cuerpo', html }),
-      ...(acciones.length ? [h('div', { class: 'ficha-acc' }, ...acciones.map(([t, f, c]) => h('button', { class: 'btn ' + (c || ''), onclick: f, html: t })))] : []),
+      h('div', { class: 'ficha-acc' }, ...acciones.map(([t, f, c]) => h('button', { class: 'btn ' + (c || ''), onclick: f, html: t })), app.voz.boton((b) => app.voz.ficha(b))),
     );
     if (fichaEl.hidden) app.dejarLugar('ficha');
     fichaEl.hidden = false;
@@ -984,6 +985,7 @@ function inicio() {
   iniciarLectura(app);
   iniciarCalma(app);
   iniciarSenas(app);
+  iniciarVoz(app);
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);

@@ -25,10 +25,10 @@ export function bloquesDe(zona) {
 
 /** El texto de un elemento con los subíndices y exponentes escritos en Unicode, y de qué nodo salió cada letra */
 export function textoDe(el) {
-  let texto = ''; const de = [];
+  let texto = ''; const de = [], pega = (t) => { texto += t; for (let i = 0; i < t.length; i++) de.push(null); };
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => (n.nodeType === 1 && (n.matches('svg, [aria-hidden="true"], [hidden]')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   for (let n = w.nextNode(); n; n = w.nextNode()) {
-    if (n.nodeType === 1) { if (n.matches('td, th, dd, br, .nm-den') && texto && !/\s$/.test(texto)) { texto += n.matches('.nm-den') ? '/' : ' '; de.push(null); } continue; }
+    if (n.nodeType === 1) { if (n.matches('td, th, dd')) { if (/[^\s,.:;]\s*$/.test(texto)) pega(', '); } else if (n.matches('br, .nm-den') && texto && !/\s$/.test(texto)) pega(n.matches('br') ? ' ' : '/'); continue; } // entre casilla y casilla, una pausa
     const p = n.parentElement.closest('sub, sup, .nm-exp'), s = p && el.contains(p) ? (p.tagName === 'SUB' ? SUBS : SUPS) : '';
     [...n.data].reduce((k, c) => { texto += s && /\d/.test(c) ? s[+c] : s === SUPS && c === '+' ? '⁺' : s === SUPS && /[−-]/.test(c) ? '⁻' : c; for (let i = 0; i < c.length; i++) de.push([n, k + i]); return k + c.length; }, 0);
   }

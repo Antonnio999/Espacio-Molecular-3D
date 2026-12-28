@@ -253,3 +253,92 @@ PARTES.memoria = async ({ js, ir, esperar, tecla, bien, ajustes, elegir }) => {
     bien(b[0] <= a[0] + 1 && b[1] <= a[1] + 1 && b[2] <= a[2] + 1, `${s}: 20 cambios de colores sin acumular memoria (formas ${a[0]} → ${b[0]}, texturas ${a[1]} → ${b[1]}, programas ${a[2]} → ${b[2]})`);
   }
 };
+
+/* ---------- lectura en voz alta ---------- */
+// Edge sin ventana no suena: se cambia el motor de voz por uno de mentira que anota lo que le piden decir y avisa como los de verdad
+const VOCES = { equipo: [['Microsoft Catalina Online (Natural) - Spanish (Chile)', 'es-CL', false], ['Microsoft Helena - Spanish (Spain)', 'es-ES', true], ['Microsoft Sabina - Spanish (Mexico)', 'es-MX', true], ['Microsoft Zira - English (United States)', 'en-US', true]], ninguna: [], enLinea: [['Google español', 'es-ES', false]] };
+const motorFalso = (lista, { dura = 60, mudo = false } = {}) => `(() => {
+  const V = window.__voz = { dichas: [], ahora: null, reloj: 0, cortes: 0, mudo: ${mudo}, dura: ${dura} };
+  const voces = ${JSON.stringify(lista)}.map(([name, lang, localService]) => ({ name, lang, localService, voiceURI: name }));
+  const m = { paused: false, getVoices: () => voces, addEventListener() {}, removeEventListener() {}, resume() {},
+    cancel() { const u = V.ahora; V.ahora = null; clearTimeout(V.reloj); if (u) { V.cortes++; setTimeout(() => u.onerror && u.onerror({ error: 'interrupted' }), 5); } },
+    speak(u) { V.dichas.push({ t: u.text, voz: u.voice && u.voice.name, vel: u.rate }); if (V.mudo) return; V.ahora = u; V.reloj = setTimeout(() => { u.onstart && u.onstart({}); V.reloj = setTimeout(() => { V.ahora = null; u.onend && u.onend({}); }, V.dura); }, 10); } };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: m });
+  window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.rate = 1; this.voice = null; } };
+})()`;
+const conVoz = ({ js, ir, esperar, bien, cel, panel }) => {
+  const poner = (lista, o) => js(motorFalso(VOCES[lista], o));
+  const E = () => js(`(() => { const v = document.querySelector('.voz'), on = document.querySelector('.lec-on'), l = CSS.highlights && CSS.highlights.get('voz-frase'); return { barra: !!v && v.getClientRects().length > 0, activa: __em3d.voz.activa(), sigue: v ? v.querySelector('.voz-sigue').getAttribute('aria-label') : '', vel: v ? v.querySelector('.voz-vel').textContent : '', on: on ? on.textContent.slice(0, 40) : '', frase: l ? [...l].map(String).join('') : '', n: __voz.dichas.length, ultima: (__voz.dichas.at(-1) || {}).t || '', suena: !!__voz.ahora, boton: document.getElementById('btnEscuchar').getClientRects().length > 0 }; })()`);
+  const abrir = async (s) => { await ir(s, 700); await panel(cel ? 'abierto' : 'plegado'); await esperar(400); };
+  const callada = async (que) => { await esperar(400); const a = await E(); await esperar(900); const b = await E(); bien(!b.activa && !b.barra && !b.suena && !b.on && !b.frase && a.n === b.n, `${que}: se calla, se va la barra y no queda nada marcado ni en la cola`); };
+  return { poner, E, abrir, callada };
+};
+PARTES.voz = async (h) => {
+  const { js, ir, esperar, tecla, bien, guardado, clic, captura, medida, sinSolapes, panel } = h, { poner, E, abrir, callada } = conVoz(h);
+  // leer de corrido
+  await abrir('modelos-leyes'); bien(await js(`speechSynthesis.dePrueba === true && !speechSynthesis.getVoices().length`), 'el Edge de prueba no tiene voz: nada sale por los parlantes'); await poner('equipo', { dura: 40 });
+  await sinSolapes('el botón Escuchar'); await clic('#btnEscuchar', null, { pausa: 200 });
+  const parte = await E(); bien(parte.activa && parte.barra && !parte.boton && parte.on, `Escuchar abre la explicación completa y muestra la barra (${parte.on}…)`);
+  const total = await js(`document.querySelectorAll('#panelCuerpo p').length`);
+  for (let i = 0; i < 80 && (await E()).activa; i++) await esperar(250);
+  const dichas = await js(`__voz.dichas`); await callada('al terminar');
+  bien(dichas.length >= Math.min(6, total) && dichas.every((d) => d.t.length <= 160) && !dichas.some((d) => /[₀-₉⁺⁻→]/.test(d.t)), `leyó todo: ${dichas.length} frases, la más larga de ${Math.max(...dichas.map((d) => d.t.length))} letras y sin signos raros`);
+  bien(dichas.every((d, i) => !i || d.t !== dichas[i - 1].t), 'no repite frases'); bien(dichas.every((d) => /Sabina/.test(d.voz)), 'usa sola la voz del equipo más cercana, no la de internet');
+  // pausar, seguir, saltar, velocidad
+  await poner('equipo', { dura: 2500 }); await clic('#btnEscuchar', null, { pausa: 300 });
+  const uno = await E(); bien(uno.frase && uno.on && uno.frase.length <= 200, `la frase que suena queda marcada («${uno.frase.slice(0, 50)}…»)`);
+  await sinSolapes('la barra de lectura'); await captura(`voz-leer_${medida}`);
+  await clic('.voz-sigue', null, { pausa: 300 }); const p = await E(); bien(p.activa && !p.suena && /Seguir/.test(p.sigue) && p.frase === uno.frase, 'Pausar calla y deja la frase marcada');
+  await clic('.voz-sigue', null, { pausa: 300 }); const q = await E(); bien(q.suena && q.ultima === uno.ultima && /Pausar/.test(q.sigue), 'Seguir vuelve a decir la misma frase');
+  if (await js(`document.querySelector('.voz-mas').getClientRects().length > 0`)) await clic('.voz-mas', null, { pausa: 200 });
+  await clic('.voz [aria-label="Párrafo siguiente"]', null, { pausa: 300 }); const r = await E(); bien(r.on !== q.on && r.suena, `Párrafo siguiente (${r.on}…)`);
+  await clic('.voz [aria-label="Párrafo anterior"]', null, { pausa: 300 }); bien((await E()).on === q.on, 'Párrafo anterior');
+  await clic('.voz-vel', null, { pausa: 300 }); const v = await E(), d = await js(`__voz.dichas.at(-1)`); bien(v.vel === '1,25×' && d.vel === 1.25 && d.t === q.ultima && (await guardado()).voz.vel === 1.25, 'la velocidad cambia al momento y queda guardada');
+  await clic('.voz-fin', null, { pausa: 200 }); await callada('Detener');
+  // se calla sola
+  await panel('abierto'); await clic('#btnEscuchar', null, { pausa: 300 }); await ir('materia-estados', 300); await callada('al cambiar de sección');
+  await panel('abierto'); await clic('#btnEscuchar', null, { pausa: 300 }); await panel('oculto'); await callada('al cerrar Leer');
+  await panel('abierto'); if (await js(`document.getElementById('btnSonido').getAttribute('aria-pressed') !== 'true'`)) await tecla('u');
+  await clic('#btnEscuchar', null, { pausa: 300 }); await tecla('u'); await callada('al apagar el sonido con U');
+  await clic('#btnEscuchar', null, { pausa: 300 }); await js(`window.dispatchEvent(new Event('pagehide'))`); await esperar(100); bien(!(await E()).suena, 'al cerrar la aplicación también se calla'); await js(`__em3d.voz.detener()`);
+  // ficha y glosario
+  await panel('oculto'); await ir('tabla-tabla3d', 900); await js(`__em3d.ficha.mostrar({ titulo: 'Agua <span class="sim">H<sub>2</sub>O</span>', html: '<dl class="fl"><dt>Masa molar</dt><dd>18,02 g/mol</dd><dt>Polaridad</dt><dd>Polar (tiene un lado δ− y otro δ+)</dd></dl><p class="nota">Forma puentes de hidrógeno.</p>' })`); await esperar(300);
+  if (await js(`!!document.querySelector('#ficha .voz-ir')`)) { await poner('equipo', { dura: 1500 }); await clic('#ficha .voz-ir', null, { pausa: 300 }); const f = await E(); bien(f.activa && f.barra && f.ultima === 'Agua hache dos o', `la ficha se escucha desde su título («${f.ultima}»)`); bien(!(await js(`document.querySelector('#ficha .voz-ir').getClientRects().length`)), 'con la barra puesta, la ficha no repite el botón'); await sinSolapes('la ficha con su barra'); await captura(`voz-ficha_${medida}`); await js(`__em3d.ficha.ocultar ? __em3d.ficha.ocultar() : (document.getElementById('ficha').hidden = true)`); await callada('al cerrar la ficha'); }
+  else bien(false, 'la ficha tiene su botón Escuchar');
+  await js(`__em3d.abrirGlosario()`); await esperar(400); await poner('equipo', { dura: 1500 }); await clic('.gl-item .voz-ir', null, { pausa: 300 });
+  const g = await E(); bien(g.activa && g.barra && g.ultima, `el glosario se escucha (${g.ultima})`); await captura(`voz-glosario_${medida}`); await tecla('Escape'); await callada('al cerrar el glosario');
+};
+PARTES.vozavisos = async (h) => {
+  const { js, ir, esperar, tecla, bien, ajustes, elegir, guardado, recargar, clic, captura, medida, sinSolapes, panel, docente } = h, { poner, E, callada } = conVoz(h);
+  // el motor no contesta: avisa y termina
+  await js(`document.getElementById('ajustes').hidden || __em3d.antesDeVentana()`); await ir('modelos-leyes', 500); await panel('abierto'); await poner('equipo', { mudo: true }); await clic('#btnEscuchar', null, { pausa: 200 }); await esperar(6800);
+  bien((await js(`__voz.dichas.length`)) === 2 && /no respondió/.test(await js(`document.body.innerText`)), 'si el motor no contesta, reintenta una vez y lo dice'); await callada('sin respuesta');
+  // sin voces
+  for (const [lista, que] of [['ninguna', 'sin voces'], ['enLinea', 'solo con voces en línea']]) {
+    await panel('abierto'); await poner(lista); await clic('#btnEscuchar', null, { pausa: 2300 }); const t = await js(`(document.querySelector('.voz-falta') || {}).innerText || ''`);
+    bien(/no tiene una voz en español instalada/.test(t) && !(await E()).activa && (await js(`__voz.dichas.length`)) === 0 && /internet/.test(t) === (lista === 'enLinea'), `${que}: lo explica y no manda nada a leer`);
+    await sinSolapes(`el aviso ${que}`); await captura(`voz-${lista}_${medida}`); await clic('.voz-falta .btn', null, { pausa: 150 }); bien(!(await js(`document.querySelector('.voz-falta')`)), 'Entendido lo cierra');
+  }
+  // Ajustes
+  await panel('oculto'); await poner('equipo', { dura: 300 }); await ajustes();
+  const op = await js(`(() => { const s = document.querySelector('.acc-voz select'); s.scrollIntoView({ block: 'center' }); return [...s.options].map((o) => o.textContent); })()`);
+  bien(op.length >= 1, `Ajustes ofrece ${op.length} voces: ${op.join(' / ')}`); await sinSolapes('Ajustes, lectura en voz alta'); await captura(`voz-ajustes_${medida}`);
+  await elegir('Velocidad de la voz', '0,8×'); bien((await guardado()).voz.vel === 0.8, 'la velocidad de Ajustes queda guardada'); await tecla('Escape');
+  await recargar(); bien((await guardado()).voz.vel === 0.8, 'y sigue después de recargar');
+  // Modo docente: no parte sola y se pide en «⋯»
+  await ir('modelos-leyes', 600); await poner('equipo', { dura: 2500 }); await docente(true); await esperar(500); const antes = await js(`__voz.dichas.length`);
+  await clic('#docMas', null, { pausa: 350 }); await clic('button', 'Escuchar la explicación', { pausa: 500 }); const k = await E();
+  bien(antes === 0 && k.activa && k.barra, 'Modo docente: parte solo al pedirla en «⋯»');
+  const alto = await js(`Math.min(...[...document.querySelectorAll('.voz .voz-b')].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().height))`); bien(alto >= 56, `Modo docente: botones de ${alto} px`);
+  await sinSolapes('Modo docente con la barra'); await captura(`voz-docente_${medida}`); await tecla('b'); await callada('al oscurecer la pantalla'); await tecla('b'); await docente(false);
+};
+// lo que se diría en secciones con tablas, listas y ecuaciones: VER=seccion,seccion
+PARTES.dicho = async ({ js, ir, esperar, bien, panel, log }) => {
+  if (!process.env.VER) return;
+  for (const s of process.env.VER.split(',')) {
+    await ir(s, 600); await panel('abierto'); await esperar(300); await js(motorFalso(VOCES.equipo, { dura: 1 })); await js(`document.getElementById('btnEscuchar').click()`);
+    for (let i = 0; i < 60 && await js(`__em3d.voz.activa()`); i++) await esperar(200);
+    const d = await js(`__voz.dichas.map((x) => x.t)`); d.forEach((t) => log(`      ${t}`));
+    bien(d.length > 0 && d.every((t) => t.length <= 160 && !/[₀-₉⁺⁻→⇌]|\p{Ll}\p{Lu}/u.test(t)), `${s}: ${d.length} frases`);
+  }
+};

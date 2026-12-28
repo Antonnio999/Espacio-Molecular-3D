@@ -98,6 +98,20 @@ for (const [nombre, p] of PALETAS) {
   console.log(`\nCurvas del gráfico (${curvas.size} colores) sobre su fondo: ${peor.join(' · ')}`);
 }
 
+// ---------- lectura en voz alta: el párrafo que se está leyendo y la frase que suena ----------
+{
+  const parte = (re) => { const m = re.exec(css); if (!m) throw new Error(`no está ${re}`); return +m[1] / 100; };
+  const kP = parte(/\n\.lec-on \{ background: color-mix\(in srgb, var\(--vivo\) (\d+)%/), kF = parte(/::highlight\(voz-frase\) \{ color: var\(--tinta\); background-color: color-mix\(in srgb, var\(--vivo\) (\d+)%/);
+  console.log(`\nLectura en voz alta: ${PALETAS.map(([n, p]) => {
+    const minimo = n === 'contraste' ? 7 : 4.5; let peor = 99;
+    for (const f of ['--panel', '--sup', '--sup2']) {
+      const parrafo = sobre([...color(p['--vivo']).slice(0, 3), kP], color(p[f])), frase = sobre([...color(p['--vivo']).slice(0, 3), kF], parrafo);
+      for (const [que, r] of [['párrafo', contraste(color(p['--suave']), parrafo)], ['párrafo', contraste(color(p['--tinta']), parrafo)], ['frase', contraste(color(p['--tinta']), frase)]]) { casos++; peor = Math.min(peor, r); if (r < minimo) { malos++; console.log(`MAL  ${n}: ${que} sobre ${f} = ${r.toFixed(2)} : 1`); } }
+    }
+    return `${n} ${peor.toFixed(1)}`;
+  }).join(' · ')}`);
+}
+
 // ---------- letreros 3D ----------
 const mal = (m) => { malos++; console.log(`MAL  ${m}`); };
 // todos los estilos { color, fondo, borde } escritos en el código, más la letra oscura de siempre

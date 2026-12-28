@@ -3,6 +3,7 @@
 import { h, segmentado, interruptor, boton } from './ui.js';
 import { acceso, ponerAcceso } from './accesibilidad.js';
 import { interruptorCalma } from './calma.js';
+import { ajustesVoz } from './voz.js';
 import { APROBADOS, DALTONISMO, tintaAtomo } from './paleta_atomos.js';
 import { ELEMENTOS } from './quimica.js';
 import { verComo, vistaDaltonica, vistaLenta } from './senas_atomos.js';
@@ -104,5 +105,5 @@ export function ajustesAcceso(app) {
   return h('div', { id: 'ajAcceso', class: 'acc' },
     h('h3', {}, 'Accesibilidad'),
     nota('Para leer, mirar y manejar la app como más le acomode. Se guarda solo en este computador.'),
-    lectura(), colores(app), movimiento(app), atajos());
+    lectura(), ajustesVoz(app, grupo, nota), colores(app), movimiento(app), atajos());
 }

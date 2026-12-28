@@ -200,6 +200,8 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   await c.enviar('Runtime.enable');
   await c.enviar('Log.enable');
   await c.enviar('Page.enable');
+  // la voz de Windows sale por los parlantes sin pasar por el volumen del navegador: en las pruebas no hay voces y nadie habla
+  await c.enviar('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { dePrueba: true, paused: false, getVoices: () => [], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {}, pause() {}, resume() {} } });` });
   c.on('Runtime.exceptionThrown', (p) => errores.push(`[${dondeAhora}] excepción: ${p.exceptionDetails.exception?.description || p.exceptionDetails.text}`));
   c.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'warning' || p.type === 'assert') errores.push(`[${dondeAhora}] console.${p.type}: ${p.args.map(a => a.value ?? a.description).join(' ')}`); });
   c.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') errores.push(`[${dondeAhora}] ${p.entry.text} ${p.entry.url || ''}`); });

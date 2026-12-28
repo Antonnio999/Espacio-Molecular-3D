@@ -203,7 +203,7 @@ export function iniciarMomentos(app) {
   function pintarMas() {
     const hoja = $('btnHoja'), k = app.ajustes.letraClase || 1, l = [];
     l.push(op('Controles de la sección', () => ver('controles'), { on: muestra === 'controles', foco: true }));
-    l.push(op('Explicación', () => ver('leer'), { on: muestra === 'leer', foco: true }));
+    l.push(op('Explicación', () => ver('leer'), { on: muestra === 'leer', foco: true }), op('Escuchar la explicación', () => { if (muestra !== 'leer') ver('leer'); app.voz.panel(bMas); }));
     if (!hoja.hidden && !hoja.disabled) l.push(op(hoja.querySelector('.rb-t').textContent, () => ver('hoja'), { on: muestra === 'hoja' || conVer('hoja'), foco: true }));
     l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }));
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
@@ -341,7 +341,7 @@ export function iniciarMomentos(app) {
   new ResizeObserver(() => { if (enSala()) { letra(); ajustarFranja(); } }).observe(raiz);
 
   /* ---------- pantalla en pausa y franja quieta ---------- */
-  function ponerNegro(v) { negro = !!v && enSala(); cortina.hidden = !negro; if (negro) cortina.focus({ preventScroll: true }); else if (document.activeElement === cortina) cortina.blur(); }
+  function ponerNegro(v) { negro = !!v && enSala(); if (negro) app.voz.detener(); cortina.hidden = !negro; if (negro) cortina.focus({ preventScroll: true }); else if (document.activeElement === cortina) cortina.blur(); }
   function mover() {
     raiz.classList.remove('doc-quieta'); clearTimeout(tQuieta);
     if (enSala()) tQuieta = setTimeout(() => raiz.classList.add('doc-quieta'), QUIETA);

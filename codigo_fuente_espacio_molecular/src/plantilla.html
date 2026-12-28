@@ -1400,10 +1400,38 @@ img, a { -webkit-user-drag: none; }
 .hoja-tit { display: none; }
 #btnOcultar { position: absolute; right: 6px; top: calc(6px + var(--st)); }
 #panelResumen { flex: none; margin: 0 var(--e-4); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
-#btnPanel { flex: none; align-self: flex-start; margin: var(--e-2) var(--e-4) var(--e-3); min-height: 36px; padding: var(--e-1) var(--e-3); }
+#panelPie { flex: none; display: flex; gap: var(--e-2); margin: var(--e-2) var(--e-4) var(--e-3); }
+#panelPie .btn { min-height: 36px; padding: var(--e-1) var(--e-3); }
 #panel:not(.plegado) #panelResumen, #panel.plegado #panelCuerpo { display: none; }
 #panel:not(.plegado) #panelCuerpo { border-top: 1px solid var(--borde); }
-#panel:not(.plegado) #btnPanel { align-self: stretch; margin: 0; border-width: 1px 0 0; border-color: var(--borde); border-radius: 0 0 var(--r-3) 0; min-height: 40px; background: none; }
+#panel:not(.plegado) #panelPie { margin: 0; gap: 0; border-top: 1px solid var(--borde); }
+#panel:not(.plegado) #panelPie .btn { flex: 1 1 0; border: 0; border-radius: 0; min-height: 40px; background: none; }
+#panel:not(.plegado) #panelPie .btn + .btn { border-left: 1px solid var(--borde); }
+#panel:not(.plegado) #panelPie .btn:last-child, #panel:not(.plegado) #btnPanel:has(+ [hidden]) { border-radius: 0 0 var(--r-3) 0; }
+#panel:not(.plegado) #panelPie .btn:hover { background: var(--gris); }
+/* lectura en voz alta */
+.voz-ir { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-1); }
+.voz-ir svg, .voz-b svg { width: 20px; height: 20px; flex: none; }
+.voz { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--e-1); padding: var(--e-1) var(--e-2); background: var(--vivo-suave); border-top: 1px solid var(--borde); }
+.voz-b { display: grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 var(--e-1); border: 1px solid transparent; border-radius: var(--r-2); background: none; color: var(--tinta); font-size: var(--t-2); font-weight: 800; }
+.voz-b:hover { background: var(--sup); border-color: var(--borde-control); }
+.voz-sigue { background: var(--vivo); color: var(--sobre-vivo); border-radius: var(--r-full); }
+.voz-sigue:hover { background: var(--vivo); color: var(--sobre-vivo); }
+.voz-mas { display: none; }
+:is(#ficha, .gl-item):has(> .voz) .voz-ir { display: none; } /* la barra ya está puesta */
+#app.docente #panel > .voz { border-radius: 0 0 var(--r-3) var(--r-3); }
+@media (max-height: 520px) and (orientation: landscape) { /* celular acostado: no hay alto para otra fila, la barra va junto al título y lo demás, en «⋯» */
+  .voz-mas { display: grid; }
+  .voz:not(.todo) .voz-extra, #panel:has(> .voz-falta) #panelCuerpo { display: none; }
+  #app:not(.docente) #panel > .voz:not(.todo) { position: absolute; top: 0; right: 52px; padding: 0; background: none; border: 0; }
+}
+#ficha > .voz { position: sticky; bottom: calc(-1 * var(--e-3)); margin: 0 calc(-1 * var(--e-3)) calc(-1 * var(--e-3)); }
+.gl-item > .voz { border: 1px solid var(--borde); border-radius: var(--r-2); }
+.voz-falta { flex: 0 1 auto; min-height: 96px; display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-3) var(--e-4); border-top: 1px solid var(--borde); background: var(--vivo-suave); }
+.voz-falta .ptxt { margin: 0 0 var(--e-2); } .voz-falta ol { padding-left: 1.3em; } .voz-falta .suave { color: var(--tinta); } .voz-falta > div { overflow: auto; min-height: 0; } .voz-falta .btn { flex: none; align-self: flex-start; }
+::highlight(voz-frase) { color: var(--tinta); background-color: color-mix(in srgb, var(--vivo) 19%, transparent); text-decoration: underline 2px; }
+.acc-voz { display: flex; gap: var(--e-2); flex-wrap: wrap; margin-bottom: var(--e-2); } .acc-voz select { flex: 1 1 240px; min-width: 0; }
+#app.docente .voz-b { min-width: 56px; min-height: 56px; } #app.docente .voz-b svg { width: 26px; height: 26px; }
 #panel:where(:not(.plegado):has(.pal-b, .nom-rejilla, [data-trabajo])) { width: max(var(--w-panel), 352px); }
 @media (min-width: 1600px) { #panel:where(:not(.plegado):has(.pal-b, .nom-rejilla, [data-trabajo])) { width: 412px; } } /* la letra de sala no cabía: se cortaban «Acciones» y la última columna */
 #panel.oculto { left: calc(var(--riel) + var(--si) + 8px); top: calc(8px + var(--st)); width: auto; max-width: 340px; padding: 0; border-width: 1px; border-radius: var(--r-full); box-shadow: var(--s-1); }
@@ -1602,7 +1630,7 @@ img, a { -webkit-user-drag: none; }
 #app:is(.en-portada, .sin-ui) :is(#arribaIzq, #panel, #inferior, #arribaCentro, #ficha, .panel-der, #graficoVivo, #desafio, #desLista, .ficha-enlace, .preguntas-caja, .tablero, .pista3d, #btnFigura) { display: none; }
 /* Modo docente: el riel no existe. El panel, los controles y la hoja vuelven desde «⋯» (doc-leer, doc-controles, doc-hoja); si una
    sección los necesita siempre, lo dice en momentos_datos.js (ver) */
-#app.docente:not(.en-portada) :is(#arribaIzq, #pie, .hotbar, .preguntas-caja, .ficha-enlace, #ficha, #btnPanel) { display: none; }
+#app.docente:not(.en-portada) :is(#arribaIzq, #pie, .hotbar, .preguntas-caja, .ficha-enlace, #ficha, #panelPie) { display: none; }
 #app.docente:not(.en-portada, .doc-leer) :is(#panel, #desLista) { display: none; }
 #app.docente:not(.en-portada, .doc-controles, .doc-ecuacion) #barra, #app.docente:not(.doc-controles) #btnFigura { display: none; }
 #app.docente.doc-ecuacion:not(.en-portada, .doc-controles) #barra > :not(.ecuacion) { display: none; }
@@ -1704,6 +1732,10 @@ img, a { -webkit-user-drag: none; }
   #panel { padding: 0; }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { border-width: 1px; border-radius: var(--r-3); box-shadow: var(--s-2); }
   #panel.oculto, #btnPanel { display: none; }
+  #panel:not(.plegado) #panelPie { position: absolute; top: 1px; right: 52px; border: 0; }
+  #panel:not(.plegado) #panelPie .btn, #panel:not(.plegado) #panelPie .btn + .btn { border: 0; border-radius: var(--r-2); min-height: 44px; }
+  .voz-b { min-width: 46px; min-height: 46px; }
+  #panel > :is(.voz, .voz-falta) { border-radius: 0 0 var(--r-3) var(--r-3); }
   #pie { display: flex; align-items: center; justify-content: center; gap: 6px; }
   #pie .rb { flex-direction: row; gap: 6px; width: auto; min-width: 46px; min-height: 46px; padding: 0 var(--e-3); font-size: var(--t-2); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-full); box-shadow: var(--s-1); }
   #pie .rb[aria-expanded="true"] { background: var(--vivo-suave); border-color: var(--vivo); }
@@ -1981,7 +2013,7 @@ img, a { -webkit-user-drag: none; }
     <p id="estadoPanel" class="nota-estado general" hidden role="status" aria-live="polite"></p>
     <div id="panelResumen" class="ptxt"></div>
     <div id="panelCuerpo" class="panel-cuerpo"></div>
-    <button id="btnPanel" class="btn" aria-expanded="false">Leer más</button>
+    <div id="panelPie"><button id="btnPanel" class="btn" aria-expanded="false">Leer más</button><button id="btnEscuchar" class="btn voz-ir" title="Leer la explicación en voz alta">Escuchar</button></div>
     <div id="panelTirador" role="separator" aria-orientation="vertical" aria-label="Ancho del panel" title="Arrastre para cambiar el ancho; llévelo a la izquierda para cerrarlo (doble clic: ancho normal)" tabindex="0"></div>
   </aside>
   <button id="panelPestana" title="Abrir la explicación (también se puede arrastrar)" aria-label="Abrir la explicación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -2011,6 +2043,8 @@ img, a { -webkit-user-drag: none; }
       <p class="ptxt suave ay-sueltas"><span class="ays-no">Los atajos de una letra están apagados.</span><span class="ays-alt">Los atajos de una letra se usan con Alt.</span> Se cambia en Ajustes → Accesibilidad.</p>
       <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt data-mac="&lt;kbd&gt;⌥&lt;/kbd&gt; + &lt;kbd&gt;↑&lt;/kbd&gt; &lt;kbd&gt;↓&lt;/kbd&gt; &lt;kbd&gt;←&lt;/kbd&gt; &lt;kbd&gt;→&lt;/kbd&gt;"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Girar la vista alrededor del modelo, de a poco</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt data-mac="&lt;kbd&gt;W&lt;/kbd&gt;&lt;kbd&gt;A&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;&lt;kbd&gt;D&lt;/kbd&gt; · &lt;kbd&gt;Espacio&lt;/kbd&gt; · &lt;kbd&gt;⌃&lt;/kbd&gt;"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt data-mac="&lt;kbd&gt;⌫&lt;/kbd&gt; · &lt;kbd&gt;⌘Z&lt;/kbd&gt; · &lt;kbd&gt;⇧⌘Z&lt;/kbd&gt;"><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer · rehacer</dd><dt data-mac="&lt;kbd&gt;⌘S&lt;/kbd&gt;"><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Guardar la construcción del Laboratorio libre en un archivo</dd><dt data-mac="&lt;kbd&gt;⌘?&lt;/kbd&gt; · &lt;kbd&gt;⌥R&lt;/kbd&gt;"><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · Modo docente</dd><dt data-mac="&lt;kbd&gt;⌥T&lt;/kbd&gt; · &lt;kbd&gt;⌥←&lt;/kbd&gt; &lt;kbd&gt;⌥→&lt;/kbd&gt;"><kbd>F4</kbd> · <kbd>Re Pág</kbd> <kbd>Av Pág</kbd></dt><dd>Modo docente · en Modo docente, momento anterior o siguiente (al llegar al último, una segunda pulsación cambia de sección)</dd><dt><kbd>1</kbd>…<kbd>5</kbd> · <kbd>P</kbd> · <kbd>B</kbd> o <kbd>.</kbd></dt><dd>En Modo docente: ir a un momento · pregunta y respuesta · pantalla en pausa</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>U</kbd></dt><dd>Activar o apagar el sonido</dd><dt><kbd>Pausa</kbd></dt><dd>Necesito calma: todo quieto y en silencio (otra vez, vuelve como estaba)</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt data-mac="&lt;kbd&gt;⌥I&lt;/kbd&gt; · &lt;kbd&gt;⌃⌘F&lt;/kbd&gt;"><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa); en Modo docente, cerrar la pregunta y salir del modo · menú rápido sobre el espacio</dd></dl>
       </section>
+      <h3>Para leer, escuchar y ver mejor</h3>
+      <p class="ptxt">En <b>Ajustes</b>, <b>Accesibilidad</b>, puede agrandar y separar la letra, elegir la voz que lee, distinguir mejor los colores de los átomos y dejar quieto lo que se mueve. <b>Escuchar</b> está en «Leer», en las fichas y en el glosario. La tecla <kbd>Pausa</kbd> aquieta todo de una vez.</p>
       <h3>Para construir</h3>
       <p class="ptxt">En el Laboratorio libre, toque un elemento de la tabla para dejarlo en el espacio. Si antes tocó un átomo con electrones sin pareja, el nuevo se une a él. También puede acercar dos átomos hasta que aparezca una línea punteada y soltar para unirlos. Las reglas de valencia impiden uniones imposibles y explican por qué.</p>
       <p class="ptxt suave">Los modelos son simplificaciones: los colores son una convención, los enlaces no son palitos y los átomos no tienen bordes nítidos.</p>

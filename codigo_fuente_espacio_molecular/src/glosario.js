@@ -33,7 +33,7 @@ export function iniciarGlosario(app) {
         x.oa ? h('span', { class: 'gl-chip' }, nombreOA(x.oa)) : null),
       h('p', {}, x.def),
       x.ver.length ? h('p', { class: 'gl-ver' }, 'Ver también: ', ...x.ver.map((id) => h('button', { class: 'gl-enlace', onclick: () => verTermino(id) }, porId.get(id).t))) : null,
-      h('div', { class: 'acciones' }, ...x.ir.slice(0, 2).map(([m, s]) => boton(`Ver en la app: ${m === 'cuaderno' ? 'Mi cuaderno' : app.nombreSeccion(m, s)}`, () => {
+      h('div', { class: 'acciones' }, app.voz.boton((b) => app.voz.termino(b.closest('.gl-item'), b), 'mini'), ...x.ir.slice(0, 2).map(([m, s]) => boton(`Ver en la app: ${m === 'cuaderno' ? 'Mi cuaderno' : app.nombreSeccion(m, s)}`, () => {
         cerrarDialogo();
         if (m === 'cuaderno') app.abrirCuaderno(); else app.irModo(m, s);
       }, 'mini gl-ir'))));
