@@ -2,21 +2,23 @@
 
 Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
 
-Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
+Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2,4 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
 ### Novedades en v{VERSION}
 
-- **Sonido opcional, sin internet:** se activa con el botón del parlante o la tecla U. Parte apagado y la app recuerda la elección.
-- **Panel «Leer» a su medida:** se agranda, se achica o se cierra arrastrando su borde.
-- **Letreros firmes y acercamiento nítido:** cada nombre sigue pegado a lo que señala y, en los gráficos, lo sólido tapa las cifras que quedan detrás.
-- **Escenas rediseñadas:** *Ciclo del carbono*, *Ciclo del nitrógeno*, *Recursos de Chile*, *La Tierra y los seres vivos* y *Litio*.
-- **Enlace químico:** 19 ejemplos paso a paso, desde H₂ hasta NaOH, y una *Tabla periódica 3D* con casillas más grandes.
-- **Experimentos:** los *Globos* se toman con la mano y chocan, los *Metales alcalinos* tienen una ficha por vaso y *La casa* muestra los nombres al pasar.
-- **Figura humana a elección:** se cambia con un botón discreto ♂/♀ al pie de la escena.
-- **Celular y fichas:** las listas largas de ejemplos se deslizan con el dedo, y «Electronegatividad» ya no queda encima de su número.
-- **Más estable y fluida:** se corrigieron las fugas de memoria de video y las escenas grandes se mueven mejor.
+- **Buscador de toda la app:** con Ctrl + K, la lupa o la tecla «/». Encuentra secciones, ejemplos, moléculas, elementos, palabras del glosario y OA, con o sin tildes, y abre el ejemplo exacto.
+- **Interrogar al curso o practicar sin nombres:** la tecla I cambia los nombres, las fórmulas y las cifras por números, y se muestran de a uno.
+- **Compartir esta vista:** la tecla Q muestra un código QR y un enlace que abren la misma escena, con su ejemplo, su paso y su cámara. También se puede imprimir una hoja con un ejemplo distinto para cada grupo. El código se arma sin internet; el celular que lo lee sí la necesita, porque abre la app en la web.
+- **Leer a su manera:** letra más grande, más espacio entre letras y líneas, regla de lectura y una letra pensada para leer mejor (Atkinson Hyperlegible Next).
+- **Escuchar los textos:** el botón «Escuchar» lee la explicación, las fichas y el glosario con las voces en español del equipo, sin internet.
+- **Colores de los átomos:** además de los de siempre, hay unos que se distinguen mejor con daltonismo y otra opción que escribe el símbolo sobre cada átomo.
+- **Movimiento a elección:** todo, suave o quieto. «Necesito calma» (tecla Pausa) deja la app quieta y en silencio de un toque.
+- **Más fácil con el teclado:** la vista gira con Alt + flechas, y los atajos de una letra se pueden apagar o usar solo con Alt.
+- **Celular y fluidez:** los textos de la portada caben en su tarjeta, *La Tierra y los seres vivos* se lee mejor en pantallas chicas y la red cristalina del cobre exige mucho menos al equipo.
 
-Si viene de la 1.3.0, también es nuevo el **Modo docente 2.0**: el modelo en grande, los momentos de la clase abajo y preguntas para proyectar sin mostrar la respuesta.
+Las opciones de lectura, voz, color y movimiento toman en cuenta criterios del Decreto 83 (Ministerio de Educación, 2015) y del Diseño Universal para el Aprendizaje, como ampliar la letra, usar contrastes, escuchar los textos y regular la velocidad de las animaciones. Son un apoyo para la clase: no son una certificación ni reemplazan las adecuaciones que decide cada establecimiento. El decreto rige para educación parvularia y básica.
+
+Si viene de la 1.4.1, se conservan su avance, lo que construyó, el cuaderno, la clase guardada y los ajustes. Si viene de una versión anterior a la 1.4.1, también son nuevos el sonido opcional, el panel «Leer» que se agranda desde su borde, las escenas rediseñadas y el **Modo docente 2.0**.
 
 El detalle de cada versión está en el [registro de cambios](https://github.com/antonnio999/Espacio-Molecular-3D/blob/v{VERSION}/CHANGELOG.md).
 

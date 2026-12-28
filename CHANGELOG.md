@@ -2,6 +2,41 @@
 
 Lo que cambió en cada versión de Espacio Molecular 3D, de la más nueva a la más antigua.
 
+## 1.5.0 · 28 de diciembre de 2026 · inclusión y uso en el aula
+
+**Encontrar, preguntar y compartir**
+
+- *Buscador de toda la app*: Ctrl + K, la lupa o la tecla «/». Encuentra secciones, ejemplos, moléculas, compuestos, elementos, palabras del glosario, OA y ajustes, sin importar tildes ni subíndices, y llega al ejemplo exacto.
+- *Interrogar al curso* o *practicar sin nombres* (tecla I): los nombres, las fórmulas y las cifras se cambian por números, y se muestran de a uno con el mouse, los dedos o el teclado. El Cuaderno, el Ticket de salida y las tablas guardan igual el texto completo.
+- *Compartir esta vista* (tecla Q): un código QR y un enlace que abren la misma sección, con su ejemplo, paso, controles y cámara. En Modo docente se ve grande para la sala.
+- *Un ejemplo por grupo*: una hoja para imprimir con hasta 6 códigos, cada uno con un ejemplo distinto.
+- El código se arma en el equipo, sin internet, y no lleva nombres ni avance. El celular que lo lee sí necesita internet, porque abre la app en la web. En la app instalada y en el archivo suelto, un enlace también se abre sin internet, pegándolo en esa misma ventana.
+
+**Accesibilidad (en Ajustes)**
+
+- *Cómo quiero leer*: Normal, Lectura cómoda, Más espacio y Letra grande, con ajuste a mano y regla de lectura. Sirve en «Leer», en las fichas y en el glosario.
+- Se agrega la letra Atkinson Hyperlegible Next, incluida en la app con su licencia libre (SIL OFL).
+- *Escuchar*: lee en voz alta y dice las fórmulas en español. Usa las voces del equipo, sin internet; una voz en línea solo se usa si la persona la elige.
+- *Colores de los átomos*: De siempre, Distinguibles o Con señas (el símbolo escrito sobre cada átomo). También se puede ver una simulación de cómo se ve con daltonismo.
+- *Movimiento*: según el equipo, todo, suave o quieto. «Necesito calma» (tecla Pausa) deja todo quieto y en silencio, y otro toque lo devuelve como estaba.
+- Los atajos de una letra se pueden apagar o usar solo con Alt, y la vista gira con Alt + flechas.
+
+Las opciones de lectura, voz, color y movimiento toman en cuenta criterios del Decreto 83 (Ministerio de Educación, 2015) y del Diseño Universal para el Aprendizaje, como ampliar la letra, usar contrastes, escuchar los textos y regular la velocidad de las animaciones. Son un apoyo para la clase: no son una certificación ni reemplazan las adecuaciones que decide cada establecimiento. El decreto rige para educación parvularia y básica.
+
+**Celular y rendimiento**
+
+- En la portada, el avance y los nombres largos ya no se salen de su tarjeta.
+- En *La Tierra y los seres vivos*, todas las letras miden 12 px o más en el celular.
+- La red cristalina del cobre baja de 681.706 a 58.302 triángulos. También bajan la sal, el diamante, el grafito y los puentes de hidrógeno.
+
+**Aviso de uso**
+
+- El aviso que aparece en la portada y en Ajustes dice lo mismo que la licencia: uso gratuito en clases, y se puede compartir sin modificar.
+
+**Si viene de la 1.4.1**
+
+- Se conservan el avance, lo construido en el Laboratorio, los desafíos, el cuaderno, la clase guardada y los ajustes. Las opciones nuevas parten como estaba la app antes.
+
 ## 1.4.1 · 27 de diciembre de 2026 · escenas rediseñadas, sonido y más fluidez
 
 **Interfaz**
