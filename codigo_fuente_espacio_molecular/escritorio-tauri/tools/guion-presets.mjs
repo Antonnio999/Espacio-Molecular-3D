@@ -76,8 +76,8 @@ export async function correr(h) {
   comprobar((await guardado('preset')) === null, 'nada guardado de presets');
   await clic('#btnClase');
   const filas = await js(`[...document.querySelectorAll('#claseCaja .cl-op b')].map(b => b.textContent)`);
-  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
-  comprobar((await js(`document.querySelector('#claseCaja .cl-op:nth-child(4) kbd')`)) === null, 'la fila de la clase guardada no tiene tecla propia');
+  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Para docentes|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
+  comprobar((await js(`[...document.querySelectorAll('#claseCaja .cl-op')].find((b) => b.textContent.startsWith('Clase guardada')).querySelector('kbd')`)) === null, 'la fila de la clase guardada no tiene tecla propia');
   await clic('#claseCaja .cl-op', 'Clase guardada');
   comprobar(await visible('#preset'), 'el diálogo de clases guardadas se abre desde el menú Clase');
   comprobar(/No hay ninguna clase guardada activa/.test(await texto('#preset .dlg-cuerpo')) && !/preset|huella/i.test(await texto('#preset .dlg-caja')), 'dice que no hay una clase activa, sin «preset» ni «huella»');
@@ -291,7 +291,7 @@ export async function correr(h) {
   /* ---------- 7 · crear y editar dentro de la app ---------- */
   await abrirPreset();
   await clic('#preset .dlg-pie .btn', 'Crear una nueva');
-  comprobar(await visible('#prTitulo') && (await cuantos('#preset .pr-sec')) === 7, 'el editor muestra sus 7 bloques');
+  comprobar(await visible('#prTitulo') && (await cuantos('#preset .pr-sec')) === 8 && await js(`!!document.querySelector('#prNotas:not(:checked)')`), 'el editor muestra sus 8 bloques, y las notas del docente parten sin marcar');
   await clic('#preset .dlg-pie .btn', 'Guardar y activar');
   comprobar(/vacio/.test(await js(`[...document.querySelectorAll('#preset .pr-error')].map(li => li.dataset.codigo).join()`)) && (await visible('#prTitulo')), 'sin título no se guarda y el editor sigue abierto');
   await js(`(()=>{ const i = document.getElementById('prTitulo'); i.value = 'Hecho en la app'; i.dispatchEvent(new Event('input')); document.getElementById('prConsigna').value = 'Consigna <b>escrita</b>'; document.getElementById('prConsigna').dispatchEvent(new Event('input')); })()`);
