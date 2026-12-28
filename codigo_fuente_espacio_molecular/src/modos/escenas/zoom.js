@@ -11,7 +11,7 @@ import { rotulo, COLOR_FUERTE } from './estequio_comun.js';
 
 const PASOS = ['Lo que vemos', 'Muchas partículas', 'Una partícula', 'Un átomo', 'Dentro del átomo'];
 
-const SUSTANCIAS = [
+export const SUSTANCIAS = [
   { id: 'agua', t: 'Agua', mini: ['O', 'H', 'H'], at: 'O', nombreAt: 'oxígeno', p: 8, n: 8, niveles: [2, 6],
     pasos: ['Un vaso con agua', 'Moléculas de agua que se mueven', 'Una molécula de agua: H₂O', 'Un átomo de oxígeno', 'Dentro del átomo de oxígeno'],
     tam: ['Tamaño: unos 8 cm', 'Recuadro de unos 2 nanómetros (nm)', 'Tamaño: cerca de 0,3 nm', 'Diámetro: cerca de 0,13 nm', 'El núcleo es unas 100 000 veces más chico que el átomo'],

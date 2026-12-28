@@ -94,7 +94,7 @@ const HIDRACIDO = ({ X, f, nombre, phAc, phSal }) => () => {
 };
 
 const NO_SE_DISUELVE = 'Casi no reacciona ni se disuelve en agua: este paso es un esquema.';
-const ELEMENTOS = {
+export const ELEMENTOS = {
   Na: { t: 'Sodio', rutas: { o: METAL({ s: 'Na', eo: 1, nombre: 'sodio', ion: 'Na1', phBase: 13, phSal: 7 }), h: HIDRURO({ s: 'Na', eo: 1, nombre: 'sodio', ion: 'Na1' }) } },
   Ca: { t: 'Calcio', rutas: { o: METAL({ s: 'Ca', eo: 2, nombre: 'calcio', ion: 'Ca2', phBase: 12.4, phSal: 7 }), h: HIDRURO({ s: 'Ca', eo: 2, nombre: 'calcio', ion: 'Ca2' }) } },
   Fe: { t: 'Hierro', rutas: { o: METAL({ s: 'Fe', eo: 3, nombre: 'hierro', ion: 'Fe3', phBase: 7, phSal: 2, seco: NO_SE_DISUELVE }) } },

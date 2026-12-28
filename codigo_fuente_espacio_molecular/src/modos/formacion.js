@@ -584,7 +584,7 @@ const verTodo = (dir) => app.encuadrarLibre(cajaTrabajo(), dir, AIRE);
 /* ---------- panel ---------- */
 // los mismos de Enlace covalente e iónico, por categoría, y tres casos para comparar
 const COMPARAR = { t: 'Para comparar', corto: 'Comparar' };
-const EJEMPLOS = [
+export const EJEMPLOS = [
   ...['homo', 'bin', 'ter'].flatMap((k) => FORMACION.filter((m) => m.cat === k && !['KBr', 'CaCl₂', 'Na₂O', 'Al₂O₃'].includes(m.f)).map((m) => ({ ...m, grupo: CATEGORIAS[k] }))),
   { f: 'Cl + 2 H', sub: 'un H queda solo', at: ['Cl', 'H', 'H'], grupo: COMPARAR, pista: 'Vea cuántos H se unen al Cl.' },
   { f: 'Metal', sub: 'mar de electrones', at: ['Na', 'Na', 'Na'], grupo: COMPARAR, pista: 'Tres átomos de sodio: vea qué pasa con sus electrones.' },

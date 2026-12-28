@@ -89,7 +89,7 @@ const CHON = {
 };
 
 // Fase 10B · la molécula del centro se elige con un carrusel (la glucosa y cinco más); las cuatro de los lados quedan fijas.
-const CENTRO = ['glucosa', 'ch4', 'nh3', 'etanol', 'urea', 'paracetamol'];
+export const CENTRO = ['glucosa', 'ch4', 'nh3', 'etanol', 'urea', 'paracetamol'];
 const POS_CENTRO = new THREE.Vector3(0, -0.8, 0);
 let centroClave = 'glucosa', atomosCentro = [], fraseCentro = null;
 let grupo = null, parts = [], agrupar = false, sub = null, mundo = null, R = 7, grandes = [], CAJA = new THREE.Vector3(9, 6.5, 5);

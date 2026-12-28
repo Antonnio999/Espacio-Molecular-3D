@@ -942,7 +942,7 @@ function ionico(app) {
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _sv = new THREE.Vector3();
 
 /* ---------- Redes ---------- */
-const REDES = {
+export const REDES = {
   nacl: { n: 'Cloruro de sodio', f: (m) => { redIonica(m, new THREE.Vector3(), 'Na', 'Cl', 1, 3); m.setRep('compacto'); }, t: 'Red iónica. Cada Na⁺ está rodeado por 6 Cl⁻ y cada Cl⁻ por 6 Na⁺. Es dura y quebradiza, y funde a 801 °C.' },
   diamante: { n: 'Diamante', f: (m) => { redDiamante(m, new THREE.Vector3(), 2); m.setRep('kit'); }, t: 'Red covalente. Cada carbono forma 4 enlaces en forma de tetraedro. Por eso es el material natural más duro.' },
   grafito: { n: 'Grafito', f: (m) => { redGrafito(m, new THREE.Vector3()); m.setRep('kit'); }, t: 'También es carbono puro, pero en capas de hexágonos. Las capas se deslizan entre sí: por eso el grafito de los lápices deja marca en el papel.' },

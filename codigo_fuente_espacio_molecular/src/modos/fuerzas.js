@@ -16,7 +16,7 @@ let sub = null, mundo = null, grupo = null, est = {};
 const etq = (t, alto = 0.45) => spriteTexto(t, alto, { color: '#17202E', fondo: 'rgba(255,255,255,0.94)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18 });
 
 /* ---------- Geometría ---------- */
-const GEOS = [
+export const GEOS = [
   ['co2', 'Lineal', 'CO₂', '2 zonas, 0 pares libres', '180°'],
   ['bf3', 'Trigonal plana', 'BF₃', '3 zonas, 0 pares libres', '120°'],
   ['ch4', 'Tetraédrica', 'CH₄', '4 enlaces, 0 pares libres', '109,5°'],

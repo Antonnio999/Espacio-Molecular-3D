@@ -145,7 +145,7 @@ function oxigeno(app, fin) {
 }
 
 /* ---------- carbono ---------- */
-const FORMAS = [
+export const FORMAS = [
   { id: 'diamante', t: 'Diamante', sub: 'red en 3D', vecinos: '4', conduce: 'No', uso: 'Cortar y pulir; joyas', arma: diamante, escala: 0.82, giro: [0.34, -0.55],
     titulo: 'Diamante: cada C unido a 4 en todas direcciones', empujar: 'No se deforma: es de los materiales más duros', corriente: 'No conduce: sus electrones están fijos en los enlaces' },
   { id: 'grafito', t: 'Grafito', sub: 'láminas', vecinos: '3', conduce: 'Sí', uso: 'Lápices, electrodos', arma: grafito, escala: 0.62, giro: [-Math.PI / 2 + 0.5, 0],

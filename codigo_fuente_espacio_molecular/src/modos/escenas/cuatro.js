@@ -40,7 +40,7 @@ const MINI = {
   sal: mini(P('M10 20h14v14H10z', '#FFFFFF', '#8A93A6', 2) + P('M26 26h12v12H26z', '#FFFFFF', '#8A93A6', 2) + P('M20 7h11v11H20z', '#FFFFFF', '#8A93A6', 2) + P('M6 41c6-3 11 3 18 0s12-3 18 0', 'none', '#2F86DE', 3)),
 };
 
-const SIT = {
+export const SIT = {
   agua: {
     t: 'Calentar agua', verbo: 'Calentar', icono: ICONO_LLAMA, nueva: false,
     pasos: ['El agua', 'Se calienta', 'Se va'],

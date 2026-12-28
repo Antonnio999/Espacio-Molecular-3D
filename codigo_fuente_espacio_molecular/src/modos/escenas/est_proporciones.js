@@ -10,7 +10,7 @@ import { ECS, EJERCICIOS } from './estequio_datos.js';
 import { rotulo, escribir, estacion, flecha, deslizador, tablaMasas, campoRespuesta, COLOR_FUERTE } from './estequio_comun.js';
 
 // r: columnas en x de cada molécula de reactante, p: de cada molécula de producto · cuenta: x de cada letrero de abajo
-const REACCIONES = [
+export const REACCIONES = [
   { id: 'amoniaco', n: 'Amoníaco', r: [-5.6, -4, -2.8, -1.6], p: [2.4, 4.4], cuenta: [-5.6, -2.8, 3.4], max: 56,
     nota: 'Con el amoníaco se hacen abonos; las plantas usan ese nitrógeno para formar proteínas. En la industria no reacciona todo de una vez; aquí se supone que sí.' },
   { id: 'sulfurico', n: 'Lluvia ácida', r: [-5, -2.4], p: [3.4], cuenta: [-5, -2.4, 3.4], max: 100,

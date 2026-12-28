@@ -7,7 +7,7 @@ import { compuestoArmado } from './modos/escenas/nomenclatura_calc.js';
 const sin = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const plano = (f) => f.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, '');
 // otros nombres con que se pide una sustancia en la vida diaria
-const ALIAS = {
+export const ALIAS = {
   h2o2: ['agua oxigenada'], nacl: ['sal', 'sal de mesa', 'sal comun'], etanol: ['alcohol', 'alcohol etilico'], acetico: ['vinagre'],
   glucosa: ['azucar'], ch4: ['gas natural'], naoh: ['soda caustica', 'sosa'], caco3: ['tiza', 'marmol', 'caliza', 'conchas'],
   nahco3: ['bicarbonato', 'polvo de hornear'], naclo: ['cloro de limpieza', 'hipoclorito'], hcl: ['acido clorhidrico', 'acido muriatico'],

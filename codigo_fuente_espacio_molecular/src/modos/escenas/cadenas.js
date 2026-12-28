@@ -56,7 +56,7 @@ const recta = (n, L) => Array.from({ length: n }, (_, i) => v3(i * L * 0.82, (i 
 const seguidos = (n) => Array.from({ length: n - 1 }, (_, i) => [i, i + 1, 1]);
 
 /* ---------- formas del carbono ---------- */
-const FORMAS = [
+export const FORMAS = [
   { id: 'butano', t: 'Butano', f: 'C₄H₁₀', idea: 'Cadena lineal', uso: 'Gas de encendedores y balones.', pos: () => recta(4, 1.54), enl: seguidos(4) },
   { id: 'isobutano', t: 'Isobutano', f: 'C₄H₁₀', idea: 'Cadena ramificada', uso: 'La misma fórmula que el butano, con otra forma.', pos: () => [v3(0, 0, 0), v3(0, 1.54, 0), v3(1.45, -0.51, 0), v3(-0.73, -0.51, 1.26)], enl: [[0, 1, 1], [0, 2, 1], [0, 3, 1]] },
   { id: 'ciclohexano', t: 'Ciclohexano', f: 'C₆H₁₂', idea: 'Anillo', uso: 'Los azúcares y muchas vitaminas tienen anillos.', pos: () => Array.from({ length: 6 }, (_, i) => v3(1.45 * Math.cos(i * Math.PI / 3), i % 2 ? 0.25 : -0.25, 1.45 * Math.sin(i * Math.PI / 3))), enl: [...seguidos(6), [5, 0, 1]], giro: 0.55 },
