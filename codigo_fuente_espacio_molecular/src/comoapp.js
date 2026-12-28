@@ -19,7 +19,7 @@ function abrirMenu(x, y) {
   const items = [
     op('Volver a la pantalla de inicio', rotulo('inicio'), clic('btnInicio'), !enInicio),
     op('Centrar la vista', 'C', clic('btnCentrar'), !enInicio),
-    op('Guardar una imagen de la vista', '', clic('btnCaptura'), !enInicio),
+    op('Crear lámina', '', clic('btnCaptura'), !enInicio),
     op(pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa', rotulo('completa'), clic('btnCompleta')),
     op('Modo docente', rotulo('presentar'), clic('btnPresentar'), !enInicio),
     '-',

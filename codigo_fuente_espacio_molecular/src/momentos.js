@@ -214,6 +214,7 @@ export function iniciarMomentos(app) {
     l.push(op('Explicación', () => ver('leer'), { on: muestra === 'leer', foco: true }), op('Escuchar la explicación', () => { if (muestra !== 'leer') ver('leer'); app.voz.panel(bMas); }));
     if (!hoja.hidden && !hoja.disabled) l.push(op(hoja.querySelector('.rb-t').textContent, () => ver('hoja'), { on: muestra === 'hoja' || conVer('hoja'), foco: true }));
     l.push(op('Interrogar al curso', () => app.interrogar.alternar(), { detalle: 'Números en vez de nombres', tecla: 'I', on: app.interrogar.activo }));
+    l.push(op('Crear lámina', () => app.lamina.abrir(), { detalle: 'Una imagen para la guía o la prueba', foco: true }));
     l.push(op('Código QR de esta vista', () => app.compartir.abrir({ sala: true }), { detalle: 'Para que la abran en sus celulares', tecla: 'Q', foco: true }));
     l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }));
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };

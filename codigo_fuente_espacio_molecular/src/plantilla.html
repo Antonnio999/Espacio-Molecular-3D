@@ -1206,6 +1206,33 @@ img, a { -webkit-user-drag: none; }
   .dlg.cmpg { flex-direction: row; }
   .cmpg-qr { width: min(94vh, 50vw); }
 }
+/* «Crear lámina»: la vista previa a la izquierda y las opciones a la derecha */
+.ayuda-caja.lam-caja { max-width: 1040px; }
+.lam-dos { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--e-4); align-items: start; }
+.lam-ver { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--e-2); position: sticky; top: 0; }
+.lam-previa { display: block; max-width: 100%; max-height: min(56vh, 620px); width: auto; height: auto; border: 1px solid var(--borde-control); border-radius: var(--r-1); background: #FFFFFF; transition: opacity 0.12s; }
+.lam-previa.lam-espera { opacity: 0.55; }
+/* transparente: el tablero de siempre, para que se note que ahí no hay nada */
+.lam-previa.lam-vacia { background: repeating-conic-gradient(#D9DEE6 0% 25%, #FFFFFF 0% 50%) 0 0 / 20px 20px; }
+.lam-op { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
+.lam-g { display: flex; flex-direction: column; gap: var(--e-1); }
+.lam-t { font-size: var(--t-2); font-weight: 800; }
+.lam-det { margin: 0; }
+.lam-mas { flex-direction: row; flex-wrap: wrap; gap: 0 var(--e-4); }
+.lam-pie { flex-wrap: wrap; }
+.lam-pie .nota-estado { flex: 1 1 220px; }
+@media (max-width: 760px) { /* celular de pie */
+  .lam-dos { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-3); }
+  .lam-ver { position: static; }
+  .lam-previa { max-height: 34vh; }
+  .lam-op .segb, .lam-op .interr, .lam-pie .btn { min-height: var(--toque); }
+  .lam-pie .nota-estado { flex-basis: 100%; }
+}
+@media (max-height: 520px) and (orientation: landscape) { /* celular acostado */
+  .lam-dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-3); }
+  .lam-previa { max-height: 46vh; }
+  .lam-op .segb, .lam-op .interr, .lam-pie .btn { min-height: var(--toque); }
+}
 #hojaImprimir { display: none; }
 @media print {
   body:has(> #hojaImprimir) { height: auto; overflow: visible; background: #FFFFFF; }
@@ -2183,7 +2210,7 @@ itr-b[data-n] { cursor: pointer; }
         <button class="vbtn" id="btnCalma" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 14c2 0 2-1.6 4.5-1.6S10 14 12 14s2-1.6 4.5-1.6S19 14 21 14"/><path d="M3 18.5c2 0 2-1.6 4.5-1.6s2.5 1.6 4.5 1.6 2-1.6 4.5-1.6 2.5 1.6 4.5 1.6"/><path d="M8 8.5a4 4 0 0 1 8 0"/></svg><span class="vb-t">Necesito calma</span></button>
         <button class="vbtn" id="btnPiso" aria-pressed="false" title="Mostrar u ocultar un piso con sombras"><svg viewBox="0 0 24 24"><path d="M3 17l9 4 9-4-9-4z"/><path d="M12 13V3"/><circle cx="12" cy="6" r="2.5"/></svg><span class="vb-t">Piso con sombras</span></button>
         <button class="vbtn" id="btnCompartir" title="Compartir esta vista: código QR y enlace (Q)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path class="ic-p" d="M7 7h.01M17 7h.01M7 17h.01M14.5 14.5h.01M19.5 14.5h.01M17 17h.01M14.5 19.5h.01M19.5 19.5h.01"/></svg><span class="vb-t">Compartir esta vista</span></button>
-        <button class="vbtn" id="btnCaptura" title="Guardar una imagen de la vista"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="vb-t">Guardar una imagen</span></button>
+        <button class="vbtn" id="btnCaptura" title="Crear lámina: una imagen grande y limpia de la vista"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="vb-t">Crear lámina</span></button>
         <button class="vbtn" id="btnCompleta" title="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="vb-t">Pantalla completa</span></button>
         <button class="vbtn" id="btnEsconder" title="Ocultar los botones y dejar solo el modelo (H)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/></svg><span class="vb-t">Ocultar los botones</span></button>
         <button class="vbtn" id="btnAjustes" title="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="vb-t">Ajustes</span></button>
@@ -2238,6 +2265,8 @@ itr-b[data-n] { cursor: pointer; }
       <p class="ptxt">Con la tecla <kbd>I</kbd>, o en <b>Más</b>, los nombres, las fórmulas y las cifras se cambian por números. Toque un número para ver qué es y tóquelo otra vez para esconderlo; si lo mantiene apretado, da la primera letra. <kbd>Av Pág</kbd> o <kbd>Espacio</kbd> muestra el siguiente.</p>
       <h3>Para compartir lo que se ve</h3>
       <p class="ptxt">Con la tecla <kbd>Q</kbd>, o en <b>Más</b>, aparece un código QR y un enlace que abren la misma escena tal como está: el ejemplo, el paso, los controles y la cámara. El código se arma aquí, sin internet; el celular que lo lee sí la necesita, porque abre la app en la web. No lleva nombres, avance ni lo que se haya armado a mano o encendido tocando la escena. Ahí mismo se abre un enlace que le hayan dado.</p>
+      <h3>Para llevar la escena a una guía</h3>
+      <p class="ptxt">En <b>Más</b>, <b>Crear lámina</b> hace una imagen grande desde el mismo ángulo que se ve, para una guía, una prueba o una presentación. Se elige el tamaño, el fondo (blanco, del tema o transparente) y qué letreros lleva. Con <b>Números</b> en vez de nombres, <b>Lámina + pauta</b> guarda dos imágenes iguales: una para responder y otra con las respuestas. <b>Copiar imagen</b> la deja lista para pegar en Word o PowerPoint. Todo se hace aquí, sin internet.</p>
       <h3>Para leer, escuchar y ver mejor</h3>
       <p class="ptxt">En <b>Ajustes</b>, <b>Accesibilidad</b>, puede agrandar y separar la letra, elegir la voz que lee, distinguir mejor los colores de los átomos y dejar quieto lo que se mueve. <b>Escuchar</b> está en «Leer», en las fichas y en el glosario. La tecla <kbd>Pausa</kbd> aquieta todo de una vez.</p>
       <h3>Para construir</h3>

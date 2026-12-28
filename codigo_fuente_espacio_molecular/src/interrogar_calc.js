@@ -114,6 +114,9 @@ export function crearFichas() {
     /** deshacer: vuelve a tapar la última de la fila que se está viendo */
     anterior() { const f = api.todas().reverse().find((q) => q.estado === 'visible'); return f ? api.poner(f.n, 'oculto') : null; },
     todo(si) { for (const f of lista) f.estado = si ? 'visible' : 'oculto'; },
+    /** cómo está cada una, para dejarlas después tal cual con reponer() */
+    foto: () => lista.map((f) => [f, f.estado]),
+    reponer(l) { for (const [f, e] of l) f.estado = e; },
   };
   return api;
 }

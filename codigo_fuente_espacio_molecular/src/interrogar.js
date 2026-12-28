@@ -328,10 +328,16 @@ export function iniciarInterrogar(app) {
     /** ¿se está tapando esto ahora? ('nombres', 'formulas' o 'numeros'): para lo que una sección pinta por su cuenta */
     tapa: (c) => activo && !completo && (que === 'todo' || que === c),
     rect: () => (activo && sitio.w ? sitio : null),
-    /** Las fichas también salen en la imagen que se guarda: sirve de guía para responder por escrito */
-    pintarEn(cx, W, H) {
+    /** Hace algo con todos los nombres a la vista y deja cada ficha como estaba: la pauta de una lámina. La página no se destapa */
+    async conTodo(f) {
+      const antes = fichas.foto(), c = completo, poner_ = () => { sembrar(); ponerFichas(); };
+      fichas.todo(true); completo = true; poner_();
+      try { return await f(); } finally { completo = c; fichas.reponer(antes); poner_(); }
+    },
+    /** Las fichas también salen en la imagen que se guarda: sirve de guía para responder por escrito. tonos: sus colores, si va sobre papel */
+    pintarEn(cx, W, H, tonos = null) {
       if (!activo) return;
-      const c = getComputedStyle(document.documentElement), v = (n) => c.getPropertyValue(n).trim(), k = W / app.vista.w;
+      const c = getComputedStyle(document.documentElement), v = (n) => (tonos && tonos[n]) || c.getPropertyValue(n).trim(), k = W / app.vista.w;
       cx.save(); cx.scale(k, H / app.vista.h); cx.textBaseline = 'middle'; cx.textAlign = 'center';
       for (const b of botones.values()) {
         if (b.el.hidden) continue;

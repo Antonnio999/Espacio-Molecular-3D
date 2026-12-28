@@ -35,7 +35,7 @@ import { iniciarCalma } from './calma.js';
 import { iniciarInterrogar } from './interrogar.js';
 import { iniciarEstado } from './estado_escena.js';
 import { iniciarCompartir } from './compartir.js';
-import { textoReal } from './tapar_dom.js';
+import { iniciarLamina } from './lamina.js';
 import { iniciarSenas } from './senas_atomos.js';
 import { iniciarVoz } from './voz.js';
 import { nivelMovimiento } from './accesibilidad.js';
@@ -564,7 +564,6 @@ $('btnInicio').addEventListener('click', () => irModo('inicio'));
 $('cerrarAjustes').addEventListener('click', () => cerrarDialogo());
 $('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') cerrarDialogo(); });
 $('btnPresentar').addEventListener('click', () => app.alternarDocente($('btnPresentar')));
-$('btnCaptura').addEventListener('click', () => capturar(app, textoReal($('modoTitulo'))));
 app.capturar = (n) => capturar(app, n);
 $('abrirGuia').addEventListener('click', () => abrirDialogo($('guia')));
 $('cerrarGuia').addEventListener('click', () => cerrarDialogo());
@@ -858,6 +857,15 @@ function aplicarDesfase() {
   camera.updateProjectionMatrix();
 }
 Object.defineProperty(app, 'viajando', { get: () => !!anim || desf.t < 1 });
+// «Crear lámina»: la escena se queda quieta en el instante que se ve (la cámara, si iba en camino, llega de una vez)
+let pausa = null;
+app.desfase = () => desf;
+app.pausar = (si) => {
+  if (!si) { pausa = null; return; }
+  if (anim) { controls.target.copy(anim.t1); camera.position.copy(anim.p1); anim = null; controls.update(); }
+  if (desf.t < 1) { Object.assign(desf, { x: desf.mx, y: desf.my, t: 1, vivo: false }); aplicarDesfase(); }
+  pausa = { medida };
+};
 function ajustar(suave = false) {
   const w = raiz.clientWidth, hh = raiz.clientHeight;
   if (!w || !hh) return;
@@ -915,6 +923,11 @@ let ultRaf = 0, rafInts = [], refresco = 60, tick = 0;
 function cuadro() {
   requestAnimationFrame(cuadro);
   if (document.hidden) { reloj.getDelta(); ultRaf = 0; return; }
+  if (pausa) { // solo se repone la imagen si cambió el tamaño de la ventana
+    reloj.getDelta(); ultRaf = 0;
+    if (pausa.medida !== medida && !app.lamina.ocupada) { pausa.medida = medida; renderer.render(scene, camera); }
+    return;
+  }
   const ahora = performance.now();
   if (ultRaf) {
     const d = ahora - ultRaf;
@@ -1001,7 +1014,7 @@ function inicio() {
   iniciarCalma(app);
   iniciarSenas(app);
   iniciarVoz(app);
-  iniciarEstado(app, MODOS); iniciarCompartir(app);
+  iniciarEstado(app, MODOS); iniciarCompartir(app); iniciarLamina(app);
   const enlace = hsh ? app.estado.leerEnlace(hsh) : null; // con el estado exacto o, como siempre, solo la sección
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && (enlace || id !== 'inicio')) setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);

@@ -67,7 +67,7 @@ export function crearEstudio(app, { piso = null, bajo = null } = {}) {
     motas = new THREE.Points(geo, new THREE.PointsMaterial({ map: punto, size: 0.075, transparent: true, opacity: UI.oscuro ? 0.5 : 0.3, depthWrite: false, toneMapped: false }));
     motas.userData.propio = true; motas.renderOrder = -4; estrado.add(motas);
   }
-  decorado(g); g.visible = false; app.scene.add(g);
+  decorado(g); g.userData.telon = true; g.visible = false; app.scene.add(g); // telon: en una lámina con fondo blanco o transparente no va
   app.ambiente.usar();
 
   const c = new THREE.Vector3(), t = new THREE.Vector3(), d = new THREE.Vector3(), meta = { x: 0, y: 0, z: 0, r: 1, alto: 1 }, es = { ...meta };

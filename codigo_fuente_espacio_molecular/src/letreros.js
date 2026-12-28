@@ -442,6 +442,8 @@ export function crearLetreros(app) {
       seguirLetreros();
       ponerGuias();
     },
+    /** Las líneas guía, otra vez: cambió el tamaño de un letrero y nada más (lamina.js) */
+    guiar: () => ponerGuias(),
     // para las pruebas: líneas guía a la vista
     get guias() { return guias.cuantas; },
     // para las pruebas: cuántos letreros están apagados (del todo o en parte) por estar lejos

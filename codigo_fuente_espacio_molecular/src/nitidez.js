@@ -13,14 +13,14 @@ const _p = new THREE.Vector3();
 
 export function crearNitidez(app) {
   const { scene, camera, renderer } = app;
-  let falta = 0, factor = 1, cupo = 0, pendiente = false;
+  let falta = 0, factor = 1, cupo = 0, pendiente = false, soloFormas = false;
   const cam = new THREE.Vector3(), campo = new THREE.Frustum(), bola = new THREE.Sphere(), _m = new THREE.Matrix4();
   // radio en píxeles; 0 si la cámara está dentro (un cielo, un domo)
   const enPantalla = (p, r) => { const d = p.distanceTo(cam); return d > r ? r * factor / d : 0; };
   function revisar(o) {
     if (o.isSprite) {
       const u = o.userData;
-      if (!u.opt) return;
+      if (!u.opt || soloFormas) return;
       const e = o.matrixWorld.elements;
       _p.set(e[12], e[13], e[14]).applyMatrix4(camera.matrixWorldInverse);
       const prof = -_p.z;
@@ -49,7 +49,7 @@ export function crearNitidez(app) {
         const j = i * 16, k = Math.hypot(A[j], A[j + 1], A[j + 2]);
         if (!(k > 1e-3)) continue;
         bola.center.set(A[j + 12], A[j + 13], A[j + 14]).applyMatrix4(o.matrixWorld); bola.radius = 4 * propia * k; // con holgura: la molécula entera
-        if (!campo.intersectsSphere(bola)) continue; // la que está fuera de la pantalla no necesita detalle, por cerca que esté
+        if (!soloFormas && !campo.intersectsSphere(bola)) continue; // la que está fuera de la pantalla no necesita detalle, por cerca que esté
         const mide = enPantalla(bola.center, propia * k);
         px = Math.max(px, mide);
         if (lados && ladosDe(mide) > lados * 1.15) grandes.push(i);
@@ -66,6 +66,12 @@ export function crearNitidez(app) {
     if (g !== o.geometry) o.geometry = g;
   }
   return {
+    /** Las formas, con las caras que piden en una lámina k veces más grande que la pantalla (los textos los escribe lamina.js). 0: como siempre */
+    para(k) {
+      factor = k ? camera.projectionMatrix.elements[5] * app.vista.h / 2 * k : camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
+      cam.setFromMatrixPosition(camera.matrixWorld); soloFormas = true;
+      scene.traverseVisible(revisar); soloFormas = false; falta = 0;
+    },
     actualizar(dt) {
       falta -= dt;
       if (falta > 0) return;

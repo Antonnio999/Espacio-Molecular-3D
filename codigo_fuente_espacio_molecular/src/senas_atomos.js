@@ -82,7 +82,8 @@ function crearSenas(app) {
     /** «Interrogar»: el símbolo sobre el átomo es justo la respuesta */
     tapar(si) { if (si === tapadas) return; tapadas = si; grupo.visible = !si; app.despertar(); },
     sincronizar(renderer, camera) {
-      factor = camera.projectionMatrix.elements[5] * renderer.domElement.clientHeight / 2; // píxeles por unidad a distancia 1
+      const v = camera.view, parte = v && v.enabled ? v.height / v.fullHeight : 1; // una baldosa de la lámina: los mismos símbolos que en la pantalla
+      factor = camera.projectionMatrix.elements[5] * parte * renderer.domElement.clientHeight / 2; // píxeles por unidad a distancia 1
       minimo = app.compacto && app.compacto() ? DESDE.cel : DESDE.pc;
       ojo.setFromMatrixPosition(camera.matrixWorld);
       X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1); Z.setFromMatrixColumn(camera.matrixWorld, 2);
@@ -116,6 +117,8 @@ export function iniciarSenas(app) {
   let sacar = null;
   const encender = (si) => { if (si && !sacar) sacar = enCadaCuadro(app, senas); else if (!si && sacar) { sacar(); sacar = null; senas.vaciar(); } };
   cambiarPaleta(acceso().color); encender(acceso().color === 'senas');
+  /** Los símbolos sobre los átomos solo mientras se dibuja una lámina en gris (lamina.js), sin cambiar lo que la persona eligió */
+  senas.prestar = (si) => { if (acceso().color !== 'senas') encender(si); };
   (app.alEntrar = app.alEntrar || []).push(() => {
     senas.vaciar(); // se rehacen solas con lo que muestra la sección nueva
     if (visto && donde !== `${app.modoId}/${app.subId || ''}`) { verComo(app, ''); aviso('Los colores de la pantalla volvieron a verse como siempre.', 'info', 3000); }

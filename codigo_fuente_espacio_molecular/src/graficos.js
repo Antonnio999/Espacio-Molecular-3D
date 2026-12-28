@@ -83,6 +83,8 @@ export const MAT = {
 // Paleta activa para los letreros 3D (ver temas.js y letreros_color.js)
 let temaId = 'claro', tema3d = TEMA3D.claro;
 export function ponerTema3D(id) { temaId = TEMA3D[id] ? id : 'claro'; tema3d = TEMA3D[temaId]; limpiarTexturasTexto(); }
+/** Solo mientras se dibuja una lámina sobre papel: la paleta de los textos, sin soltar los que están en pantalla */
+export function prestarTema3D(id) { temaId = id; tema3d = TEMA3D[id]; }
 export function temaActual() { return temaId; }
 export function tema3D() { return tema3d; }
 export const colorPar = () => (tema3d.oscuro ? '#C9D6F2' : '#24324A'); // electrones de un átomo en Enlace químico: sobre un fondo oscuro el azul casi no se veía
@@ -94,12 +96,12 @@ export const colorLetrero = (opt) => estiloLetrero(opt, tema3d);
 const HALO = 0.24; // grosor del trazo respecto del tamaño de la letra: la mitad queda por fuera
 const cacheTex = new Map(), cacheDens = new Map(); // los afinados (nitidez.js) ocupan más memoria: van aparte y se guardan pocos
 export function texTexto(texto, opt = {}) {
-  const { fondo = null, peso = 900, tam = 64, padding = 14, fijo = false, cara = false, dens = 1 } = opt; // dens: ver nitidez.js
+  const { fondo = null, peso = 900, tam = 64, padding = 14, fijo = false, cara = false, dens = 1, suelta = false } = opt; // dens: ver nitidez.js; suelta: no se guarda, la suelta quien la pidió (lamina.js)
   const { color, halo } = cara ? { color: opt.color, halo: null } : colorLetrero(opt);
   const k = [temaId, texto, color, halo, cara && fondo, peso, tam, padding, fijo, dens].join('|');
   const cache = dens > 1 ? cacheDens : cacheTex;
-  if (cache.has(k)) { const t = cache.get(k); cache.delete(k); cache.set(k, t); return t; }
-  if (dens > 1) { if (cache.size >= (MOVIL ? 10 : 28)) { const [kk, t] = cache.entries().next().value; t.dispose(); cache.delete(kk); } } else if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
+  if (!suelta && cache.has(k)) { const t = cache.get(k); cache.delete(k); cache.set(k, t); return t; }
+  if (suelta) { /* no ocupa lugar entre los guardados */ } else if (dens > 1) { if (cache.size >= (MOVIL ? 10 : 28)) { const [kk, t] = cache.entries().next().value; t.dispose(); cache.delete(kk); } } else if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
     let i = 0;
     for (const [kk, t] of cacheTex) { if (i++ >= (MOVIL ? 50 : 110)) break; t.dispose(); cacheTex.delete(kk); }
   }
@@ -135,7 +137,7 @@ export function texTexto(texto, opt = {}) {
   // orilla: lo que ocupa el halo a cada lado, en altos
   // cuerpo: cuánto mide respecto del mismo letrero con caja. Al aplicarlo a la escala, la letra conserva su tamaño
   t.userData = { aspecto: ancho / hgt, lineas: lineas.length, tam, letra: tam / hgt, cuerpo: hgt / conCaja, orilla: suelto ? margen / hgt : 0 };
-  cache.set(k, t);
+  if (!suelta) cache.set(k, t);
   return t;
 }
 export function limpiarTexturasTexto() { for (const c of [cacheTex, cacheDens]) { c.forEach(t => t.dispose()); c.clear(); } }
