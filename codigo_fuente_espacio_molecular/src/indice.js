@@ -37,6 +37,7 @@ import { CASOS as INCOGNITAS } from './modos/escenas/est_formula.js';
 import { ELEMENTOS as ARBOLES } from './modos/escenas/nom_arbol.js';
 import { COSAS } from './modos/escenas/nom_casa.js';
 import { todos, buscarPorNombre, combinarIones, paresDe } from './modos/escenas/nomenclatura_calc.js';
+import { todosLosAjustes } from './ajustes_calc.js';
 
 export const TIPO = { seccion: 'Sección', ejemplo: 'Ejemplo', escena: 'Escena', molecula: 'Molécula', elemento: 'Elemento', compuesto: 'Compuesto', concepto: 'Concepto', oa: 'OA', ajuste: 'Ajuste' };
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -268,6 +269,8 @@ export const ACCIONES = [
   { id: 'secuencia', t: 'Secuencia de clase', d: 'Ordena la clase en pasos con minutos y la proyecta', alt: 'armar la clase, planificar la clase, plan de clase, pasos, minutos, tiempo, temporizador, cronometro, reloj, 45 minutos, 90 minutos, 5e, mi clase' },
   { id: 'guia', t: 'Ideas para la clase', d: 'Sugerencias para usar la app con su curso', alt: 'guia docente, planificar, actividades para la clase' },
   { id: 'voz', t: 'Escuchar la explicación', d: 'La app lee en voz alta', alt: 'leer en voz alta, voz, audio, narrador' },
+  // cada ajuste, por su nombre: abre Ajustes en su categoría y lo deja a la vista
+  ...todosLosAjustes().map((x) => ({ id: `aj:${x.id}`, t: x.t, d: `Ajustes, ${x.donde}. ${x.d}`, alt: x.alt, peso: 0.3, ...(x.solo === 'web' ? { si: (app) => !!app.esWeb } : {}) })),
 ];
 
 /* ---------- compuestos que se arman en la Fábrica ---------- */

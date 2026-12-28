@@ -25,9 +25,9 @@ export function iniciarMarco(app) {
   caja.addEventListener('click', (e) => { const b = e.target.closest('.vbtn'); if (b && !b.matches('#btnAcercar, #btnAlejar, #btnPiso, #btnLetreros, #btnSonido')) cerrarVentanitas($('claseCaja')); });
   function repartir() {
     const cel = compacto(), vista = [$('btnCentrar'), $('btnLetreros'), $('btnSonido'), $('btnPresentar')];
-    if (cel) { pie.append(bLeer, bHoja, bPreg); ctl.before(cab); } else { $('btnMenu').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
+    if (cel) { pie.append(bLeer, bHoja, bPreg); ctl.before(cab); } else { $('btnCasa').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
     if (VERTICAL.matches) caja.prepend(...vista); else bMas.before(...vista);
-    if (cel) caja.prepend($('btnBuscar'), $('btnCalma')); else { $('btnMenu').after($('btnBuscar')); $('btnPiso').before($('btnCalma')); } // en el celular, buscar y «Necesito calma» son lo primero de «Más»
+    if (cel) caja.prepend($('btnBuscar'), $('btnCalma')); else { $('btnCasa').after($('btnBuscar')); $('btnPiso').before($('btnCalma')); } // en el celular, buscar y «Necesito calma» son lo primero de «Más»
     pie.hidden = !cel;
   }
 

@@ -1,5 +1,5 @@
-// «Accesibilidad» en Ajustes (1.5.0): leer, colores de los átomos, movimiento, lectura en voz alta y atajos. Cada grupo dice qué hace en una
-// frase, se ve al tiro y queda guardado en este computador (accesibilidad.js).
+// La accesibilidad en Ajustes (1.5.0): leer, colores de los átomos, movimiento, lectura en voz alta y atajos. Desde la 1.6.0 cada parte va en su
+// categoría (ajustes_calc.js), que le pone el título. Cada una dice qué hace en una frase, se ve al tiro y queda guardado en este computador (accesibilidad.js).
 import { h, segmentado, interruptor, boton } from './ui.js';
 import { acceso, ponerAcceso } from './accesibilidad.js';
 import { interruptorCalma } from './calma.js';
@@ -9,7 +9,7 @@ import { ELEMENTOS } from './quimica.js';
 import { verComo, vistaDaltonica, vistaLenta } from './senas_atomos.js';
 import { PERFILES, LIMITES, lecturaDe } from './accesibilidad_calc.js';
 
-const grupo = (titulo, ...hijos) => h('section', { class: 'acc-g', 'aria-label': titulo }, h('p', { class: 'ptxt nm-rotulo' }, titulo), ...hijos);
+const grupo = (titulo, ...hijos) => hijos;
 const nota = (t) => h('p', { class: 'ptxt suave' }, t);
 
 /* ---------- cómo quiero leer ---------- */
@@ -52,9 +52,9 @@ function lectura() {
 }
 
 /* ---------- atajos ---------- */
-function atajos() {
+function atajos(alCambiar) {
   return grupo('Atajos de una letra',
-    segmentado([['si', 'Activados'], ['no', 'Apagados'], ['alt', 'Solo con Alt']], acceso().teclas, (v) => ponerAcceso({ teclas: v })),
+    segmentado([['si', 'Activados'], ['no', 'Apagados'], ['alt', 'Solo con Alt']], acceso().teclas, (v) => { ponerAcceso({ teclas: v }); alCambiar(); }),
     nota('Letras, números y signos sueltos, como U, H o C. Apáguelos si dicta por voz o si los aprieta sin querer. Las flechas, Esc, F1, F2, Av Pág y Re Pág siguen funcionando.'));
 }
 
@@ -101,9 +101,5 @@ function movimiento(app) {
     nota('“Suave” va más lento y la vista casi no se desliza. En “Quieto” las escenas responden al tocarlas y se detienen, y las animaciones avanzan paso a paso. “Necesito calma” deja además todo en silencio y sin avisos; también está en Más y en la tecla Pausa.'));
 }
 
-export function ajustesAcceso(app) {
-  return h('div', { id: 'ajAcceso', class: 'acc' },
-    h('h3', {}, 'Accesibilidad'),
-    nota('Para leer, mirar y manejar la app como más le acomode. Se guarda solo en este computador.'),
-    lectura(), ajustesVoz(app, grupo, nota), colores(app), movimiento(app), atajos());
-}
+/** Cada parte, para la categoría donde va */
+export const gruposAcceso = (app) => ({ leer: lectura, voz: () => ajustesVoz(app, grupo, nota), atomos: () => colores(app), movimiento: () => movimiento(app), sueltas: atajos });

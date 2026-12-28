@@ -425,6 +425,8 @@ export function iniciarMomentos(app) {
   }
 
   app.momentos = {
+    /** Cambió la letra de la sala o el ajuste de las respuestas (Ajustes, Clase) */
+    alDia: () => { letra(); if (!activo) return; acomodar(); if (app.ajustes.ocultarRespuestas === false && abierta) revelar(); retener(enSala() && ocultas()); pintar(); },
     ir, llegar, paso, tecla, escape, pregunta: ponerPregunta, fallas, completar, animando, ver, negro: ponerNegro, repintar: () => { if (activo) pintar(); },
     estado: () => ({ clave, i, n: n(), abierta, revelada, anunciado, muestra, negro, animando: animando(), preg: preg ? { ...preg, r: respuesta() } : null }),
   };

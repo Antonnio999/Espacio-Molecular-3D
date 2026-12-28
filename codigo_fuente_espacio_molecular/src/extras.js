@@ -1,10 +1,12 @@
 // Pantalla de inicio, ajustes, modo presentación y capturas
-import { h, aviso, segmentado, interruptor, interruptorSonido, boton, abrirDialogo, cerrarDialogo, copiarTexto } from './ui.js';
+import { h, aviso, segmentado, interruptor, interruptorSonido, boton, abrirDialogo, cerrarDialogo, copiarTexto, pestanasTeclado } from './ui.js';
 import { MAC, rotulo } from './plataforma.js';
 import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
-import { ajustesTeclas } from './controles.js';
-import { ajustesAcceso, propuestaColores } from './ajustes_acceso.js';
+import { ajustesTeclas, ajusteCasa, soltarEspera } from './controles.js';
+import { GRUPOS_AJUSTES, grupoDe } from './ajustes_calc.js';
+import { ESCALAS } from './momentos_calc.js';
+import { gruposAcceso, propuestaColores } from './ajustes_acceso.js';
 import { acceso } from './accesibilidad.js';
 import { TEMAS } from './temas.js';
 import { ponerTema3D, tema3D } from './graficos.js';
@@ -198,7 +200,6 @@ function ajustesNotacion(app) {
   };
   const ejemplo = bloqueCalculo(cociente(dato('36,04', 'g'), dato('18,02', 'g/mol')), { d: 2, titulo: 'Ejemplo: 36,04 g de agua' });
   return [
-    h('h3', {}, 'Notación de los cálculos'),
     h('p', { class: 'ptxt suave' }, 'Elija cómo se escriben los cálculos que ve el estudiante. Solo cambia la forma de escribir: los resultados valen lo mismo y lo que ya escribió no se borra.'),
     h('p', { class: 'ptxt nm-rotulo' }, 'Número del resultado'),
     segmentado([['decimal', 'Decimal'], ['irreducible', 'Fracción irreducible'], ['equivalente', 'Fracción equivalente']], o.numero, (v) => poner('numero', v)),
@@ -215,61 +216,51 @@ function ajustesNotacion(app) {
 }
 
 /* ---------- ajustes ---------- */
-export function abrirAjustes(app, origen) {
-  const caja = document.getElementById('ajustesCuerpo');
-  caja.innerHTML = '';
+// Por categorías (ajustes_calc.js): se ve una a la vez. Lo que hay en cada una lo dice la lista; aquí se arma cada ajuste con su mismo nombre
+const nota = (t) => h('p', { class: 'ptxt suave' }, t), interrs = (...l) => h('div', { class: 'interrs' }, ...l);
+let ultimaCategoria = GRUPOS_AJUSTES[0].id; // se recuerda mientras la app esté abierta
+/** ir: una categoría ('teclado') o un ajuste ('casa'), que queda a la vista, con el foco y marcado un momento */
+export function abrirAjustes(app, origen, { ir } = {}) {
+  const cuerpo = document.getElementById('ajustesCuerpo'), barra = document.getElementById('ajPestanas'), ventana = document.getElementById('ajustes');
   const a = app.ajustes;
   const cambiar = (k, v) => { a[k] = v; guardarAjustes(app); aplicarAjustes(app); };
-  const propuesta = propuestaColores(app);
-  caja.append(
-    h('h3', {}, 'Paleta de colores'),
-    h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
-    selectorTemas(app, false, () => propuesta.pintar()), propuesta,
-    ajustesAcceso(app),
-    h('h3', {}, 'Calidad gráfica'),
-    segmentado([['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),
-    h('p', { class: 'ptxt suave' }, 'En “Automática” la imagen se vuelve un poco menos nítida cuando el equipo no alcanza a moverla con fluidez, y vuelve a la nitidez completa cuando puede. Si el computador o el proyector andan lentos, elija “Baja”.'),
-    medidorRendimiento(app),
-    ayudaSinTarjeta() || '', // (si hay tarjeta de video no hay ayuda: sin esto, append() escribía "null")
-    h('h3', {}, 'Cuadros por segundo'),
-    segmentado([['60', '60 parejos (gasta menos)'], ['max', 'Lo máximo de la pantalla']], a.fps === 'max' ? 'max' : '60', (v) => cambiar('fps', v)),
-    h('p', { class: 'ptxt suave' }, 'Con 60 se ve fluido y el computador trabaja y se calienta menos. En pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos, siempre parejo.'),
-    h('h3', {}, 'Letreros 3D'),
-    segmentado(NIVELES, app.letreros.nivel, (v) => app.ponerLetreros(v)),
-    h('p', { class: 'ptxt suave' }, '“Al pasar” muestra cada letrero solo cuando el mouse (o el dedo) está cerca. También se cambia con el botón Letreros.'),
-    h('h3', {}, 'Sonido'),
-    h('div', { class: 'interrs' }, interruptorSonido()),
-    h('p', { class: 'ptxt suave' }, 'Sonidos suaves al tocar, armar y ver cada fenómeno. Parten apagados y la app recuerda lo que elija. También se cambia con el botón del parlante o con la tecla U.'),
-    h('h3', {}, 'Frases de ayuda'),
-    h('div', { class: 'interrs' }, interruptor('Mostrar frases de ayuda', app.anuncio.activas(), (v) => app.anuncio.activas(v))),
-    h('p', { class: 'ptxt suave' }, 'Son las frases que acompañan a cada escena, sobre los controles. Los avisos que explican un botón se muestran igual. También se esconden y vuelven con «Frase de ayuda», en Más.'),
-    h('h3', {}, 'Tamaño de los menús'),
-    segmentado([['normal', 'Normal'], ['grande', 'Grande']], a.escala, (v) => cambiar('escala', v)),
-    h('h3', {}, 'Dos dedos en el trackpad'),
-    segmentado([['orbitar', 'Orbitar (girar la vista)'], ['zoom', 'Hacer zoom']], dosDedos(app), (v) => { a.dosDedos = v; guardarAjustes(app); }),
-    h('p', { class: 'ptxt suave' }, `Pellizcar siempre hace zoom. Con “Orbitar”, deslizar dos dedos en el trackpad (o un dedo sobre el Magic Mouse) gira la vista; con “Hacer zoom”, los acerca o los aleja. ${MAC ? 'Para desplazar la vista, mantenga ⌥ Opción y arrastre.' : 'Para desplazar la vista, arrastre con el botón derecho. Si no usa trackpad, no cambia nada.'}`),
-    ...ajustesNotacion(app),
-    h('h3', {}, 'Al abrir la aplicación'),
-    h('div', { class: 'interrs' },
-      interruptor('Entrar directo al último modo usado', a.directo, (v) => cambiar('directo', v)),
+  const propuesta = propuestaColores(app), acc = gruposAcceso(app), casa = ajusteCasa(app, () => guardarAjustes(app));
+  const ARMA = {
+    paleta: () => [nota('Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'), selectorTemas(app, false, () => propuesta.pintar()), propuesta],
+    atomos: () => acc.atomos(),
+    menus: () => [segmentado([['normal', 'Normal'], ['grande', 'Grande']], a.escala, (v) => cambiar('escala', v))],
+    letreros: () => [segmentado(NIVELES, app.letreros.nivel, (v) => app.ponerLetreros(v)), nota('“Al pasar” muestra cada letrero solo cuando el mouse (o el dedo) está cerca. También se cambia con el botón Letreros.')],
+    frases: () => [interrs(interruptor('Mostrar frases de ayuda', app.anuncio.activas(), (v) => app.anuncio.activas(v))), nota('Son las frases que acompañan a cada escena, sobre los controles. Los avisos que explican un botón se muestran igual. También se esconden y vuelven con «Frase de ayuda», en Más.')],
+    escena: () => [interrs(
       interruptor('Mostrar un piso con sombras', a.piso, (v) => { cambiar('piso', v); app.ponerPiso(v); }),
-      interruptor('Partículas de fondo (dan profundidad al espacio)', a.polvo, (v) => cambiar('polvo', v))),
-    h('h3', {}, 'Teclas para moverse y barra rápida'),
-    h('p', { class: 'ptxt suave' }, 'Se usan en el Laboratorio libre y en Formación de enlaces. Toque una tecla para cambiarla.'),
-    ajustesTeclas(app, () => guardarAjustes(app)),
-    ...(ES_WEB ? [
-      h('h3', {}, 'Usar como aplicación'),
-      h('p', { class: 'ptxt' }, senalSinInternet(VERSION)),
-      h('p', { class: 'ptxt suave' }, INSTALADA
+      interruptor('Partículas de fondo (dan profundidad al espacio)', a.polvo, (v) => cambiar('polvo', v)))],
+    leer: () => acc.leer(),
+    voz: () => acc.voz(),
+    sonido: () => [interrs(interruptorSonido()), nota('Sonidos suaves al tocar, armar y ver cada fenómeno. Parten apagados y la app recuerda lo que elija. También se cambia con el botón del parlante o con la tecla U.')],
+    movimiento: () => acc.movimiento(),
+    dedos: () => [segmentado([['orbitar', 'Orbitar (girar la vista)'], ['zoom', 'Hacer zoom']], dosDedos(app), (v) => { a.dosDedos = v; guardarAjustes(app); }), nota(`Pellizcar siempre hace zoom. Con “Orbitar”, deslizar dos dedos en el trackpad (o un dedo sobre el Magic Mouse) gira la vista; con “Hacer zoom”, los acerca o los aleja. ${MAC ? 'Para desplazar la vista, mantenga ⌥ Opción y arrastre.' : 'Para desplazar la vista, arrastre con el botón derecho. Si no usa trackpad, no cambia nada.'}`)],
+    calidad: () => [segmentado([['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),
+      nota('En “Automática” la imagen se vuelve un poco menos nítida cuando el equipo no alcanza a moverla con fluidez, y vuelve a la nitidez completa cuando puede. Si el computador o el proyector andan lentos, elija “Baja”.'),
+      medidorRendimiento(app), ayudaSinTarjeta()],
+    cuadros: () => [segmentado([['60', '60 parejos (gasta menos)'], ['max', 'Lo máximo de la pantalla']], a.fps === 'max' ? 'max' : '60', (v) => cambiar('fps', v)),
+      nota('Con 60 se ve fluido y el computador trabaja y se calienta menos. En pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos, siempre parejo.')],
+    sueltas: () => acc.sueltas(() => casa.pintar()),
+    casa: () => [casa],
+    teclas: () => [nota('Se usan en el Laboratorio libre y en Formación de enlaces. Toque una tecla para cambiarla.'), ajustesTeclas(app, () => { guardarAjustes(app); casa.pintar(); })],
+    sala: () => [h('p', { class: 'ptxt nm-rotulo' }, 'Tamaño de la letra'),
+      segmentado(ESCALAS.map((k, i) => [String(k), ['Más chica', 'Normal', 'Grande', 'Muy grande'][i]]), String(a.letraClase || 1), (v) => { a.letraClase = +v; guardarAjustes(app); app.momentos.alDia(); }),
+      interrs(interruptor('Mostrar las respuestas de inmediato', a.ocultarRespuestas === false, (v) => { a.ocultarRespuestas = !v; guardarAjustes(app); app.momentos.alDia(); }),
+        interruptor('Mostrar los minutos de la clase', a.relojClase !== false, (v) => { a.relojClase = v; guardarAjustes(app); app.secuencia.pintar(); })),
+      nota('Solo cambian lo que se proyecta. En la sala también están en «⋯» y en el reloj.')],
+    notacion: () => ajustesNotacion(app),
+    curso: () => [nota('Una pantalla para proyectar, con el código y los pasos para que cada estudiante deje la aplicación guardada en su celular y la use sin internet.'), h('div', { class: 'acciones' }, boton('Preparar el curso', () => prepararCurso(origen)))],
+    abrir: () => [interrs(interruptor('Entrar directo al último modo usado', a.directo, (v) => cambiar('directo', v)))],
+    instalar: () => [h('p', { class: 'ptxt' }, senalSinInternet(VERSION)),
+      nota(INSTALADA
         ? 'Ya está usando la aplicación instalada: abre sin internet. Cuando sale una versión nueva, la guarda aparte y le pregunta antes de cambiar.'
         : 'Al instalarla, se abre desde un ícono en su propia ventana, sin la barra del navegador, y funciona sin internet. En Chrome o Edge use este botón; en el iPhone, Compartir → Agregar a pantalla de inicio.'),
-      h('div', { class: 'acciones' }, botonInstalar()),
-    ] : []),
-    h('h3', {}, 'En los celulares del curso'),
-    h('p', { class: 'ptxt suave' }, 'Una pantalla para proyectar, con el código y los pasos para que cada estudiante deje la aplicación guardada en su celular y la use sin internet.'),
-    h('div', { class: 'acciones' }, boton('Preparar el curso', () => prepararCurso(origen))),
-    h('h3', {}, 'Datos guardados en este computador'),
-    h('div', { class: 'acciones' },
+      h('div', { class: 'acciones' }, botonInstalar())],
+    datos: () => [h('div', { class: 'acciones' },
       boton('Borrar lo construido en el laboratorio', function () { borrar('lab'); app.extra.labBorrado = true; this.textContent = '✓ Se borró lo construido en el laboratorio'; }),
       boton('Borrar el progreso de los desafíos', function () { borrar('desafios'); this.textContent = '✓ Se borró el progreso de los desafíos'; }),
       boton('Borrar el avance de las secciones', function () { borrarProgreso(); if (app.sesion) app.sesion.borrarTodo(); if (app.borrarTickets) app.borrarTickets(); this.textContent = '✓ Se borró el avance'; }),
@@ -278,11 +269,29 @@ export function abrirAjustes(app, origen) {
         if (this.dataset.seguro !== '1') { this.dataset.seguro = '1'; this.textContent = '¿Seguro? Toque otra vez para borrar notas e imágenes'; this.classList.add('peligro'); return; }
         if (app.borrarCuaderno) app.borrarCuaderno();
         this.textContent = '✓ Se borró el cuaderno'; this.classList.remove('peligro'); this.disabled = true;
-      })),
-    h('p', { class: 'ptxt suave' }, `Espacio Molecular 3D · versión ${VERSION}. Funciona sin internet. Lo construido y los ajustes se guardan solo en este computador.`),
-    h('p', { class: 'ptxt suave' }, `${DERECHOS} ${AVISO_USO} ${AVISO_PERMISO}`),
-  );
-  abrirDialogo(document.getElementById('ajustes'), { origen: origen || document.activeElement });
+      })), nota('Lo construido y los ajustes se guardan solo en este computador.')],
+    uso: () => [nota(`Espacio Molecular 3D · versión ${VERSION}. Funciona sin internet.`), nota(`${DERECHOS} ${AVISO_USO} ${AVISO_PERMISO}`)],
+  };
+  const hay = ([, , , , solo]) => solo !== 'web' || ES_WEB;
+  cuerpo.replaceChildren(...GRUPOS_AJUSTES.map((g) => h('div', { id: `aj-${g.id}`, class: 'aj-grupo', role: 'tabpanel', 'aria-labelledby': `ajt-${g.id}`, hidden: true },
+    ...g.l.filter(hay).map((x) => h('section', { class: 'aj-s', 'data-aj': x[0], 'aria-label': x[1] }, h('h3', {}, x[1]), ...ARMA[x[0]]())))));
+  function mostrar(id) {
+    ultimaCategoria = id;
+    for (const b of barra.children) b.setAttribute('aria-selected', String(b.dataset.g === id));
+    for (const p of cuerpo.children) p.hidden = p.id !== `aj-${id}`;
+    cuerpo.parentElement.scrollTop = 0;
+  }
+  if (!barra.children.length) { barra.append(...GRUPOS_AJUSTES.map((g) => h('button', { id: `ajt-${g.id}`, class: 'aj-t', role: 'tab', 'data-g': g.id, 'aria-controls': `aj-${g.id}` }, g.t))); pestanasTeclado(barra); }
+  barra.onclick = (e) => { const b = e.target.closest('.aj-t'); if (b) mostrar(b.dataset.g); };
+  mostrar((ir && grupoDe(ir)) || ultimaCategoria);
+  const s = ir && cuerpo.querySelector(`[data-aj="${ir}"]`);
+  abrirDialogo(ventana, { origen: origen || document.activeElement, alCerrar: soltarEspera });
+  if (s) {
+    // el foco va a lo elegido, al primer control que se vea o, si no hay, al título
+    const l = [...s.querySelectorAll('button, input, select, summary')].filter((e) => e.getClientRects().length), foco = l.find((e) => e.matches('[aria-pressed="true"]:not(.interr)')) || l[0] || s.firstChild;
+    if (!l.length) foco.tabIndex = -1;
+    foco.focus({ preventScroll: true }); s.scrollIntoView({ block: s.offsetHeight > cuerpo.parentElement.clientHeight ? 'start' : 'center' }); s.classList.add('aj-aqui'); setTimeout(() => s.classList.remove('aj-aqui'), 2600);
+  }
 }
 
 /* ---------- pantalla de inicio ---------- */

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { crearLuz } from './luz.js';
-import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarFigura, quitarRelatos, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
+import { h, aviso, limpiarAvisos, crearAnuncios, quitarPanelDer, quitarFigura, quitarRelatos, sincronizarControles, olvidarControles, cerrarVentanitas, escribiendo, abrirDialogo, cerrarDialogo, hayDialogo, deslizable, respuestasALaVista, IC } from './ui.js';
 import { barraEnUnaFila } from './barra.js';
 import { iniciarMarco } from './marco.js';
 import { barraSubs } from './modos/comun.js';
@@ -18,9 +18,10 @@ import { iniciarBuscador } from './buscador.js';
 import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
-import { accionDe } from './controles.js';
+import { accionDe, teclaCasa, rotuloCasa } from './controles.js';
+import { esCasa } from './ajustes_calc.js';
 import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, capturar, EN_EXE, cerrarApp, aplicarTema } from './extras.js';
-import { iniciarSinInternet, avisarQueAbrio } from './sin_internet.js';
+import { iniciarSinInternet, avisarQueAbrio, ES_WEB } from './sin_internet.js';
 import { leer, escribir } from './almacen.js';
 import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
 import { iniciarComoApp } from './comoapp.js';
@@ -158,7 +159,7 @@ const app = {
   modoActivo: null, modoId: null, subId: null, t: 0, vista,
   extra: {}, polvo,
 };
-app.ajustes = cargarAjustes();
+app.ajustes = cargarAjustes(); app.esWeb = ES_WEB;
 app.gpu = NOMBRE_GPU;
 app.sinTarjeta = SIN_TARJETA;
 app.ambiente = crearAmbiente(app);
@@ -567,6 +568,11 @@ $('btnAyuda').addEventListener('click', () => abrirAyuda($('btnAyuda')));
 $('cerrarAyuda').addEventListener('click', () => cerrarDialogo());
 $('btnAjustes').addEventListener('click', () => abrirAjustes(app));
 $('btnInicio').addEventListener('click', () => irModo('inicio'));
+// la casa, junto al menú: lo mismo, siempre a la vista. No trae tecla; se le puede dar una en Ajustes, Teclado
+const irACasa = () => { cerrarVentanitas(); cerrarMenu(); irModo('inicio'); };
+$('btnCasa').addEventListener('click', irACasa);
+app.rotularCasa = () => { const t = rotuloCasa(app), b = $('btnCasa'); b.title = t ? `Inicio (${t})` : 'Inicio'; if (t) b.setAttribute('aria-keyshortcuts', t.replace('⌥ ', 'Alt+').replace('Inicio', 'Home')); else b.removeAttribute('aria-keyshortcuts'); };
+app.rotularCasa();
 $('cerrarAjustes').addEventListener('click', () => cerrarDialogo());
 $('ajustes').addEventListener('click', (e) => { if (e.target.id === 'ajustes') cerrarDialogo(); });
 $('btnPresentar').addEventListener('click', () => app.alternarDocente($('btnPresentar')));
@@ -747,6 +753,8 @@ window.addEventListener('keydown', (e) => {
   if (k === 'f2') { e.preventDefault(); if (!e.repeat) app.alternarDocente(); return; } // lo mismo que F4
   if (k === 'f11') { e.preventDefault(); app.pantallaCompleta(); return; }
   if (k === 'f8') { e.preventDefault(); irModo('inicio'); return; }
+  // la tecla que la persona le dio a la casa. Inicio, en un texto que se desliza o en una lista, sigue subiendo al principio
+  if (app.modoId !== 'inicio' && !hayDialogo() && esCasa(e, teclaCasa(app)) && !(e.key === 'Home' && e.target.closest && e.target.closest('#panel, .panel-der, .ventanita, #menu, [role="tablist"], [role="listbox"]'))) { e.preventDefault(); irACasa(); return; }
   if (k === 'enter' && app.modoId === 'inicio' && $('portada').dataset.continuar && document.activeElement === document.body) { const [i, s] = JSON.parse($('portada').dataset.continuar); irModo(i, s); return; }
   // Esc abre y cierra la pantalla de Ajustes (si hay otra ventana abierta, primero cierra esa)
   if (k === 'escape') {

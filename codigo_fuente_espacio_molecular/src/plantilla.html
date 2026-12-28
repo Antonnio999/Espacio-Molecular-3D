@@ -599,8 +599,24 @@ kbd { font-family: inherit; font-weight: 800; font-size: var(--t-1); background:
 .pt-pie .btn-novedad, .pt-pie .btn-novedad-aplicar { background: var(--ok-suave); border-color: var(--ok); color: var(--tinta); }
 .pt-pie .btn-novedad:hover, .pt-pie .btn-novedad-aplicar:hover { border-color: var(--vivo); }
 /* ajustes */
-#ajustesCuerpo { display: flex; flex-direction: column; gap: var(--e-3); }
-#ajustesCuerpo h3 { margin: 6px 0 0; }
+.ayuda-caja.aj-caja { height: min(680px, 100%); }
+#ajPestanas { flex: none; display: flex; border-bottom: 1px solid var(--borde); }
+.aj-t { flex: 1 1 auto; min-height: var(--toque); padding: var(--e-1) var(--e-2); border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--suave); font: inherit; font-size: var(--t-2); font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; }
+.aj-t:hover { color: var(--tinta); }
+.aj-t[aria-selected="true"] { color: var(--vivo); border-bottom-color: var(--vivo); }
+.aj-grupo { display: flex; flex-direction: column; gap: var(--e-4); }
+.aj-grupo[hidden] { display: none; }
+.aj-s { display: flex; flex-direction: column; gap: var(--e-2); border-radius: var(--r-2); }
+.aj-s > * { margin: 0; }
+.aj-s + .aj-s { border-top: 1px solid var(--borde); border-radius: 0; padding-top: var(--e-4); }
+.aj-s h3 { margin: 0; font-size: var(--t-3); color: var(--tinta); }
+.aj-aqui h3 { align-self: flex-start; padding: 2px var(--e-2); margin-left: calc(-1 * var(--e-2)); border-radius: var(--r-1); background: var(--vivo-suave); box-shadow: inset 3px 0 0 var(--vivo); }
+.aj-casa p:empty { position: absolute; }
+.aj-dos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e-2); }
+@media (max-width: 760px) and (orientation: portrait) {
+  .ayuda-caja.aj-caja { height: 100%; }
+  #ajPestanas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 /* materia */
 .temp { display: flex; flex-direction: column; gap: var(--e-2); }
 .temp-v { font-size: var(--t-6); font-weight: 900; color: var(--vivo); font-variant-numeric: tabular-nums; }
@@ -1748,9 +1764,10 @@ itr-b[data-n] { cursor: pointer; }
 .acc-fino[open] > summary::before { transform: rotate(90deg); }
 .acc-fino > :not(summary) { margin-bottom: var(--e-2); }
 .acc-des { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(110px, 2fr) 84px; align-items: center; gap: var(--e-3); min-height: var(--toque); font-weight: 700; }
-.acc-des input { width: 100%; accent-color: var(--vivo); }
+.acc-des input { width: 100%; height: 28px; accent-color: var(--vivo); }
 .acc-des output { color: var(--suave); font-variant-numeric: tabular-nums; text-align: right; }
-#ajustesCuerpo .nm-rotulo { font-weight: 700; font-size: var(--t-3); margin-top: 2px; }
+@media (max-width: 760px) and (orientation: portrait) { .acc-des { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; padding-block: var(--e-1); } .acc-des input { grid-area: 2 / 1 / auto / -1; } }
+#ajustesCuerpo .nm-rotulo { font-weight: 700; font-size: var(--t-2); margin-top: 2px; }
 .nm-exp { font-size: 0.75em; line-height: 0; vertical-align: super; margin-left: 0.05em; }
 .nm-u, .nm-de { color: inherit; }
 .nm-aviso, .nm-unidad, .nm-error { display: block; margin-top: 2px; font-size: var(--t-1); font-weight: 700; color: var(--suave); }
@@ -2133,9 +2150,10 @@ itr-b[data-n] { cursor: pointer; }
   .hoja-x, .an-x { width: var(--toque); height: var(--toque); }
   #arribaIzq { right: 0; bottom: auto; width: auto; flex-direction: row; gap: 6px; padding: calc(6px + var(--st)) calc(8px + var(--sd)) 0 calc(8px + var(--si)); background: none; border: 0; pointer-events: none; }
   #arribaIzq > * { pointer-events: auto; }
-  .btn-menu, #arribaIzq > .panel-cab, #vistaCtl { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-full); box-shadow: var(--s-1); }
+  .btn-menu, #btnCasa, #arribaIzq > .panel-cab, #vistaCtl { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-full); box-shadow: var(--s-1); }
   .btn-menu { width: 46px; min-height: 46px; }
   .btn-menu .rb-t { display: none; }
+  #btnCasa { flex: none; width: 46px; height: 46px; }
   .panel-cab { flex: 0 1 auto; min-width: 0; min-height: 46px; padding: 0; }
   #btnSecciones { min-height: var(--toque); padding: 0 var(--e-2) 0 var(--e-4); border-radius: var(--r-full); }
   #btnSecciones:disabled { padding-right: var(--e-4); }
@@ -2401,6 +2419,7 @@ itr-b[data-n] { cursor: pointer; }
 
   <div id="arribaIzq">
     <button id="btnMenu" class="rb btn-menu" aria-expanded="false" aria-controls="menu" title="Menú: todos los temas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="rb-t">Menú</span></button>
+    <button id="btnCasa" class="vbtn" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg></button>
     <button id="btnBuscar" class="vbtn" title="Buscar en toda la app (Ctrl+K)" aria-label="Buscar en toda la app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><span class="vb-t">Buscar en toda la app</span></button>
     <button id="btnVolver" class="rb" aria-expanded="false" aria-controls="panel" title="Leer la explicación de esta sección"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5V18c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/></svg><span class="rb-t">Leer</span></button>
     <button id="btnHoja" class="rb" aria-expanded="false" hidden></button>
@@ -2467,7 +2486,7 @@ itr-b[data-n] { cursor: pointer; }
       </section>
       <section class="ay-teclado">
       <h3>Con el teclado</h3>
-      <p class="ptxt suave ay-sueltas"><span class="ays-no">Los atajos de una letra están apagados.</span><span class="ays-alt">Los atajos de una letra se usan con Alt.</span> Se cambia en Ajustes → Accesibilidad.</p>
+      <p class="ptxt suave ay-sueltas"><span class="ays-no">Los atajos de una letra están apagados.</span><span class="ays-alt">Los atajos de una letra se usan con Alt.</span> Se cambia en Ajustes → Teclado; ahí también puede darle una tecla a la casa, el botón que lleva a la pantalla de inicio.</p>
       <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt data-mac="&lt;kbd&gt;⌥&lt;/kbd&gt; + &lt;kbd&gt;↑&lt;/kbd&gt; &lt;kbd&gt;↓&lt;/kbd&gt; &lt;kbd&gt;←&lt;/kbd&gt; &lt;kbd&gt;→&lt;/kbd&gt;"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Girar la vista alrededor del modelo, de a poco</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt data-mac="&lt;kbd&gt;W&lt;/kbd&gt;&lt;kbd&gt;A&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;&lt;kbd&gt;D&lt;/kbd&gt; · &lt;kbd&gt;Espacio&lt;/kbd&gt; · &lt;kbd&gt;⌃&lt;/kbd&gt;"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt data-mac="&lt;kbd&gt;⌫&lt;/kbd&gt; · &lt;kbd&gt;⌘Z&lt;/kbd&gt; · &lt;kbd&gt;⇧⌘Z&lt;/kbd&gt;"><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer · rehacer</dd><dt data-mac="&lt;kbd&gt;⌘S&lt;/kbd&gt;"><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Guardar la construcción del Laboratorio libre en un archivo</dd><dt data-mac="&lt;kbd&gt;⌘?&lt;/kbd&gt; · &lt;kbd&gt;⌥R&lt;/kbd&gt;"><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · Modo docente</dd><dt data-mac="&lt;kbd&gt;⌥T&lt;/kbd&gt; · &lt;kbd&gt;⌥←&lt;/kbd&gt; &lt;kbd&gt;⌥→&lt;/kbd&gt;"><kbd>F4</kbd> · <kbd>Re Pág</kbd> <kbd>Av Pág</kbd></dt><dd>Modo docente · en Modo docente, momento anterior o siguiente (al llegar al último, una segunda pulsación cambia de sección)</dd><dt><kbd>1</kbd>…<kbd>5</kbd> · <kbd>P</kbd> · <kbd>B</kbd> o <kbd>.</kbd></dt><dd>En Modo docente: ir a un momento · pregunta y respuesta · pantalla en pausa</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>U</kbd></dt><dd>Activar o apagar el sonido</dd><dt><kbd>I</kbd></dt><dd>Cambiar los nombres por números para practicar</dd><dt><kbd>Q</kbd></dt><dd>Código QR y enlace de lo que se ve</dd><dt><kbd>Pausa</kbd></dt><dd>Necesito calma: todo quieto y en silencio (otra vez, vuelve como estaba)</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt data-mac="&lt;kbd&gt;⌥I&lt;/kbd&gt; · &lt;kbd&gt;⌃⌘F&lt;/kbd&gt;"><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa); en Modo docente, cerrar la pregunta y salir del modo · menú rápido sobre el espacio</dd></dl>
       </section>
       <h3>Para encontrar algo</h3>
@@ -2484,9 +2503,9 @@ itr-b[data-n] { cursor: pointer; }
       <p class="ptxt">Con la tecla <kbd>O</kbd>, o en <b>Más</b>, <b>Clase</b>, <b>Para docentes</b> abre la ficha de la sección: el OA, lo que conviene saber antes, lo que suelen creer los estudiantes, tres preguntas y la clase en 45 o 90 minutos. Se puede copiar o imprimir en una hoja. Como trae respuestas, en <b>Modo docente</b> y con los nombres tapados pregunta antes de mostrarse. Lo que escriba en <b>Lo vi en mi curso</b> queda solo en este equipo.</p>
       <p class="ptxt"><b>Dar esta clase</b>, en la ficha, proyecta sus cinco pasos con sus minutos. Para armar la suya, vaya a <b>Más</b>, <b>Clase</b>, <b>Secuencia de clase</b>: agregue lo que se ve, una sección o una plantilla, y ponga minutos, orden y notas. Al darla, el tiempo aparece junto al título: no suena ni avanza solo, y al tocarlo se pausa o se cambia de paso. <kbd data-atajo="siguiente">Av Pág</kbd> pasa al siguiente y la app recuerda en cuál quedó.</p>
       <h3>Para usarla sin internet</h3>
-      <p class="ptxt">El archivo suelto y la app de Windows ya funcionan sin internet. En la web, la primera visita la deja guardada en el equipo: cuando dice «✓ Lista para usar sin internet», ya puede cortar la conexión. Si sale una versión nueva, la app pregunta antes de cambiar, y nunca durante el <b>Modo docente</b>. En <b>Ajustes</b>, <b>Preparar el curso</b> muestra el código y los pasos para dejarla en los celulares.</p>
+      <p class="ptxt">El archivo suelto y la app de Windows ya funcionan sin internet. En la web, la primera visita la deja guardada en el equipo: cuando dice «✓ Lista para usar sin internet», ya puede cortar la conexión. Si sale una versión nueva, la app pregunta antes de cambiar, y nunca durante el <b>Modo docente</b>. En <b>Ajustes</b>, <b>Clase</b>, <b>Preparar el curso</b> muestra el código y los pasos para dejarla en los celulares.</p>
       <h3>Para leer, escuchar y ver mejor</h3>
-      <p class="ptxt">En <b>Ajustes</b>, <b>Accesibilidad</b>, puede agrandar y separar la letra, elegir la voz que lee, distinguir mejor los colores de los átomos y dejar quieto lo que se mueve. <b>Escuchar</b> está en «Leer», en las fichas y en el glosario. La tecla <kbd>Pausa</kbd> aquieta todo de una vez.</p>
+      <p class="ptxt">En <b>Ajustes</b>, <b>Lectura y voz</b> agranda y separa la letra y elige la voz que lee; <b>Apariencia</b> distingue mejor los colores de los átomos, y <b>Movimiento y 3D</b> deja quieto lo que se mueve. <b>Escuchar</b> está en «Leer», en las fichas y en el glosario. La tecla <kbd>Pausa</kbd> aquieta todo de una vez.</p>
       <h3>Para construir</h3>
       <p class="ptxt">En el Laboratorio libre, toque un elemento de la tabla para dejarlo en el espacio. Si antes tocó un átomo con electrones sin pareja, el nuevo se une a él. También puede acercar dos átomos hasta que aparezca una línea punteada y soltar para unirlos. Las reglas de valencia impiden uniones imposibles y explican por qué.</p>
       <p class="ptxt suave">Los modelos son simplificaciones: los colores son una convención, los enlaces no son palitos y los átomos no tienen bordes nítidos.</p>
@@ -2554,8 +2573,9 @@ itr-b[data-n] { cursor: pointer; }
   </div>
 
   <div id="ajustes" class="dlg" hidden role="dialog" aria-modal="true" aria-label="Ajustes">
-    <div class="ayuda-caja dlg-caja" tabindex="-1" data-foco>
+    <div class="ayuda-caja dlg-caja aj-caja" tabindex="-1" data-foco>
       <div class="dlg-cab"><h2>Ajustes</h2><button class="dlg-x" id="cerrarAjustes" title="Cerrar (Esc)" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="ajPestanas" role="tablist" aria-label="Categorías de Ajustes"></div>
       <div class="dlg-cuerpo">
       <div id="ajustesCuerpo"></div>
       </div>

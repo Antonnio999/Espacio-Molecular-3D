@@ -80,7 +80,7 @@ export function iniciarVoz(app) {
       if (yo !== turno || !L) return;
       callar();
       if (L.fallas++ < 1) { reloj = setTimeout(decir, 120); return; }
-      detener({ foco: true }); aviso('La voz de este equipo no respondió. Puede elegir otra en Ajustes, Accesibilidad.', 'info', 6000);
+      detener({ foco: true }); aviso('La voz de este equipo no respondió. Puede elegir otra en Ajustes, Lectura y voz.', 'info', 6000);
     };
     u.onstart = () => { if (yo !== turno || !L) return; L.fallas = 0; clearTimeout(reloj); reloj = setTimeout(sigue, 5000 + f.dice.length * 170 / vel); }; // si nunca avisa que terminó, se sigue igual
     u.onend = sigue;
@@ -126,7 +126,7 @@ export function iniciarVoz(app) {
     falta = h('div', { class: 'voz-falta', role: 'status' }, h('div', {},
       h('p', { class: 'ptxt' }, h('b', {}, 'Este equipo no tiene una voz en español instalada.')),
       windows ? h('ol', { class: 'ptxt', html: PASOS_WINDOWS.map((t) => `<li>${t}</li>`).join('') }) : h('p', { class: 'ptxt' }, 'Se agrega en los ajustes del equipo, en la parte de idioma o de voz.'),
-      hay ? h('p', { class: 'ptxt suave' }, 'Hay voces que funcionan con internet. Si quiere usar una, elíjala en Ajustes, Accesibilidad.') : null),
+      hay ? h('p', { class: 'ptxt suave' }, 'Hay voces que funcionan con internet. Si quiere usar una, elíjala en Ajustes, Lectura y voz.') : null),
       boton('Entendido', () => quitarFalta(), 'mini'));
     donde.insertBefore(falta, antes);
   }
@@ -165,7 +165,7 @@ export function iniciarVoz(app) {
   pintar();
 }
 
-/** El grupo de Ajustes, Accesibilidad */
+/** La parte de Ajustes, Lectura y voz */
 export function ajustesVoz(app, grupo, nota) {
   const elige = h('select', { class: 'sel', 'aria-label': 'Voz' }), dice = nota('');
   elige.addEventListener('change', () => { ponerAcceso({ voz: { ...acceso().voz, id: elige.value } }); pintar(); app.voz.probar(); });
