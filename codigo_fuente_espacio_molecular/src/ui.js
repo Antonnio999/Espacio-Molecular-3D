@@ -434,7 +434,7 @@ let dialogo = null; // la ventana abierta: { el, origen }
 export const hayDialogo = () => !!dialogo;
 let buscar = null; // Ctrl + K sirve también con una ventana abierta: el buscador se anota aquí
 export const alBuscar = (f) => { buscar = f; };
-const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 // lo que queda detrás de una ventana no se puede tocar, enfocar ni leer (inert); los avisos siguen hablando
 let inertes = [];
 function aislar(el) {
@@ -533,7 +533,7 @@ if (typeof window.addEventListener === 'function') {
     // la ayuda se cierra con la misma tecla que la abre: F1 y, en Mac, también ⌘?
     if (e.key === 'Escape' || (dialogo.tecla && e.key === dialogo.tecla) || (dialogo.tecla === 'F1' && MAC && accionMac(e) === 'ayuda')) { e.preventDefault(); cerrarDialogo(); return; }
     if (e.key === 'Tab') {
-      const l = [...dialogo.el.querySelectorAll(ENFOCABLES)].filter((b) => b.getClientRects().length);
+      const l = [...dialogo.el.querySelectorAll(ENFOCABLES)].filter((b) => b.getClientRects().length && (!b.checkVisibility || b.checkVisibility())); // lo que está dentro de un título plegado no cuenta
       if (!l.length) return;
       const i = l.indexOf(document.activeElement);
       if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === l.length - 1)) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
