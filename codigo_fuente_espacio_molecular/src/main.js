@@ -308,14 +308,16 @@ app.irA = (destino, distancia, dir, dur = 0.7) => {
     p0: camera.position.clone(), p1: destino.clone().addScaledVector(d, distancia),
   };
 };
-app.encuadrar = (caja, dir, margen = 1.15) => {
-  if (!caja || caja.isEmpty()) { app.irA(new THREE.Vector3(), 16, dir); return; }
-  const c = caja.getCenter(new THREE.Vector3());
+// a qué distancia se ve completa una caja en esta pantalla
+app.lejosDe = (caja, margen = 1.15) => {
   const r = Math.max(caja.getSize(new THREE.Vector3()).length() / 2, 1.5);
   const fv = THREE.MathUtils.degToRad(camera.fov);
   const fh = 2 * Math.atan(Math.tan(fv / 2) * camera.aspect);
-  const dist = (r / Math.sin(Math.min(fv, fh) / 2)) * margen;
-  app.irA(c, Math.min(Math.max(dist, 4), 100), dir);
+  return Math.min(Math.max((r / Math.sin(Math.min(fv, fh) / 2)) * margen, 4), 100);
+};
+app.encuadrar = (caja, dir, margen = 1.15) => {
+  if (!caja || caja.isEmpty()) { app.irA(new THREE.Vector3(), 16, dir); return; }
+  app.irA(caja.getCenter(new THREE.Vector3()), app.lejosDe(caja, margen), dir);
 };
 app.ajustarPiso = () => {
   const m = app.modoActivo;

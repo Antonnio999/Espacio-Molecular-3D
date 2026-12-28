@@ -1,6 +1,6 @@
 // Cómo está la escena ahora mismo y cómo volver a dejarla así (1.5.0, bloque E). El formato del enlace está en estado_calc.js.
 // Se guardan los mismos controles que toca la persona, estén en la barra, en «Capas» o en «Leer», y solo los que cambió o tocó desde que entró: así
-// el enlace es corto. Lo que se escribe en una casilla no se guarda nunca, ni el nombre, el avance o los ajustes de quien comparte.
+// el enlace es corto. En el Laboratorio va además lo que hay armado (app.ganchos.armado, de modos/libre.js). Lo que se escribe en una casilla no se guarda nunca, ni el nombre, el avance o los ajustes de quien comparte.
 import * as THREE from 'three';
 import { textoControl, encendido, disponible } from './ui.js';
 import { atrReal, textoReal } from './tapar_dom.js';
@@ -35,18 +35,20 @@ export function iniciarEstado(app, MODOS) {
   const ejemploDe = () => { const c = app.carrusel; return c && c.isConnected && c.items && c.valor() != null ? huella(String(c.valor())) : null; };
   const fotoBase = () => { base = { modo: `${app.modoId}/${app.subId || ''}`, v: new Map(controles().map((c) => [c.k, valorDe(c)])), ejemplo: ejemploDe(), sola: !!(rep() && rep().estado().andando) }; }; // sola: la animación parte sin que nadie la apriete
 
-  function camara() {
+  // casa: a qué distancia encuadraría la app lo que hay (en el Laboratorio depende de lo armado y no de la sección: la cámara va siempre)
+  function camara(casa = 0) {
     const v = app.vista;
-    if (!v.movida || !v.lejos) return null;
+    if (!(v.movida || (casa && v.casa)) || !v.lejos) return null;
     const mira = app.controls.target, d = app.camera.position.clone().sub(mira), e = new THREE.Spherical().setFromVector3(d);
-    return { mira: mira.toArray(), giro: e.theta, alto: e.phi, lejos: e.radius, razon: e.radius / v.lejos, forma: v.w / v.h };
+    return { mira: mira.toArray(), giro: e.theta, alto: e.phi, lejos: e.radius, razon: e.radius / (casa || v.lejos), forma: v.w / v.h };
   }
   /** Lo que cambió desde que se entró a la sección */
   function leer() {
     const e = { controles: [] };
     if (!base || base.modo !== `${app.modoId}/${app.subId || ''}`) return e;
-    const l = controles(), orden = [...tocados];
+    const l = controles(), orden = [...tocados], lab = app.ganchos.armado, armado = lab && lab.leer();
     for (const c of l.sort((a, b) => orden.indexOf(a.k) - orden.indexOf(b.k))) {
+      if (armado && c.el.closest('[data-armado]')) continue; // lo que se ve de esto ya va con lo armado; la herramienta en la mano y la pestaña abierta no viajan
       const ahora = valorDe(c), antes = base.v.get(c.k);
       if (!tocados.has(c.k) && (antes === undefined || ahora === antes)) continue;
       if (c.que === 'p') e.controles.push(['p', c.k, fraccion(c.el)]);
@@ -61,7 +63,8 @@ export function iniciarEstado(app, MODOS) {
     if (t && t.t > 0.005 && !(t.andando && base.sola)) e.paso = { n: t.paso, t: t.t };
     if (app.letreros.nivel !== 'todos') e.letreros = app.letreros.nivel;
     if (app.interrogar.activo) e.sinNombres = app.interrogar.estado().que;
-    const c = camara(); if (c) e.camara = c;
+    if (armado) e.armado = armado;
+    const c = camara(armado ? lab.lejos() : 0); if (c) e.camara = c;
     return e;
   }
 
@@ -70,6 +73,7 @@ export function iniciarEstado(app, MODOS) {
     for (const q of ['pointerdown', 'wheel']) lienzo.addEventListener(q, suelta, { passive: true });
     app.anuncio.callar(true);
     try {
+      if (e.armado && app.ganchos.armado) app.ganchos.armado.poner(e.armado); // de inmediato: que no se alcance a ver lo que había antes
       await cuadro(); await cuadro();
       if (!sigue()) return;
       if (!base) fotoBase();
@@ -138,7 +142,7 @@ export function iniciarEstado(app, MODOS) {
       const { def, sub } = partir(r.seccion);
       app.irModo(def.id, sub);
       await aplicar(r.estado);
-      return r;
+      return { ...r, prestado: !!(r.estado.armado && app.ganchos.armado && app.ganchos.armado.prestado()) };
     },
     aplicar,
   };

@@ -1,11 +1,13 @@
 // El enlace que lleva a la misma vista (1.5.0, bloque E). Puro: sin página ni three.js. Lo revisa tools/pruebas/estado.mjs.
 //
 //   #sustancias-zoom                    el de siempre: abre la sección. Sirve para siempre
-//   #e1.sustancias-zoom.<estado>        la sección y cómo estaba: ejemplo, paso, perillas, capas, letreros, «sin nombres» y cámara
+//   #e1.sustancias-zoom.<estado>        la sección y cómo estaba: ejemplo, paso, perillas, capas, letreros, «sin nombres», cámara y lo armado
 //
 // <estado> son bytes en base64url: [suma de control][bloque][bloque]… Cada bloque parte con un byte: qué es (4 bits) y cuánto trae (4 bits). Los
 // controles se reconocen por la huella de su nombre, no por su lugar en la pantalla: agregar un botón nuevo no rompe un enlace ya impreso.
 // El enlace viene de afuera: nada de lo que trae se usa sin revisar, y si algo no calza se abre la sección y se avisa.
+import { escribirArmado, leerArmado } from './armado_calc.js';
+
 export const TOPE = 600; // caracteres
 export const MARCA = 'e1.';
 
@@ -39,6 +41,7 @@ export function huella(t) {
 /* ---------- los campos ---------- */
 // qué es cada bloque: solo se agrega al final
 const EJEMPLO = 1, PASO = 2, PRENDE = 3, APAGA = 4, PERILLA = 5, LISTA = 6, LETREROS = 7, SIN_NOMBRES = 8, CAMARA = 9;
+const ARMADO = 10; // 1.6.0: lo armado a mano en el Laboratorio (armado_calc.js), en bloques de hasta 15 bytes, uno tras otro. La 1.5.0 se los salta: abre el Laboratorio con la cámara
 export const NIVELES = ['todos', 'pasar', 'ninguno'], TAPA = ['todo', 'nombres', 'formulas', 'numeros'];
 const MAX_CONTROLES = 40;
 const entre = (x, a, b) => Math.min(b, Math.max(a, x)), u16 = (x) => [(x >> 8) & 255, x & 255];
@@ -59,7 +62,8 @@ export const lejosEn = (c, { forma, casa }) => (Math.abs(Math.log2(forma / c.for
 
 /**
  * estado: { ejemplo: huella, paso: { n, t (centésimas) }, controles: [['b', huella, sí o no] | ['p', huella, 0…1] | ['l', huella, huella]], en el orden
- *   en que se tocaron, letreros, sinNombres, camara }. Todo es opcional. Devuelve lo que va después del «#»
+ *   en que se tocaron, letreros, sinNombres, camara, armado }. Todo es opcional. Devuelve lo que va después del «#». Si lo armado no cabe, va todo lo
+ *   demás: quien lo pide mira con leerEnlace() si «armado» quedó adentro
  */
 export function escribirEnlace(seccion, e = {}) {
   const b = [], bloque = (que, l) => { b.push((que << 4) | l.length, ...l); };
@@ -71,9 +75,11 @@ export function escribirEnlace(seccion, e = {}) {
   if (NIVELES.includes(e.letreros)) bloque(LETREROS, [NIVELES.indexOf(e.letreros)]);
   if (TAPA.includes(e.sinNombres)) bloque(SIN_NOMBRES, [TAPA.indexOf(e.sinNombres)]);
   if (e.camara) bloque(CAMARA, bytesCamara(e.camara));
+  const armado = e.armado && escribirArmado(e.armado);
+  if (armado) for (let i = 0; i < armado.length; i += 15) bloque(ARMADO, armado.slice(i, i + 15));
   if (!b.length) return seccion;
   const s = `${MARCA}${seccion}.${aLetras([suma([...new TextEncoder().encode(seccion), ...b]), ...b])}`;
-  return s.length <= TOPE ? s : seccion;
+  return s.length <= TOPE ? s : armado ? escribirEnlace(seccion, { ...e, armado: null }) : seccion;
 }
 
 /**
@@ -94,12 +100,13 @@ export function leerEnlace(texto, existe = (s) => DICCIONARIO.includes(s)) {
   if (`${version}.` !== MARCA || t.length > TOPE || t.split('.').length !== 3) return mal; // de una versión más nueva, cortado o con algo pegado
   const b = deLetras(datos);
   if (!b || b.length < 3 || aLetras(b) !== datos || suma([...new TextEncoder().encode(nombre), ...b.slice(1)]) !== b[0]) return mal;
-  const e = { controles: [] }; let k = 1, van = 0;
+  const e = { controles: [] }, armado = []; let k = 1, van = 0;
   while (k < b.length) {
     const que = b[k] >> 4, n = b[k] & 15, d = b.slice(k + 1, k + 1 + n), v = (j) => (d[j] << 8) | d[j + 1];
     if (d.length < n) return mal;
     k += 1 + n;
     if ([PRENDE, APAGA, PERILLA, LISTA].includes(que) && ++van > MAX_CONTROLES) return mal;
+    if (que === ARMADO) { armado.push(...d); continue; }
     const largo = { [EJEMPLO]: 2, [PASO]: 3, [PRENDE]: 2, [APAGA]: 2, [PERILLA]: 4, [LISTA]: 4, [LETREROS]: 1, [SIN_NOMBRES]: 1, [CAMARA]: 13 }[que];
     if (largo === undefined) continue; // un campo que esta versión no conoce: se salta
     if (largo !== n) return mal;
@@ -108,6 +115,7 @@ export function leerEnlace(texto, existe = (s) => DICCIONARIO.includes(s)) {
     else if (que === PERILLA) e.controles.push(['p', v(0), v(2) / 65535]); else if (que === LISTA) e.controles.push(['l', v(0), v(2)]);
     else if (que === LETREROS) { if (d[0] >= NIVELES.length) return mal; e.letreros = NIVELES[d[0]]; } else if (que === SIN_NOMBRES) { if (d[0] >= TAPA.length) return mal; e.sinNombres = TAPA[d[0]]; } else if (que === CAMARA) e.camara = camaraDe(d);
   }
+  if (armado.length) { e.armado = leerArmado(armado); if (!e.armado) return mal; }
   return { seccion, estado: e, incompleto: false };
 }
 

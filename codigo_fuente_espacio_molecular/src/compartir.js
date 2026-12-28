@@ -6,6 +6,7 @@ import { guardarComo, fechaArchivo } from './almacen.js';
 import { SITIO } from './versiones.js';
 import { codigoQR, trazoQR } from './qr_calc.js';
 import { escribirEnlace, huella, direccionBase, TOPE } from './estado_calc.js';
+import { ATOMOS_QR } from './armado_calc.js';
 
 export const ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path class="ic-p" d="M7 7h.01M17 7h.01M7 17h.01M14.5 14.5h.01M19.5 14.5h.01M17 17h.01M14.5 19.5h.01M19.5 19.5h.01"/></svg>';
 const MAX_GRUPOS = 6;
@@ -23,11 +24,16 @@ export function iniciarCompartir(app) {
     if (e.ejemplo !== undefined && x) l.push(nombreEjemplo(x, app.carrusel.items.indexOf(x)));
     if (e.paso) l.push(`el paso ${e.paso.n + 1}`);
     if (n) l.push(n === 1 ? 'un control' : `${n} controles`);
+    if (e.armado) l.push(cuantosAtomos(e.armado.atomos.length));
     if (e.letreros) l.push(e.letreros === 'ninguno' ? 'sin letreros' : 'letreros al pasar');
     if (e.sinNombres) l.push('sin nombres');
     if (e.camara) l.push('la cámara donde está');
     return l;
   }
+
+  const cuantosAtomos = (n) => (n === 1 ? 'el átomo que hay en el espacio' : `los ${n} átomos que hay en el espacio`);
+  // «no lleva…», según lo que de verdad va en el enlace
+  const noLleva = (armado) => `${enWeb ? '' : 'Abre la app en la web, así que el celular necesita internet. '}${armado ? 'Lleva lo que hay armado en el Laboratorio, con su forma y sus enlaces. No lleva su nombre ni su avance.' : 'No lleva su nombre, su avance ni lo que haya armado a mano.'}`;
 
   /* ---------- el código ---------- */
   const NS = 'http://www.w3.org/2000/svg';
@@ -57,7 +63,7 @@ export function iniciarCompartir(app) {
   }
 
   /* ---------- la ventana ---------- */
-  let nota, caja, abre, enlace, bCopiar, dir, sTodo, bGrupos, vGrupos, vUno, pegar, zPegar, sale;
+  let nota, caja, abre, enlace, bCopiar, bAmpliar, bGuarda, dir, sTodo, bGrupos, vGrupos, vUno, pegar, zPegar, sale;
   const decir = (t, tipo = 'ok') => { nota.textContent = t; nota.dataset.tipo = tipo; nota.hidden = !t; };
   function armar() {
     hoja = crearDialogo('compartir', 'Compartir esta vista', 'cmp-caja');
@@ -65,10 +71,10 @@ export function iniciarCompartir(app) {
     enlace = h('input', { id: 'cmpEnlace', class: 'cmp-enlace', type: 'text', readonly: '', 'aria-label': 'Enlace a esta vista', onfocus: () => enlace.select() });
     sTodo = segmentado([['todo', 'Tal como está'], ['seccion', 'Solo la sección']], 'todo', (v) => { entero = v === 'todo'; pintar(); });
     bCopiar = h('button', { class: 'btn primario', 'data-foco': '', onclick: copiar }, 'Copiar enlace');
-    const bAmpliar = h('button', { class: 'btn', onclick: () => ampliar() }, 'Ampliar para la sala'), bGuarda = h('button', { class: 'btn', onclick: () => guardar(imagenQR(ahora.url, nombreEscena()), `QR ${nombreEscena()}`) }, 'Guardar imagen');
+    bAmpliar = h('button', { class: 'btn', onclick: () => ampliar() }, 'Ampliar para la sala'); bGuarda = h('button', { class: 'btn', onclick: () => guardar(imagenQR(ahora.url, nombreEscena()), `QR ${nombreEscena()}`) }, 'Guardar imagen');
     const bEnviar = typeof navigator.share === 'function' ? h('button', { class: 'btn cmp-enviar', onclick: async () => { try { await navigator.share({ title: `${nombreEscena()} · Espacio Molecular 3D`, url: ahora.url }); } catch (_) { /* la persona se arrepintió */ } } }, 'Enviar…') : null;
     bGrupos = h('button', { class: 'btn', onclick: () => verGrupos(true) }, 'Un ejemplo por grupo');
-    dir = h('p', { class: 'ptxt suave cmp-dir' }, `${enWeb ? '' : 'Abre la app en la web, así que el celular necesita internet. '}No lleva su nombre, su avance ni lo que haya armado a mano.`);
+    dir = h('p', { class: 'ptxt suave cmp-dir' });
     nota = notaEstado('cmp-nota');
     // «Pegar un enlace»: sirve sin internet, también en la app de Windows y en el archivo suelto
     pegar = h('input', { id: 'cmpPegar', class: 'cmp-enlace', type: 'text', placeholder: 'Pegue aquí el enlace', 'aria-label': 'Enlace para abrir', autocomplete: 'off', spellcheck: 'false', maxlength: String(TOPE + 400) });
@@ -79,10 +85,17 @@ export function iniciarCompartir(app) {
   }
   const urlDe = (s) => `${base}#${s}`;
   function pintar() {
-    const e = app.estado.leer(), s = app.estado.enlace({ entero }), l = entero ? incluye(e) : [];
+    const e = app.estado.leer(); let s = app.estado.enlace({ entero });
+    // lo armado puede no caber ni en el enlace: se mira en el enlace mismo, para no prometer algo que no va
+    const n = entero && e.armado ? e.armado.atomos.length : 0, va = n > 0 && !!app.estado.leerEnlace(s).estado.armado, sobra = n > 0 && !va;
+    if (sobra) s = app.estado.enlace({ entero: false });
+    const l = entero && !sobra ? incluye(e) : [];
     ahora = { url: urlDe(s) };
-    const q = dibujo(ahora.url, nombreEscena());
-    caja.replaceChildren(q || h('p', { class: 'ptxt' }, 'Esta vista tiene demasiados cambios para un código que se lea de lejos. Elija «Solo la sección» o copie el enlace.'));
+    const q = sobra ? null : dibujo(ahora.url, nombreEscena());
+    caja.replaceChildren(q || h('p', { class: 'ptxt' }, sobra ? `Hay ${n} átomos en el espacio: son demasiados para un enlace. Para llevarlos, guarde la construcción en un archivo (en «Leer», pestaña Acciones), o deje menos átomos. El enlace abre el Laboratorio sin ellos.`
+      : va ? `Hay ${n} átomos en el espacio: son muchos para un código que se lea bien. Copie el enlace, que sí los lleva, o deje menos átomos (caben unos ${ATOMOS_QR}).`
+        : 'Esta vista tiene demasiados cambios para un código que se lea de lejos. Elija «Solo la sección» o copie el enlace.'));
+    bAmpliar.disabled = bGuarda.disabled = !q; dir.textContent = noLleva(va);
     abre.replaceChildren('Abre ', h('b', {}, nombreEscena()), l.length ? ` con ${l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : l[0]}.` : '.');
     enlace.value = ahora.url; sTodo.poner(entero ? 'todo' : 'seccion');
     bGrupos.hidden = !(app.carrusel && app.carrusel.isConnected && app.carrusel.items && app.carrusel.items.length > 1);
@@ -163,6 +176,7 @@ export function iniciarCompartir(app) {
   async function abrirEnlace(t) {
     const r = await app.estado.abrir(t);
     if (r && r.incompleto) aviso('El enlace venía incompleto: se abrió la sección desde el principio.', 'info', 5200);
+    else if (r && r.prestado) aviso('Esto es lo que le compartieron. Lo que usted tenía armado está guardado y vuelve al salir del Laboratorio.', 'info', 7000);
     return r;
   }
   $('btnCompartir').addEventListener('click', () => abrir());

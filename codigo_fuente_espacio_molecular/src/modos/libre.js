@@ -13,6 +13,7 @@ import { TACTIL } from '../dispositivo.js';
 import { spriteTexto } from '../graficos.js';
 import { leer, escribir, guardarComo, fechaArchivo } from '../almacen.js';
 import { rotulo } from '../plataforma.js';
+import { VER } from '../armado_calc.js';
 import { MOLECULAS } from '../data/moleculas.js';
 
 // Valida una construcción guardada (del autoguardado o de un archivo)
@@ -29,8 +30,11 @@ let ultimoGuardado = '', reloj = 0;
 let enDesafio = false, guardadoDesafio = null;
 // lo que había en el espacio antes de recorrer los momentos del Modo docente: vuelve al salir del modo o de la sección
 let previo = null, conNombres = false;
+// lo que la persona tenía armado, mientras mira lo que le compartieron en un enlace: no se toca, y vuelve al salir de la sección.
+// Si cambió lo que le compartieron, al volver a entrar se recupera con «Deshacer»
+let propio = null, cambiado = null;
 function autoguardar() {
-  if (!mundo || previo) return; // lo que arma un momento de la clase no reemplaza lo que ya estaba guardado
+  if (!mundo || previo || propio) return; // lo que arma un momento de la clase o trae un enlace no reemplaza lo que ya estaba guardado
   if (enDesafio) { guardadoDesafio = mundo.serializar(); return; }
   const d = mundo.serializar();
   const txt = JSON.stringify(d);
@@ -85,7 +89,7 @@ function seccionArchivo(app, alSel) {
       boton('Abrir construcción…', () => entrada.click(), '', 'Abre un archivo guardado antes'),
       boton('Guardar imagen', () => app.capturar('Laboratorio libre'), '', 'Guarda una imagen PNG de la vista actual'),
       entrada),
-    parrafo('Lo que construye se guarda solo en este computador y vuelve a aparecer al abrir la aplicación. Para llevarlo a otro computador o a un pendrive, use “Guardar construcción”.', 'suave'));
+    parrafo('Lo que construye se guarda solo en este computador y vuelve a aparecer al abrir la aplicación. Para llevarlo a otro computador o a un pendrive, use “Guardar construcción”. Para mandarlo a un celular, <b>Compartir esta vista</b> hace un código QR.', 'suave'));
 }
 
 let mundo = null;
@@ -221,6 +225,11 @@ export const libre = {
       mundo.agregarAtomo('C', new THREE.Vector3(2.4, -3.2, 0.2));
     }
     mundo.historial = []; mundo.futuro = [];
+    let dePartida = !cargado; // la escena de ejemplo no es de nadie: no hay nada que cuidar
+    if (cambiado && !enDesafio) {
+      const c = cambiado; cambiado = null; mundo.historial.push(c);
+      setTimeout(() => { if (mundo && mundo.historial[0] === c) aviso(`Volvió lo que usted tenía armado. Con ${rotulo('deshacer')} recupera lo que cambió en lo que le compartieron.`, 'info', 6000); }, 300);
+    }
     app.alGuardar = guardarConstruccion; // ⌘S o Ctrl+S
     app.interaccion.activar(mundo, { alSeleccionar: alSel });
     const irA = app.extra.irA;
@@ -234,8 +243,9 @@ export const libre = {
       ['Cobre', () => { mundo.guardar(); const i0 = mundo.atomos.length; redMetal(mundo, lugarLibre(app, mundo, 4, 4), 'Cu', 'fcc', 2); mostrarAgregados(app, mundo, i0); aviso('Red metálica de cobre (cúbica centrada en las caras).', 'ok'); }, 'Red metálica'],
     ];
 
-    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Herramientas del laboratorio' });
-    const cuerpo = h('div', { class: 'tab-cuerpo', id: 'lib-cuerpo', role: 'tabpanel' });
+    // data-armado: controles que «Compartir» no anota uno por uno, porque lo que cambian en la escena ya viaja con lo armado
+    const tabs = h('div', { class: 'tabs', 'data-armado': '', role: 'tablist', 'aria-label': 'Herramientas del laboratorio' });
+    const cuerpo = h('div', { class: 'tab-cuerpo', 'data-armado': '', id: 'lib-cuerpo', role: 'tabpanel' });
     const vistas = {
       elementos: () => [
         parrafo('Toque un elemento para dejarlo en el espacio. Si antes tocó un átomo con electrones sin pareja, el nuevo se une a él.'),
@@ -262,7 +272,7 @@ export const libre = {
     const geoTxt = h('small', {});
     const ponerGeoTxt = (v) => { geoTxt.textContent = v ? 'Los átomos se ordenan según la repulsión de sus pares de electrones (TRPEV).' : 'Geometría libre: los átomos quedan donde usted los deje, por ejemplo en línea recta.'; };
     const geoSw = interruptor('Geometría real', true, (v) => { mundo.setVer('auto', v); ponerGeoTxt(v); geoCaja.classList.toggle('apagada', !v); aviso(v ? 'Geometría real activada: cada molécula toma su forma (angular, trigonal, tetraédrica…).' : 'Geometría libre: los átomos ya no se reacomodan solos.', 'info'); }, 'Activa o desactiva el orden automático de los átomos');
-    const geoCaja = h('div', { class: 'geo-flotante', role: 'group', 'aria-label': 'Geometría de las moléculas' }, geoSw, geoTxt);
+    const geoCaja = h('div', { class: 'geo-flotante', 'data-armado': '', role: 'group', 'aria-label': 'Geometría de las moléculas' }, geoSw, geoTxt);
     ponerGeoTxt(true);
     // arriba al centro: buscador que arma la molécula, "¿Qué construí?" y el interruptor de geometría
     // (durante un desafío no se muestra el buscador: armaría la respuesta)
@@ -297,7 +307,31 @@ export const libre = {
       // deshacer todavía recupera lo que se armó en la clase
       dejar: () => { if (!previo) return; mundo.guardar(); mundo.setVer('nombres', conNombres); mundo.cargar(previo); previo = null; app.ficha.ocultar(); app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1)); },
     });
-    app.barra.append(app.interaccion.barraHerramientas());
+    // lo que hay en el espacio, para el enlace y el QR de «Compartir» (estado_escena.js)
+    app.ganchos.armado = {
+      leer() {
+        if (!mundo.atomos.length) return null;
+        mundo.compDe(mundo.atomos[0]); // deja al día las moléculas
+        const { atomos, enlaces } = mundo.serializar(), seMueve = (c) => mundo.ver.auto && !c.dormido && !c.fijo && c.atomos.length > 1;
+        return { atomos: mundo.atomos.map((a, i) => ({ s: a.s, p: a.p.toArray(), qx: atomos[i].qx, f: atomos[i].f, m: seMueve(a.comp) ? 1 : 0 })), enlaces, rep: mundo.rep, ver: { ...mundo.ver } };
+      },
+      lejos: () => app.lejosDe(mundo.caja()),
+      prestado: () => !!propio,
+      poner(d) {
+        if (!propio && !dePartida && mundo.atomos.length) propio = mundo.serializar();
+        dePartida = false;
+        terminarColocarLab(); app.ficha.ocultar(); mundo.limpiar();
+        mundo.rep = d.rep; for (const k of VER) if (k !== 'auto') mundo.setVer(k, d.ver[k]);
+        geometria(d.ver.auto);
+        mundo.cargar(d);
+        d.atomos.forEach((a, i) => { if (a.m) mundo.atomos[i].comp.dormido = false; }); // lo que se estaba acomodando, termina de hacerlo
+        mundo.historial = []; mundo.futuro = [];
+        if (!propio) app.extra.rep = d.rep;
+        app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1));
+      },
+    };
+    const herramientas = app.interaccion.barraHerramientas(); herramientas.dataset.armado = '';
+    app.barra.append(herramientas);
     ultimoGuardado = JSON.stringify(mundo.serializar()); reloj = 0;
     if (!cargado || vacio) vista(app, new THREE.Vector3(0, 0, 0), 17, new THREE.Vector3(0.15, 0.22, 1));
     else if (!irA) app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1));
@@ -311,7 +345,11 @@ export const libre = {
     window.removeEventListener('keydown', teclaL, true);
     app.alGuardar = null;
     if (filaCentro) { filaCentro.remove(); filaCentro = null; }
-    if (previo) { if (enDesafio) guardadoDesafio = previo; else guardado = previo; previo = null; }
+    if (propio) {
+      if (mundo.historial.length && !enDesafio) cambiado = previo || mundo.serializar();
+      if (enDesafio) guardadoDesafio = propio; else guardado = propio;
+      propio = previo = null;
+    } else if (previo) { if (enDesafio) guardadoDesafio = previo; else guardado = previo; previo = null; }
     else if (enDesafio) guardadoDesafio = mundo.serializar(); // solo en memoria: no se guarda al cerrar
     else { autoguardar(); guardado = mundo.serializar(); }
     mundo.destruir();
