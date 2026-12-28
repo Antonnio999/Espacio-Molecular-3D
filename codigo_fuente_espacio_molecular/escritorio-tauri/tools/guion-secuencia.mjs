@@ -1,7 +1,7 @@
 // «Secuencia de clase» (1.6.0): «Dar esta clase» desde las fichas, el reloj de la sala, armar y ordenar la clase propia, seguir otro día,
 // lectura cómoda, los 6 temas, la hoja impresa y la memoria.
 //
-//   SEC=ficha,reloj,armar,seguir,convive,lectura,temas node tools/probar-clics.mjs --guion=secuencia --tamanos=1920x1080,1366x768,390x844,844x390 --salida=secuencia-lote
+//   SEC=ficha,reloj,ventana,armar,seguir,convive,lectura,temas node tools/probar-clics.mjs --guion=secuencia --tamanos=1920x1080,1366x768,390x844,844x390 --salida=secuencia-lote
 //   SEC=todas   (una pasada): las 24 fichas en 45 y 90 minutos, paso por paso con Av Pág · SEC=papel · SEC=memoria · SEC=capturas
 import fs from 'node:fs';
 import path from 'node:path';
@@ -111,6 +111,16 @@ PARTES.reloj = async ({ js, ir, bien, est, darFicha, toca, tecla, esperar, sinSo
   // no suena, no avisa ni avanza al cumplirse el tiempo
   await js(`(() => { const s = JSON.parse(localStorage.getItem('em3d-secuencia')); const k = s.activa; window.__k = k; })()`); const n = await js(`document.querySelectorAll('.aviso:not([hidden])').length`); await js(`(() => { const D = Date.now; let x = 0; Date.now = () => D() + x; window.__salta = (s) => { x += s * 1000; }; })()`); for (let i = 0; i < 9; i++) { await js(`window.__salta(80)`); await esperar(1100); }
   e = await est(); bien(e.i === 0 && Number.parseInt(e.chip, 10) >= 5 && await js(`document.querySelectorAll('.aviso:not([hidden])').length`) <= n && await js(`document.querySelector('.sec-linea > span').style.width`) === '100%', `cumplido el tiempo no avanza ni avisa: solo sigue contando («${e.chip}»)`); await cabe('pasado el tiempo');
+};
+
+/* ---------- la ventana para el docente, en otra pantalla ---------- */
+PARTES.ventana = async ({ js, ir, bien, darFicha, clic, toca, esperar, cel }) => {
+  await ir('enlace-ionico'); await darFicha('enlace-ionico', 45); await toca('#secReloj'); const hay = await js(`[...document.querySelectorAll('#secCaja .cl-op')].some((b) => /Ventana para el docente/.test(b.textContent))`);
+  if (cel) { bien(!hay, 'en un celular no se ofrece'); return; }
+  await clic('#secCaja .cl-op', 'Ventana para el docente', { pausa: 700 }); const lee = () => js(`(() => { const w = __em3d.secuencia.ventana; return w ? { t: w.document.body.innerText.replace(/\\s+/g, ' '), n: w.document.querySelectorAll('button').length, c: w.document.documentElement.scrollWidth <= w.innerWidth + 1 } : null; })()`);
+  let v = await lee(); const l = deFicha('enlace-ionico', 45); bien(!!v && v.t.includes(l[0].nota.slice(0, 40)) && /Sigue: Explorar/.test(v.t) && v.n === 3, `muestra la nota y lo que viene: ${v ? v.t.slice(0, 120) : 'no se abrió'}`); if (!v) return;
+  await js(`__em3d.secuencia.ventana.document.querySelectorAll('button')[2].click()`); await esperar(900); v = await lee(); const e = await js(`__em3d.secuencia.estado().i`); bien(e === 1 && v.t.includes(l[1].nota.slice(0, 40)), 'desde ella se pasa al paso siguiente, y su nota cambia');
+  await js(`__em3d.secuencia.ventana.document.querySelectorAll('button')[1].click()`); await esperar(200); bien(!(await js(`__em3d.secuencia.estado().anda`)) && /pausa/.test((await lee()).t), 'y se pausa el reloj'); await js(`(__em3d.ponerDocente(false), 1)`); await esperar(300); bien(await js(`!__em3d.secuencia.ventana`), 'al salir del Modo docente se cierra');
 };
 
 /* ---------- armar la propia ---------- */
