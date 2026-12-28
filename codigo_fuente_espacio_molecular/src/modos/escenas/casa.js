@@ -286,6 +286,7 @@ export function escenaCasa(app, grupo) {
   bReparar.hidden = true;
   // los nombres: apagados al entrar (la maqueta limpia); el botón los pone todos
   const bNombres = boton('Mostrar nombres', () => { ver.todos = !ver.todos; bNombres.setAttribute('aria-pressed', String(ver.todos)); ponerTexto(bNombres, ver.todos ? 'Ocultar nombres' : 'Mostrar nombres'); app.despertar(400); }, '', 'Pone o quita el nombre de cada pieza, aparato y palanca');
+  bNombres.dataset.clave = 'Mostrar nombres';
   bNombres.setAttribute('aria-pressed', 'false');
 
   /* ---------- la boleta (plegable) ---------- */

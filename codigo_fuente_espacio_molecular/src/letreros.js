@@ -406,7 +406,7 @@ export function crearLetreros(app) {
     /** «Interrogar al curso»: todos los letreros reparten su lugar aunque estén en «Ninguno», sin cambiar lo que la persona eligió */
     forzar(v) { forzado = v; tCalcular = 0; },
     zona: () => { if (!zona.area) medirZona(); return zona; },
-    poner(v) { nivel = NIVELES.some(([x]) => x === v) ? v : 'todos'; escribir('letreros', nivel); tCalcular = 0; },
+    poner(v, { guardar = true } = {}) { nivel = NIVELES.some(([x]) => x === v) ? v : 'todos'; if (guardar) escribir('letreros', nivel); tCalcular = 0; },
     actualizar(dt) {
       tBuscar -= dt; tCalcular -= dt; reloj += dt;
       app.camera.updateMatrixWorld();

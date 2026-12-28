@@ -177,6 +177,15 @@ for (const { id } of TEMAS) {
   console.log(`${id.padEnd(11)} ${linea.join('  ')}`);
 }
 
+// ---------- el código QR y su pantalla grande: iguales en los 6 temas, así que sus colores van escritos y no salen de la paleta ----------
+{
+  const js = readFileSync(new URL('../../src/compartir.js', import.meta.url), 'utf8');
+  const regla = (/\.dlg\.cmpg \{([^}]*)\}/.exec(css) || [])[1] || '', de = (n) => (new RegExp(`(?:^|[;\\s])${n}:\\s*(#[0-9A-F]{6})`, 'i').exec(regla) || [])[1];
+  casos++; if (!/style: 'fill:#fff;stroke:none'/.test(js) || !/style: 'fill:#000;stroke:none'/.test(js)) mal('el QR se dibuja negro sobre blanco y sin borde');
+  casos++; if (!/\.cmp-qr \{ background: #FFFFFF;/.test(css) || de('background') !== '#FFFFFF') mal('el QR va siempre sobre blanco');
+  for (const [que, c, min] of [['texto', '--tinta', 7], ['texto suave', '--suave', 4.5], ['orilla de los botones', '--borde-control', 3], ['contorno de foco', '--foco', 3]]) { casos++; const r = de(c) ? contraste(de(c), '#FFFFFF') : 0; if (r < min) mal(`QR ampliado, ${que}: ${r.toFixed(2)} : 1`); }
+}
+
 console.log(`\nbien ${casos - malos} de ${casos} casos`);
 if (malos) { console.log(`${malos} casos mal`); process.exit(1); }
 console.log('Todo bien');

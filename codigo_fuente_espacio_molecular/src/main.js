@@ -33,6 +33,8 @@ import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
 import { iniciarInterrogar } from './interrogar.js';
+import { iniciarEstado } from './estado_escena.js';
+import { iniciarCompartir } from './compartir.js';
 import { textoReal } from './tapar_dom.js';
 import { iniciarSenas } from './senas_atomos.js';
 import { iniciarVoz } from './voz.js';
@@ -494,7 +496,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnInterrogar', 'I'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnInterrogar', 'I'], ['btnCompartir', 'Q'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -572,8 +574,8 @@ $('btnGuia').addEventListener('click', () => app.anuncio.alternar());
 
 /* ---------- letreros 3D: Todos / Al pasar / Ninguno ---------- */
 const btnLetreros = $('btnLetreros');
-app.ponerLetreros = (v) => {
-  app.letreros.poner(v);
+app.ponerLetreros = (v, op) => {
+  app.letreros.poner(v, op);
   const n = app.letreros.nivel, nombre = NIVELES.find(x => x[0] === n)[1];
   btnLetreros.dataset.nivel = n;
   btnLetreros.title = `Letreros 3D: ${nombre} (toque para cambiar)`;
@@ -999,9 +1001,11 @@ function inicio() {
   iniciarCalma(app);
   iniciarSenas(app);
   iniciarVoz(app);
+  iniciarEstado(app, MODOS); iniciarCompartir(app);
+  const enlace = hsh ? app.estado.leerEnlace(hsh) : null; // con el estado exacto o, como siempre, solo la sección
   if (app.ajustes.piso) app.ponerPiso(true);
-  if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
-  irModo(id, sub);
+  if (SIN_TARJETA && (enlace || id !== 'inicio')) setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
+  if (enlace) app.compartir.abrirEnlace(hsh); else irModo(id, sub);
   requestAnimationFrame(cuadro);
   // versión oficial más nueva: se busca en segundo plano y, si hay, aparece un botón en la pantalla de inicio
   buscarNovedades(() => encajarPortada(app));

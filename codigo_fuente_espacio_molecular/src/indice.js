@@ -247,6 +247,8 @@ export const ACCIONES = [
   { id: 'calma', t: 'Necesito calma', d: 'Quieta la app: sin movimientos ni sonidos', alt: 'modo calma, sin movimiento, me mareo, tranquilo, sin animaciones' },
   { id: 'interrogar', t: 'Practicar sin nombres', d: 'Cambia los nombres por números y los muestra de a uno', alt: 'interrogar al curso, sin etiquetas, esconder los nombres, tapar respuestas, preguntar, estudiar, prueba muda, autoevaluacion', si: (app) => app.modoId !== 'inicio' && !app.interrogar.activo },
   { id: 'interrogar', t: 'Volver a mostrar los nombres', d: 'Quita los números y deja la escena como siempre', alt: 'interrogar, sin etiquetas, practicar sin nombres', si: (app) => app.interrogar.activo },
+  { id: 'compartir', t: 'Compartir esta vista', d: 'Un código QR y un enlace que abren lo mismo que se ve', alt: 'qr, codigo qr, enlace, link, copiar enlace, mandar a los estudiantes, abrir en el celular, un ejemplo por grupo', si: (app) => app.modoId !== 'inicio' },
+  { id: 'pegar-enlace', t: 'Abrir un enlace que me dieron', d: 'Pega el enlace y salta a la misma vista, sin internet', alt: 'pegar enlace, link, codigo, abrir vista compartida' },
   { id: 'docente', t: 'Modo docente', d: 'La pantalla para proyectar en la sala', alt: 'proyectar, presentar, modo profesor, modo clase, proyector, data', si: (app) => !app.ajustes.docente },
   { id: 'docente', t: 'Salir del Modo docente', d: 'Vuelve la pantalla con todos los botones', alt: 'modo docente', si: (app) => !!app.ajustes.docente },
   { id: 'completa', t: 'Pantalla completa', d: 'Usa toda la pantalla, o vuelve a la ventana', alt: 'agrandar la ventana' },

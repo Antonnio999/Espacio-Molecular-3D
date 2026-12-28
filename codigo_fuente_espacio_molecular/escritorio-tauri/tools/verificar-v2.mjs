@@ -11,7 +11,7 @@
 //   --paneles=abierto                            (solo un estado: abierto, plegado, oculto, docente)
 //   --docente=si                                 (con el Modo docente activado)
 //   --tactil=si                                  (los tamaños de celular, como con el dedo)
-//   --solo=ventanas                              (solo Ayuda, Guía, Ajustes, Cuaderno, Ticket, Glosario, Preset y menús)
+//   --solo=ventanas                              (solo Ayuda, Guía, Ajustes, Cuaderno, Ticket, Glosario, Preset, Buscador, Compartir y menús)
 //   --conocidas=no                               (cuenta como falla también lo que ya está en la lista)
 //   --tema=noche                                 (otra paleta: noche, pizarra, papel, contraste, daltonismo)
 //   --pausa=2600                                 (espera fija antes de cada captura; si no se pide, hasta que llegue la cámara)
@@ -129,6 +129,7 @@ async function revisarVentanas(t) {
     ['ayuda', `document.getElementById('btnAyuda').click()`], ['guia', `document.getElementById('btnAyuda').click(); document.getElementById('abrirGuia').click()`],
     ['ajustes', `document.getElementById('btnAjustes').click()`], ['cuaderno', '__em3d.abrirCuaderno()'], ['ticket', '__em3d.abrirTicket()'],
     ['glosario', '__em3d.abrirGlosario()'], ['preset', '__em3d.abrirPreset()'],
+    ['buscador', '__em3d.abrirBuscador()'], ['compartir', '__em3d.compartir.abrir({ sala: false })'], ['compartir-sala', '__em3d.compartir.abrir({ sala: true })'], // (1.5.0)
   ]) {
     nav.donde(`ventana-${n}`);
     await c.eval(`(()=>{${abrir}; return 1;})()`); await esperar(320);

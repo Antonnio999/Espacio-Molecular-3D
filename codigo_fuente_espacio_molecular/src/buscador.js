@@ -93,7 +93,7 @@ export function iniciarBuscador(app) {
     'letreros-todos': () => app.ponerLetreros('todos'), 'letreros-ninguno': () => app.ponerLetreros('ninguno'),
   };
   const ABRE = {
-    'sonido-no': () => app.alternarSonido(), 'sonido-si': () => app.alternarSonido(), calma: () => app.calma(!acceso().calma), interrogar: () => app.interrogar.alternar(), docente: () => app.alternarDocente(), completa: () => app.pantallaCompleta(), piso: () => $('btnPiso').click(),
+    'sonido-no': () => app.alternarSonido(), 'sonido-si': () => app.alternarSonido(), calma: () => app.calma(!acceso().calma), interrogar: () => app.interrogar.alternar(), compartir: () => app.compartir.abrir(), 'pegar-enlace': () => app.compartir.abrir({ pegar: true }), docente: () => app.alternarDocente(), completa: () => app.pantallaCompleta(), piso: () => $('btnPiso').click(),
     ajustes: () => abrirAjustes(app), ayuda: () => $('btnAyuda').click(), glosario: (o) => app.abrirGlosario(o), cuaderno: (o) => app.abrirCuaderno(o), ticket: (o) => app.abrirTicket(o), guia: (o) => abrirDialogo($('guia'), { origen: o }),
     voz: () => { if (app.ajustes.docente) app.momentos.ver('leer'); else app.panelEn('completo'); $('btnEscuchar').click(); },
   };
