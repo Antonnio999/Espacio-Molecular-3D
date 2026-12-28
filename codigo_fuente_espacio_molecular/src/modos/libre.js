@@ -149,7 +149,7 @@ function movL(e) {
   if (p) { coloc.g.position.copy(p); coloc.g.visible = true; } else if (coloc.modo === 'arrastre') coloc.g.visible = false;
 }
 function bajarL(e) {
-  if (!coloc || e.button > 0 || !enLienzo(e)) return;
+  if (!coloc || appL.pizarra.activa || e.button > 0 || !enLienzo(e)) return;
   const p = planoL(e); if (!p) return;
   e.stopPropagation(); e.preventDefault();
   colocarEn(p);

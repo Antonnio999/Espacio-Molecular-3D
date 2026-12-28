@@ -34,6 +34,7 @@ import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
 import { iniciarInterrogar } from './interrogar.js';
+import { iniciarPizarra } from './pizarra.js';
 import { iniciarEstado } from './estado_escena.js';
 import { iniciarCompartir } from './compartir.js';
 import { iniciarLamina } from './lamina.js';
@@ -501,7 +502,7 @@ new MutationObserver(() => {
 }).observe(panel, { childList: true, subtree: true });
 app.refrescarBarra = () => { barra.hidden = !barra.children.length; };
 // tecla de cada botón de vista, arriba a la derecha del botón (para no tener que memorizarlas)
-[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnInterrogar', 'I'], ['btnCompartir', 'Q'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
+[['btnInicio', rotulo('inicio')], ['btnCentrar', 'C'], ['btnAcercar', '+'], ['btnAlejar', '−'], ['btnPresentar', rotulo('presentar')], ['btnCompleta', rotulo('completa')], ['btnEsconder', 'H'], ['btnSonido', 'U'], ['btnInterrogar', 'I'], ['btnRayar', 'Y'], ['btnCompartir', 'Q'], ['btnCalma', MAC ? '' : 'Pausa'], ['btnAyuda', rotulo('ayuda')]].forEach(([id, t]) => { const b = $(id); if (b && t) b.append(h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, t)); });
 
 /* ---------- botones de vista ---------- */
 $('btnCentrar').addEventListener('click', () => {
@@ -697,6 +698,7 @@ window.addEventListener('keydown', (e) => {
   const remoto = app.ajustes.docente && /^Page(Up|Down)$/.test(e.key) && e.target.matches('select, input[type="range"]');
   if (escribiendo(e) && !remoto) return;
   const k = e.key.toLowerCase();
+  if (app.pizarra.tecla(e)) { e.preventDefault(); return; } // al rayar: deshacer, borrar todo, el cursor con las flechas y Espacio para mover la vista
   const it = app.interaccion;
   const mundo = it.mundo;
   // Guardar (⌘S en Mac, Ctrl+S en los demás): solo donde hay algo que guardar (Laboratorio libre). Va antes de WASD, que también usa la S
@@ -754,6 +756,7 @@ window.addEventListener('keydown', (e) => {
     if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
     if (menuAbierto) { cerrarMenu(); return; }
+    if (app.pizarra.escape()) return;
     if (app.interrogar.escape()) return;
     if (app.momentos.escape()) return; // Modo docente: de a uno, hasta salir del modo
     abrirAjustes(app);
@@ -981,7 +984,7 @@ function cuadro() {
   if (app.modoActivo && app.modoActivo.actualizar && (dtE || vista.quieta < 0.3 || desf.t < 1)) app.modoActivo.actualizar(app, dtE, app.t);
   app.interaccion.actualizar();
   app.letreros.actualizar(Math.min(crudo, 0.1));
-  app.interrogar.actualizar(crudo);
+  app.interrogar.actualizar(crudo); app.pizarra.actualizar();
   app.nitidez.actualizar(crudo);
   luz.seguir();
   if (!dibujar) return;
@@ -1012,7 +1015,7 @@ function inicio() {
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   iniciarSonido(app);
-  const clase = iniciarClase(app); iniciarInterrogar(app); clase.aplicar();
+  const clase = iniciarClase(app); iniciarInterrogar(app); iniciarPizarra(app); clase.aplicar();
   iniciarBuscador(app);
   marcarSueltas();
   iniciarLectura(app);

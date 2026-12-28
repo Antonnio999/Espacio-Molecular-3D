@@ -343,6 +343,7 @@ export function crearLetreros(app) {
       // la caja «Preguntas» abierta y el cartel de arriba también ocupan lugar
       puestos.length = 0; puestos.push(...zona.tapas);
       const itr = app.interrogar && app.interrogar.rect(); if (itr) puestos.push({ ...itr, umbral: 0.02 });
+      const piz = app.pizarra && app.pizarra.rect(); if (piz) puestos.push({ ...piz, umbral: 0.02 });
       let escondido = null; // el que no cupo y está bajo el puntero
       const esf = datos.some(({ s }) => s.userData.ocluible) ? esferasEnPantalla(W, H) : null;
       for (const { s, r, lejos, prio } of datos) {

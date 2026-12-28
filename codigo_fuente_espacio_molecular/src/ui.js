@@ -659,6 +659,8 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
   function completar() { if (!andando) return false; t = alto === null ? total() : alto; alto = null; andando = false; pintar(true); return true; }
   el.estado = estado;
   el.reproducir = reproducir;
+  // se detiene un momento (la pizarra): devuelve cómo seguir igual, hasta el mismo punto, si nadie lo movió entre medio
+  el.esperar = () => { if (!andando) return null; const a = alto, t0 = t, l = lista; pausar(); return () => { if (!andando && t === t0 && lista === l && el.isConnected) { alto = a; andando = true; pintar(); } }; };
   el.pausar = pausar;
   el.reiniciar = reiniciar;
   el.ir = ir;

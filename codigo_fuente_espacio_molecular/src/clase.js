@@ -66,6 +66,7 @@ export function atajoClase(app, e) {
   if (k === 'g') { app.abrirGlosario(); return true; }
   if (k === 'o') { app.paraDocentes.abrir(); return true; }
   if (k === 'i' && app.modoId !== 'inicio') { app.interrogar.alternar(); return true; }
+  if (k === 'y') { app.pizarra.alternar(); return true; }
   if (k === 'q' && app.modoId !== 'inicio') { app.compartir.abrir(); return true; }
   return false;
 }

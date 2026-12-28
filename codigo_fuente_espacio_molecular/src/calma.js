@@ -18,20 +18,22 @@ export function interruptorCalma(app) {
 
 export function iniciarCalma(app) {
   const lienzo = app.renderer.domElement, btn = document.getElementById('btnCalma');
-  let hasta = 0, abajo = null;
-  const mueve = (ms = RESPONDE) => { hasta = Math.max(hasta, performance.now() + ms); app.despertar(); };
-  /** Cuánto tiempo pasa para la escena en este cuadro */
+  let hasta = 0, abajo = null, helado = false;
+  const mueve = (ms = RESPONDE) => { helado = false; hasta = Math.max(hasta, performance.now() + ms); app.despertar(); };
+  /** Al encender la pizarra todo se detiene donde está, también un ensayo en marcha, hasta que se toque algo de la sección */
+  app.aquietar = () => { hasta = 0; helado = true; };
+  /** Cuánto tiempo pasa para la escena en este cuadro. Al rayar encima, el modelo se queda quieto: si no, los trazos quedarían en otra parte */
   app.marcha = (dt) => {
-    const n = nivelMovimiento();
+    const raya = !!app.pizarra && app.pizarra.activa, n = raya ? 0 : nivelMovimiento();
     if (n) return n === 1 ? dt * 0.75 : dt;
     // un ensayo que la persona echó a andar sigue hasta que termina o lo pausa; lo que se arrastra, también
-    return performance.now() < hasta || !app.controls.enabled || document.querySelector('.baccion[data-estado="corriendo"]') ? dt : 0;
+    return performance.now() < hasta || !app.controls.enabled || (!(raya && helado) && document.querySelector('.baccion[data-estado="corriendo"]')) ? dt : 0;
   };
   window.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; }, true);
-  window.addEventListener('click', (e) => { if (e.target !== lienzo || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) < 6) mueve(); }, true); // girar la vista no cuenta
+  window.addEventListener('click', (e) => { if ((e.target === lienzo && app.pizarra && app.pizarra.raya) || (e.target.closest && e.target.closest('#pizBarra'))) return; if (e.target !== lienzo || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) < 6) mueve(); }, true); // girar la vista no cuenta
   window.addEventListener('input', () => mueve(), true);
   window.addEventListener('pointerup', () => { if (!app.controls.enabled) mueve(); }, true);
-  window.addEventListener('keydown', (e) => { if (!DE_LA_VISTA.test(e.key) && !escribiendo(e)) mueve(); }, true);
+  window.addEventListener('keydown', (e) => { if (app.pizarra && app.pizarra.activa && (e.ctrlKey || e.metaKey || /^(Enter| |Delete|Backspace)$/.test(e.key))) return; if (!DE_LA_VISTA.test(e.key) && !escribiendo(e)) mueve(); }, true);
   app.alEntrar.push(() => mueve(ENTRA));
 
   function pintar() {

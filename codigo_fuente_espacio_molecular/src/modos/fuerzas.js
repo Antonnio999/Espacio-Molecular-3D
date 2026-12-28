@@ -82,7 +82,7 @@ function geometria(app) {
   // clic o toque sobre una molécula (sin arrastrar): se ve ampliada
   const el = app.renderer.domElement;
   let desde = null;
-  const bajar = (e) => { desde = !(app.interrogar && app.interrogar.toma(e)) && (e.button === 0 || e.pointerType !== 'mouse') ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; };
+  const bajar = (e) => { desde = !app.pizarra.activa && !(app.interrogar && app.interrogar.toma(e)) && (e.button === 0 || e.pointerType !== 'mouse') ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; };
   const subir = (e) => {
     const d = desde; desde = null;
     if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 6) return;

@@ -154,6 +154,7 @@ export function imagenDeVista(app, { anchoMax = 0 } = {}) {
   lienzo.width = Math.round(r.domElement.width * k); lienzo.height = Math.round(r.domElement.height * k);
   lienzo.getContext('2d').drawImage(r.domElement, 0, 0, lienzo.width, lienzo.height);
   if (app.interrogar) app.interrogar.pintarEn(lienzo.getContext('2d'), lienzo.width, lienzo.height);
+  if (app.pizarra) app.pizarra.pintarEn(lienzo.getContext('2d'), lienzo.width, lienzo.height);
   r.setClearColor(0x000000, 0);
   app.despertar(); // la captura dejó el fondo pintado en la pantalla
   return lienzo;

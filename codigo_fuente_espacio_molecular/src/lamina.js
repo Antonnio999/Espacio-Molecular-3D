@@ -19,7 +19,7 @@ const ceder = () => new Promise((ok) => setTimeout(ok));
 
 export function iniciarLamina(app) {
   const { renderer, scene } = app, $ = (id) => document.getElementById(id);
-  const op = { tamano: '', fondo: 'blanco', etiquetas: '', titulo: true, leyenda: true, escala: true, credito: true, gris: false };
+  const op = { tamano: '', fondo: 'blanco', etiquetas: '', titulo: true, leyenda: true, escala: true, credito: true, gris: false, rayado: true };
   let hoja = null, turno = 0, ocupada = null, prestados = false, texto = '';
 
   const nombreEscena = () => app.nombreSeccion(app.modoId, app.subId);
@@ -124,6 +124,7 @@ export function iniciarLamina(app) {
     finally { renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = sombra; for (const o of fuera) o.visible = true; rt.dispose(); }
     const c = contorno(d, W, H), r = c && { x0: c.x0 * w, x1: c.x1 * w, y0: c.y0 * h, y1: c.y1 * h };
     for (const b of app.interrogar.activo ? app.interrogar.estado().botones : []) if (r) { r.x0 = Math.min(r.x0, b.x); r.y0 = Math.min(r.y0, b.y); r.x1 = Math.max(r.x1, b.x + (b.w || 30)); r.y1 = Math.max(r.y1, b.y + (b.h || 30)); }
+    for (const b of op.rayado && app.pizarra.hay() ? app.pizarra.lleno() : []) if (r) { r.x0 = Math.max(0, Math.min(r.x0, b.x0)); r.y0 = Math.max(0, Math.min(r.y0, b.y0)); r.x1 = Math.min(w, Math.max(r.x1, b.x1)); r.y1 = Math.min(h, Math.max(r.y1, b.y1)); }
     return r;
   }
 
@@ -210,6 +211,7 @@ export function iniciarLamina(app) {
     } finally { listo.volver(); }
     if (!bien) return null;
     if (numeros) { cx.save(); cx.scale(en.s, en.s); cx.translate(-en.x, -en.y); app.interrogar.pintarEn(cx, v.w, v.h, limpio || o.gris ? FICHAS : null); cx.restore(); }
+    if (o.rayado && app.pizarra.hay()) { cx.save(); cx.scale(en.s, en.s); cx.translate(-en.x, -en.y); app.pizarra.pintarEn(cx, v.w, v.h, { claro: limpio, gris: o.gris }); cx.restore(); }
 
     /* título, leyenda, escala y crédito */
     const tinta = o.gris ? enGris(tema.tinta) : tema.tinta, halo = o.gris ? enGris(tema.halo) : tema.halo;
@@ -257,7 +259,7 @@ export function iniciarLamina(app) {
   const crearPauta = () => enTurno((sigue) => app.interrogar.conTodo(async () => { const l = await componer(op, { sigue }); return l && enPNG(l); }));
 
   /* ---------- la ventana ---------- */
-  let previa, sTam, sFon, sEti, notaEti, notaCred, iLey, iEsc, iTit, iCred, iGris, nota, bGuardar, bCopiar, bEnviar, bPauta, desc, detalle;
+  let previa, sTam, sFon, sEti, notaEti, notaCred, iLey, iEsc, iTit, iCred, iGris, iRay, nota, bGuardar, bCopiar, bEnviar, bPauta, desc, detalle;
   const decir = (t, tipo = 'ok') => { nota.textContent = t; nota.dataset.tipo = tipo; nota.hidden = !t; };
   const grupo = (nombre, ...hijos) => h('div', { class: 'lam-g' }, h('b', { class: 'lam-t' }, nombre), ...hijos);
   function armar() {
@@ -270,7 +272,7 @@ export function iniciarLamina(app) {
     detalle = h('p', { class: 'ptxt suave lam-det' }); notaEti = h('p', { class: 'ptxt suave lam-det', hidden: true });
     notaCred = h('p', { class: 'ptxt suave lam-det', hidden: true }, 'Sin el crédito en la imagen, indique la autoría en su documento: lo pide la licencia.');
     iTit = interruptor('Título', op.titulo, cambia('titulo')); iLey = interruptor('Colores de los átomos', op.leyenda, cambia('leyenda')); iEsc = interruptor('Escala', op.escala, cambia('escala'));
-    iCred = interruptor('Crédito', op.credito, (v) => { op.credito = v; notaCred.hidden = v; pintar(); }); iGris = interruptor('Se imprimirá en gris', op.gris, cambia('gris'), 'Pasa los colores a gris y escribe el símbolo sobre cada átomo');
+    iCred = interruptor('Crédito', op.credito, (v) => { op.credito = v; notaCred.hidden = v; pintar(); }); iGris = interruptor('Se imprimirá en gris', op.gris, cambia('gris'), 'Pasa los colores a gris y escribe el símbolo sobre cada átomo'); iRay = interruptor('Lo rayado', op.rayado, cambia('rayado'), 'Los trazos de la pizarra');
     bGuardar = h('button', { class: 'btn primario', 'data-foco': '', onclick: guardar }, 'Guardar imagen');
     bCopiar = h('button', { class: 'btn', onclick: copiar }, 'Copiar imagen');
     bEnviar = h('button', { class: 'btn lam-enviar', onclick: enviar }, 'Compartir…');
@@ -278,7 +280,7 @@ export function iniciarLamina(app) {
     desc = h('button', { class: 'btn', title: 'Un texto que cuenta qué se ve, para quien no puede ver la imagen', onclick: async () => { decir(await copiarTexto(texto) ? 'Descripción copiada: péguela como texto alternativo de la imagen.' : 'No se pudo copiar la descripción.', 'ok'); } }, 'Copiar descripción');
     nota = notaEstado('lam-nota');
     hoja.cuerpo.append(h('div', { class: 'lam-dos' }, h('div', { class: 'lam-ver' }, previa, detalle),
-      h('div', { class: 'lam-op' }, grupo('Tamaño', sTam), grupo('Fondo', sFon), grupo('Letreros', sEti, notaEti), grupo('Además', h('div', { class: 'interrs lam-mas' }, iTit, iLey, iEsc, iCred, iGris), notaCred))));
+      h('div', { class: 'lam-op' }, grupo('Tamaño', sTam), grupo('Fondo', sFon), grupo('Letreros', sEti, notaEti), grupo('Además', h('div', { class: 'interrs lam-mas' }, iTit, iLey, iEsc, iCred, iGris, iRay), notaCred))));
     hoja.pie.append(nota, desc, bPauta, bEnviar, bCopiar, bGuardar); hoja.pie.classList.add('lam-pie');
     window.addEventListener('resize', () => { if (hoja.el.hidden) return; clearTimeout(armar.t); armar.t = setTimeout(() => { if (!hoja.el.hidden) { asentar(); pintar(); } }, 260); });
   }
@@ -304,7 +306,7 @@ export function iniciarLamina(app) {
     notaEti.textContent = 'Los nombres siguen tapados. La pauta con las respuestas va en otra imagen y no se muestra aquí.';
     bPauta.hidden = !app.interrogar.activo || app.interrogar.estado().completo || !app.interrogar.estado().de;
     iLey.hidden = app.interrogar.activo || !elementos().length;
-    iGris.poner(op.gris); iTit.poner(op.titulo); iLey.poner(op.leyenda); iEsc.poner(op.escala); iCred.poner(op.credito); notaCred.hidden = op.credito;
+    iGris.poner(op.gris); iTit.poner(op.titulo); iLey.poner(op.leyenda); iEsc.poner(op.escala); iCred.poner(op.credito); iRay.poner(op.rayado); iRay.hidden = !app.pizarra.hay(); notaCred.hidden = op.credito;
     bCopiar.hidden = !(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
     bEnviar.hidden = !puedeEnviar();
   }
@@ -325,7 +327,7 @@ export function iniciarLamina(app) {
   const fallo = (e) => { console.warn('No se pudo crear la lámina:', e); decir('No se pudo crear la imagen en este equipo. Pruebe con un tamaño más chico.', 'alerta'); };
   // mientras se arma la imagen los botones esperan; el resto de la ventana sigue respondiendo
   async function trabajar(f) {
-    const l = [bGuardar, bCopiar, bEnviar, bPauta, ...[sTam, sFon, sEti].flatMap((s) => [...s.children]), iTit, iLey, iEsc, iCred, iGris], foco = document.activeElement;
+    const l = [bGuardar, bCopiar, bEnviar, bPauta, ...[sTam, sFon, sEti].flatMap((s) => [...s.children]), iTit, iLey, iEsc, iCred, iGris, iRay], foco = document.activeElement;
     decir('Creando la imagen…', 'info'); for (const b of l) b.disabled = true;
     try { await f(); } catch (e) { fallo(e); } finally { for (const b of l) b.disabled = false; if (foco && foco.isConnected && !hoja.el.hidden && document.activeElement === document.body) foco.focus({ preventScroll: true }); }
   }

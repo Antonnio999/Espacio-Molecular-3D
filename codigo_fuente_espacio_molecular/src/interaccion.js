@@ -149,6 +149,7 @@ export class Interaccion {
 
   abajo(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (this.app.pizarra && this.app.pizarra.activa) { this.inicio = null; return; } // con la pizarra se raya o se mueve la vista: la escena no se toca
     if (this.app.interrogar && this.app.interrogar.toma(e)) return; // el toque es de una ficha numerada
     const modo = this.app.modoActivo;
     if (!this.mundo) {

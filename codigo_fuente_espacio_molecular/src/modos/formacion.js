@@ -510,7 +510,7 @@ function dejar(p) {
 function molDe(a) { const vis = new Set([a]), st = [a]; while (st.length) { const x = st.pop(); x.enl.forEach(e => { const y = e.a === x ? e.b : e.a; if (!vis.has(y)) { vis.add(y); st.push(y); } }); } return [...vis]; }
 
 function alBajar(e) {
-  if (!app || e.button > 0 || !sobreLienzo(e)) return;
+  if (!app || app.pizarra.activa || e.button > 0 || !sobreLienzo(e)) return;
   if (colocando) { const p = dondePoner(e, colocando.s); if (p) dejar(p); e.stopPropagation(); e.preventDefault(); return; }
   const a = atomoBajo(e);
   if (!a) return;
