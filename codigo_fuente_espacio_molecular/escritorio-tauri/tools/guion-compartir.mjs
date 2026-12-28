@@ -4,11 +4,14 @@
 //   COM=vuelta node tools/probar-clics.mjs --guion=compartir --tamanos=1366x768 --salida=com                       20 escenas, con imagen
 //   COM=todas COM_PARTE=1/6 node tools/probar-clics.mjs --guion=compartir --tamanos=1366x768 --salida=com          las 90 secciones, por partes
 //   COM=celular (solo en 1366x768): lo que se comparte en el PC, abierto en un celular de pie y acostado
+//   COM=laboratorio,labbordes node tools/probar-clics.mjs --guion=compartir --tamanos=1366x768,390x844 --salida=bloque-e-libre   lo armado a mano viaja (1.6.0)
 //   COM=memoria · COM=capturas                                                                                    una pasada cada una
+import fs from 'node:fs';
+import path from 'node:path';
 import { SECCIONES, parteDe } from './edge.mjs';
 import { leer } from '../../tools/lector_qr.mjs';
 
-const PARTES = {}, A_PEDIDO = ['todas', 'vuelta', 'celular', 'memoria', 'capturas'], SITIO = 'https://antonnio999.github.io/Espacio-Molecular-3D/';
+const PARTES = {}, A_PEDIDO = ['todas', 'vuelta', 'celular', 'laboratorio', 'labbordes', 'memoria', 'capturas'], SITIO = 'https://antonnio999.github.io/Espacio-Molecular-3D/';
 const TECLA = { Escape: 27, Enter: 13, Tab: 9 };
 
 export async function correr(h) {
@@ -196,6 +199,117 @@ PARTES.celular = async ({ js, c, ir, esperar, bien, revolver, quieta, girar, est
     }
   }
   await pantalla(W, H);
+};
+
+/* ---------- el Laboratorio (1.6.0): lo que se arma a mano viaja en el QR ---------- */
+const JS_ARMADO = `(() => { const m = __em3d.extra.mundoLab; if (!m || !m.atomos.length) return { n: 0, comps: [] }; m.compDe(m.atomos[0]);
+  return { n: m.atomos.length, rep: m.rep, ver: { ...m.ver }, quieto: m.comps.every((c) => c.dormido || !m.ver.auto), atomos: m.atomos.map((a) => ({ s: a.s, p: a.p.toArray(), q: a.q })), enlaces: m.enlaces.map((e) => [m.atomos.indexOf(e.a), m.atomos.indexOf(e.b), e.o, e.t]),
+    comps: m.comps.map((c) => { const i = m.infoComp(c); return [i.formulaVis, i.nombre, i.geometria || '', JSON.stringify(i.enlaces), i.incompleta, i.polar].join(' · '); }).sort() }; })()`;
+// la distancia más grande entre cada átomo y el que ocupa su lugar, o el motivo por el que no es lo mismo
+function compararArmado(a, b) {
+  if (a.n !== b.n || JSON.stringify(a.comps) !== JSON.stringify(b.comps)) return { mal: `${JSON.stringify(a.comps)} ≠ ${JSON.stringify(b.comps)}` };
+  const libres = new Set(b.atomos.keys()), par = []; let lejos = 0;
+  for (const x of a.atomos) { let m = -1, dm = 99; for (const j of libres) { const y = b.atomos[j], d = Math.hypot(...x.p.map((v, c) => v - y.p[c])); if (y.s === x.s && y.q === x.q && d < dm) { dm = d; m = j; } } if (m < 0) return { mal: `falta un ${x.s}` }; libres.delete(m); par.push(m); lejos = Math.max(lejos, dm); }
+  const clave = (i, j, o, t) => `${Math.min(i, j)}-${Math.max(i, j)} ${o}${t}`, B = b.enlaces.map((e) => clave(...e)).sort().join(), A = a.enlaces.map(([i, j, o, t]) => clave(par[i], par[j], o, t)).sort().join();
+  return A === B ? { lejos } : { mal: `enlaces ${A} ≠ ${B}` };
+}
+function utilesLab(h) {
+  const { js, c, esperar, clic, clicEn, panel, ir, tecla, arrastrar, abrirPagina, quieta } = h;
+  const l = {
+    armado: () => js(JS_ARMADO),
+    asentado: async () => { for (let i = 0; i < 60 && !(await js(JS_ARMADO)).quieto; i++) await esperar(80); await quieta(); await esperar(250); },
+    // sin nada guardado, como un celular que abre la app por primera vez
+    deCero: async () => { await js(`__em3d.irModo('inicio')`); await esperar(150); await js(`(() => { ['em3d-lab', 'em3d-ajustes', 'em3d-accesibilidad', 'em3d-letreros'].forEach((k) => localStorage.removeItem(k)); history.replaceState(null, '', location.pathname); })()`); await abrirPagina(); await esperar(300); },
+    vaciar: async () => { await ir('libre', 900); await panel('abierto'); await clic('#lib-cuerpo, .tabs button', 'Acciones'); await clic('#lib-cuerpo .btn', 'Limpiar todo'); await clic('.tabs button', 'Elementos'); },
+    // toca los elementos en la tabla, uno tras otro, como la persona: cada uno se une al átomo elegido
+    // (en el celular la ficha del átomo ocupa el lugar de la tabla: se cierra y se vuelve a abrir «Leer» cada vez)
+    elementos: async (...s) => { for (const e of s) { if (h.pie) { await l.sinFicha(); await panel('abierto'); } await clic(`#lib-cuerpo .pal-b[data-s="${e}"]`, '', { pausa: 500 }); } },
+    sinFicha: async () => { await js(`document.querySelector('#ficha:not([hidden]) .hoja-x, #ficha:not([hidden]) button[aria-label^="Cerrar"]')?.click()`); await esperar(150); },
+    // con «Enlazar», un toque en medio de un enlace lo hace doble
+    masOrden: async (k) => { const p = await js(`(() => { const a = __em3d, e = a.extra.mundoLab.enlaces[${k}], v = e.a.p.clone().add(e.b.p).multiplyScalar(0.5).project(a.camera), r = a.renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; })()`); await clicEn(...p); await esperar(500); },
+    mover: async () => { const [x, y] = h.pie ? [60, 520] : [430, 560]; await arrastrar([x, y], [x + 95, y - 60]); await js(`document.getElementById('btnAcercar').click()`); await quieta(); await esperar(300); },
+    foto: async (quien) => { const { data } = await c.enviar('Page.captureScreenshot', { format: 'png' }); l.fotos[quien] = data; }, fotos: {},
+    // la original y la que salió del QR, una al lado de la otra
+    comparativa: async (nombre, titulos) => { const { antes, despues } = l.fotos; const d = await js(`(async () => { const l = []; for (const t of ${JSON.stringify([antes, despues])}) { const i = new Image(); i.src = 'data:image/png;base64,' + t; await i.decode(); l.push(i); } const c = document.createElement('canvas'), g = 16, y = 44; c.width = l[0].width * 2 + g; c.height = l[0].height + y; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#17202E'; x.font = '800 ${h.pie ? 17 : 24}px Nunito, sans-serif'; x.textBaseline = 'middle'; ${JSON.stringify(titulos)}.forEach((t, k) => { x.fillText(t, k * (l[0].width + g) + 12, y / 2); x.drawImage(l[k], k * (l[0].width + g), y); }); return c.toDataURL('image/png').split(',')[1]; })()`);
+      fs.writeFileSync(path.join(import.meta.dirname, '..', 'verificacion', (process.argv.find((a) => a.startsWith('--salida=')) || '--salida=compartir').slice(9), `${nombre}.png`), Buffer.from(d, 'base64')); },
+  };
+  return l;
+}
+const errorDeCamara = (a, b) => `cámara a ${(100 * lejosDe(a, b)).toFixed(2)} %`;
+
+PARTES.laboratorio = async (h) => {
+  const { js, c, esperar, bien, tecla, clic, panel, leerPantalla, abrirEnlace, quieta, sinSolapes, medida, pie, errores, W, H } = h, l = utilesLab(h), antesErr = errores.length;
+  const ventana = () => js(`({ abre: document.querySelector('.cmp-abre').textContent, dir: document.querySelector('.cmp-dir').textContent, url: document.getElementById('cmpEnlace').value })`);
+  const casos = [
+    { k: 'agua', formula: /H₂O|H2O/, n: 3, tope: 41, arma: () => l.elementos('O', 'H', 'H') },
+    { k: 'co2', formula: /CO₂|CO2/, n: 3, tope: 41, arma: async () => { await l.elementos('C', 'O', 'O'); await l.sinFicha(); await panel('plegado'); await l.asentado(); await clic('#barra .herr', 'Enlazar'); await l.masOrden(0); await l.masOrden(1); } },
+  ];
+  for (const x of casos) {
+    await l.deCero(); await l.vaciar(); bien((await l.armado()).n === 0, `${x.k}: parte con el espacio vacío`);
+    await x.arma(); await l.sinFicha(); await panel('plegado'); await l.asentado(); await l.mover();
+    const a = await l.armado(); bien(a.n === x.n && a.comps.length === 1 && x.formula.test(a.comps[0]) && !/true · /.test(a.comps[0]), `${x.k}: armada a mano (${a.comps.join(' | ')})`);
+    if (x.k === 'co2') bien(a.enlaces.every((e) => e[2] === 2), 'co2: con sus dos enlaces dobles');
+    const cam = await js(JS_CAMARA), f1 = await js(JS_FOTO); await js(`document.activeElement.blur()`); await h.mouseFuera(); await esperar(200); await l.foto('antes'); await tecla('q');
+    const v = await ventana(), q = await leerPantalla('#compartir svg.qr');
+    bien(q.texto === v.url && !q.malos && q.borde && !q.raro, `${x.k}: el código se lee desde la pantalla`);
+    bien(q.N <= x.tope && q.px >= (pie ? 5 : 6), `${x.k}: código liviano: versión ${(q.N - 17) / 4} (${q.N} × ${q.N} cuadros de ${q.px.toFixed(1)} px), enlace de ${v.url.length} caracteres`);
+    bien(/los 3 átomos que hay en el espacio y la cámara/.test(v.abre) && /Lleva lo que hay armado/.test(v.dir) && !/armado a mano/.test(v.dir) && !/control/.test(v.abre), `${x.k}: la ventana dice lo que va: «${v.abre} ${v.dir}»`);
+    await sinSolapes(`${x.k}, ventana abierta`); if (process.env.COM_FOTO) await h.captura(`lab_ventana_${x.k}_${medida}`); await tecla('Escape');
+    // en otro equipo: sin nada guardado, desde la dirección que trae el QR
+    await l.deCero(); await abrirEnlace(q.texto); await l.asentado(); const b = await l.armado(), r = compararArmado(a, b), cam2 = await js(JS_CAMARA), f2 = await js(JS_FOTO), d = distinto(f1, f2);
+    bien(!r.mal && r.lejos < 0.016, `${x.k}: vuelve igual desde el QR: ${b.comps.join(' | ')}${r.mal ? ` ${r.mal}` : `, cada átomo a menos de ${r.lejos.toFixed(3)} Å`}`);
+    bien(lejosDe(cam, cam2) < 0.01 && d.d < 2, `${x.k}: mismo ángulo: ${errorDeCamara(cam, cam2)}, imagen ${d.d.toFixed(2)} % distinta`);
+    bien(await js(`__em3d.modoId`) === 'libre' && !(await js(`__em3d.ganchos.armado.prestado()`)), `${x.k}: en un equipo nuevo queda como propia`); await sinSolapes(`${x.k} restaurada`);
+    await h.mouseFuera(); await esperar(200); await l.foto('despues'); await l.comparativa(`comparativa_${x.k}_${medida}`, ['Armada a mano', 'Abierta desde el código QR']);
+    await tecla('q'); bien((await ventana()).url === q.texto, `${x.k}: compartirla otra vez da el mismo enlace`); await tecla('Escape');
+  }
+  // en Modo docente se abre grande y también se lee
+  await h.docente(true); await js(`document.activeElement.blur()`); await tecla('q'); await esperar(200); const g = await leerPantalla('#compartirGrande svg.qr'); bien(/#e1\.libre\./.test(g.texto || '') && g.borde && !g.raro, `en Modo docente, grande: ${g.px.toFixed(1)} px por cuadro`); await tecla('Escape'); await h.docente(false);
+  // del computador al celular: igual de cerca respecto del encuadre de esa pantalla
+  if (!pie) {
+    await abrirEnlace((await js(`__em3d.compartir.url()`))); await l.asentado(); const e1 = await js(`__em3d.estado.leer()`), url = await js(`__em3d.compartir.url()`), a = await l.armado(); await l.deCero();
+    await c.enviar('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false }); await abrirEnlace(url); await l.asentado();
+    const e2 = await js(`__em3d.estado.leer()`), r = compararArmado(a, await l.armado()); bien(!r.mal && Math.abs(e2.camara.razon / e1.camara.razon - 1) < 0.04 && Math.abs(e2.camara.giro - e1.camara.giro) < 0.01, `del computador al celular: lo mismo, a ${(e2.camara.razon / e1.camara.razon).toFixed(2)} veces la cercanía${r.mal || ''}`);
+    if (process.env.COM_FOTO) await h.captura('lab_en_celular'); await c.enviar('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false }); await esperar(300);
+  }
+  bien(errores.length === antesErr, `sin errores de consola${errores.length > antesErr ? `: ${errores.slice(antesErr).join(' | ')}` : ''}`);
+};
+
+/* ---------- el Laboratorio: enlaces viejos, dañados y enormes; lo propio no se pierde; nada queda en la memoria ---------- */
+PARTES.labbordes = async (h) => {
+  const { js, c, ir, esperar, bien, tecla, abrirEnlace, quieta, sinSolapes, medida, errores } = h, l = utilesLab(h), antesErr = errores.length;
+  const avisos = () => js(`[...document.querySelectorAll('.nota-estado, .aviso, #anuncio, [role="status"]')].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' ')`), guardado = () => js(`localStorage.getItem('em3d-lab')`);
+  const arma = (k) => js(`(() => { const m = __em3d.extra.mundoLab; m.guardar(); m.limpiar(); m.agregarMolecula('${k}'); __em3d.encuadrar(m.caja()); })()`);
+  const VIEJO = '#e1.libre.-J2SunjOj-IPJsV45HDI';
+  // el enlace de verdad de la 1.5.0
+  await l.deCero(); await abrirEnlace(VIEJO); let a = await l.armado(); const v = await js(`(() => { const e = __em3d.estado.leerEnlace('${VIEJO}'), k = __em3d.camera.position, t = __em3d.controls.target, d = k.clone().sub(t), c = e.estado.camara; return { sec: __em3d.modoId, inc: e.incompleto, giro: Math.abs(Math.atan2(d.x, d.z) - (c.giro > Math.PI ? c.giro - 2 * Math.PI : c.giro)), alto: Math.abs(Math.acos(d.y / d.length()) - c.alto), mira: Math.hypot(t.x - c.mira[0], t.y - c.mira[1], t.z - c.mira[2]), forma: Math.abs(Math.log2(innerWidth / innerHeight / c.forma)) < 0.06, lejos: d.length() / c.lejos }; })()`);
+  bien(v.sec === 'libre' && !v.inc && v.giro < 0.003 && v.alto < 0.003 && v.mira < 0.01 && (!v.forma || Math.abs(v.lejos - 1) < 0.003) && a.n === 15 && !/incompleto/.test(await avisos()), `el enlace de la 1.5.0 abre con su cámara (${JSON.stringify(v)}) y la escena de siempre`);
+  // lo propio no se pierde
+  await l.deCero(); await ir('libre', 700); await arma('ch4'); const agua = await js(`__em3d.compartir.url()`); await arma('nh3'); await l.asentado(); const mio = await l.armado(); await js(`__em3d.irModo('inicio')`); await esperar(200); const antes = await guardado();
+  await js(`history.replaceState(null, '', location.pathname)`); await abrirEnlace(agua); bien(/CH₄|CH4/.test((await l.armado()).comps[0]) && await js(`__em3d.ganchos.armado.prestado()`) && /vuelve al salir/.test(await avisos()), 'con algo propio guardado, muestra lo compartido y avisa que lo propio vuelve'); await sinSolapes('con el aviso');
+  await esperar(4600); bien(await guardado() === antes, 'y no pisa lo guardado');
+  await js(`(() => { const m = __em3d.extra.mundoLab; m.guardar(); m.agregarAtomo('Na', m.atomos[0].p.clone().addScalar(3)); })()`); await ir('enlace-ionico', 500); await ir('libre', 900);
+  a = await l.armado(); bien(!compararArmado(mio, a).mal && /Volvió lo que usted tenía/.test(await avisos()), `al salir y volver está lo propio: ${a.comps.join(' | ')}`);
+  await js(`__em3d.extra.mundoLab.deshacer()`); a = await l.armado(); bien(a.n === 6, `y con «Deshacer» se recupera lo que cambió en lo compartido: ${a.comps.join(' | ')}`);
+  // otra representación, geometría libre
+  await l.deCero(); await ir('libre', 700); await arma('etanol'); await js(`(() => { const a = __em3d, m = a.extra.mundoLab; document.querySelector('.geo-flotante .interr').click(); [...document.querySelectorAll('.tabs button')].find((b) => b.textContent === 'Vista').click(); [...document.querySelectorAll('#lib-cuerpo .segb')].find((b) => b.textContent === 'Lewis 3D').click(); [...document.querySelectorAll('#lib-cuerpo .interr')].find((b) => /Nombres/.test(b.textContent)).click(); m.atomos[3].p.x -= 0.8; })()`); await esperar(300);
+  const e = await js(`__em3d.estado.leer()`), u = await js(`__em3d.compartir.url()`), x = await l.armado(); await l.deCero(); await abrirEnlace(u); await esperar(800); a = await l.armado(); const r = compararArmado(x, a);
+  bien(!e.controles.length && !r.mal && r.lejos < 0.016 && a.rep === 'lewis' && a.ver.nombres && !a.ver.auto && await js(`document.querySelector('.geo-flotante .interr').getAttribute('aria-pressed')`) === 'false', `Lewis 3D, nombres y geometría libre con un átomo corrido vuelven igual (${u.length} caracteres)${r.mal || ''}`);
+  // vacío
+  await js(`(() => { const m = __em3d.extra.mundoLab; m.guardar(); m.limpiar(); })()`); await ir('enlace-ionico', 300); await ir('libre', 900); bien(await js(`__em3d.compartir.url()`) === `${SITIO}#libre`, 'con el espacio vacío, el enlace corto de siempre'); await tecla('q'); bien(/armado a mano/.test(await js(`document.querySelector('.cmp-dir').textContent`)), 'y la ventana no promete átomos'); await tecla('Escape');
+  // dañados
+  const malo = agua.slice(agua.indexOf('#')); for (const [n, t] of [['cortado', malo.slice(0, -9)], ['con una letra cambiada', malo.slice(0, 40) + (malo[40] === 'A' ? 'B' : 'A') + malo.slice(41)], ['con basura', `${malo.slice(0, 14)}AAAAAAAAAAAAAAAAAAAA`], ['con código adentro', '#e1.libre.<img src=x onerror=window.__malo=1>']]) { await l.deCero(); await abrirEnlace(t); a = await l.armado(); bien(await js(`__em3d.modoId`) === 'libre' && a.n === 15 && /incompleto/.test(await avisos()) && !(await js(`window.__malo`)), `${n}: abre el Laboratorio y avisa`); }
+  // demasiados para el código, y demasiados para el enlace
+  const cadena = (n) => js(`(() => { const m = __em3d.extra.mundoLab, V = m.atomos[0] ? m.atomos[0].p.constructor : __em3d.camera.position.constructor; m.guardar(); m.limpiar(); let antes = null; for (let i = 0; i < ${n}; i++) { const a = m.agregarAtomo('C', new V((i % 12) * 1.3 - 7, Math.floor(i / 12) * 1.5 - 4, 0)); if (antes) m.crearEnlace(antes, a, 1, 'cov'); antes = a; } m.comps.forEach((k) => { k.dormido = true; }); __em3d.encuadrar(m.caja()); })()`);
+  const mira = () => js(`(() => { const d = document.getElementById('compartir'), b = (t) => [...d.querySelectorAll('.btn')].find((y) => y.textContent === t); return { qr: !!d.querySelector('svg.qr'), dice: d.querySelector('.cmp-qr').textContent, url: document.getElementById('cmpEnlace').value, amplia: b('Ampliar para la sala').disabled, guarda: b('Guardar imagen').disabled, copia: b('Copiar enlace').disabled, abre: d.querySelector('.cmp-abre').textContent }; })()`);
+  await l.deCero(); await ir('libre', 700); await cadena(50); await esperar(500); await js(`document.activeElement.blur()`); await tecla('q'); let q = await mira();
+  bien(!q.qr && /Hay 50 átomos/.test(q.dice) && /Copie el enlace/.test(q.dice) && q.amplia && q.guarda && !q.copia && await js(`__em3d.estado.leerEnlace(${JSON.stringify(q.url)}).estado.armado.atomos.length`) === 50, `50 átomos: sin código roto: «${q.dice}» (enlace de ${q.url.length})`); await sinSolapes('muchos átomos'); if (process.env.COM_FOTO) await h.captura(`lab_muchos_${medida}`); await tecla('Escape');
+  await cadena(150); await esperar(500); await tecla('q'); q = await mira(); bien(!q.qr && /demasiados para un enlace/.test(q.dice) && q.url === `${SITIO}#libre` && !/átomos/.test(q.abre), `150 átomos: «${q.dice}»`); await tecla('Escape');
+  // memoria: el mismo enlace, abierto una y otra vez
+  await l.deCero(); await abrirEnlace(agua); const medir = async () => { await c.enviar('HeapProfiler.collectGarbage'); await esperar(300); const m = await js(`({ g: __em3d.renderer.info.memory.geometries, t: __em3d.renderer.info.memory.textures, p: __em3d.renderer.info.programs.length })`), d = await c.enviar('Memory.getDOMCounters'); return { ...m, n: d.nodes, o: d.jsEventListeners }; };
+  const veces = async (n) => { for (let i = 0; i < n; i++) { await js(`__em3d.compartir.abrirEnlace(${JSON.stringify(agua)}).then(() => 1)`); await quieta(); } await esperar(400); };
+  await veces(4); const m1 = await medir(); await veces(12); const m2 = await medir(); bien(m2.g <= m1.g && m2.t <= m1.t + 1 && m2.p <= m1.p && m2.n - m1.n < 200 && m2.o - m1.o < 20, `12 veces el mismo enlace y no queda nada (${JSON.stringify(m1)} → ${JSON.stringify(m2)})`);
+  bien(errores.length === antesErr, `sin errores de consola${errores.length > antesErr ? `: ${errores.slice(antesErr).join(' | ')}` : ''}`);
 };
 
 /* ---------- 30 veces abrir y cerrar ---------- */
