@@ -79,7 +79,7 @@ export class Interaccion {
     this.botones = {};
     for (const k of this.herrs) {
       const b = h('button', { class: 'herr', title: `${NOMBRES[k]} (${TECLAS[k]}) · ${AYUDAS[k]}`, 'aria-pressed': String(k === this.herr), onclick: () => this.poner(k) },
-        h('span', { class: 'ico', html: ICONOS[k] }), h('span', { class: 'herr-txt' }, NOMBRES[k]), h('kbd', { class: 'tecla-esq', 'aria-hidden': 'true' }, TECLAS[k]));
+        h('span', { class: 'ico', html: ICONOS[k] }), h('span', { class: 'herr-txt' }, NOMBRES[k]), h('kbd', { class: 'tecla-esq', 'data-suelta': '', 'aria-hidden': 'true' }, TECLAS[k]));
       this.botones[k] = b;
       cont.append(b);
     }

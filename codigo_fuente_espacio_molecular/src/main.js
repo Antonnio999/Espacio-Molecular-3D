@@ -28,6 +28,7 @@ import { crearReposo } from './reposo.js';
 import { crearAmbiente } from './ambiente.js';
 import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plataforma.js';
 import { rotularAtajos } from './atajos.js';
+import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
 import { minimoDe } from './acercar_calc.js';
@@ -651,6 +652,17 @@ function seguirVista(dt) {
   if (!v.casa) { v.casa = true; v.pos0.copy(p); v.mira0.copy(t); v.lejos = lejos; controls.minDistance = minimoDe(lejos); }
   else if (p.distanceTo(v.pos0) + t.distanceTo(v.mira0) > 0.01 * lejos) v.movida = true;
 }
+// Alt + flechas: gira la vista de a 15° alrededor de lo que se mira, sin mouse
+const GRADOS_TECLA = 15, giroTecla = new THREE.Spherical();
+app.girarVista = (dx, dy) => {
+  const d = (anim && !anim.vivo ? anim.p1.clone().sub(anim.t1) : camera.position.clone().sub(controls.target)), mira = (anim && !anim.vivo ? anim.t1 : controls.target).clone(), a = THREE.MathUtils.degToRad(GRADOS_TECLA);
+  giroTecla.setFromVector3(d);
+  giroTecla.theta += dx * a;
+  giroTecla.phi = THREE.MathUtils.clamp(giroTecla.phi + dy * a, Math.max(0.02, controls.minPolarAngle), Math.min(Math.PI - 0.02, controls.maxPolarAngle));
+  app.irA(mira, d.length(), new THREE.Vector3().setFromSpherical(giroTecla), 0.25);
+  anim.propia = true;
+};
+const GIRO_TECLA = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const pasoDocente = (d) => { if (app.modoId === 'inicio') app.pasoRuta(d); else app.momentos.paso(d); };
 app.pasoDocente = pasoDocente;
 window.addEventListener('keydown', (e) => {
@@ -675,7 +687,7 @@ window.addEventListener('keydown', (e) => {
   }
   // Alternativas de Mac a las teclas F (que allí manejan brillo, volumen y Launchpad). Van antes del filtro de modificadores de más abajo
   const mac = MAC && accionMac(e);
-  if (mac) {
+  if (mac && (app.ajustes.docente || !/^(anterior|siguiente)$/.test(mac))) { // fuera del Modo docente, ⌥← y ⌥→ giran la vista
     e.preventDefault();
     if (e.repeat) return;
     if (mac === 'presentar' || mac === 'docente') app.alternarDocente();
@@ -683,6 +695,11 @@ window.addEventListener('keydown', (e) => {
     else if (mac === 'completa') app.pantallaCompleta();
     else if (mac === 'ayuda') abrirAyuda();
     else if ((mac === 'anterior' || mac === 'siguiente') && app.ajustes.docente) pasoDocente(mac === 'siguiente' ? 1 : -1);
+    return;
+  }
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && GIRO_TECLA[e.key]) {
+    e.preventDefault(); // Alt + ← es «atrás» en el navegador
+    if (app.modoId !== 'inicio' && controls.enabled) app.girarVista(...GIRO_TECLA[e.key]);
     return;
   }
   // Modo docente: Av Pág, 1 a 5, P, B y «.» mandan antes que las teclas de movimiento
@@ -952,6 +969,7 @@ function inicio() {
   aplicarTema(app, app.ajustes.tema, false);
   iniciarSonido(app);
   iniciarClase(app).aplicar();
+  marcarSueltas();
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);

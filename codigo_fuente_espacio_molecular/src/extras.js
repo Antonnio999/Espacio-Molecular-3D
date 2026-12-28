@@ -4,6 +4,7 @@ import { MAC, rotulo } from './plataforma.js';
 import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
 import { ajustesTeclas } from './controles.js';
+import { ajustesAcceso } from './ajustes_acceso.js';
 import { TEMAS } from './temas.js';
 import { ponerTema3D, tema3D } from './graficos.js';
 import logoUOH from './img/logo_uoh.png';
@@ -246,6 +247,7 @@ export function abrirAjustes(app, origen) {
     h('h3', {}, 'Paleta de colores'),
     h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
     selectorTemas(app, false),
+    ajustesAcceso(app),
     h('h3', {}, 'Calidad gráfica'),
     segmentado([['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),
     h('p', { class: 'ptxt suave' }, 'En “Automática” la imagen se vuelve un poco menos nítida cuando el equipo no alcanza a moverla con fluidez, y vuelve a la nitidez completa cuando puede. Si el computador o el proyector andan lentos, elija “Baja”.'),
