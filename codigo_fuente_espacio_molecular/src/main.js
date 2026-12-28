@@ -37,6 +37,7 @@ import { iniciarInterrogar } from './interrogar.js';
 import { iniciarEstado } from './estado_escena.js';
 import { iniciarCompartir } from './compartir.js';
 import { iniciarLamina } from './lamina.js';
+import { iniciarFichaDocente } from './ficha_docente.js';
 import { iniciarSenas } from './senas_atomos.js';
 import { iniciarVoz } from './voz.js';
 import { nivelMovimiento } from './accesibilidad.js';
@@ -1017,7 +1018,7 @@ function inicio() {
   iniciarCalma(app);
   iniciarSenas(app);
   iniciarVoz(app);
-  iniciarEstado(app, MODOS); iniciarCompartir(app); iniciarLamina(app);
+  iniciarEstado(app, MODOS); iniciarCompartir(app); iniciarLamina(app); iniciarFichaDocente(app);
   const enlace = hsh ? app.estado.leerEnlace(hsh) : null; // con el estado exacto o, como siempre, solo la sección
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && (enlace || id !== 'inicio')) setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);

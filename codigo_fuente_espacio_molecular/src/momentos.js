@@ -216,7 +216,7 @@ export function iniciarMomentos(app) {
     l.push(op('Interrogar al curso', () => app.interrogar.alternar(), { detalle: 'Números en vez de nombres', tecla: 'I', on: app.interrogar.activo }));
     l.push(op('Crear lámina', () => app.lamina.abrir(), { detalle: 'Una imagen para la guía o la prueba', foco: true }));
     l.push(op('Código QR de esta vista', () => app.compartir.abrir({ sala: true }), { detalle: 'Para que la abran en sus celulares', tecla: 'Q', foco: true }));
-    l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }));
+    l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }), op('Ficha para docentes', () => app.paraDocentes.abrir(bMas), { detalle: 'Con respuestas: pregunta antes de mostrarla', tecla: 'O' }));
     const cambia = (d) => { app.ajustes.letraClase = otraEscala(app.ajustes.letraClase || 1, d); escribir('ajustes', app.ajustes); letra(); acomodar(); pintarMas(); };
     const letraB = (t, d, nom, tope) => h('button', { class: 'doc-b', 'aria-label': nom, 'aria-disabled': String(k === tope), onclick: () => { cambia(d); cMas.querySelector(`[aria-label="${nom}"]`).focus({ preventScroll: true }); } }, t);
     l.push(h('div', { class: 'doc-letra', role: 'group', 'aria-label': 'Tamaño de la letra' }, h('b', {}, 'Letra'), letraB('A−', -1, 'Letra más chica', ESCALAS[0]), letraB('A+', 1, 'Letra más grande', ESCALAS[ESCALAS.length - 1])));

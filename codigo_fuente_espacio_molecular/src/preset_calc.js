@@ -10,7 +10,7 @@ export const LIMITES = Object.freeze({
   titulo: 80, curso: 40, consigna: 600, autor: 80,
   pregunta: 300, opcion: 120, por: 300, opcionesMin: 2, opcionesMax: 5,
   preguntasPorOA: 20, oasTicket: 20, seccionesCierre: 30, preguntasPorSeccion: 5,
-  ruta: 40, contenidoPorLista: 40, idTexto: 40, profundidad: 8,
+  ruta: 40, nota: 600, notas: 40, contenidoPorLista: 40, idTexto: 40, profundidad: 8,
 });
 const PROHIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -141,6 +141,10 @@ export function validarPreset(obj, cat = CATALOGO_VACIO) {
       }
       if (c[lista].length > LIMITES.contenidoPorLista) avi(`aula.contenido.${lista}`, 'muchos', `Solo se usan los primeros ${LIMITES.contenidoPorLista}.`);
     }
+    // «Lo vi en mi curso» (1.6.0). Solo se escribe si hay notas: así la huella de las clases de antes no cambia
+    const notas = notasLimpias(a.notas, cat.seccionExiste);
+    if (notas) preset.aula.notas = notas;
+    else if (a.notas != null) avi('aula.notas', 'notas', 'Se ignoraron las notas del docente: no se pudieron leer.');
   } else if (a != null) avi('aula', 'tipo', 'Se ignoró la configuración de aula (formato no válido).');
 
   return { ok: errores.length === 0, preset: errores.length ? null : congelar(preset), errores, avisos };
@@ -156,6 +160,17 @@ export function seccion(x) {
   if (s === undefined || s === '' || s === null) return [m, null];
   if (typeof s !== 'string' || !ID.test(s) || s.length > LIMITES.idTexto) return null;
   return [m, s];
+}
+
+/** Notas del docente {'modo-sub': texto}: solo texto plano, con tope, y de secciones que existen. Sin ninguna: null */
+export function notasLimpias(x, existe) {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+  const r = {};
+  for (const k of Object.keys(x).slice(0, LIMITES.notas)) {
+    const s = seccion(k), t = s && existe(s[0], s[1]) ? textoPlano(x[k], LIMITES.nota, { lineas: true }) : null;
+    if (t) r[s.filter(Boolean).join('-')] = t;
+  }
+  return Object.keys(r).length ? r : null;
 }
 
 function listaPreguntas(x, campo, max, err, avi) {

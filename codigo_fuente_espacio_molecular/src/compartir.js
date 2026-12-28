@@ -2,6 +2,7 @@
 // sin internet: el enlace se arma en estado_calc.js y el QR en qr_calc.js. El QR es siempre negro sobre blanco, con su orilla blanca, en los 6 temas:
 // hay lectores que no leen un código claro sobre fondo oscuro.
 import { h, IC, aviso, abrirDialogo, cerrarDialogo, crearDialogo, segmentado, copiarTexto, escribiendo, notaEstado } from './ui.js';
+import { imprimirHoja } from './imprimir.js';
 import { guardarComo, fechaArchivo } from './almacen.js';
 import { SITIO } from './versiones.js';
 import { codigoQR, trazoQR } from './qr_calc.js';
@@ -63,7 +64,7 @@ export function iniciarCompartir(app) {
   }
 
   /* ---------- la ventana ---------- */
-  let nota, caja, abre, enlace, bCopiar, bAmpliar, bGuarda, dir, sTodo, bGrupos, vGrupos, vUno, pegar, zPegar, sale;
+  let nota, caja, abre, enlace, bCopiar, bAmpliar, bGuarda, dir, sTodo, bGrupos, vGrupos, vUno, pegar, zPegar;
   const decir = (t, tipo = 'ok') => { nota.textContent = t; nota.dataset.tipo = tipo; nota.hidden = !t; };
   function armar() {
     hoja = crearDialogo('compartir', 'Compartir esta vista', 'cmp-caja');
@@ -151,14 +152,7 @@ export function iniciarCompartir(app) {
     cx.fillStyle = '#4A566A'; linea(cx, `Espacio Molecular 3D · ${base.replace(/^https?:\/\/|\/$/g, '')}`, 620, 1732, 1120, 22, 600);
     return c;
   }
-  function imprimir(c) {
-    if (sale) sale.remove();
-    const img = h('img', { alt: '', src: c.toDataURL('image/png') });
-    sale = h('div', { id: 'hojaImprimir' }, img); document.body.append(sale);
-    const fin = () => { window.removeEventListener('afterprint', fin); if (sale) { sale.remove(); sale = null; } };
-    window.addEventListener('afterprint', fin);
-    (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { try { window.print(); } catch (_) { fin(); decir('Aquí no se puede imprimir. Guarde la imagen e imprímala desde la carpeta.', 'alerta'); } });
-  }
+  const imprimir = (c) => imprimirHoja(h('img', { alt: '', src: c.toDataURL('image/png') }), { alFallar: () => decir('Aquí no se puede imprimir. Guarde la imagen e imprímala desde la carpeta.', 'alerta') });
 
   /* ---------- abrir ---------- */
   // con una ventana abierta las teclas llegan aquí: Enter abre lo pegado y la misma Q cierra, salvo que se esté escribiendo

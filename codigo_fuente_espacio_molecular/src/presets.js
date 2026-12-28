@@ -52,6 +52,7 @@ export function iniciarPresets(app) {
   /* ---------- ganchos que usan el ticket, el cierre, la ruta y las secciones ---------- */
   const act = () => (activo() ? reg.preset : null);
   app.presetActivo = act;
+  app.presetNotas = () => { const p = act(); return p ? p.aula.notas || null : null; }; // las lee solo la ficha «Para docentes»
   app.huellaPreset = () => (activo() ? reg.huella : null);
   app.presetTicket = (oa) => {
     const p = act(), l = p && p.preguntas.ticket[oa];
@@ -267,7 +268,7 @@ export function iniciarPresets(app) {
      El editor
      ===================================================================================================== */
   const nuevoBorrador = () => ({ titulo: '', curso: '', consigna: '', autor: '', inicio: '', modoTicket: 'agregar', modoCierre: 'agregar', ticket: {}, cierre: {}, ruta: [],
-    docente: { usar: false, activo: true, ocultas: true }, libre: [], nomen: [] });
+    docente: { usar: false, activo: true, ocultas: true }, libre: [], nomen: [], notas: null });
   const copiaP = (l) => l.map((q) => ({ q: q.q, op: q.op.slice(), ok: q.ok, por: q.por || '' }));
   const mapaP = (o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, copiaP(l)]));
   function aBorrador(p) {
@@ -275,7 +276,7 @@ export function iniciarPresets(app) {
     return { titulo: p.ficha.titulo, curso: p.ficha.curso, consigna: p.ficha.consigna, autor: p.ficha.autor, inicio: p.ficha.inicio ? p.ficha.inicio.join('/') : '',
       modoTicket: p.preguntas.modoTicket, modoCierre: p.preguntas.modoCierre, ticket: mapaP(p.preguntas.ticket), cierre: mapaP(p.preguntas.cierre),
       ruta: p.aula.ruta.map((s) => s.join('/')), docente: { usar: !!dc, activo: dc ? dc.activo : true, ocultas: dc ? dc.respuestasOcultas : true },
-      libre: p.aula.contenido.libre.slice(), nomen: p.aula.contenido.nomenclatura.slice() };
+      libre: p.aula.contenido.libre.slice(), nomen: p.aula.contenido.nomenclatura.slice(), notas: p.aula.notas ? { ...p.aula.notas } : null };
   }
   // del borrador al objeto que lee el validador (el mismo que tiene el archivo .json)
   function aCrudo(b) {
@@ -284,7 +285,7 @@ export function iniciarPresets(app) {
       formato: P.FORMATO, version: P.VERSION_ESQUEMA,
       ficha: { titulo: b.titulo, curso: b.curso, consigna: b.consigna, autor: b.autor, inicio: b.inicio || undefined },
       preguntas: { modoTicket: b.modoTicket, ticket: lleno(b.ticket), modoCierre: b.modoCierre, cierre: lleno(b.cierre) },
-      aula: { ruta: b.ruta, docente: b.docente.usar ? { activo: b.docente.activo, respuestasOcultas: b.docente.ocultas } : undefined, contenido: { libre: b.libre, nomenclatura: b.nomen } },
+      aula: { ruta: b.ruta, docente: b.docente.usar ? { activo: b.docente.activo, respuestasOcultas: b.docente.ocultas } : undefined, contenido: { libre: b.libre, nomenclatura: b.nomen }, notas: b.notas || undefined },
     }));
   }
 
@@ -418,7 +419,15 @@ export function iniciarPresets(app) {
           i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); ok(); } });
           return fila(i, btn('Agregar compuesto', ok));
         } } }));
-    llenar(d.cuerpo, ficha, ticket, cierre, ruta, doc, libre, nomen, estado, lista);
+    // las notas propias van solo si se marcan: el mismo archivo puede llegar a los estudiantes
+    const traia = b.notas || {}, mias = app.paraDocentes.notas(), todas = { ...traia, ...mias }, cuantas = Object.keys(todas).length;
+    const llevar = h('input', { type: 'checkbox', id: 'prNotas', disabled: cuantas ? null : '' }); llevar.checked = !!b.notas;
+    llevar.addEventListener('change', () => { b.notas = llevar.checked ? todas : null; });
+    if (b.notas) b.notas = todas;
+    const notas = bloque('Mis notas de «Para docentes»',
+      h('label', {}, llevar, ` Llevar en este archivo lo que escribí en «Lo vi en mi curso» (${cuantas === 1 ? '1 nota' : `${cuantas} notas`})`),
+      h('p', { class: 'ptxt suave' }, cuantas ? 'Quien reciba el archivo podrá leerlas. No las marque si lo va a entregar a los estudiantes, y no escriba nombres.' : 'Todavía no hay notas. Se escriben en la ficha «Para docentes» de cada sección.'));
+    llenar(d.cuerpo, ficha, ticket, cierre, ruta, doc, libre, nomen, notas, estado, lista);
     llenar(d.pie, 
       btn('Guardar y activar', () => {
         const r = P.validarPreset(aCrudo(borrador), catalogo());

@@ -1,5 +1,5 @@
 // El botón “Clase” (en Más) reúne las herramientas que sirven en cualquier sección: cuaderno de
-// laboratorio, ticket de salida, glosario, clase guardada y modo docente. Ninguna necesita cambiar las secciones una por una.
+// laboratorio, ticket de salida, glosario, ficha para docentes, clase guardada y modo docente. Ninguna necesita cambiar las secciones una por una.
 import { h, ventanita, cerrarVentanitas, cerrarDialogo, interruptor } from './ui.js';
 import { escribir } from './almacen.js';
 import { rotulo } from './plataforma.js';
@@ -38,6 +38,7 @@ export function iniciarClase(app) {
     fila('Cuaderno de laboratorio', 'Notas, imágenes y datos', 'N', () => app.abrirCuaderno(btn)),
     fila('Ticket de salida', 'Dos preguntas para cerrar', 'T', () => app.abrirTicket(btn)),
     fila('Glosario', 'Conceptos y habilidades', 'G', () => app.abrirGlosario(btn)),
+    fila('Para docentes', 'OA, errores frecuentes y clase 5E', 'O', () => app.paraDocentes.abrir(btn)),
     preset, modo, ocultar);
   $('vistaCtl').append(caja);
   ventanita(btn, caja);
@@ -52,7 +53,7 @@ export function iniciarClase(app) {
   return { aplicar: () => docente.aplicar() };
 }
 
-// F4, N, T, G, I, Q y, en modo docente, Re Pág / Av Pág. Devuelve true si la tecla era de la clase.
+// F4, N, T, G, O, I, Q y, en modo docente, Re Pág / Av Pág. Devuelve true si la tecla era de la clase.
 export function atajoClase(app, e) {
   if (!app.ponerDocente) return false;
   if (e.key === 'F4') { if (!e.repeat) app.alternarDocente(); return true; }
@@ -62,6 +63,7 @@ export function atajoClase(app, e) {
   if (k === 'n') { app.abrirCuaderno(); return true; }
   if (k === 't') { app.abrirTicket(); return true; }
   if (k === 'g') { app.abrirGlosario(); return true; }
+  if (k === 'o') { app.paraDocentes.abrir(); return true; }
   if (k === 'i' && app.modoId !== 'inicio') { app.interrogar.alternar(); return true; }
   if (k === 'q' && app.modoId !== 'inicio') { app.compartir.abrir(); return true; }
   return false;
