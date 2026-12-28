@@ -8,6 +8,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { TEMA3D, TEMAS } from '../../src/temas.js';
 import { estiloLetrero, contraste as razon } from '../../src/letreros_color.js';
+import { ELEMENTOS } from '../../src/data/elementos.js';
+import { DISTINGUIBLES, tintaAtomo } from '../../src/paleta_atomos.js';
 
 const css = readFileSync(new URL('../../src/plantilla.html', import.meta.url), 'utf8');
 const vars = (bloque) => Object.fromEntries([...bloque.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
@@ -136,6 +138,26 @@ espera('blanco sobre caja roja: letra roja', rR > rB + 60);
 espera('blanco sobre caja azul: letra azul', aB > aR + 60);
 espera('la letra oscura sigue la tinta de cada paleta', TEMAS.every(({ id }) => tono({ color: '#17202E', fondo: '#FFFFFF', borde: '#D5DBE5' }, id) === TEMA3D[id].tinta));
 espera('el símbolo pintado sobre un átomo no cambia con la paleta', tono({ color: '#17202E', contorno: '#FFFFFF', fijo: true }, 'noche') === '#17202E');
+
+// ---------- símbolos sobre los átomos: los 3 niveles de «Colores de los átomos» en las 6 paletas ----------
+console.log('\nSímbolo sobre el átomo: contraste mínimo de la letra (de siempre, con su contorno; en las otras dos, con la esfera misma)');
+for (const { id } of TEMAS) {
+  const linea = [];
+  for (const nivel of ['siempre', 'distinguibles', 'senas']) {
+    let peor = 99;
+    for (const { s, col } of ELEMENTOS) {
+      casos++;
+      const esfera = nivel === 'siempre' ? col : DISTINGUIBLES[s] || col, n = [1, 3, 5].map((i) => parseInt(esfera.slice(i, i + 2), 16));
+      const clara = (0.299 * n[0] + 0.587 * n[1] + 0.114 * n[2]) / 255 > 0.75;
+      const letra = nivel === 'siempre' ? (clara ? '#17202E' : '#FFFFFF') : tintaAtomo(esfera), contorno = letra === '#FFFFFF' ? '#141C2A' : '#FFFFFF';
+      const visto = estiloLetrero({ color: letra, contorno, fijo: true }, TEMA3D[id]).color; // ningún tema le cambia el color
+      const r = razon(visto, nivel === 'siempre' ? contorno : esfera);
+      peor = Math.min(peor, r); if (r < 4.5) mal(`${id}, ${nivel}: ${s} ${r.toFixed(2)} : 1`);
+    }
+    linea.push(`${nivel} ${peor.toFixed(1)}`);
+  }
+  console.log(`${id.padEnd(11)} ${linea.join('  ')}`);
+}
 
 console.log(`\nbien ${casos - malos} de ${casos} casos`);
 if (malos) { console.log(`${malos} casos mal`); process.exit(1); }

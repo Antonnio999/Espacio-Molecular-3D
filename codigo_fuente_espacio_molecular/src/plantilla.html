@@ -1317,6 +1317,11 @@ img, a { -webkit-user-drag: none; }
 .acc-muestra { border: 1px dashed var(--borde-control); border-radius: var(--r-2); padding: var(--e-3); }
 .acc-fino { font-size: var(--t-2); }
 .acc-fino > summary { min-height: var(--toque); display: flex; align-items: center; gap: var(--e-2); font-weight: 700; color: var(--vivo); cursor: pointer; }
+.acc-atomos { display: flex; flex-wrap: wrap; gap: var(--e-2); margin: var(--e-2) 0; }
+.acc-atomos span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-1); font-weight: 900; box-shadow: inset 0 0 0 1px var(--borde-control); }
+.acc-sub { font-weight: 700; margin-top: var(--e-3); }
+.acc-propuesta { border: 1px solid var(--vivo); background: var(--vivo-suave); border-radius: var(--r-2); padding: var(--e-3); margin-top: var(--e-2); }
+.acc-propuesta .ptxt { margin: 0 0 var(--e-2); }
 .acc-fino > summary::before { content: '›'; transition: transform var(--m-1); }
 .acc-fino[open] > summary::before { transform: rotate(90deg); }
 .acc-fino > :not(summary) { margin-bottom: var(--e-2); }

@@ -2,6 +2,7 @@
 import { ELEMENTOS } from './data/elementos.js';
 import { MOLECULAS, CATEGORIAS_MOL } from './data/moleculas.js';
 import { sup } from './ui.js';
+import { DISTINGUIBLES } from './paleta_atomos.js';
 
 export { ELEMENTOS, MOLECULAS, CATEGORIAS_MOL };
 export const EL = {};
@@ -27,7 +28,11 @@ export const radioVdw = (s) => (EL[s]?.rv || (EL[s]?.rc || 150) * 1.55) / 100;
 export const radioIon = (s) => (EL[s]?.ion ? EL[s].ion[1] / 100 : radioCov(s));
 export const masa = (s) => EL[s]?.m || 0;
 
-export function colorDe(s) { return EL[s]?.col || '#9AA3B2'; }
+// la paleta activa: la de siempre o la distinguible (paleta_atomos.js). La cambia solo cambiarPaleta(), de graficos.js
+let distinguible = false;
+export function usarPaleta(distinguir) { distinguible = !!distinguir; }
+export const paletaDistinguible = () => distinguible;
+export function colorDe(s) { return (distinguible && DISTINGUIBLES[s]) || EL[s]?.col || '#9AA3B2'; }
 
 // Color del texto de la etiqueta según el color de la esfera
 export function tintaSobre(hex) {

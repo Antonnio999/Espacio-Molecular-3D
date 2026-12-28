@@ -3,6 +3,9 @@
 import { h, segmentado, interruptor, boton } from './ui.js';
 import { acceso, ponerAcceso } from './accesibilidad.js';
 import { interruptorCalma } from './calma.js';
+import { APROBADOS, DALTONISMO, tintaAtomo } from './paleta_atomos.js';
+import { ELEMENTOS } from './quimica.js';
+import { verComo, vistaDaltonica, vistaLenta } from './senas_atomos.js';
 import { PERFILES, LIMITES, lecturaDe } from './accesibilidad_calc.js';
 
 const grupo = (titulo, ...hijos) => h('section', { class: 'acc-g', 'aria-label': titulo }, h('p', { class: 'ptxt nm-rotulo' }, titulo), ...hijos);
@@ -54,6 +57,41 @@ function atajos() {
     nota('Letras, números y signos sueltos, como U, H o C. Apáguelos si dicta por voz o si los aprieta sin querer. Las flechas, Esc, F1, F2, Av Pág y Re Pág siguen funcionando.'));
 }
 
+/* ---------- colores de los átomos ---------- */
+const MUESTRA = ['H', 'C', 'N', 'O', 'S', 'Cl', 'Na', 'Fe'];
+let pintarColores = () => {};
+function colores(app) {
+  const deSiempre = Object.fromEntries(ELEMENTOS.map((e) => [e.s, e.col]));
+  const muestra = h('div', { class: 'acc-atomos', role: 'img' });
+  const elige = segmentado([['siempre', 'De siempre'], ['distinguibles', 'Distinguibles'], ['senas', 'Con señas']], acceso().color, (v) => { ponerAcceso({ color: v }); pintar(); });
+  const comoVe = h('p', { class: 'ptxt suave', 'aria-live': 'polite' });
+  const ver = segmentado([['', 'Apagado'], ...Object.entries(DALTONISMO).map(([k, d]) => [k, d.n])], vistaDaltonica(), (v) => { verComo(app, v); pintar(); });
+  ver.setAttribute('aria-label', 'Ver como una persona con daltonismo');
+  function pintar() {
+    const c = acceso().color, d = DALTONISMO[vistaDaltonica()];
+    muestra.replaceChildren(...MUESTRA.map((s) => { const col = c === 'siempre' ? deSiempre[s] : APROBADOS[s]; return h('span', { style: { background: col, color: tintaAtomo(col) } }, c === 'senas' ? s : ''); }));
+    muestra.setAttribute('aria-label', `Colores de ${MUESTRA.join(', ')}`);
+    elige.poner(c); ver.poner(vistaDaltonica());
+    comoVe.textContent = d ? `${d.d} Se apaga al cambiar de sección.${vistaLenta ? ' En este equipo, sin tarjeta de video, puede ir lento.' : ''}` : 'Toda la pantalla se ve como la vería esa persona. Sirve para conversarlo en clase.';
+  }
+  pintarColores = pintar; pintar();
+  return grupo('Colores de los átomos', elige, muestra,
+    nota('“De siempre” son los colores de los libros. “Distinguibles” separa los que se confunden con daltonismo. “Con señas” usa esos mismos y además escribe el símbolo sobre cada átomo.'),
+    h('p', { class: 'ptxt acc-sub' }, 'Ver como lo ve una persona con daltonismo'), ver, comoVe);
+}
+/** Bajo las paletas de la app: con «Colores seguros», ofrece una sola vez que los átomos también se distingan */
+export function propuestaColores(app) {
+  const caja = h('div', { class: 'acc-propuesta', role: 'status' });
+  const responde = (color) => () => { ponerAcceso({ propuesto: true, ...(color ? { color } : {}) }); pintarColores(); pintar(); };
+  function pintar() {
+    const va = app.ajustes.tema === 'daltonismo' && acceso().color === 'siempre' && !acceso().propuesto;
+    caja.hidden = !va;
+    caja.replaceChildren(...(va ? [h('p', { class: 'ptxt' }, '¿Quiere que los átomos también usen colores distinguibles?'), h('div', { class: 'acciones' }, boton('Sí, usarlos', responde('distinguibles')), boton('Ahora no', responde()))] : []));
+  }
+  pintar(); caja.pintar = pintar;
+  return caja;
+}
+
 /* ---------- movimiento ---------- */
 function movimiento(app) {
   return grupo('Movimiento',
@@ -66,5 +104,5 @@ export function ajustesAcceso(app) {
   return h('div', { id: 'ajAcceso', class: 'acc' },
     h('h3', {}, 'Accesibilidad'),
     nota('Para leer, mirar y manejar la app como más le acomode. Se guarda solo en este computador.'),
-    lectura(), movimiento(app), atajos());
+    lectura(), colores(app), movimiento(app), atajos());
 }

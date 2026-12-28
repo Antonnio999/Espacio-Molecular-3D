@@ -179,3 +179,77 @@ PARTES.sistema = async ({ js, c, ir, esperar, bien, recargar, raiz }) => {
   await pedir(false);
   bien(!tardes.includes(-1), `el cambio del sistema llega siempre (${tardes.join(', ')} ms)`);
 };
+
+/* ---------- colores de los átomos, señas y simulador ---------- */
+// colores que muestra la escena, contando los que van por vértice o por pieza, para ver que no queden átomos viejos y nuevos mezclados
+const TONOS = `(()=>{ const s = new Set(), a = __em3d; const hex = (r,g,b) => { const f=(v)=>Math.round(255*(v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055)); return '#'+[r,g,b].map((v)=>f(v).toString(16).padStart(2,'0')).join('').toUpperCase(); };
+  a.scene.traverseVisible((o)=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)) return; const g=o.geometry; if(!(g.type==='SphereGeometry'||g.userData.simbolos)) return; const c=g.attributes.color; if(o.material.vertexColors&&c){ for(let i=0;i<c.count;i+=7) s.add(hex(c.getX(i),c.getY(i),c.getZ(i))); } else if(o.material.color) s.add('#'+o.material.color.getHexString().toUpperCase()); }); return [...s]; })()`;
+PARTES.colores = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, guardado, recargar, captura, medida, sinSolapes, cel, clicEn }) => {
+  const VIEJOS = ['#E5392E', '#3D6FE0', '#35B84A', '#8D58E3', '#F2C12E'], NUEVOS = ['#B10A0A', '#587CF7', '#4FEA9F', '#6F4BB4', '#F7DC22'];
+  const mezcla = async () => { const t = await js(TONOS); return { v: t.filter((x) => VIEJOS.includes(x)), n: t.filter((x) => NUEVOS.includes(x)) }; };
+  await ir('enlace-covalente', 1200);
+  let m = await mezcla(); bien(m.v.length > 0 && !m.n.length, `de fábrica, los colores de siempre (${m.v})`);
+  await ajustes(); await elegir('Colores de los átomos', 'Distinguibles'); await esperar(900);
+  bien(await js(`!!document.querySelector('#ajAcceso .acc-atomos') && document.getElementById('ajustes').open !== false`), 'el cambio se ve al tiro, con Ajustes abierto');
+  await tecla('Escape'); await esperar(300);
+  m = await mezcla(); bien(!m.v.length && m.n.length > 0, `Distinguibles: ningún átomo con el color viejo (${m.n})`);
+  for (const s of ['modelos-leyes', 'materia-estados', 'vida-tierra', 'enlace-redes', 'reacciones-tipos']) { await ir(s, 1300); m = await mezcla(); bien(!m.v.length, `Distinguibles en ${s}: sin colores viejos mezclados (${m.v.join() || 'ninguno'})`); }
+  // señas
+  await ajustes(); await elegir('Colores de los átomos', 'Con señas'); await esperar(300); await js(`document.querySelector('#ajAcceso [aria-label="Colores de los átomos"]').scrollIntoView()`); await esperar(150);
+  await captura(`colores-ajustes_${medida}`); await tecla('Escape');
+  await recargar(); await ir('enlace-redes', 2500);
+  const n = await js('__em3d.senas.cuantos()'); bien((await guardado()).color === 'senas' && n > 0, `Con señas: sigue después de recargar y hay ${n} símbolos a la vista`);
+  await captura(`colores-redes_${medida}`);
+  await ir('materia-estados', 1800); await captura(`colores-agua_${medida}`); const nAgua = await js('__em3d.senas.cuantos()');
+  await ir('enlace-covalente', 1500); const nCov = await js('__em3d.senas.cuantos()'); await captura(`colores-covalente_${medida}`); await sinSolapes('con señas');
+  bien(nCov === 0, `donde el átomo ya tiene su símbolo, no se repite (${nCov}); en el agua van ${nAgua}`);
+  // reposo: con señas también descansa
+  await ajustes(); await elegir('Movimiento', 'Quieto'); await tecla('Escape'); await ir('materia-estados', 1500); await esperar(3000);
+  const f0 = await js('__em3d.renderer.info.render.frame'); await esperar(1200); const f1 = await js('__em3d.renderer.info.render.frame'); bien(f1 - f0 <= 1, `con señas, la app también vuelve a reposo (${f1 - f0} cuadros)`);
+  await ajustes(); await elegir('Movimiento', 'Según el equipo');
+  // simulador
+  await elegir('Colores de los átomos', 'Deuteranopía'); await esperar(300);
+  bien(await js(`document.documentElement.style.filter.includes('fVista') && !!document.querySelector('#filtroVista feColorMatrix')`), 'Ver como… pone el filtro en toda la pantalla'); await tecla('Escape'); await captura(`colores-deutera_${medida}`);
+  await ir('modelos-leyes', 900); bien(await js(`!document.documentElement.style.filter && !document.getElementById('filtroVista')`), 'Ver como… se apaga al cambiar de sección');
+  // la propuesta con «Colores seguros»
+  await js(`localStorage.removeItem('em3d-accesibilidad')`); await recargar(); await ir('enlace-covalente', 900); await ajustes();
+  await js(`[...document.querySelectorAll('#ajustes .tema-b')].find((b)=>b.textContent.includes('Colores seguros')).click()`); await esperar(900);
+  const hay = await js(`!document.querySelector('.acc-propuesta').hidden`); await captura(`colores-propuesta_${medida}`);
+  await js(`[...document.querySelectorAll('.acc-propuesta button')][0].click()`); await esperar(900);
+  bien(hay && (await guardado()).color === 'distinguibles' && (await guardado()).propuesto === true && await js(`document.querySelector('.acc-propuesta').hidden`), 'con «Colores seguros» se ofrece una vez y basta un toque');
+  await js(`[...document.querySelectorAll('#ajustes .tema-b')][0].click()`); await esperar(600); await elegir('Colores de los átomos', 'De siempre'); await esperar(900); await tecla('Escape');
+  m = await mezcla(); bien(m.v.length > 0 && !m.n.length, `al volver, los colores de siempre (${m.v})`);
+};
+
+// vistazo a las señas en otras secciones, y con la paleta «Noche»
+PARTES.vistazo = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, captura, medida, sinSolapes }) => {
+  await ir('enlace-covalente', 900); await ajustes(); await elegir('Colores de los átomos', 'Con señas'); await esperar(300);
+  await js(`[...document.querySelectorAll('#ajustes .tema-b')].find((b)=>b.textContent.includes('Noche')).click()`); await esperar(900); await tecla('Escape');
+  for (const s of (process.env.VER || 'atomo-particulas,tabla-periodica,compuestos-nombres,vida-tierra').split(',')) {
+    await ir(s, 2200); await captura(`senas-${s}_${medida}`); await sinSolapes(`${s} con señas`);
+    bien(true, `${s}: ${await js('__em3d.senas.cuantos()')} símbolos`);
+  }
+};
+
+// barrido: con «Distinguibles», ninguna sección con átomos se queda con un color viejo
+PARTES.barrido = async ({ js, ir, esperar, tecla, bien, ajustes, elegir }) => {
+  const VIEJOS = ['#E5392E', '#3D6FE0', '#35B84A', '#8D58E3', '#F2C12E', '#C0643A', '#C8803C', '#4E9A5A', '#58B368', '#F28C28', '#7A45C9'];
+  await ir('enlace-covalente', 900); await ajustes(); await elegir('Colores de los átomos', 'Con señas'); await esperar(500); await tecla('Escape');
+  const malas = [], cuenta = [], lista = process.env.VER.split(',');
+  for (const s of lista) { await ir(s, 750); const t = (await js(TONOS)).filter((x) => VIEJOS.includes(x)); if (t.length) malas.push(`${s}: ${t}`); cuenta.push(`${s} ${await js('__em3d.senas.cuantos()')}`); }
+  bien(!malas.length, `${lista.length} secciones sin colores viejos ${malas.join(' · ')}`);
+  console.log('  símbolos:', cuenta.join(' · '));
+};
+
+// memoria: cambiar 20 veces de colores y volver no deja nada de más en la tarjeta de video
+PARTES.memoria = async ({ js, ir, esperar, tecla, bien, ajustes, elegir }) => {
+  const mide = () => js(`(()=>{ const m = __em3d.renderer.info.memory; return [m.geometries, m.textures, __em3d.renderer.info.programs.length]; })()`);
+  for (const s of ['enlace-redes', 'vida-cadenas']) {
+    await ir(s, 1500); await ajustes();
+    const vuelta = async () => { await elegir('Colores de los átomos', 'Con señas'); await esperar(260); await elegir('Colores de los átomos', 'De siempre'); await esperar(260); };
+    await vuelta(); await vuelta(); await esperar(700); const a = await mide();
+    for (let i = 0; i < 10; i++) await vuelta();
+    await esperar(700); const b = await mide(); await tecla('Escape');
+    bien(b[0] <= a[0] + 1 && b[1] <= a[1] + 1 && b[2] <= a[2] + 1, `${s}: 20 cambios de colores sin acumular memoria (formas ${a[0]} → ${b[0]}, texturas ${a[1]} → ${b[1]}, programas ${a[2]} → ${b[2]})`);
+  }
+};

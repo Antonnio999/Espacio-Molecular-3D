@@ -5,7 +5,7 @@ import { suave, texturaSuave, vidrio } from './util.js';
 import { PANTALLA } from './cons_comun.js';
 import { taller, cierre, conPartes, cajaDe, v3, dec } from './taller.js';
 import * as THREE from 'three';
-import { colorDe } from '../../quimica.js';
+import { colorDe, paletaDistinguible } from '../../quimica.js';
 import { balanzaDigital, lupa, torno, corcho, cristales } from '../../piezas.js';
 
 const PREGUNTAS = [
@@ -23,6 +23,7 @@ function lavoisier(app, fin) {
     const metal = tl.mat({ color: '#9BA4B0', metalness: 0.75, roughness: 0.3 });
     const oxido = tl.mat({ color: '#F2F0E8', metalness: 0.05, roughness: 0.85 });
     const rojo = tl.mat({ color: colorDe('O'), roughness: 0.35 });
+    metal.userData.elemento = 'Sn'; rojo.userData.elemento = 'O'; // para las señas de Accesibilidad
 
     // balanza
     balanzaDigital(tl, { y: -4.08, ancho: 6, alto: 1.1, hondo: 3.4, plato: 2.1 });
@@ -107,13 +108,13 @@ function lavoisier(app, fin) {
 }
 
 // proporciones en masa del carbonato de cobre, CuCO₃
-const PARTE = [['Cobre', 0.5143, '#C8754A'], ['Carbono', 0.0972, '#3A3F4A'], ['Oxígeno', 0.3885, '#E5484D']];
+const PARTE = [['Cobre', 0.5143, '#C8754A', 'Cu'], ['Carbono', 0.0972, '#3A3F4A', 'C'], ['Oxígeno', 0.3885, '#E5484D', 'O']];
 const MUESTRAS = [{ x: -3.4, m: 10, n: 'De una mina' }, { x: 3.4, m: 25, n: 'Hecho en el laboratorio' }];
 
 function proust(app, fin) {
   return (tl, zona) => {
     const verde = tl.mat({ color: '#2E9E7A', roughness: 0.75, flatShading: true });
-    const mats = PARTE.map(p => tl.mat({ color: p[2], roughness: 0.5 }));
+    const mats = PARTE.map(p => tl.mat({ color: paletaDistinguible() ? colorDe(p[3]) : p[2], roughness: 0.5 }));
     const piezas = MUESTRAS.map((s) => {
       tl.malla(tl.guardar(torno([[0, -0.1], [1.2, -0.1], [2.02, 0.02], [2.2, 0.16], [2.24, 0.17], [2.18, 0.2], [1.98, 0.08], [1.1, 0], [0, 0]])), tl.mat({ color: '#D9DDE4', roughness: 0.4 }), s.x, -3.1, 0);
       const polvo = new THREE.Group(); tl.raiz.add(polvo); polvo.position.set(s.x, -3, 0);

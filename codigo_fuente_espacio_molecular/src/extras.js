@@ -4,7 +4,7 @@ import { MAC, rotulo } from './plataforma.js';
 import { dosDedos } from './gestos.js';
 import { leer, escribir, borrar, guardarComo, fechaArchivo } from './almacen.js';
 import { ajustesTeclas } from './controles.js';
-import { ajustesAcceso } from './ajustes_acceso.js';
+import { ajustesAcceso, propuestaColores } from './ajustes_acceso.js';
 import { acceso } from './accesibilidad.js';
 import { TEMAS } from './temas.js';
 import { ponerTema3D, tema3D } from './graficos.js';
@@ -244,10 +244,11 @@ export function abrirAjustes(app, origen) {
   caja.innerHTML = '';
   const a = app.ajustes;
   const cambiar = (k, v) => { a[k] = v; guardarAjustes(app); aplicarAjustes(app); };
+  const propuesta = propuestaColores(app);
   caja.append(
     h('h3', {}, 'Paleta de colores'),
     h('p', { class: 'ptxt suave' }, 'Elija la que mejor se vea en su sala. Cambia el fondo, los paneles, las letras y las etiquetas del espacio 3D.'),
-    selectorTemas(app, false),
+    selectorTemas(app, false, () => propuesta.pintar()), propuesta,
     ajustesAcceso(app),
     h('h3', {}, 'Calidad gráfica'),
     segmentado([['auto', 'Automática'], ['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']], a.calidad, (v) => cambiar('calidad', v)),

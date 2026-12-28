@@ -35,6 +35,7 @@ function construir3D(app) {
   est.nuc = new THREE.Group();
   pts.forEach((v, i) => {
     const m = new THREE.Mesh(GEO.esfera, matColor(tipos[i] === 'p' ? '#E5484D' : '#9AA3B2'));
+    if (tipos[i] === 'p') m.userData.sena = '+'; // con las señas de Accesibilidad no depende solo del color
     m.scale.setScalar(r); m.position.copy(v); est.nuc.add(m);
   });
   g.add(est.nuc);

@@ -149,10 +149,14 @@ export function crearLotes(app, origen) {
       app.scene.remove(destino);
     },
   };
-  activos.add(yo);
-  // three.js llama a esto con las posiciones ya al día y antes de armar la lista de lo que va a dibujar
-  app.scene.onBeforeRender = (renderer, scene, camera) => { for (const l of activos) l.sincronizar(renderer, camera); };
+  enCadaCuadro(app, yo);
   return yo;
+}
+// three.js llama a esto con las posiciones ya al día y antes de armar la lista de lo que va a dibujar. Devuelve cómo dejar de hacerlo
+export function enCadaCuadro(app, x) {
+  activos.add(x);
+  app.scene.onBeforeRender = (renderer, scene, camera) => { for (const l of activos) l.sincronizar(renderer, camera); };
+  return () => { activos.delete(x); };
 }
 
 // antes de preparar los programas de dibujo de una sección: que sus InstancedMesh ya existan

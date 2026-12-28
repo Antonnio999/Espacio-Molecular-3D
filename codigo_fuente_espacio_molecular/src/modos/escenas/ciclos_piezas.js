@@ -184,6 +184,7 @@ export function companeros(guardar, k, escala, s = 'C', letras = false) {
   // todo en una sola pieza: la glucosa son 24 átomos y sus enlaces
   const m = new THREE.Mesh(guardar(enUna(modelo, at.length > 8)), matAtomos(guardar)); // las grandes llevan átomos chicos: con menos caras se ven igual, y de cerca se afinan solas
   m.userData.alto = Math.max(0.42, ...at.map((_, i) => modelo.children[i].position.y + modelo.children[i].scale.y - c.position.y));
+  m.userData.conSimbolo = letras;
   if (letras) modelo.children.filter((o) => o !== c && o.geometry === GEO.esfera).forEach((e) => { const a = new THREE.Object3D(); a.position.copy(e.position).sub(c.position); a.scale.copy(e.scale); a.add(...e.children); m.add(a); });
   return m;
 }

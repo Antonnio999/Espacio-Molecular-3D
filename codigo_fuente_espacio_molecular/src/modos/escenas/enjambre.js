@@ -17,16 +17,17 @@ export const ESFERA_MINI = new THREE.SphereGeometry(1, 10, 7);
 /** Junta en una sola forma las piezas de un modelo chico (una molécula), con el color de cada material. sencilla: con menos caras */
 export function enUna(modelo, sencilla = false, esfera = CHICA.esfera) {
   const bola = sencilla ? esfera : GEO.esferaB, piezas = []; modelo.updateMatrixWorld(true);
-  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ g: o.geometry, M: o.matrixWorld.clone(), tono: `#${o.material.color.getHexString()}` }); });
+  modelo.traverse((o) => { if (o.isMesh && o.visible) piezas.push({ g: o.geometry, M: o.matrixWorld.clone(), tono: `#${o.material.color.getHexString()}`, s: o.material.userData.elemento || null }); });
   const armar = (esf, cil) => unir(piezas.map(({ g, M, tono }) => ({ geo: (g === GEO.esfera ? esf : cil && g === GEO.cil ? cil : g).clone().applyMatrix4(M), tono })));
   const una = armar(bola, sencilla && CHICA.cil), esferas = piezas.filter((p) => p.g === GEO.esfera);
   if (!esferas.length) return una;
   // dónde queda cada átomo y su radio: para que no se atraviesen (choques3d.js) y para las pruebas
   una.userData.bolas = esferas.map((p) => { const e = p.M.elements; return [e[12], e[13], e[14], p.M.getMaxScaleOnAxis()]; });
+  una.userData.simbolos = esferas.map((p) => p.s); // de qué elemento es cada una: para las señas (senas_atomos.js)
   // de cerca se rehace con más caras (finas.js)
   return conReceta(una, { lados: bola.parameters.widthSegments, radio: Math.max(...esferas.map((p) => p.M.getMaxScaleOnAxis())), esferas: esferas.length, hacer(n) {
     const e = new THREE.SphereGeometry(1, n, Math.round(n * 0.7)), c = new THREE.CylinderGeometry(1, 1, 1, Math.max(12, Math.round(n * 0.6)), 1, true), g = armar(e, c);
-    e.dispose(); c.dispose(); return g;
+    e.dispose(); c.dispose(); Object.assign(g.userData, una.userData); return g;
   } });
 }
 // el acabado de los átomos, para una forma que ya trae sus colores
@@ -52,5 +53,6 @@ export function moleculas(tl, clave, n, escala, conSimbolos = true, sencilla = f
     tl.raiz.add(g); return g;
   });
   const cuerpo = copias(tl.guardar, enUna(modelo, sencilla), matAtomos(tl.guardar), n, tl.raiz);
+  cuerpo.malla.userData.conSimbolo = conSimbolos;
   return { lista, seguir: () => cuerpo.seguir(lista) };
 }

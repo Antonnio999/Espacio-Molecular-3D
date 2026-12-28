@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
 import { GEO, matColor, matElemento, cambiarTexto } from '../../graficos.js';
+import { paletaDistinguible } from '../../quimica.js';
 import { LIVIANO } from '../../dispositivo.js';
 import { enUna, copias, matAtomos } from './enjambre.js';
 import { texto, lista, letrero, encuadrar, encuadrarVisible, cajaVisible, rnd } from '../comun.js';
@@ -106,7 +107,7 @@ export function escenaLitio(app, grupo) {
   const { cel, cristal, cargador } = aparatoBateria(K, gB, camino); des.push(cristal); // cómo se ven (litio_aparatos.js)
   const carcasa = new THREE.Mesh(new THREE.BoxGeometry(9.88, 4.88, 2.4), mat({ color: '#CFE3F5', transparent: true, opacity: 0.22, depthWrite: false })); des.push(carcasa.geometry); gB.add(carcasa); // electrolito
   // átomos de oxígeno del óxido metálico
-  const oxigenos = new THREE.InstancedMesh(GEO.esferaB, matColor('#E5484D'), 30); gB.add(oxigenos);
+  const oxigenos = new THREE.InstancedMesh(GEO.esferaB, paletaDistinguible() ? matElemento('O') : matColor('#E5484D'), 30); gB.add(oxigenos);
   for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) oxigenos.setMatrixAt(i * 5 + j, new THREE.Matrix4().makeScale(0.09, 0.09, 0.09).setPosition(2.5 + j * 0.4, -1.92 + i * 0.8, 0.9));
   const sep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 4.6, 2.3), mat({ color: '#FFFFFF', transparent: true, opacity: 0.6 })); des.push(sep.geometry); gB.add(sep);
   const etSep = letrero('Separador', 0.38, { color: '#5B667A' }); etSep.position.set(0, -2.9, 1.3); gB.add(etSep);

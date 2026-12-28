@@ -1,6 +1,7 @@
 // Recursos gráficos compartidos: geometrías, materiales y textos en 3D
 import * as THREE from 'three';
-import { colorDe, tintaSobre } from './quimica.js';
+import { colorDe, tintaSobre, usarPaleta, paletaDistinguible } from './quimica.js';
+import { tintaAtomo } from './paleta_atomos.js';
 import { LIVIANO as MOVIL, MODESTO } from './dispositivo.js';
 import { TEMA3D } from './temas.js';
 import { estiloLetrero, brillo } from './letreros_color.js';
@@ -48,9 +49,15 @@ const cacheMat = new Map();
 export function matElemento(s) {
   if (!cacheMat.has(s)) {
     cacheMat.set(s, deAtomo(new THREE.MeshStandardMaterial({ color: new THREE.Color(colorDe(s)), roughness: 0.32, metalness: 0.02, envMapIntensity: 0.9 })));
-    comunes.add(cacheMat.get(s));
+    comunes.add(cacheMat.get(s)); cacheMat.get(s).userData.elemento = s; // para las señas (senas_atomos.js)
   }
   return cacheMat.get(s);
+}
+// El único lugar donde cambian los colores de los átomos. Los materiales ya hechos se repintan, no se rehacen: así no quedan átomos viejos y
+// nuevos mezclados ni memoria sin soltar. Quien llama rehace la sección, porque ahí hay etiquetas y formas con el color ya puesto
+export function cambiarPaleta(modo) {
+  usarPaleta(modo !== 'siempre');
+  cacheMat.forEach((m, s) => m.color.set(colorDe(s)));
 }
 const cacheColor = new Map();
 export function matColor(hex, extra = {}) {
@@ -163,6 +170,7 @@ export function cambiarTexto(s, texto, opt = {}) {
 }
 // símbolo pintado sobre un átomo: blanco con borde oscuro, y al revés en los átomos muy claros (como el hidrógeno)
 export function estiloSimbolo(color) {
+  if (paletaDistinguible()) { const t = tintaAtomo(color); return { color: t, contorno: t === '#FFFFFF' ? 'rgba(20,28,42,0.82)' : 'rgba(255,255,255,0.92)', tam: 72, padding: 10, fijo: true }; }
   return brillo(color) > 0.75
     ? { color: '#17202E', contorno: 'rgba(255,255,255,0.92)', tam: 72, padding: 10, fijo: true }
     : { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.82)', tam: 72, padding: 10, fijo: true };

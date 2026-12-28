@@ -141,6 +141,7 @@ export function nucleoInst(Z, N, r = 0.22) {
   // repartir protones y neutrones de forma pareja
   const esP = (i) => Math.floor((i + 1) * Z / tot) > Math.floor(i * Z / tot);
   const ip = new THREE.InstancedMesh(GEO.esfera, matColor('#E5484D'), Math.max(1, Z));
+  ip.userData.sena = '+'; // con las señas de Accesibilidad, el protón no se distingue solo por el rojo
   const iN = new THREE.InstancedMesh(GEO.esfera, matColor('#9AA3B2'), Math.max(1, N));
   let a = 0, b = 0;
   pts.forEach((v, i) => {

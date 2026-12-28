@@ -21,6 +21,7 @@ function pintar() {
   });
   if (raizBar) raizBar.querySelector('.hb-ayuda').textContent = `${nombreTecla(teclas(app).barra)} oculta`;
 }
+export function repintarHotbar() { pintar(); } // cambió la paleta de los átomos
 export function marcar(i) { marcada = i; pintar(); }
 
 export function iniciarHotbar(a) {

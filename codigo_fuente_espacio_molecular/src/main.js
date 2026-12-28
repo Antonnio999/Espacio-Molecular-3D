@@ -31,6 +31,7 @@ import { rotularAtajos } from './atajos.js';
 import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
+import { iniciarSenas } from './senas_atomos.js';
 import { nivelMovimiento } from './accesibilidad.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
@@ -982,6 +983,7 @@ function inicio() {
   marcarSueltas();
   iniciarLectura(app);
   iniciarCalma(app);
+  iniciarSenas(app);
   if (app.ajustes.piso) app.ponerPiso(true);
   if (SIN_TARJETA && id !== 'inicio') setTimeout(() => aviso('La app se está dibujando sin la tarjeta de video y por eso va lenta. En Más → Ajustes están los pasos para arreglarlo.', 'alerta', 9000), 2500);
   irModo(id, sub);
