@@ -194,8 +194,9 @@ export async function correr(h) {
   await ir('enlace-formacion', 1500);
   const nat = () => js(`__em3d.extra.formacion.atomos().length`);
   comprobar(await nat() === 2, `parte con el H y el Cl de ejemplo (${await nat()})`);
-  await js(`[...document.querySelectorAll('.fe-mas .chip')].find(b => b.textContent === 'H₂O').click()`); await esperar(500);
-  await js(`[...document.querySelectorAll('.fe-mas .chip')].find(b => b.textContent === 'CH₄').click()`); await esperar(500);
+  // desde la 1.4.1 los ejemplos se eligen en el carrusel de la barra
+  await js(`(__em3d.carrusel.elegir('H₂O'), 1)`); await esperar(500);
+  await js(`(__em3d.carrusel.elegir('CH₄'), 1)`); await esperar(500);
   comprobar(await nat() === 5, `ejemplo CH₄: 5 átomos (${await nat()})`);
   await tecla('z', { mod: MOD.meta });
   comprobar(await nat() === 3, `⌘Z: vuelve el H₂O, 3 átomos (${await nat()})`);
@@ -280,6 +281,7 @@ export async function correr(h) {
   await ir('libre', 1500);
   await tecla('Escape');
   await esperar(300);
+  await js(`document.getElementById('ajt-movimiento').click()`); await esperar(200); // ahí está «Dos dedos en el trackpad»
   const ajTxt = await texto('#ajustes');
   comprobar(/Dos dedos en el trackpad/i.test(ajTxt) && /Orbitar/i.test(ajTxt) && /Hacer zoom/i.test(ajTxt), 'Ajustes tiene «Dos dedos en el trackpad: Orbitar / Hacer zoom»');
   comprobar(await js(`[...document.querySelectorAll('#ajustes .segb')].find(b => b.textContent.startsWith('Orbitar'))?.getAttribute('aria-pressed')`) === 'true', 'en Mac, “Orbitar” viene elegido');

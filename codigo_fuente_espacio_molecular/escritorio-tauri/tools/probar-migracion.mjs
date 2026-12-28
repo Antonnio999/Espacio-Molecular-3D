@@ -195,8 +195,8 @@ async function via(nombre, viejo, nuevo) {
   await js(`__em3d.calma(true)`); await esperar(200); const mudo = await son(), quieto = await js(`document.documentElement.dataset.mov`); await js(`__em3d.calma(false)`); await esperar(200);
   ver(mudo === 'false' && quieto === '0' && await son() === 'true' && await js(`document.documentElement.dataset.mov`) === '2', '«Necesito calma» deja todo quieto y en silencio, y al salir vuelve el sonido que tenía');
   await js(`document.getElementById('btnAjustes').click()`); await esperar(300);
-  ver(await js(`document.querySelector('#ajustes .tema-b[aria-pressed="true"] b').textContent`) === 'Pizarra' && await js(`!!document.getElementById('ajAcceso')`), 'Ajustes muestra la paleta de antes y la parte nueva de Accesibilidad');
-  await tocar('#ajAcceso [data-perfil="comoda"]'); await tocar('#ajAcceso [aria-label="Colores de los átomos"] .segb', 'Distinguibles'); await cerrarTodo();
+  ver(await js(`document.querySelector('#ajustes .tema-b[aria-pressed="true"] b').textContent`) === 'Pizarra' && await js(`!!document.querySelector('#ajustesCuerpo [data-perfil]')`), 'Ajustes muestra la paleta de antes y la parte nueva de Accesibilidad');
+  await tocar('#ajustesCuerpo [data-perfil="comoda"]'); await tocar('#ajustesCuerpo [aria-label="Colores de los átomos"] .segb', 'Distinguibles'); await cerrarTodo();
   await c.captura(path.join(SALIDA, `${nombre}-3-en-uso.png`));
 
   /* al volver a abrirla: lo nuevo quedó en su propia clave y lo de antes no se movió */

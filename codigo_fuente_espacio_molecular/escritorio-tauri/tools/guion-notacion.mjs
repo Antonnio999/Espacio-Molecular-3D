@@ -78,6 +78,7 @@ export async function correr(h) {
     await clic('#btnAjustes', '', { pausa: 500 });
     comprobar(await js(`!!document.querySelector('#ajustesCuerpo .segb[data-v="inverso"]')`), 'Ajustes tiene el grupo «Notación de los cálculos» con sus opciones');
     comprobar(await js(`[...document.querySelectorAll('#ajustesCuerpo h3')].some((e) => e.textContent === 'Notación de los cálculos')`), 'título del grupo «Notación de los cálculos»');
+    await clic('.aj-t', 'Clase', { pausa: 200 }); // la notación está en esa categoría
     comprobar((await cuantosBloques()) >= 1, 'el ejemplo de Ajustes es un bloque de notación');
     await escape();
   }

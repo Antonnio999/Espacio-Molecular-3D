@@ -105,7 +105,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   await esperar(1500);
   comprobar(await dibujados(1000) === 0, 'sin agitar vuelve al reposo');
   // ajustes en reposo
-  await js(`document.getElementById('btnAjustes').click()`);
+  await js(`(document.getElementById('btnAjustes').click(), document.getElementById('ajt-movimiento')?.click())`); // el rendimiento está en «Movimiento y 3D»
   await hasta(async () => /en reposo/.test(await texto('#ajustes .rend')));
   comprobar(/en reposo/.test(await texto('#ajustes .rend')), `Ajustes → ${(await texto('#ajustes .rend')).slice(0, 90)}`);
   await captura('fase3-ajustes-reposo');

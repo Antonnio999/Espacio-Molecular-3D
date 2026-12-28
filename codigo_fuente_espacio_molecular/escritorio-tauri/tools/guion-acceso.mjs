@@ -38,7 +38,7 @@ function utiles(h, medida) {
     raiz: () => js(`({ ...document.documentElement.dataset })`),
     ajustes: async () => { await js(`document.activeElement && document.activeElement.blur()`); if (await js(`document.getElementById('ajustes').hidden`)) await tecla('Escape'); await esperar(250); },
     // elegir en un grupo de Accesibilidad
-    elegir: async (grupo, texto) => clic(`#ajAcceso [aria-label="${grupo}"] :is(button, summary)`, texto, { pausa: 350 }),
+    elegir: async (grupo, texto) => clic(`#ajustesCuerpo [aria-label="${grupo}"] :is(button, summary)`, texto, { pausa: 350 }),
     sinSolapes: async (que) => { const s = await solapes(); comprobar(!s.length, `${medida}: ${que}, nada encimado${s.length ? `: ${s.join(' · ')}` : ''}`); },
     // la cámara, para saber si algo la movió
     camara: () => js(`(()=>{const a=__em3d,p=a.camera.position,t=a.controls.target;return { p:[p.x,p.y,p.z], t:[t.x,t.y,t.z], d:p.distanceTo(t), az:a.controls.getAzimuthalAngle()*180/Math.PI, po:a.controls.getPolarAngle()*180/Math.PI };})()`),
@@ -136,7 +136,7 @@ PARTES.calma = async ({ js, c, ir, esperar, tecla, bien, ajustes, elegir, guarda
   const quietud = async (ms = 1000) => { const a = await js(HUELLA), n = await js('__em3d.renderer.info.render.frame'); await esperar(ms); return { igual: a === await js(HUELLA), cuadros: await js('__em3d.renderer.info.render.frame') - n }; };
   await ir('materia-estados', 1200);
   bien(!(await quietud(500)).igual, 'de fábrica, las partículas del agua se mueven');
-  await ajustes(); await elegir('Movimiento', 'Quieto'); await js(`document.querySelector('#ajAcceso [aria-label="Movimiento"]').scrollIntoView()`); await esperar(150); await captura(`calma-ajustes_${medida}`); await tecla('Escape');
+  await ajustes(); await elegir('Movimiento', 'Quieto'); await js(`document.querySelector('#ajustesCuerpo [aria-label="Movimiento"]').scrollIntoView()`); await esperar(150); await captura(`calma-ajustes_${medida}`); await tecla('Escape');
   await recargar(); await ir('materia-estados', 1200); await esperar(1700);
   bien((await guardado()).mov === 'quieto' && (await raiz()).mov === '0', 'Quieto sigue después de recargar');
   const q = await quietud(1500); bien(q.igual && q.cuadros <= 1, `Quieto: sin tocar nada no se mueve ni se dibuja (${q.cuadros} cuadros en 1,5 s)`);
@@ -202,12 +202,12 @@ PARTES.colores = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, guardad
   await ir('enlace-covalente', 1200);
   let m = await mezcla(); bien(m.v.length > 0 && !m.n.length, `de fábrica, los colores de siempre (${m.v})`);
   await ajustes(); await elegir('Colores de los átomos', 'Distinguibles'); await esperar(900);
-  bien(await js(`!!document.querySelector('#ajAcceso .acc-atomos') && document.getElementById('ajustes').open !== false`), 'el cambio se ve al tiro, con Ajustes abierto');
+  bien(await js(`!!document.querySelector('#ajustesCuerpo .acc-atomos') && document.getElementById('ajustes').open !== false`), 'el cambio se ve al tiro, con Ajustes abierto');
   await tecla('Escape'); await esperar(300);
   m = await mezcla(); bien(!m.v.length && m.n.length > 0, `Distinguibles: ningún átomo con el color viejo (${m.n})`);
   for (const s of ['modelos-leyes', 'materia-estados', 'vida-tierra', 'enlace-redes', 'reacciones-tipos']) { await ir(s, 1300); m = await mezcla(); bien(!m.v.length, `Distinguibles en ${s}: sin colores viejos mezclados (${m.v.join() || 'ninguno'})`); }
   // señas
-  await ajustes(); await elegir('Colores de los átomos', 'Con señas'); await esperar(300); await js(`document.querySelector('#ajAcceso [aria-label="Colores de los átomos"]').scrollIntoView()`); await esperar(150);
+  await ajustes(); await elegir('Colores de los átomos', 'Con señas'); await esperar(300); await js(`document.querySelector('#ajustesCuerpo [aria-label="Colores de los átomos"]').scrollIntoView()`); await esperar(150);
   await captura(`colores-ajustes_${medida}`); await tecla('Escape');
   await recargar(); await ir('enlace-redes', 2500);
   const n = await js('__em3d.senas.cuantos()'); bien((await guardado()).color === 'senas' && n > 0, `Con señas: sigue después de recargar y hay ${n} símbolos a la vista`);

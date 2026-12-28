@@ -82,6 +82,7 @@ const BUSQUEDAS = [
   // como se dice en la casa, y preguntas
   ['sal de mar', mo('nacl')], ['sal de mesa', mo('nacl')], ['bencina', s('cotidianas-combustion')], ['pila', s('generacion-pila')], ['vinagre', mo('acetico')], ['agua oxigenada', 'ejemplo:nomenclatura-casa:H2O2'], ['panel solar', s('generacion-panel')], ['cuenta de la luz', s('circuitos-casa')], ['por qué flota el hielo', s('fuerzas-puentes')], ['¿por que se oxida el hierro?', s('cotidianas-oxidacion')], ['de qué está hecho el aire', s('entorno-aire')], ['mar de electrones', 'ejemplo:enlace-formacion:Metal'], ['budin de pasas', s('modelos-thomson')], ['fuegos artificiales', 'escena:experimentos-llama:5'], ['calentamiento global', s('cotidianas-atmosfera')], ['tungsteno', el('W')], ['cal viva', 'ejemplo:nomenclatura-casa:CaO'],
   // ajustes
+  ['tecla de la casa', 'Tecla del botón Inicio'], ['cuadros por segundo', 'Cuadros por segundo'], ['borrar datos', 'Datos guardados en este computador'], ['wasd', 'Teclas para moverse y barra rápida'], ['notacion', 'Notación de los cálculos'], ['regla de lectura', 'Cómo quiero leer'], ['simulador de daltonismo', 'Colores de los átomos'], ['licencia', 'Versión y aviso de uso'],
   ['modo noche', 'Colores: Noche'], ['modo oscuro', 'Colores: Noche'], ['letra grande', 'Letra grande'], ['sin sonido', 'Apagar el sonido'], ['modo docente', 'Modo docente'], ['ajustes', 'Ajustes'], ['glosario', 'Glosario'], ['pantalla completa', 'Pantalla completa'], ['calma', 'Necesito calma'],
 ];
 const es = (e, x) => e && (e.id === x || e.t === x);

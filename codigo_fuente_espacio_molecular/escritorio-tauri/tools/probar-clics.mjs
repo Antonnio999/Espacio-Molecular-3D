@@ -63,8 +63,10 @@ async function punto(selector, texto = '', n = 0) {
   return js(`(()=>{
     if (!window.__clics) { window.__clics = []; addEventListener('click', (e) => { const m = e.target.closest && e.target.closest('[data-prueba]'); if (m) window.__clics.push(m.dataset.prueba); }, true); }
     const nombre = (e) => (e.textContent || '').replace(/\\s+/g, ' ').trim();
-    const L = [...document.querySelectorAll(${Q(selector)})].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
     const q = ${Q(texto)};
+    // en Ajustes se ve una categoría a la vez: si lo que se busca está en otra, primero se elige su pestaña
+    if (document.querySelector('#ajustes:not([hidden])')) { const T = [...document.querySelectorAll(${Q(selector)})].filter((e) => e.closest('.aj-grupo') && (!q || nombre(e).includes(q) || e.getAttribute('aria-label') === q)), a = T.find((e) => nombre(e) === q) || T[0]; if (a && a.closest('.aj-grupo').hidden) document.querySelector('.aj-t[aria-controls="' + a.closest('.aj-grupo').id + '"]').click(); }
+    const L = [...document.querySelectorAll(${Q(selector)})].filter(e => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
     let c = L;
     if (q) { c = L.filter(e => nombre(e) === q || e.getAttribute('aria-label') === q); if (!c.length) c = L.filter(e => nombre(e).includes(q)); }
     const e = c[${n}];

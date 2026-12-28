@@ -58,7 +58,7 @@ export async function correr(h) {
   comprobar(await visible('#btnMas'), 'el botón «Más», donde está «Clase», está a la vista');
   await sinSolapes('sección con el botón «Clase»');
   await clic('#btnClase');
-  comprobar((await cuantos('#claseCaja .cl-op')) === 5 && await visible('#claseCaja'), '«Clase» abre sus 5 herramientas (cuaderno, ticket, glosario, clase guardada y modo docente)');
+  comprobar((await cuantos('#claseCaja .cl-op')) === 7 && await visible('#claseCaja'), '«Clase» abre sus 7 herramientas (cuaderno, ticket, glosario, para docentes, secuencia, clase guardada y modo docente)');
   comprobar(await dentro('#claseCaja'), 'la ventanita de «Clase» cabe en la pantalla');
   await foto('01-clase');
   await cerrar();
