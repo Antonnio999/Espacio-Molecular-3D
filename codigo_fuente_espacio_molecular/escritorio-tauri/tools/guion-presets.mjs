@@ -76,7 +76,7 @@ export async function correr(h) {
   comprobar((await guardado('preset')) === null, 'nada guardado de presets');
   await clic('#btnClase');
   const filas = await js(`[...document.querySelectorAll('#claseCaja .cl-op b')].map(b => b.textContent)`);
-  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Para docentes|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
+  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Para docentes|Secuencia de clase|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
   comprobar((await js(`[...document.querySelectorAll('#claseCaja .cl-op')].find((b) => b.textContent.startsWith('Clase guardada')).querySelector('kbd')`)) === null, 'la fila de la clase guardada no tiene tecla propia');
   await clic('#claseCaja .cl-op', 'Clase guardada');
   comprobar(await visible('#preset'), 'el diálogo de clases guardadas se abre desde el menú Clase');

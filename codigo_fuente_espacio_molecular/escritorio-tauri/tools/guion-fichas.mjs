@@ -144,7 +144,7 @@ PARTES.acciones = async ({ js, ir, bien, abre, abierta, seccion, esperar, todoAb
   bien(!mal.length, `en la sala, los ${n} botones llevan a su momento${mal.length ? `: ${mal.join(' · ')}` : ''}`);
   // «Dar esta clase»
   await ir('reacciones'); await abre(); await todoAbierto(); await toca('.fd-dar .btn.primario', 0, 1200);
-  const d = await js(`({ d: !!__em3d.ajustes.docente, oa: __em3d.clase.actual().id, i: __em3d.momentos.estado().i })`); bien(d.d && await seccion() === 'reacciones' && d.oa === FICHAS.reacciones.oa && !(await abierta()), `«Dar esta clase» entra al Modo docente en la misma sección (${Q(d)})`); await docente(false);
+  const d = await js(`({ d: !!__em3d.ajustes.docente, id: __em3d.clase.actual().id, n: (__em3d.clase.actual().paradas || []).length, s: __em3d.secuencia.estado() })`); bien(d.d && await seccion() === 'reacciones' && d.id === 'ficha' && d.n === 5 && d.s.i === 0 && d.s.anda && !(await abierta()), `«Dar esta clase» entra al Modo docente con los cinco pasos de la ficha y el reloj andando (${Q(d)})`); await docente(false);
   bien(errores.length === antes, `sin errores de consola${errores.length > antes ? `: ${errores.slice(antes).join(' | ')}` : ''}`);
 };
 
