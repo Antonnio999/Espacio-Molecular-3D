@@ -191,8 +191,11 @@ export function alFrente(s, holgura = 1.06) {
     if (!p) return;
     _c.setFromMatrixPosition(p.matrixWorld);
     _d.setFromMatrixPosition(cam.matrixWorld).sub(_c);
-    const lejos = _d.length(), r = p.getWorldScale(_e).x, k = achicaSimbolo(lejos, r, holgura);
-    _c.addScaledVector(_d, r * holgura / lejos);
+    const lejos = _d.length(), r = p.getWorldScale(_e).x, z = cam.matrixWorld.elements;
+    // el letrero es un plano paralelo a la pantalla: lejos del centro de la vista, la esfera lo atravesaría y le mordería un borde. Avanza por la
+    // misma línea hacia la cámara hasta quedar entero por delante, y se achica lo justo para verse del mismo porte y en el mismo lugar
+    const recto = Math.max(0.4, (_d.x * z[8] + _d.y * z[9] + _d.z * z[10]) / lejos), base = r * holgura, avance = Math.min(base / recto, lejos * 0.8), k = achicaSimbolo(lejos, r, holgura) * Math.min(1, (lejos - avance) / Math.max(1e-6, lejos - base));
+    _c.addScaledVector(_d, avance / lejos);
     s.matrixWorld.setPosition(_c);
     if (k < 1) { const e = s.matrixWorld.elements; for (let i = 0; i < 8; i++) e[i] *= k; } // de muy cerca no crece más que su esfera
   };
