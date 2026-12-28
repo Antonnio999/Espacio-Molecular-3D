@@ -19,6 +19,7 @@ export function iniciarInterrogar(app) {
   const $ = (id) => document.getElementById(id), raiz = app.raiz, lienzo = app.renderer.domElement;
   const fichas = crearFichas(), tapado = crearTapado(raiz, { fuera: FUERA, control: CONTROL });
   let activo = false, que = 'todo', elegido = null, completo = false, escena = '', clave = '', falta = 0, ultima = 0;
+  const titulo = $('modoTitulo'), medidor = document.createElement('canvas').getContext('2d');
   const cubiertos = new Map(); // objeto 3D → su capa de siempre
   const botones = new Map();   // «número:copia» → { el, … }
   const tapaDe = new Map();    // texto → { si, queda } (con lo que se está tapando ahora)
@@ -112,6 +113,9 @@ export function iniciarInterrogar(app) {
     if (k === clave) return;
     clave = k;
     if (completo) tapado.terminar(); else tapado.empezar(prepararSecretos({ fichas: l, otros, que }));
+    // con su nombre tapado, el título cerrado se angosta y la cámara elegiría otro hueco: se le guarda el ancho de verdad
+    const c = getComputedStyle(titulo); medidor.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+    titulo.style.setProperty('--itr-ancho', `${Math.ceil(medidor.measureText(textoReal(titulo)).width)}px`);
     if (app.ganchos.tapar) app.ganchos.tapar({ activo: !completo, que, ve: (n) => completo || (fichas.ficha(n) || {}).estado === 'visible', conoce: conocidos(l) });
     pintarBarra();
   }

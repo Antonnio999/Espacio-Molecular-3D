@@ -106,7 +106,11 @@ PARTES.secciones = async ({ js, ir, esperar, comprobar, solapes, log, fugas, med
     const out = [...new Set([...f.out, ...g.out])];
     comprobar(!out.length, `${medida} ${s}: ${f.de} fichas (${f.que}), ${f.botones} a la vista, ${r.ms.toFixed(0)} ms${out.length ? ` · SE ESCAPA ${out.length}: ${out.slice(0, 6).join(' | ')}` : ''}`);
     if (r.ms > 150) log(`  lento: ${r.ms.toFixed(0)} ms`);
-    if (r.mueve > 0.05) log(`  la cámara se movió ${r.mueve.toFixed(2)}`);
+    // encender no mueve la cámara. Si se movió, se repite con la escena ya quieta: puede que recién viniera llegando
+    if (r.mueve > 0.05) {
+      const otra = await js(`(async () => { const a = __em3d, p = (n) => new Promise((k) => setTimeout(k, n)); a.interrogar.poner(false); await p(2500); const cam = a.camera.position.clone(); a.interrogar.poner(true); await p(1200); return cam.distanceTo(a.camera.position); })()`);
+      comprobar(otra < 0.05, `${medida} ${s}: la cámara no se mueve al encender (${otra.toFixed(2)})`);
+    }
     if (des.length) comprobar(false, `${medida} ${s}: algo quedó encimado: ${des.join(' · ')}`);
     if (g.raras.length) log(`  texturas sin declarar: ${g.raras.join(', ')}`);
     const v = await js(`(() => { const a = __em3d; a.interrogar.poner(false); let mal = 0; a.scene.traverse((o) => { if ((o.isSprite || o.isMesh) && !o.layers.mask) mal++; }); return { mal, bandas: [...document.querySelectorAll('itr-t')].map((e) => { const p = e.parentElement; return (p.closest('[id]') || p).id + ' > ' + p.tagName + '.' + p.className + ': ' + p.textContent.slice(0, 60); }).join(' ¦ '), sin: /\\u25ac|\\ue000/.test(document.getElementById('app').innerText) }; })()`);
@@ -188,7 +192,14 @@ PARTES.teclas = async ({ js, ir, esperar, bien, est, tecla, abrirPagina, cel }) 
 };
 
 /* ---------- lo que se escribe en la página mientras está encendido, y los cambios de ejemplo ---------- */
-PARTES.pagina = async ({ js, ir, esperar, bien, est, fugas }) => {
+PARTES.pagina = async ({ js, ir, esperar, bien, est, fugas, cel }) => {
+  // lo que se guarda lleva los nombres de verdad, aunque en la pantalla estén tapados
+  await ir('entorno-universo'); await js(`__em3d.interrogar.poner(true)`); await esperar(400);
+  const guardado = await js(`(() => { const a = __em3d; a.agregarAlCuaderno({ tipo: 'nota', titulo: 'Nota', texto: 'prueba' }); const l = JSON.parse(localStorage.getItem('em3d-cuaderno') || '[]'), e = l[l.length - 1] || {}; a.abrirTicket(); [...document.querySelectorAll('.dlg:not([hidden]) button')].find((x) => x.textContent === 'Guardar en el cuaderno').click(); const t = JSON.parse(localStorage.getItem('em3d-cuaderno')).pop(); a.antesDeVentana(); return { vista: document.getElementById('modoTitulo').textContent, nota: e.seccion, ticket: t.tipo === 'ticket' && t.seccion }; })()`);
+  bien((cel || guardado.vista !== 'Universo') && guardado.nota === 'Universo' && guardado.ticket === 'Universo', `el Cuaderno y el Ticket guardan el nombre de la sección (${JSON.stringify(guardado)})`);
+  await ir('sustancias-alotropos'); await js(`__em3d.panelEn('completo'); __em3d.interrogar.poner(true); __em3d.interrogar.tapar('todo')`); await esperar(700);
+  const datos = await js(`(async () => { const a = __em3d, tapadas = [...document.querySelectorAll('table.tablita td, table.tablita th')].filter((x) => x.querySelector('itr-b')).length; a.abrirCuaderno(); await new Promise((k) => setTimeout(k, 300)); const b = [...document.querySelectorAll('.dlg:not([hidden]) button')].filter((x) => /^Agregar los datos/.test(x.textContent)); b.forEach((x) => x.click()); const l = JSON.parse(localStorage.getItem('em3d-cuaderno') || '[]').filter((e) => e.tabla); a.antesDeVentana(); return { tapadas, tablas: l.length, mal: l.filter((e) => /…|▬/.test(JSON.stringify(e.tabla))).length, ej: l[0] && JSON.stringify(l[0].tabla).slice(0, 160) }; })()`);
+  bien(datos.tapadas > 0 && datos.tablas > 0 && !datos.mal, `y las tablas de datos se guardan completas (${JSON.stringify(datos)})`);
   await ir('sustancias-zoom'); await js(`__em3d.interrogar.poner(true)`); await esperar(400);
   const e1 = await est();
   await js(`(() => { const p = document.createElement('p'); p.id = 'prueba'; p.className = 'ptxt'; p.innerHTML = 'El <b>sodio</b> y H<sub>2</sub>O'; document.getElementById('panelCuerpo').append(p); })()`); await esperar(120);

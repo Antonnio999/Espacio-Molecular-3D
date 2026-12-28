@@ -8,6 +8,7 @@ import { respuestaOculta, botonMostrar } from './docente.js';
 import { oasDeSeccion, elegirPreguntas, claveTicket, claveTicketPreset, textoTicket, SEMAFORO, REFLEXIONES, MAX_REFLEXION } from './ticket_datos.js';
 import { fechaCorta } from './cuaderno_calc.js';
 import { sonido } from './sonido.js';
+import { textoReal } from './tapar_dom.js';
 
 export function iniciarTicket(app) {
   const $ = (id) => document.getElementById(id);
@@ -100,7 +101,7 @@ export function iniciarTicket(app) {
 
   app.abrirTicket = (origen) => {
     app.antesDeVentana();
-    const lugar = app.modoId === 'inicio' ? 'Pantalla de inicio' : $('modoTitulo').textContent;
+    const lugar = app.modoId === 'inicio' ? 'Pantalla de inicio' : textoReal($('modoTitulo'));
     // mientras se siga en la misma sección, el ticket conserva lo que ya se marcó
     if (!st || st.lugar !== lugar) {
       const oas = app.modoId === 'inicio' ? [] : oasDeSeccion(app.modoId, app.subId);

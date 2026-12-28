@@ -66,6 +66,8 @@ caso('tabla con thead y columna de botones vacía', C.tablaDeElemento(tabla([
 ]), 'Datos de laboratorio'), { titulo: 'Datos de laboratorio', columnas: ['Grupo', 'Antes (g)'], filas: [['Grupo 1', '12,5'], ['Grupo 2', '12,4']] });
 caso('tabla sin encabezado y con colspan', C.tablaDeElemento(tabla([fila([celda('TD', 'a'), celda('TD', 'b')]), fila([celda('TD', 'c', 2)])]), 'x'),
   { titulo: 'x', columnas: ['Columna 1', 'Columna 2'], filas: [['a', 'b'], ['c', '']] });
+caso('con los nombres tapados se guarda el texto de verdad', C.tablaDeElemento(tabla([fila([celda('TH', '…')], true), fila([celda('TD', '…')])]), 'Gases', (c) => (c.tagName === 'TH' ? 'Gas' : 'Nitrógeno')),
+  { titulo: 'Gases', columnas: ['Gas'], filas: [['Nitrógeno']] });
 caso('primera fila de solo th sirve de encabezado', C.tablaDeElemento(tabla([fila([celda('TH', 'n'), celda('TH', 'masa')]), fila([celda('TD', '1'), celda('TD', '2')])]), 't').columnas, ['n', 'masa']);
 
 console.log(mal ? `\n${mal} fallas de ${n}` : `bien ${n} casos\n\nTodo bien`);

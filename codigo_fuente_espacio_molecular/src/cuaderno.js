@@ -5,6 +5,7 @@ import { leer, escribir, borrar, guardarComo } from './almacen.js';
 import { imagenDeVista, firmar } from './extras.js';
 import { OAS, rotuloOA } from './curriculo.js';
 import * as C from './cuaderno_calc.js';
+import { textoReal } from './tapar_dom.js'; // con «Interrogar» el texto a la vista puede estar tapado: se guarda el de verdad
 
 /* ---------- imágenes (IndexedDB; si no se puede, quedan en memoria hasta cerrar) ---------- */
 const memoria = new Map();
@@ -126,7 +127,7 @@ export function iniciarCuaderno(app) {
   function lugar() {
     if (app.modoId === 'inicio') return { seccion: 'Pantalla de inicio', oa: '' };
     const oa = OAS.find((o) => o.secciones.some(([m, s]) => m === app.modoId && (s === null || s === app.subId)));
-    return { seccion: $('modoTitulo').textContent, oa: oa ? rotuloOA(oa) : '' };
+    return { seccion: textoReal($('modoTitulo')), oa: oa ? rotuloOA(oa) : '' };
   }
   function agregar(datos) {
     const p = C.puedeAgregar(entradas, datos.tipo);
@@ -145,8 +146,8 @@ export function iniciarCuaderno(app) {
       if (t.closest('.dlg, #ayuda, #guia, #ajustes, #portada, [hidden]')) continue;
       const sec = t.closest('.psec, .panel-der, .tablero');
       const rotulo = sec && sec.querySelector('.ptit, .pd-tit, h3');
-      const titulo = rotulo ? rotulo.textContent : $('modoTitulo').textContent;
-      const tabla = C.tablaDeElemento(t, titulo);
+      const titulo = textoReal(rotulo || $('modoTitulo'));
+      const tabla = C.tablaDeElemento(t, titulo, textoReal);
       if (tabla.filas.length) l.push({ titulo, tabla: () => tabla });
     }
     return l;

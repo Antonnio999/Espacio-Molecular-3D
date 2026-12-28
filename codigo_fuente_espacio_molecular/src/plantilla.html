@@ -1215,6 +1215,7 @@ img, a { -webkit-user-drag: none; }
 }
 /* «Interrogar»: fichas numeradas sobre el 3D, bandas en los textos y su barra. Los clics de las fichas los recibe el lienzo (interrogar.js) */
 .itr-ui[hidden] { display: none; }
+#app.sin-nombres #panel.oculto #modoTitulo { min-width: min(var(--itr-ancho, 0px), 280px); }
 #app.sin-nombres:not(.sin-ui) .tablero { bottom: calc(var(--sobre) + 76px); } /* el tablero le deja su lugar a la barra */
 #itrFichas { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: var(--z-escena); }
 #lienzo:has(+ #itrFichas.itr-mano) canvas { cursor: pointer !important; }

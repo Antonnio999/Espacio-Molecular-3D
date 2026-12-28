@@ -63,11 +63,11 @@ export function normalizarTabla(titulo, columnas, filas) {
   return { titulo: limpia(titulo), columnas: usadas.map((i) => cab[i] || `Columna ${i + 1}`), filas: limitarFilas(cuerpo.map((f) => usadas.map((i) => f[i]))) };
 }
 // Lee una tabla de la app (.tablita): la fila de encabezado es la de <thead> o, si no hay, la primera que solo tiene <th>.
-export function tablaDeElemento(tabla, titulo = '') {
+export function tablaDeElemento(tabla, titulo = '', leer = (celda) => celda.textContent) {
   const filas = [...tabla.querySelectorAll('tr')].map((tr) => {
     const celdas = [...tr.querySelectorAll('th, td')];
     const textos = [];
-    for (const c of celdas) { textos.push(limpia(c.textContent)); for (let i = 1; i < (c.colSpan || 1); i++) textos.push(''); }
+    for (const c of celdas) { textos.push(limpia(leer(c))); for (let i = 1; i < (c.colSpan || 1); i++) textos.push(''); }
     return { textos, cabecera: celdas.length > 0 && celdas.every((c) => c.tagName === 'TH'), enThead: !!(tr.closest && tr.closest('thead')) };
   }).filter((f) => f.textos.length);
   let i = filas.findIndex((f) => f.enThead);

@@ -1,6 +1,6 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
-import { textoReal, atrReal } from './tapar_dom.js';
+import { textoReal, atrReal, htmlReal } from './tapar_dom.js';
 import { MAC, accionMac, esBuscar } from './plataforma.js';
 import { estado as estadoDe, total as totalDe, irPaso, durDe, saltar } from './reproductor_calc.js';
 import { nivelMovimiento } from './accesibilidad.js';
@@ -699,7 +699,7 @@ export function textoControl(el) {
   const p = el.querySelector('.ba-txt, .rp-t');
   if (p) return llano(textoReal(p));
   if (!el.querySelector('kbd')) return llano(textoReal(el)) || llano(atrReal(el, 'aria-label'));
-  const c = el.cloneNode(true); c.querySelectorAll('kbd').forEach((k) => k.remove());
+  const c = el.cloneNode(false); c.innerHTML = htmlReal(el); c.querySelectorAll('kbd').forEach((k) => k.remove());
   return llano(c.textContent);
 }
 // ¿la sección lo tiene a mano ahora? (guardado en una ventanita cerrada cuenta; escondido por la escena, no)

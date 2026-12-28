@@ -200,7 +200,7 @@ PARTES.celular = async ({ js, c, ir, esperar, bien, revolver, quieta, girar, est
 
 /* ---------- 30 veces abrir y cerrar ---------- */
 PARTES.memoria = async ({ js, ir, esperar, bien, c }) => {
-  await ir('enlace-ionico');
+  await ir('tabla-tabla3d'); // una escena quieta: las que se animan solas van cargando sus letreros mientras se mide
   const veces = (n) => js(`(async () => { for (let i = 0; i < ${n}; i++) { __em3d.compartir.abrir({ sala: false }); await new Promise(requestAnimationFrame); document.querySelector('#compartir .dlg-x').click(); __em3d.compartir.abrir({ sala: true }); await new Promise(requestAnimationFrame); document.querySelector('#compartirGrande .dlg-x').click(); } })()`);
   const medir = async () => { await c.enviar('HeapProfiler.collectGarbage'); await esperar(250); const m = await js(`({ g: __em3d.renderer.info.memory.geometries, t: __em3d.renderer.info.memory.textures })`), d = await c.enviar('Memory.getDOMCounters'); return { ...m, n: d.nodes, o: d.jsEventListeners }; };
   await veces(5); const a = await medir(); await veces(30); const b = await medir();

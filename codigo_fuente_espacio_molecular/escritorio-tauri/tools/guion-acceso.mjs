@@ -3,6 +3,8 @@
 //
 //   node tools/probar-clics.mjs --guion=acceso --tamanos=1366x768,390x844 --salida=b150
 //   ACCESO=atajos,lectura node tools/probar-clics.mjs --guion=acceso --salida=b150        solo algunas partes
+import { SECCIONES, parteDe } from './edge.mjs';
+
 const PARTES = {};
 const TECLA = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Escape: 27, F1: 112, F2: 113, Pause: 19, Enter: 13 };
 
@@ -245,7 +247,7 @@ PARTES.vistazo = async ({ js, ir, esperar, tecla, bien, ajustes, elegir, captura
 PARTES.barrido = async ({ js, ir, esperar, tecla, bien, ajustes, elegir }) => {
   const VIEJOS = ['#E5392E', '#3D6FE0', '#35B84A', '#8D58E3', '#F2C12E', '#C0643A', '#C8803C', '#4E9A5A', '#58B368', '#F28C28', '#7A45C9'];
   await ir('enlace-covalente', 900); await ajustes(); await elegir('Colores de los átomos', 'Con señas'); await esperar(500); await tecla('Escape');
-  const malas = [], cuenta = [], lista = process.env.VER.split(',');
+  const malas = [], cuenta = [], lista = process.env.VER ? process.env.VER.split(',') : parteDe(SECCIONES.filter((s) => !s.startsWith('inicio')), process.env.VER_PARTE || '');
   for (const s of lista) { await ir(s, 750); const t = (await js(TONOS)).filter((x) => VIEJOS.includes(x)); if (t.length) malas.push(`${s}: ${t}`); cuenta.push(`${s} ${await js('__em3d.senas.cuantos()')}`); }
   bien(!malas.length, `${lista.length} secciones sin colores viejos ${malas.join(' · ')}`);
   console.log('  símbolos:', cuenta.join(' · '));
