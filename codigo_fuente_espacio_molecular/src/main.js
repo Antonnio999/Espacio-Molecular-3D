@@ -13,7 +13,8 @@ import { iniciarSonido, saleSeccion, llegaSeccion } from './sonido_app.js';
 import { crearLetreros, NIVELES } from './letreros.js';
 import { claveProgreso, visitar, estadoProgreso, alCambiarProgreso } from './progreso.js';
 import { marcaAvance } from './portada_curriculo.js';
-import { buscarOA } from './curriculo.js';
+import { seccionesDe } from './indice.js';
+import { iniciarBuscador } from './buscador.js';
 import { Interaccion } from './interaccion.js';
 import { MODOS, GRUPOS } from './modos/index.js';
 import { iniciarHotbar, desactivarHotbar } from './hotbar.js';
@@ -26,7 +27,7 @@ import { buscarNovedades } from './novedad.js';
 import { prepararLotes } from './lotes.js';
 import { crearReposo } from './reposo.js';
 import { crearAmbiente } from './ambiente.js';
-import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar } from './plataforma.js';
+import { MAC, rotulo, accionMac, esDeshacer, esRehacer, esGuardar, esBuscar } from './plataforma.js';
 import { rotularAtajos } from './atajos.js';
 import { marcarSueltas } from './atajos_sueltos.js';
 import { iniciarLectura } from './lectura.js';
@@ -375,15 +376,18 @@ function construirMenu() {
     }
     menu.append(sec);
   }
-  // busca por nombre y, como en la pantalla de inicio, por objetivo de aprendizaje o tema
+  // las mismas reglas del buscador de toda la app, pero solo secciones: por nombre, por otros nombres y por objetivo de aprendizaje
   const vacio = h('p', { class: 'm-vacio', hidden: true }, 'No hay nada con ese nombre. Pruebe con otra palabra o con un número de OA.');
-  const limpio = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  let primera = null; // la que mejor calza: a esa lleva Enter
+  const enTodo = h('button', { class: 'btn m-todo', hidden: true, onclick: () => app.abrirBuscador(btnMenu, buscar.value.trim()) });
   const filtrar = () => {
-    const q = limpio(buscar.value), deOA = new Set(q ? buscarOA(q, 'todos').flatMap(o => o.secciones.map(([id, s]) => `${id}/${s || ''}`)) : []);
+    const q = buscar.value.trim(), son = q ? seccionesDe(q) : null;
+    primera = son && son.size ? [...son][0].split('/') : null;
+    enTodo.hidden = !q; enTodo.textContent = `Buscar “${q}” en toda la app`;
     let hay = false;
     for (const f of filas) {
-      const porNombre = limpio(`${f.m.nombre} ${f.m.desc}`).includes(q) || deOA.has(`${f.m.id}/`);
-      const van = f.partes.map(s => limpio(s.nombre).includes(q) || deOA.has(`${f.m.id}/${s.id}`)), alguna = van.includes(true);
+      const porNombre = !son || son.has(`${f.m.id}/`);
+      const van = f.partes.map(s => !!son && [s, ...f.m.subs.filter(x => x.en === s.id)].some(x => son.has(`${f.m.id}/${x.id}`))), alguna = van.includes(true);
       f.botones.forEach((b, i) => { b.hidden = alguna && !van[i]; });
       f.item.hidden = !porNombre && !alguna; f.abrir(q ? alguna : f.aqui);
       hay = hay || !f.item.hidden;
@@ -395,9 +399,9 @@ function construirMenu() {
   const buscar = h('input', { type: 'search', class: 'm-buscar', placeholder: 'Buscar una sección, un tema o un OA', 'aria-label': 'Buscar una sección, un tema o un OA', spellcheck: false, autocomplete: 'off', oninput: filtrar,
     onkeydown: (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); if (buscar.value) { buscar.value = ''; filtrar(); } else { cerrarMenu(); btnMenu.focus(); } }
-      if (e.key === 'Enter') { const b = [...menu.querySelectorAll('.msub, .mbtn')].filter(x => x.getClientRects().length), s = b.find(x => x.matches('.msub')) || b[0]; if (s && buscar.value.trim()) s.click(); }
+      if (e.key === 'Enter' && primera) { irModo(primera[0], primera[1] || null); cerrarMenu(); }
     } });
-  menu.prepend(buscar); menu.append(vacio);
+  menu.prepend(buscar); menu.append(vacio, enTodo);
   menu.append(h('div', { class: 'mpie' },
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'tarjetas'); } }, 'Pantalla de inicio'),
     h('button', { class: 'btn', onclick: () => { cerrarMenu(); irModo('inicio', 'mapa'); } }, 'Mapa del currículum')),
@@ -679,6 +683,8 @@ app.pasoDocente = pasoDocente;
 window.addEventListener('keydown', (e) => {
   // Escape a mitad de un arrastre solo lo cancela: no abre Ajustes ni cierra el menú en esa misma pulsación
   if (e.key === 'Escape' && app.efimeros.cuantos()) { app.barrer('escape'); e.preventDefault(); return; }
+  // buscar en toda la app: también desde una casilla. Ctrl solo es «bajar» en el laboratorio: se suelta para no seguir bajando
+  if (esBuscar(e)) { e.preventDefault(); if (!e.repeat) { teclasInm.clear(); app.abrirBuscador(); } return; }
   // con el foco en una lista o un deslizador, el control remoto (Av Pág y Re Pág) sigue moviendo la clase
   const remoto = app.ajustes.docente && /^Page(Up|Down)$/.test(e.key) && e.target.matches('select, input[type="range"]');
   if (escribiendo(e) && !remoto) return;
@@ -725,6 +731,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (atajoClase(app, e)) { e.preventDefault(); return; }
+  if (k === '/') { e.preventDefault(); if (!e.repeat) app.abrirBuscador(); return; } // de una letra: se apaga o pide Alt según Ajustes
   if (k === 'f1') { e.preventDefault(); abrirAyuda(); return; }
   if (k === 'f2') { e.preventDefault(); if (!e.repeat) app.alternarDocente(); return; } // lo mismo que F4
   if (k === 'f11') { e.preventDefault(); app.pantallaCompleta(); return; }
@@ -981,6 +988,7 @@ function inicio() {
   aplicarTema(app, app.ajustes.tema, false);
   iniciarSonido(app);
   iniciarClase(app).aplicar();
+  iniciarBuscador(app);
   marcarSueltas();
   iniciarLectura(app);
   iniciarCalma(app);

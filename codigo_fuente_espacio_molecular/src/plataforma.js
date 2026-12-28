@@ -39,6 +39,7 @@ const ROTULOS = {
   deshacer: { win: ['mod', 'Z'], mac: ['mod', 'Z'] },
   rehacer: { win: ['mod', 'shift', 'Z'], mac: ['mod', 'shift', 'Z'] },
   guardar: { win: ['mod', 'S'], mac: ['mod', 'S'] },
+  buscar: { win: ['mod', 'K'], mac: ['mod', 'K'] },
   anterior: { win: ['Re Pág'], mac: ['alt', 'izq'] },
   siguiente: { win: ['Av Pág'], mac: ['alt', 'der'] },
 };
@@ -85,6 +86,7 @@ export function esRehacer(e, mac = MAC) {
   return !mac && esLetra(e, 'y') && !e.shiftKey;    // Ctrl+Y no se usa en Mac
 }
 export function esGuardar(e, mac = MAC) { return modPrincipal(e, mac) && !e.altKey && !e.shiftKey && esLetra(e, 's'); }
+export function esBuscar(e, mac = MAC) { return modPrincipal(e, mac) && !e.altKey && !e.shiftKey && esLetra(e, 'k'); }
 
 // Trackpad, Magic Mouse y rueda: el navegador no dice qué dispositivo mandó el evento "wheel", se deduce.
 //   · pellizco: wheel con ctrlKey (WebKit y Chromium lo mandan así)

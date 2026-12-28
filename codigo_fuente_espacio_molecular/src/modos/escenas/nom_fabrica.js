@@ -283,6 +283,11 @@ export function escenaFabrica(app, grupo) {
   armar();
   // un ion de aluminio y uno de óxido, todavía sin completar el compuesto
   app.ganchos.sueltos = () => { idCat = 'Al3'; idAn = 'O'; nC = nA = 1; estado = 'g'; segEstado.poner('g'); ultimoCat = 'cat'; armar(); };
+  // desde el buscador: un compuesto ya completo
+  app.ganchos.compuesto = (cat, an) => {
+    idCat = cat; idAn = an; nC = nA = 1; estado = 'g'; segEstado.poner('g'); ultimoCat = 'cat'; armar();
+    if (res) { nC = res.nC; nA = res.nA; armar('todo'); }
+  };
   app.extra.vida = {
     cat: () => idCat, an: () => idAn, nC: () => nC, nA: () => nA, neta: () => neta(), listo: () => completo(),
     formula: () => (completo() ? res.c.formula : ''), porque: () => porque, estado: () => estado, fuerzas: () => verFuerzas,

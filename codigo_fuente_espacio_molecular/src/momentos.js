@@ -94,6 +94,12 @@ export function iniciarMomentos(app) {
     i = j;
     pintar(); otraPregunta();
   }
+  // desde el buscador: la sección recién abierta queda en el estado pedido, y ese ejemplo pasa a ser el de la persona
+  function llegar(pasos) {
+    correr(pasos);
+    const c = selector(); if (c) elegido = puesto = c.valor();
+    if (activo) { pintar(); otraPregunta(); }
+  }
   // al llegar a una sección: el primer momento, quieto. Si es una acción (echar litio al agua), la escena espera
   function entrada() {
     if (x.parte && elegido === null && ponerEjemplo(x.parte)) elegido = puesto; // solo al llegar: después manda lo que elija el docente
@@ -211,7 +217,7 @@ export function iniciarMomentos(app) {
     l.push(h('div', { class: 'doc-letra', role: 'group', 'aria-label': 'Tamaño de la letra' }, h('b', {}, 'Letra'), letraB('A−', -1, 'Letra más chica', ESCALAS[0]), letraB('A+', 1, 'Letra más grande', ESCALAS[ESCALAS.length - 1])));
     l.push(interruptorSonido(), interruptorCalma(app));
     l.push(interruptor('Mostrar las respuestas de inmediato', app.ajustes.ocultarRespuestas === false, (v) => { app.ajustes.ocultarRespuestas = !v; escribir('ajustes', app.ajustes); if (v && abierta) revelar(); retener(ocultas()); }));
-    l.push(op('Oscurecer la pantalla', () => ponerNegro(true), { tecla: 'B' }), op('Ayuda', () => abrirDialogo($('ayuda'), { origen: bMas, tecla: 'F1' }), { tecla: rotulo('ayuda') }), op('Salir del Modo docente', () => app.ponerDocente(false), { tecla: rotulo('docente') }));
+    l.push(op('Buscar en toda la app', () => app.abrirBuscador(bMas), { tecla: rotulo('buscar') }), op('Oscurecer la pantalla', () => ponerNegro(true), { tecla: 'B' }), op('Ayuda', () => abrirDialogo($('ayuda'), { origen: bMas, tecla: 'F1' }), { tecla: rotulo('ayuda') }), op('Salir del Modo docente', () => app.ponerDocente(false), { tecla: rotulo('docente') }));
     cMas.replaceChildren(...l);
   }
   // una sección puede necesitar algo más a la vista: { ver: ['ecuacion', 'hoja', 'centro'] }, para toda la sección o un momento
@@ -402,7 +408,7 @@ export function iniciarMomentos(app) {
   }
 
   app.momentos = {
-    ir, paso, tecla, escape, pregunta: ponerPregunta, fallas, completar, animando, ver, negro: ponerNegro,
+    ir, llegar, paso, tecla, escape, pregunta: ponerPregunta, fallas, completar, animando, ver, negro: ponerNegro,
     estado: () => ({ clave, i, n: n(), abierta, revelada, anunciado, muestra, negro, animando: animando(), preg: preg ? { ...preg, r: respuesta() } : null }),
   };
   return { aplicar, entrar, pintar: () => { if (activo) { buscarPregunta(); pintarPregunta(); pintar(); } } };

@@ -1,5 +1,6 @@
 // Pantalla de inicio: filtro por curso, buscador por OA, avance de cada tarjeta y "Mapa del currículum"
-import { h, pestanasTeclado } from './ui.js';
+import { h, IC, pestanasTeclado } from './ui.js';
+import { rotulo } from './plataforma.js';
 import { leer, escribir } from './almacen.js';
 import { estadoProgreso, claveProgreso } from './progreso.js';
 import { CURSOS, OAS, rotuloOA, oasDeModo, buscarOA } from './curriculo.js';
@@ -43,6 +44,8 @@ export const chipsOA = (id) => {
 };
 
 const estado = { curso: leer('curso', 'todos'), q: '', vista: 'tarjetas', oa: null };
+/** Deja elegido un OA en el mapa: el buscador lo llama y después abre la pantalla de inicio en el mapa */
+export function verOA(id) { const o = OAS.find((x) => x.id === id); Object.assign(estado, { oa: id, q: '', vista: 'mapa' }); if (o && estado.curso !== o.curso) estado.curso = 'todos'; }
 
 /* tarjetas: [{ el, modo }] · cont: .pt-tarjetas. Devuelve { barra, mapa, res } para ponerlos en la portada */
 export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alEncajar, vista }) {
@@ -61,7 +64,9 @@ export function armarCurriculo(app, MODOS, { tarjetas, caja, cont, acciones, alE
     },
   });
   const bMapa = h('button', { class: 'btn pt-bmapa', title: 'Ver cada objetivo de aprendizaje con las secciones que lo trabajan', onclick: () => { estado.vista = estado.vista === 'mapa' ? 'tarjetas' : 'mapa'; pintar(); } });
-  const barra = h('div', { class: 'pt-filtro' }, seg, buscar, bMapa);
+  // este buscador filtra las tarjetas por OA; para todo lo demás (moléculas, ejemplos, conceptos) está el de la app, con lo ya escrito
+  const enTodo = h('button', { class: 'btn pt-todo', title: `Buscar en toda la app: secciones, ejemplos, elementos y más (${rotulo('buscar')})`, onclick: () => app.abrirBuscador(enTodo, estado.q.trim()) }, h('span', { class: 'pt-lupa', html: IC.lupa }), 'Buscar en todo');
+  const barra = h('div', { class: 'pt-filtro' }, seg, buscar, bMapa, enTodo);
 
   const nombreSeccion = ([id, sub]) => {
     const m = MODOS.find(x => x.id === id);

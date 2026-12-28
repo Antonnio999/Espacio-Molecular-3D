@@ -26,7 +26,7 @@ export function iniciarMarco(app) {
     const cel = compacto(), vista = [$('btnCentrar'), $('btnLetreros'), $('btnSonido'), $('btnPresentar')];
     if (cel) { pie.append(bLeer, bHoja, bPreg); ctl.before(cab); } else { $('btnMenu').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
     if (VERTICAL.matches) caja.prepend(...vista); else bMas.before(...vista);
-    if (cel) caja.prepend($('btnCalma')); else $('btnPiso').before($('btnCalma')); // en el celular, «Necesito calma» es lo primero
+    if (cel) caja.prepend($('btnBuscar'), $('btnCalma')); else { $('btnMenu').after($('btnBuscar')); $('btnPiso').before($('btnCalma')); } // en el celular, buscar y «Necesito calma» son lo primero de «Más»
     pie.hidden = !cel;
   }
 

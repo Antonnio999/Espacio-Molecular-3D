@@ -50,9 +50,11 @@ export function iniciarGlosario(app) {
   d.cuerpo.append(caja, h('div', { class: 'gl-filtros' }, curso, eje), letras, cuenta, etapas, lista);
   d.pie.append(boton('Cerrar', () => cerrarDialogo(), 'primario'));
 
-  app.abrirGlosario = (origen) => {
+  // id: abre con esa palabra a la vista (la pide el buscador)
+  app.abrirGlosario = (origen, id) => {
     app.antesDeVentana();
     pintar();
     abrirDialogo(d.el, { origen: origen || document.activeElement });
+    if (id) verTermino(id);
   };
 }

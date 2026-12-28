@@ -1,6 +1,6 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
-import { MAC, accionMac } from './plataforma.js';
+import { MAC, accionMac, esBuscar } from './plataforma.js';
 import { estado as estadoDe, total as totalDe, irPaso, durDe, saltar } from './reproductor_calc.js';
 import { nivelMovimiento } from './accesibilidad.js';
 import { limitesTramo } from './momentos_calc.js';
@@ -348,6 +348,7 @@ export const IC = {
   arriba: svg('<path d="M6 15l6-6 6 6"/>'),
   capas: svg('<path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12.5 12 17.5l9.5-5"/><path d="M2.5 17 12 22l9.5-5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  lupa: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>'),
   ficha: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>'),
   grafico: svg('<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.5 3 2.5L19 7"/>'),
   // una letra con sus electrones alrededor
@@ -430,6 +431,8 @@ export function escribiendo(e) {
 }
 let dialogo = null; // la ventana abierta: { el, origen }
 export const hayDialogo = () => !!dialogo;
+let buscar = null; // Ctrl + K sirve también con una ventana abierta: el buscador se anota aquí
+export const alBuscar = (f) => { buscar = f; };
 const ENFOCABLES = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 // lo que queda detrás de una ventana no se puede tocar, enfocar ni leer (inert); los avisos siguen hablando
 let inertes = [];
@@ -456,11 +459,12 @@ export function cerrarDialogo() {
   return true;
 }
 // Ventana que tapa la pantalla: Esc la cierra, Tab no sale de ella y al cerrar el foco vuelve a donde estaba.
-export function abrirDialogo(el, { origen = document.activeElement, alCerrar, foco, tecla } = {}) {
+// teclas: función que recibe antes las que use la ventana (las flechas del buscador) y dice si la usó
+export function abrirDialogo(el, { origen = document.activeElement, alCerrar, foco, tecla, teclas } = {}) {
   // de una ventana a otra (Cómo se usa → Guía) se conserva el lugar al que hay que volver
   const previo = dialogo ? dialogo.origen : null;
   if (dialogo && dialogo.el !== el) cerrarDialogo();
-  dialogo = { el, origen: previo || origen, alCerrar, tecla };
+  dialogo = { el, origen: previo || origen, alCerrar, tecla, teclas };
   el.hidden = false;
   aislar(el);
   el.querySelectorAll('.dlg-cuerpo, .ayuda-caja').forEach((c) => { c.scrollTop = 0; });
@@ -523,6 +527,8 @@ if (typeof window.addEventListener === 'function') {
     // en Ajustes, mientras se elige la tecla de una acción, la tecla es para esa casilla
     if (dialogo.el.querySelector('.esperando')) return;
     e.stopImmediatePropagation();
+    if (buscar && esBuscar(e)) { e.preventDefault(); if (!e.repeat) buscar(); return; }
+    if (dialogo.teclas && dialogo.teclas(e)) { e.preventDefault(); return; }
     // la ayuda se cierra con la misma tecla que la abre: F1 y, en Mac, también ⌘?
     if (e.key === 'Escape' || (dialogo.tecla && e.key === dialogo.tecla) || (dialogo.tecla === 'F1' && MAC && accionMac(e) === 'ayuda')) { e.preventDefault(); cerrarDialogo(); return; }
     if (e.key === 'Tab') {

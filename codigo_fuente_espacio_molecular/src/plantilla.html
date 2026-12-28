@@ -1291,6 +1291,70 @@ img, a { -webkit-user-drag: none; }
 .mp-ticket { margin-left: auto; flex: none; font-size: var(--t-1); font-weight: 800; color: var(--ok); }
 .mp-oa[aria-selected="true"] .mp-ticket { color: inherit; }
 .pt-pie .pt-docente[aria-pressed="true"] { background: var(--vivo); border-color: var(--vivo); color: var(--sobre-vivo); }
+/* ---------- buscador de toda la app (Ctrl + K) ---------- */
+#btnBuscar { flex: none; }
+#arribaIzq > .vbtn > .vb-t { display: none; }
+#buscador { place-items: start center; padding-top: max(var(--e-4), 9vh); }
+.ayuda-caja.dlg-buscador { width: 100%; max-width: 640px; max-height: 100%; }
+.dlg-buscador .dlg-cab { gap: var(--e-2); }
+.bus-lupa, .pt-lupa { display: grid; place-items: center; flex: none; color: var(--suave); }
+.bus-lupa svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pt-lupa { color: inherit; }
+.pt-lupa svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.pt-todo { display: inline-flex; align-items: center; gap: var(--e-2); flex: none; white-space: nowrap; }
+.m-todo { margin: var(--e-2); }
+.m-todo[hidden] { display: none; }
+.dlg #busCaja { flex: 1 1 auto; min-width: 0; min-height: 44px; font-size: var(--t-4); }
+#busCaja:focus { outline: 3px solid var(--foco); outline-offset: 1px; border-color: var(--vivo); }
+#busCaja::-webkit-search-cancel-button { display: none; }
+.dlg-buscador .dlg-cuerpo { overflow: hidden; gap: var(--e-2); }
+.bus-linea { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 1.4em; }
+.bus-linea:has(.bus-cuenta:empty):has(.bus-privado[hidden]) { display: none; }
+.bus-cuenta, .bus-teclas { margin: 0; color: var(--suave); font-weight: 700; font-size: var(--t-1); }
+.bus-privado { flex: none; margin-left: auto; }
+.bus-privado[aria-pressed="true"] { background: var(--vivo); border-color: var(--vivo); color: var(--sobre-vivo); }
+.bus-nada { margin: 0; font-weight: 700; font-size: var(--t-2); line-height: 1.45; overflow-wrap: anywhere; }
+.bus-nada[hidden] { display: none; }
+.dlg-buscador .bus-lista { flex: 0 1 auto; min-height: 0; max-height: calc(8.5 * var(--bus-fila)); overflow: auto; overscroll-behavior: contain; }
+.dlg-buscador { --bus-fila: 54px; }
+.bus-gt { padding: var(--e-2) var(--e-2) var(--e-1); color: var(--suave); font-weight: 800; font-size: var(--t-1); }
+.bus-op { display: flex; align-items: center; gap: var(--e-3); min-height: var(--bus-fila); padding: var(--e-1) var(--e-3); border-radius: var(--r-2); cursor: pointer; }
+.bus-op:hover { background: var(--gris); }
+.bus-op[aria-selected="true"] { background: var(--vivo); color: var(--sobre-vivo); }
+.bus-ico { display: grid; place-items: center; flex: none; width: 24px; height: 24px; }
+.bus-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bus-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.bus-t b { font-size: var(--t-3); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.bus-t small { font-size: var(--t-1); font-weight: 700; color: var(--suave); line-height: 1.3; }
+.bus-tipo { flex: none; font-size: var(--t-1); font-weight: 800; color: var(--suave); }
+.bus-op[aria-selected="true"] :is(small, .bus-tipo) { color: inherit; }
+.dlg-buscador .dlg-pie { justify-content: flex-start; }
+#buscador.privado #busCaja { -webkit-text-security: disc; }
+#buscador.privado .bus-lista { display: none; }
+:root[data-lectura] .bus-op { --t-1: var(--l-1); --t-3: var(--l-3); letter-spacing: var(--lec-letra); word-spacing: var(--lec-palabra); }
+:root[data-lectura] .bus-op .fq { letter-spacing: 0; word-spacing: 0; }
+:root[data-legible] .bus-op { font-family: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'DejaVu Sans', var(--f); }
+@media (min-width: 1600px) { /* sala: se lee desde el fondo */
+  .ayuda-caja.dlg-buscador { max-width: 1040px; }
+  .dlg-buscador { --bus-fila: 78px; }
+  .dlg-buscador .bus-lista { max-height: calc(6.4 * var(--bus-fila)); }
+  .bus-t b { font-size: 24px; }
+  .bus-ico, .bus-ico svg { width: 30px; height: 30px; }
+}
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { /* celular: toda la pantalla que deja libre el teclado */
+  #buscador { inset: var(--bus-arriba, 0px) 0 auto 0; height: var(--bus-alto, 100%); padding: 0; place-items: stretch; background: var(--sup); }
+  .ayuda-caja.dlg-buscador { max-width: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; padding: calc(var(--e-2) + var(--st)) calc(var(--e-3) + var(--sd)) var(--sb) calc(var(--e-3) + var(--si)); gap: var(--e-2); }
+  .dlg-buscador .bus-lista { flex: 1 1 auto; max-height: none; }
+  .dlg-buscador .dlg-pie, .bus-lupa { display: none; }
+  .dlg-buscador .dlg-x { width: var(--toque); height: var(--toque); }
+}
+@media (max-height: 520px) and (orientation: landscape) { /* celular acostado: con el teclado quedan unos 150 px, por eso van dos columnas */
+  .dlg-buscador { --bus-fila: 46px; }
+  .bus-g { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--e-2); }
+  .bus-gt { grid-column: 1 / -1; padding-block: 0; }
+  .bus-op { padding-inline: var(--e-2); gap: var(--e-2); }
+  .bus-linea { min-height: 0; }
+}
 /* ---------- notación matemática de los cálculos (Fase 9A): solo colores heredados de la paleta activa ---------- */
 .nm-bloque { max-width: 100%; overflow-x: auto; margin: 2px 0; padding: 2px 0; font-size: var(--t-2); font-weight: 700; line-height: 1.6; color: inherit; font-variant-numeric: tabular-nums; }
 .nm-tit { display: block; font-size: var(--t-1); font-weight: 700; color: var(--suave); }
@@ -1979,6 +2043,7 @@ img, a { -webkit-user-drag: none; }
 
   <div id="arribaIzq">
     <button id="btnMenu" class="rb btn-menu" aria-expanded="false" aria-controls="menu" title="Menú: todos los temas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="rb-t">Menú</span></button>
+    <button id="btnBuscar" class="vbtn" title="Buscar en toda la app (Ctrl+K)" aria-label="Buscar en toda la app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/></svg><span class="vb-t">Buscar en toda la app</span></button>
     <button id="btnVolver" class="rb" aria-expanded="false" aria-controls="panel" title="Leer la explicación de esta sección"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5V18c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5V20"/></svg><span class="rb-t">Leer</span></button>
     <button id="btnHoja" class="rb" aria-expanded="false" hidden></button>
     <div id="vistaCtl" role="toolbar" aria-label="Vista">
@@ -2044,6 +2109,8 @@ img, a { -webkit-user-drag: none; }
       <p class="ptxt suave ay-sueltas"><span class="ays-no">Los atajos de una letra están apagados.</span><span class="ays-alt">Los atajos de una letra se usan con Alt.</span> Se cambia en Ajustes → Accesibilidad.</p>
       <dl class="teclas"><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Recorrer el espacio (mantener apretado; con Shift, más rápido)</dd><dt data-mac="&lt;kbd&gt;⌥&lt;/kbd&gt; + &lt;kbd&gt;↑&lt;/kbd&gt; &lt;kbd&gt;↓&lt;/kbd&gt; &lt;kbd&gt;←&lt;/kbd&gt; &lt;kbd&gt;→&lt;/kbd&gt;"><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Girar la vista alrededor del modelo, de a poco</dd><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar y alejar</dd><dt><kbd>C</kbd> · <kbd>F</kbd></dt><dd>Centrar todo · enfocar el átomo tocado</dd><dt><kbd>V</kbd> <kbd>R</kbd> <kbd>L</kbd> <kbd>M</kbd> <kbd>X</kbd></dt><dd>Mover, girar, enlazar, medir y borrar</dd><dt data-mac="&lt;kbd&gt;W&lt;/kbd&gt;&lt;kbd&gt;A&lt;/kbd&gt;&lt;kbd&gt;S&lt;/kbd&gt;&lt;kbd&gt;D&lt;/kbd&gt; · &lt;kbd&gt;Espacio&lt;/kbd&gt; · &lt;kbd&gt;⌃&lt;/kbd&gt;"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Espacio</kbd> · <kbd>Ctrl</kbd></dt><dd>En el laboratorio y en Formación de enlaces: avanzar, retroceder y moverse de lado · subir · bajar (con Shift, más rápido)</dd><dt><kbd>1</kbd>…<kbd>0</kbd> · <kbd>E</kbd></dt><dd>Colocar el elemento de esa casilla de la barra rápida (también con clic en la casilla o arrastrándola al espacio) · mostrar u ocultar la barra (teclas configurables en Ajustes)</dd><dt data-mac="&lt;kbd&gt;⌫&lt;/kbd&gt; · &lt;kbd&gt;⌘Z&lt;/kbd&gt; · &lt;kbd&gt;⇧⌘Z&lt;/kbd&gt;"><kbd>Supr</kbd> · <kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd></dt><dd>Quitar el átomo tocado · deshacer · rehacer</dd><dt data-mac="&lt;kbd&gt;⌘S&lt;/kbd&gt;"><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Guardar la construcción del Laboratorio libre en un archivo</dd><dt data-mac="&lt;kbd&gt;⌘?&lt;/kbd&gt; · &lt;kbd&gt;⌥R&lt;/kbd&gt;"><kbd>F1</kbd> · <kbd>F2</kbd></dt><dd>Esta ayuda · Modo docente</dd><dt data-mac="&lt;kbd&gt;⌥T&lt;/kbd&gt; · &lt;kbd&gt;⌥←&lt;/kbd&gt; &lt;kbd&gt;⌥→&lt;/kbd&gt;"><kbd>F4</kbd> · <kbd>Re Pág</kbd> <kbd>Av Pág</kbd></dt><dd>Modo docente · en Modo docente, momento anterior o siguiente (al llegar al último, una segunda pulsación cambia de sección)</dd><dt><kbd>1</kbd>…<kbd>5</kbd> · <kbd>P</kbd> · <kbd>B</kbd> o <kbd>.</kbd></dt><dd>En Modo docente: ir a un momento · pregunta y respuesta · pantalla en pausa</dd><dt><kbd>H</kbd></dt><dd>Ocultar o mostrar toda la interfaz</dd><dt><kbd>U</kbd></dt><dd>Activar o apagar el sonido</dd><dt><kbd>Pausa</kbd></dt><dd>Necesito calma: todo quieto y en silencio (otra vez, vuelve como estaba)</dd><dt><kbd>,</kbd> · <kbd>.</kbd></dt><dd>Anterior o siguiente en los carruseles (por ejemplo, de situación en situación)</dd><dt data-mac="&lt;kbd&gt;⌥I&lt;/kbd&gt; · &lt;kbd&gt;⌃⌘F&lt;/kbd&gt;"><kbd>F8</kbd> · <kbd>F11</kbd></dt><dd>Pantalla de inicio · entrar o salir de pantalla completa</dd><dt><kbd>Esc</kbd> · clic derecho</dt><dd>Abrir o cerrar Ajustes (no saca de la pantalla completa); en Modo docente, cerrar la pregunta y salir del modo · menú rápido sobre el espacio</dd></dl>
       </section>
+      <h3>Para encontrar algo</h3>
+      <p class="ptxt">Con <kbd data-atajo="buscar">Ctrl+K</kbd> o la lupa <span class="ay-comp">(en el celular, en <b>Más</b>)</span> se busca en toda la app: secciones, ejemplos, moléculas, elementos, palabras del glosario, OA y ajustes. Se escribe como salga, con o sin tildes: <b>H2O</b>, <b>nitrogeno</b>, <b>79</b> o <b>por qué flota el hielo</b>. Las flechas eligen y <kbd>Enter</kbd> abre. La tecla <kbd>/</kbd> hace lo mismo.</p>
       <h3>Para leer, escuchar y ver mejor</h3>
       <p class="ptxt">En <b>Ajustes</b>, <b>Accesibilidad</b>, puede agrandar y separar la letra, elegir la voz que lee, distinguir mejor los colores de los átomos y dejar quieto lo que se mueve. <b>Escuchar</b> está en «Leer», en las fichas y en el glosario. La tecla <kbd>Pausa</kbd> aquieta todo de una vez.</p>
       <h3>Para construir</h3>

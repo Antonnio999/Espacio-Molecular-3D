@@ -297,6 +297,7 @@ export const tabla = {
     barraSubs(app, 'tabla', PARTES, ESCENAS[sub] ? sub : 'tabla3d');
     if (ESCENAS[sub]) { grupo = new THREE.Group(); app.scene.add(grupo); grupo.userData.propios = []; esc = ESCENAS[sub](app, grupo); return; }
     construir(app);
+    app.ganchos.elemento = (s) => { if (EL[s]) seleccionar(app, EL[s]); }; // desde el buscador: la ficha de ese elemento
     ui.leyenda = h('div', { class: 'leyenda' });
     ui.tend = h('p', { class: 'ptxt' });
     const buscar = h('input', { class: 'buscar', type: 'search', id: 'buscarEl', placeholder: 'Buscar por nombre o símbolo', 'aria-label': 'Buscar elemento' });
