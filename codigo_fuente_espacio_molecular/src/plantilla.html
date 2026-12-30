@@ -1711,6 +1711,21 @@ itr-b[data-n] { cursor: pointer; }
 .sec-ico svg { width: 18px; height: 18px; }
 .sec-zona { display: flex; flex-direction: column; gap: var(--e-2); }
 .ayuda-caja.dlg-reg { max-width: 760px; height: 100%; }
+.dlg-reg .reg-elige { align-self: flex-start; max-width: 100%; }
+.reg-cont { padding: 0; gap: var(--e-5); }
+.reg-cont:focus-visible { outline-offset: 4px; }
+.reg-cont section { display: flex; flex-direction: column; gap: var(--e-3); }
+.reg-cont :is(h3, h4, p, ul) { margin: 0; }
+.reg-cont p { font-size: var(--t-2); line-height: 1.55; max-width: 66ch; text-wrap: pretty; }
+.reg-cont h3 { font-size: var(--t-4); } .reg-cont h4 { font-size: var(--t-3); }
+.reg-cont .reg-entrada { font-size: var(--t-3); font-weight: 700; }
+.reg-p { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); }
+.reg-cont .reg-de { font-size: var(--t-1); font-weight: 600; color: var(--suave); }
+.reg-q { width: 100%; box-sizing: border-box; padding: var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-2); }
+.reg-q .reg-ir { margin-top: var(--e-1); }
+.reg-fuentes { padding-top: var(--e-4); border-top: 1px solid var(--borde); }
+.reg-fuentes ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-1); line-height: 1.5; }
+.reg-fuentes li { padding-left: 1.6em; text-indent: -1.6em; overflow-wrap: anywhere; user-select: text; }
 /* «Preguntas para el curso» (1.6.0): la lista, de a ocho, y el formulario de una sola pregunta */
 .pg-z { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .pg-guion { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-4); }

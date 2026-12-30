@@ -25,6 +25,7 @@ import { SUSTANCIAS } from './modos/escenas/zoom.js';
 import { FORMAS as ALOTROPOS } from './modos/escenas/alotropos.js';
 import { FORMAS as CADENAS } from './modos/escenas/cadenas.js';
 import { SIT } from './modos/escenas/cuatro.js';
+import { REGIONES } from './data/regiones_contexto.js';
 import { CASOS } from './modos/escenas/evidencias.js';
 import { TIPOS } from './modos/escenas/tipos.js';
 import { TRAZA, RECURSOS } from './modos/escenas/atomos_datos.js';
@@ -268,6 +269,7 @@ export const ACCIONES = [
   { id: 'para-docentes', t: 'Para docentes: ficha de esta sección', d: 'OA, errores frecuentes, preguntas y la clase en 5E', alt: 'ficha docente, guia didactica, planificacion, planificar, errores conceptuales, errores frecuentes, ideas previas, concepciones alternativas, 5e, ciclo 5e, secuencia de clase, objetivo de aprendizaje, bases curriculares, mineduc, johnstone, dua, pie' },
   { id: 'preguntas', t: 'Preguntas para el curso', d: 'Elegir, ordenar, editar o agregar las que se proyectan', alt: 'banco de preguntas, editar preguntas, agregar preguntas, crear preguntas, mis preguntas, alternativas, seleccion multiple, verdadero o falso, prediccion, guion de preguntas, cuestionario' },
   { id: 'secuencia', t: 'Secuencia de clase', d: 'Ordena la clase en pasos con minutos y la proyecta', alt: 'armar la clase, planificar la clase, plan de clase, pasos, minutos, tiempo, temporizador, cronometro, reloj, 45 minutos, 90 minutos, 5e, mi clase' },
+  ...REGIONES.map((r) => ({ id: `region:${r.cod}`, t: `${r.n} hoy`, d: 'Qué pasa en la región, preguntas para investigar y fuentes', alt: `${r.alt}, mas informacion de la region, noticias, medio ambiente, investigar, fuentes, referencias apa`, peso: 0.25 })),
   { id: 'guia', t: 'Ideas para la clase', d: 'Sugerencias para usar la app con su curso', alt: 'guia docente, planificar, actividades para la clase' },
   { id: 'voz', t: 'Escuchar la explicación', d: 'La app lee en voz alta', alt: 'leer en voz alta, voz, audio, narrador' },
   // cada ajuste, por su nombre: abre Ajustes en su categoría y lo deja a la vista

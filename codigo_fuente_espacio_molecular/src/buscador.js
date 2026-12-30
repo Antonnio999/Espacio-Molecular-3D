@@ -113,10 +113,11 @@ export function iniciarBuscador(app) {
     concepto({ id }, origen) { app.abrirGlosario(origen, id); },
     oa({ id }) { verOA(id); app.irModo('inicio', 'mapa'); },
     accion({ id }, origen, e) {
-      if (id.startsWith('tema-')) { app.ajustes.tema = id.slice(5); guardarAjustes(app); aplicarTema(app, app.ajustes.tema, true); } else if (HACE[id]) HACE[id](); else if (id.startsWith('aj:')) { abrirAjustes(app, origen, { ir: id.slice(3) }); return; } else { ABRE[id](origen); return; }
+      if (id.startsWith('tema-')) { app.ajustes.tema = id.slice(5); guardarAjustes(app); aplicarTema(app, app.ajustes.tema, true); } else if (HACE[id]) HACE[id](); else if (id.startsWith('region:')) { app.leerRegion(+id.slice(7), origen); return; } else if (id.startsWith('aj:')) { abrirAjustes(app, origen, { ir: id.slice(3) }); return; } else { ABRE[id](origen); return; }
       aviso(`Listo: ${e.t}.`, 'ok', 2500);
     },
   };
+  app.verMolecula = (k) => IR.molecula({ k });
   function abrir(e) {
     recientes = recordar(recientes, e);
     cerrarDialogo();

@@ -12,6 +12,7 @@ import { RECURSOS } from './atomos_datos.js';
 import { graficoProduccionLitio } from './litio.js';
 import MAPA from '../../data/mapa_chile_datos.js';
 import { ubicar, proyector, CAJA } from '../../mapa_chile_calc.js';
+import { REGIONES } from '../../data/regiones_contexto.js';
 import { crearPaisaje, bloque, racimo, unir } from '../../paisaje.js';
 
 const MX = -3.55, ALTO_MAPA = 7.3, LON0 = -71; // dónde está el mapa y cuánto mide de alto (el proyector lo hace llenar ese alto)
@@ -161,11 +162,12 @@ export function escenaRecursos(app, grupo) {
   const car = carrusel(app, { etiqueta: 'Recurso', valor: actual.id, unidad: 'recursos', alCambiar: (id) => poner(id), items: RECURSOS.map((r) => ({ id: r.id, t: r.n, mini: miniAtomos(ELEM[r.id]) })) });
   const datos = h('p', { class: 'ptxt' });
   const estado = h('p', { class: 'nota-estado', role: 'status' });
+  const masRegion = h('div', { class: 'acciones reg-mas', 'data-quedar': '' }); // al final del texto: qué pasa hoy en cada región pintada
   const verLitio = h('div', { class: 'acciones', 'data-quedar': '' }, boton('Ver litio: del salar a la batería ›', () => app.irModo('entorno', 'litio')));
   const grafLitio = h('div', { class: 'psec' }, h('h3', { class: 'ptit' }, 'Producción de litio 2022'), graficoProduccionLitio());
   app.panel.append(
     texto('Chile es un gran productor mundial de varios elementos y compuestos. ¿Dónde están y para qué sirven?'),
-    h('div', { 'data-dock': '' }, car, rep), estado, datos, grafLitio, verLitio,
+    h('div', { 'data-dock': '' }, car, rep), estado, datos, masRegion, grafLitio, verLitio,
     texto('Participación mundial según el Servicio Geológico de EE. UU. (USGS), datos de 2024. Mapa simplificado de la capa oficial de regiones de la BCN. Toque una región para ver su nombre.', 'suave'));
 
   // una región pintada: una lámina oscura que sobresale (el contorno) y encima la región, con su color, más alta que las demás
@@ -221,6 +223,7 @@ export function escenaRecursos(app, grupo) {
     actual = RECURSOS.find((r) => r.id === id);
     dibujar();
     datos.innerHTML = `<b>${actual.n}.</b> Chile: ${actual.parte}.<br><b>Dónde:</b> ${actual.donde}<br><b>Para qué:</b> ${actual.uso}<br><b>Cuidado:</b> ${actual.cuidado}`;
+    masRegion.replaceChildren(...REGIONES.filter((r) => r.recursos.includes(id)).map((r) => h('button', { class: 'btn', 'data-region': r.cod, 'aria-haspopup': 'dialog', onclick: (e) => app.leerRegion(r.cod, e.currentTarget) }, `Más información: ${r.n}`)));
     verLitio.hidden = id !== 'litio'; grafLitio.style.display = id === 'litio' ? '' : 'none';
     rep.reiniciar(); listo = false;
     car.poner(id);
