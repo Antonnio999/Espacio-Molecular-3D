@@ -1,6 +1,6 @@
 // Laboratorio libre (1.6.0): la ficha compacta que no mueve la cámara, «Ver ficha completa», «Leer más» y los nombres por enlaces reales.
 //
-//   LIB=camara,ficha,nombres,lectura,temas node tools/probar-clics.mjs --guion=libre --tamanos=1366x768,390x844 --salida=libre-lote
+//   LIB=camara,barra,foco,ficha,nombres,lectura,temas node tools/probar-clics.mjs --guion=libre --tamanos=1366x768,390x844 --salida=libre-lote
 //   A pedido: LIB=memoria · LIB=capturas
 const Q = JSON.stringify, PARTES = {}, A_PEDIDO = ['memoria', 'capturas'], TEMAS = ['claro', 'noche', 'pizarra', 'papel', 'contraste', 'daltonismo'];
 export async function correr(h) {
@@ -54,6 +54,51 @@ PARTES.camara = async (h) => {
   await js(`document.getElementById('btnCentrar').click()`); await esperar(500);
   // en otra sección la ficha sigue haciéndose su lugar, como siempre
   await h.ir('entorno-bio', 1200); bien(!(await js('__em3d.ficha.quieta')), 'fuera del Laboratorio la ficha funciona como antes');
+};
+
+/* ---------- la barra rápida: mostrarla y ocultarla con E no mueve la cámara ---------- */
+const FINA = `(()=>{const a=__em3d,c=a.camera,d=a.desfase(); return JSON.stringify([c.position.toArray(),c.quaternion.toArray(),a.controls.target.toArray(),[d.x,d.y],c.view&&c.view.enabled?[c.view.offsetX,c.view.offsetY]:0,c.fov])})()`;
+PARTES.barra = async (h) => {
+  const { entrar, bien, js, esperar, cel, c, tocarAtomo, cual, clic } = h, tecla = async (key, code) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, text: type === 'keyDown' ? key : '', windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); };
+  const seVe = () => js(`!document.getElementById('hotbar').hidden`);
+  for (const s of cel ? ['libre'] : ['libre', 'enlace-formacion']) {
+    if (s === 'libre') await entrar('A("C",-2,0);A("Na",2,0)'); else { await h.ir(s, 1500); }
+    await esperar(500); if (!(await seVe())) { await tecla('e', 'KeyE'); await esperar(900); }
+    const v0 = await js(FINA), malos = []; let ve = await seVe(), cambios = 0;
+    for (let i = 0; i < 7; i++) { await tecla('e', 'KeyE'); let peor = ''; for (const ms of [30, 120, 350, 400]) { await esperar(ms); const v = await js(FINA); if (v !== v0) peor = v; } const ya = await seVe(); if (ya !== ve) cambios++; ve = ya; if (peor) malos.push(`${i + 1}.ª: ${peor.slice(0, 120)}`); }
+    bien(cambios === 7, `${s}: E muestra y oculta la barra (${cambios} de 7)`); bien(!malos.length, `${s}: en ninguna de las 7 la cámara cambió, ni en el último decimal${malos.length ? `: ${malos[0]} (antes ${v0.slice(0, 120)})` : ''}`);
+    await h.captura(`barra-${ve ? 'visible' : 'oculta'}_${s}_${h.tam.join('x')}`);
+    // con la ficha abierta, igual
+    if (s === 'libre' && await tocarAtomo(await cual(''))) { const v1 = await js(FINA); await tecla('e', 'KeyE'); await esperar(700); await tecla('e', 'KeyE'); await esperar(700); bien(await js(FINA) === v1 && v1 === v0, 'con la ficha abierta tampoco'); await clic('#ficha .cerrar', '', { pausa: 500 }); }
+    await js(`document.getElementById('btnCentrar').click()`); await esperar(900); if (!(await seVe())) await tecla('e', 'KeyE');
+  }
+};
+
+/* ---------- el recuadro del foco: con el teclado sí, pegado después de un clic no ---------- */
+PARTES.foco = async (h) => {
+  const { entrar, tocarAtomo, cual, bien, js, esperar, c, abrir, captura, clic, cel, m } = h, tecla = async (key, code, vk) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, text: type === 'keyDown' && key.length === 1 ? key : '', windowsVirtualKeyCode: vk }); await esperar(120); };
+  const borde = () => js(`(() => { const e = document.activeElement, s = getComputedStyle(e); return { que: (e.textContent || '').trim().slice(0, 30), tag: e.tagName, ve: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2, visible: e.matches(':focus-visible') }; })()`);
+  await entrar('A("C",-2,0);A("Na",2,0)'); await tocarAtomo(await cual('C')); await abrir('Ver ficha completa'); let b = await borde();
+  bien(b.tag === 'SUMMARY' && !b.ve, 'después del clic, «Ver ficha completa» no tiene borde'); if (!cel) { await tecla('w', 'KeyW', 87); await tecla('d', 'KeyD', 68); await tecla('e', 'KeyE', 69); } b = await borde();
+  bien(!b.ve, `ni al mover la vista con W, D o E${b.visible ? ' (el navegador sí quería dibujarlo)' : ''}`); await captura(`clic-sin-borde_${m}`);
+  if (cel) return;
+  const atras = async () => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 }); await esperar(120); };
+  await atras(); b = await borde(); bien(b.ve && b.tag !== 'SUMMARY', `con Mayús + Tab, el control anterior sí lo muestra (${b.tag})`); await tecla('Tab', 'Tab', 9); b = await borde(); bien(b.tag === 'SUMMARY' && b.ve, 'y con Tab «Ver ficha completa» se ve enfocada'); await captura(`tab-con-borde_${m}`);
+  const abierto = () => js(`document.activeElement.parentElement.open`), a0 = await abierto(); await tecla('Enter', 'Enter', 13); b = await borde(); bien(b.ve, 'Enter la usa sin perder el recuadro'); void a0;
+  // tocar otra vez, con el mouse, lo que tenía el foco del teclado: el recuadro se va
+  await clic('#ficha summary', 'Ver ficha completa', { pausa: 300 }); b = await borde(); bien(!b.ve, 'un clic encima lo quita'); await tecla('Enter', 'Enter', 13); b = await borde(); bien(b.ve, 'y si después se usa con Enter, vuelve');
+  // los demás que se despliegan, en otras partes de la app
+  const mal = []; let n = 0;
+  for (const s of ['nomenclatura-fabrica', 'enlace-formacion', 'circuitos-casa', 'nomenclatura-estados']) {
+    await h.ir(s, 900); await h.panel('abierto'); await esperar(300);
+    const cuantos = await js(`[...document.querySelectorAll('summary, [aria-expanded]:not(input)')].filter((e) => e.offsetWidth && !e.disabled && !e.closest('#menu, #barraSup, #marco')).map((e, i) => { e.dataset.pf = i; return i; }).length`);
+    for (let i = 0; i < Math.min(8, cuantos); i++) {
+      const r = await js(`(() => { const e = document.querySelector('[data-pf="${i}"]'); if (!e || !e.offsetWidth) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), x = r.left + Math.min(30, r.width / 2), y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)) ? [x, y, (e.title || e.textContent).trim().slice(0, 24)] : null; })()`);
+      if (!r) continue; await h.clicEn(r[0], r[1]); await esperar(150); await tecla('w', 'KeyW', 87); b = await borde(); if (/^(BODY|INPUT)$/.test(b.tag)) continue; n++; // al abrir el menú el foco pasa a su buscador: ahí el recuadro corresponde
+      if (b.ve) mal.push(`${s}: ${r[2]}`);
+    }
+  }
+  bien(n > 3 && !mal.length, `${n} controles que se despliegan, tocados con el mouse: ninguno queda con borde${mal.length ? `: ${mal.join(' · ')}` : ''}`);
 };
 
 PARTES.ficha = async (h) => {

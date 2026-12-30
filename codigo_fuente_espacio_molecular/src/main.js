@@ -37,6 +37,7 @@ import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
 import { iniciarInterrogar } from './interrogar.js';
 import { iniciarPizarra } from './pizarra.js';
+import { iniciarFoco } from './foco.js';
 import { soloAtajo } from './pizarra_calc.js';
 import { iniciarEstado } from './estado_escena.js';
 import { iniciarCompartir } from './compartir.js';
@@ -751,7 +752,7 @@ window.addEventListener('keydown', (e) => {
     const acc = accionDe(app, e);
     if (MOV_INM.includes(acc)) {
       teclasInm.add(acc); e.preventDefault();
-      if (acc === 'subir' && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+      if (acc === 'subir' && document.activeElement && /^(BUTTON|SUMMARY)$/.test(document.activeElement.tagName)) document.activeElement.blur();
       return;
     }
   }
@@ -1041,7 +1042,7 @@ function inicio() {
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   iniciarSonido(app);
-  const clase = iniciarClase(app); iniciarInterrogar(app); iniciarPizarra(app); clase.aplicar();
+  iniciarFoco(); const clase = iniciarClase(app); iniciarInterrogar(app); iniciarPizarra(app); clase.aplicar();
   iniciarBuscador(app);
   marcarSueltas();
   iniciarLectura(app);

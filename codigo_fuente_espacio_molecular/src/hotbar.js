@@ -154,12 +154,13 @@ function elegir(i) {
   marcar(i);
   activa.alElegir(s, i);
 }
-export function mostrar(v, guardarlo = true) {
-  visible = v;
-  if (raizBar) raizBar.hidden = !activa || !visible;
-  app.raiz.classList.toggle('con-hotbar', !!activa && visible);
+// Mostrarla u ocultarla no mueve la cámara: la zona libre crece o se achica, pero la vista se queda donde está (retenerVista, en main.js).
+// Solo al entrar a la sección cuenta para el encuadre.
+export function mostrar(v, guardarlo = true, alEntrar = false) {
+  const poner = () => { visible = v; if (raizBar) raizBar.hidden = !activa || !visible; app.raiz.classList.toggle('con-hotbar', !!activa && visible); };
+  if (alEntrar || !activa) poner(); else app.retenerVista(poner);
   if (guardarlo) guardar();
 }
 // los modos que colocan átomos activan la barra; al salir se desactiva
-export function activarHotbar(opc) { activa = opc; marcada = -1; pintar(); mostrar(visible, false); }
+export function activarHotbar(opc) { activa = opc; marcada = -1; pintar(); mostrar(visible, false, true); }
 export function desactivarHotbar() { activa = null; marcada = -1; if (raizBar) raizBar.hidden = true; if (app) app.raiz.classList.remove('con-hotbar'); }

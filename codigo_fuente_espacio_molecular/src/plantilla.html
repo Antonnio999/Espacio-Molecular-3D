@@ -89,6 +89,7 @@ html, body { height: 100%; margin: 0; background: var(--fondo); color: var(--tin
 button, input, select { font-family: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+[data-foco-toque]:focus-visible { outline: none !important; } /* se tocó con el mouse o el dedo: una tecla cualquiera no le enciende el borde (foco.js) */
 /* apagado, igual para todos (menos las opciones del ticket: al bloquearse muestran cuál era la buena, en verde, y la mala, en rojo). Los contadores en su tope llevan aria-disabled: siguen recibiendo el foco y el clic para explicar por qué no se puede */
 #app :is(.btn, .segb, .cb, .cnt-b, .pq-nav, .baccion, .vbtn, .rp-b, .cr-f):is(:disabled, [aria-disabled="true"]):where(:not(.tk-op)) { background: var(--gris); color: var(--suave); border: 1px dashed var(--borde-control); box-shadow: none; cursor: default; }
 svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
