@@ -1,6 +1,7 @@
 // Pizarra efímera (1.6.0, tecla Y): rayar sobre el 3D mientras se explica. Lápiz, resaltador, flecha, círculo y borrar, en tres colores que se
 // adaptan al tema. Los trazos son de verdad efímeros: al cambiar de momento, de ejemplo o de sección se borran, y no se guardan.
-// Una figura (flecha o círculo) recién hecha se puede mover y estirar antes de dejarla fija con ✓. La barra se mueve, se achica de a una sección y
+// Una figura (flecha o círculo) recién hecha se puede mover y estirar antes de dejarla fija con ✓, y con «Seleccionar» se vuelve a tomar cualquier
+// trazo ya hecho para moverlo, estirarlo, cambiarle el color o borrarlo solo. La barra se mueve, se achica de a una sección y
 // se ordena; solo eso, si se cambia, se guarda en «em3d-pizarra-barra».
 // Se dibuja en un lienzo 2D puesto encima, que existe solo mientras está encendida: la escena WebGL no se toca. Los toques los recibe el lienzo del
 // 3D y aquí se decide, antes que nadie, si ese toque raya o mueve la vista. Las cuentas están en pizarra_calc.js.
@@ -16,6 +17,7 @@ import * as Z from './pizarra_calc.js';
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const DIB = {
   girar: svg('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
+  seleccionar: svg('<path d="M6 3.5 18.5 12l-5.6 1.2L10 18.5z"/><path d="m13 13.4 3.6 5.6"/>'),
   lapiz: svg('<path d="m4 20 1-4.2L16.4 4.4a2.2 2.2 0 0 1 3.1 3.1L8.2 19z"/><path d="m14.3 6.5 3.1 3.1"/>'),
   resaltador: svg('<path d="m9 13.5 7.6-9 4 3.6-8.4 8.4z"/><path d="m9 13.5-2.6 4L8 19l4.2-2.5M4 21.5h9"/>'),
   flecha: svg('<path d="M5 19 18.5 5.5M9.5 5.5h9v9"/>'),
@@ -26,15 +28,15 @@ const DIB = {
   todo: svg('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/>'), puntos: svg('<path class="ic-p" d="M5.5 12h.01M12 12h.01M18.5 12h.01"/>'),
 };
 export const ICONO_RAYAR = DIB.lapiz;
-const SOSTIENE = 500, TOQUE = 8, GOMA = 12; // ms quieto para enderezar; píxeles que todavía son un toque; alcance de la goma
-const AYUDA = { girar: 'Arrastre para mover la vista', lapiz: 'Si sostiene al final, se endereza', resaltador: 'Para marcar una zona', flecha: 'Arrastre hacia lo que quiere mostrar', circulo: 'Parta en el centro y arrastre', goma: 'Toque un trazo' };
+const SOSTIENE = 500, TOQUE = 8, GOMA = 12, DEDO = 22; // ms quieto para enderezar; píxeles que todavía son un toque; alcance de la goma y de la selección, y con el dedo
+const AYUDA = { girar: 'Arrastre para mover la vista', seleccionar: 'Toque un trazo ya hecho para moverlo, estirarlo, cambiarle el color o borrarlo', lapiz: 'Si sostiene al final, se endereza', resaltador: 'Para marcar una zona', flecha: 'Arrastre hacia lo que quiere mostrar', circulo: 'Arrastre de una esquina a la otra. Con Mayúscula queda redondo', goma: 'Toque un trazo' };
 
 export function iniciarPizarra(app) {
   const $ = (id) => document.getElementById(id), raiz = app.raiz, lienzo = app.renderer.domElement, btn = $('btnRayar');
   let activa = false, herr = 'lapiz', color = 'tinta', seVa = false, enModelo = false; // se recuerda mientras la app esté abierta; no se guarda
   let z = Z.pizarraNueva(), zona = null, cv = null, cx = null, barra = null, dicho = null, viva = null;
   let W = 0, H = 0, k = 1, donde = '', tema = '', mueve = false, espacio = false, conLapiz = false, giraba = false, dosDedos = null, tVa = 0, cursor = null, retomar = null; // retomar: cómo retomar el ensayo que se detuvo al encender
-  let aj = null, tira = null; // la figura recién hecha que se está ajustando, y de dónde se está tirando
+  let aj = null, tira = null; // el trazo que se está ajustando { t, el, nueva, orig, paso } y de dónde se está tirando. nueva: recién hecho; orig: el ya hecho que se tomó; paso: ya cambió algo
   const dedos = new Map(); // toques sobre el lienzo: id → último evento
 
   /* ---------- dónde estamos ---------- */
@@ -108,7 +110,7 @@ export function iniciarPizarra(app) {
   function medir() {
     const v = app.vista, d = Math.min(2, app.renderer.getPixelRatio() || 1);
     if (v.w === W && v.h === H && d === k) return false;
-    if (W && z.lista.length) { const de = { w: W, h: H }, a = { w: v.w, h: v.h }, ya = new Map(), f = (t) => { if (!ya.has(t)) ya.set(t, t.ancla ? t : Object.assign(Z.reubicar(t, de, a), t.nace == null ? {} : { nace: t.nace })); return ya.get(t); }; z.lista = z.lista.map(f); z.atras = z.atras.map((l) => l.map(f)); z.adelante = z.adelante.map((l) => l.map(f)); if (aj) { aj.t = f(aj.t); tira = null; } }
+    if (W && z.lista.length) { const de = { w: W, h: H }, a = { w: v.w, h: v.h }, ya = new Map(), f = (t) => { if (!ya.has(t)) ya.set(t, t.ancla ? t : Object.assign(Z.reubicar(t, de, a), t.nace == null ? {} : { nace: t.nace })); return ya.get(t); }; z.lista = z.lista.map(f); z.atras = z.atras.map((l) => l.map(f)); z.adelante = z.adelante.map((l) => l.map(f)); if (aj) { aj.t = f(aj.t); if (aj.orig) aj.orig = f(aj.orig); tira = null; } }
     if (W && viva) soltar(false);
     tope = null; W = v.w; H = v.h; k = d; cv.width = Math.round(W * k); cv.height = Math.round(H * k); cursor = cursor && [Math.min(W - 8, cursor[0]), Math.min(H - 8, cursor[1])];
     return true;
@@ -118,7 +120,8 @@ export function iniciarPizarra(app) {
     clearTimeout(tVa); tVa = 0; if (!activa) return;
     if (hayDialogo()) { for (const t of z.lista) if (t.nace != null) t.nace += 200; tVa = setTimeout(desvanecer, 200); return; } // con una ventana abierta (la lámina, por ejemplo) la tinta espera
     const l = z.lista.filter((t) => t.nace != null); if (!l.length) return;
-    const ahora = performance.now(), idos = l.filter((t) => Z.vivo(t, ahora) <= 0); if (idos.length) { Z.olvidar(z, idos); alDia(); }
+    const ahora = performance.now(); if (aj && aj.orig && aj.orig.nace != null) aj.orig.nace = ahora; // el que está elegido no se va
+    const idos = l.filter((t) => Z.vivo(t, ahora) <= 0); if (idos.length) { Z.olvidar(z, idos); alDia(); }
     pintar();
     const falta = Math.min(...z.lista.filter((t) => t.nace != null).map((t) => t.nace + Z.DURA - (nivelMovimiento() ? Z.SE_VA : 0) - ahora));
     if (Number.isFinite(falta)) tVa = setTimeout(desvanecer, falta > 30 ? falta : 33);
@@ -128,6 +131,7 @@ export function iniciarPizarra(app) {
   const redondo = (p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; };
   function empezar(q, id, enFicha = false) {
     if (herr === 'goma') { viva = { id, goma: true, ini: q }; borrarEn(q); return; }
+    if (herr === 'seleccionar') { if (tomar(q, dedos.has(id) ? DEDO : GOMA)) viva = { id, lleva: { ...aj.t, p: aj.t.p.map((v) => v.slice()) }, ini: q, movio: 0 }; return; }
     const t = { tipo: herr, g: grueso()[herr], color, p: herr === 'flecha' ? [q, q] : herr === 'circulo' ? [q, [0, 0]] : [q] };
     viva = { id, t, ini: q, ult: q, enFicha, movio: 0, listo: false, tem: 0 }; sostener(q); pintar(Z.caja(t));
   }
@@ -140,9 +144,10 @@ export function iniciarPizarra(app) {
   function seguir(l) {
     if (viva.goma) { for (const q of l) borrarEn(q); return; }
     const t = viva.t, q = l.at(-1); viva.movio = Math.max(viva.movio, Math.hypot(q[0] - viva.ini[0], q[1] - viva.ini[1]));
+    if (viva.lleva) { if (aj && viva.movio >= TOQUE / 2) { if (!viva.va) { viva.va = true; paso(); aj.el.classList.add('piz-tira'); } cambiar(viva.lleva, 'mover', q[0] - viva.ini[0], q[1] - viva.ini[1]); } return; }
     if (viva.listo) return;
     const antes = t.tipo === 'lapiz' || t.tipo === 'resaltador' ? { ...t, p: t.p.slice(-4) } : { ...t, p: t.p.slice() };
-    if (t.tipo === 'flecha') t.p[1] = q; else if (t.tipo === 'circulo') { const r = Math.hypot(q[0] - viva.ini[0], q[1] - viva.ini[1]); t.p[1] = [r, r]; } else for (const s of l) if (Math.hypot(s[0] - viva.ult[0], s[1] - viva.ult[1]) > 0.7) { t.p.push(s); viva.ult = s; }
+    if (t.tipo === 'flecha') t.p[1] = q; else if (t.tipo === 'circulo') { t.p = Z.ovaloEntre(viva.ini, q, viva.redondo); viva.fin = q; } else for (const s of l) if (Math.hypot(s[0] - viva.ult[0], s[1] - viva.ult[1]) > 0.7) { t.p.push(s); viva.ult = s; }
     if (viva.quieto && Math.hypot(q[0] - viva.quieto[0], q[1] - viva.quieto[1]) > 3) sostener(q);
     const a = Z.caja(antes), b = Z.caja(t.tipo === 'lapiz' || t.tipo === 'resaltador' ? { ...t, p: t.p.slice(-Math.max(4, l.length + 3)) } : t), m = t.g / 2 + 2;
     pintar({ x0: Math.min(a.x0, b.x0) - m, y0: Math.min(a.y0, b.y0) - m, x1: Math.max(a.x1, b.x1) + m, y1: Math.max(a.y1, b.y1) + m });
@@ -150,7 +155,9 @@ export function iniciarPizarra(app) {
   function soltar(queda = true) {
     const v = viva; if (!v) return; viva = null; clearTimeout(v.tem);
     if (v.goma) { alDia(); return; }
+    if (v.lleva) { if (aj) aj.el.classList.remove('piz-tira'); return; }
     if (!queda || ((v.enFicha || v.fijo) && v.movio < TOQUE)) { pintar(); return; } // el toque era de una ficha numerada, o para dejar fija la figura anterior
+    if (v.t.tipo === 'circulo' && v.fin && !v.listo) v.t.p = Z.ovaloFirme(v.ini, v.fin, v.redondo);
     poner(v.t, v.movio < TOQUE);
   }
   // deja el trazo en la pizarra. Un toque sin arrastrar pone un círculo o una flecha de tamaño normal
@@ -163,15 +170,15 @@ export function iniciarPizarra(app) {
     if (Z.esFigura(t)) { pintar(); ajustar(t, conTeclado); } else fijar(t);
   }
   // el trazo queda donde está: ahora sí se pega al modelo, si así se eligió, y empieza a contar el tiempo del que se desvanece
-  function fijar(t) {
+  function fijar(t, { ancla = enModelo, va = seVa } = {}) {
     const que = t.tipo === 'flecha' ? t.p[1] : t.tipo === 'circulo' ? t.p[0] : redondo(t.p), toca = tocado(que), n = nombre(toca);
-    if (enModelo) t.ancla = anclar(que, toca || (t.tipo === 'lapiz' && tocado(t.p[0])) || null);
-    if (seVa) t.nace = performance.now();
+    if (ancla) t.ancla = anclar(que, toca || (t.tipo === 'lapiz' && tocado(t.p[0])) || null);
+    if (va) t.nace = performance.now();
     pintar(); desvanecer();
     if (Z.esFigura(t)) decir(n ? `Se marcó: ${n}.` : 'Se marcó un lugar de la escena.');
   }
 
-  /* ---------- ajustar la figura recién hecha: moverla, cambiarle el tamaño y ✓ ---------- */
+  /* ---------- ajustar un trazo, recién hecho o tomado con «Seleccionar»: moverlo, cambiarle el tamaño, borrarlo y ✓ ---------- */
   const borde = () => ({ x0: 5, y0: 5, x1: W - 5, y1: H - 5 });
   // los recuadros de la interfaz que hay en la pantalla, y la barra si se pide
   function tapas(conBarra) {
@@ -179,24 +186,47 @@ export function iniciarPizarra(app) {
     for (const r of [itr, conBarra && sitio.w ? sitio : null]) if (r) l.push({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
     return l;
   }
+  const ver = (t) => { if (Z.vivo(t, performance.now()) <= 0) return null; if (!t.ancla) return { x: 0, y: 0, k: 1 }; const y = enPantalla(lugar(t.ancla)); return y.prof > app.camera.near ? Z.llevar(t.ancla.de, y) : null; };
+  const NOMBRE = { flecha: 'la flecha', circulo: 'el círculo', lapiz: 'el trazo', resaltador: 'el resaltado' };
+  /** Con «Seleccionar»: el trazo que hay en q queda con su marco. Devuelve si había alguno */
+  function tomar(q, alcance = GOMA, conTeclado = false) {
+    const t = Z.enPunto(orden(z.lista), q, alcance, ver); if (!t) { decir('Ahí no hay ningún trazo.'); return false; }
+    ajustar(Z.copiaDe(t, ver(t)), conTeclado, t); return true;
+  }
+  // antes de cambiar uno ya hecho: entra su copia en la lista, y deshacer lo devuelve. Un recién hecho todavía no tiene pasos
+  function paso() {
+    if (!aj || aj.nueva) return;
+    const antes = aj.paso ? aj.t : aj.orig; if (aj.paso) aj.t = { ...aj.t, p: aj.t.p.map((v) => v.slice()) };
+    Z.cambiar(z, antes, aj.t); aj.paso = true; alDia();
+  }
   const TIRA = { ancho: 'Ancho: arrastre, o use las flechas', alto: 'Alto: arrastre, o use las flechas', tam: 'Tamaño: arrastre, o use las flechas', cola: 'Principio de la flecha: arrastre, o use las flechas del teclado', punta: 'Punta: arrastre, o use las flechas del teclado' };
-  function ajustar(t, conTeclado) {
+  function ajustar(t, conTeclado, orig = null) {
     const b = (id, clase, rot, html = '') => h('button', { class: clase, 'data-aj': id, title: rot, 'aria-label': rot, html });
-    const mueve_ = b('mover', 'piz-aj-b', 'Mover la figura: arrastre, o use las flechas', DIB.girar), listo = b('listo', 'piz-aj-b piz-aj-ok', 'Dejarla así (Enter)', DIB.listo);
-    const el = h('div', { id: 'pizAjuste', role: 'group', 'aria-label': `Ajustar ${t.tipo === 'flecha' ? 'la flecha' : 'el círculo'}. Enter la deja fija y Escape la quita` }, h('div', { class: 'piz-aj-caja', 'data-aj': 'caja' }), mueve_, ...(t.tipo === 'flecha' ? ['cola', 'punta'] : ['ancho', 'alto', 'tam']).map((q) => b(q, 'piz-aj-t', TIRA[q])), listo);
-    listo.addEventListener('click', () => confirmar());
+    const mueve_ = b('mover', 'piz-aj-b', 'Mover: arrastre, o use las flechas', DIB.girar), listo = b('listo', 'piz-aj-b piz-aj-ok', 'Dejar así (Enter)', DIB.listo), quita = b('quitar', 'piz-aj-b piz-aj-q', 'Borrar solo este (Supr)', DIB.todo);
+    const el = h('div', { id: 'pizAjuste', role: 'group', 'aria-label': `Ajustar ${NOMBRE[t.tipo]}. ${orig ? 'Enter o Escape lo sueltan y Suprimir lo borra' : 'Enter deja la figura fija y Escape la quita'}` }, h('div', { class: 'piz-aj-caja', 'data-aj': 'caja' }), quita, mueve_, ...(t.tipo === 'flecha' ? ['cola', 'punta'] : ['ancho', 'alto', 'tam']).map((q) => b(q, 'piz-aj-t', TIRA[q])), listo);
+    listo.addEventListener('click', () => confirmar()); quita.addEventListener('click', () => descartar());
     el.addEventListener('pointerdown', (e) => {
-      const q = e.target.closest('[data-aj]'); if (!q || !aj || q.dataset.aj === 'listo' || e.button > 0 || tira) return;
+      const q = e.target.closest('[data-aj]'); if (!q || !aj || /^(listo|quitar)$/.test(q.dataset.aj) || e.button > 0 || tira || viva) return;
       e.preventDefault(); try { q.setPointerCapture(e.pointerId); } catch (_) { /* el toque ya terminó */ }
-      tira = { id: e.pointerId, que: q.dataset.aj, x: e.clientX, y: e.clientY, t: { ...aj.t, p: aj.t.p.map((v) => v.slice()) } }; el.classList.add('piz-tira');
+      tira = { id: e.pointerId, que: q.dataset.aj, x: e.clientX, y: e.clientY, t: { ...aj.t, p: aj.t.p.map((v) => v.slice()) }, va: false }; el.classList.add('piz-tira');
     });
-    el.addEventListener('pointermove', (e) => { if (aj && tira && e.pointerId === tira.id) cambiar(tira.t, tira.que, e.clientX - tira.x, e.clientY - tira.y); });
-    const fin = (e) => { if (tira && e.pointerId === tira.id) { tira = null; el.classList.remove('piz-tira'); } }; el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
-    t.p = Z.moverFigura(t, 0, 0, borde()); aj = { t, el }; pintar(); barra.before(el); colocar(); // hecha en la orilla, parte entera dentro de la pantalla
-    decir('Figura lista para ajustar: muévala o cambie su tamaño. Enter la deja fija y Escape la quita.');
+    el.addEventListener('pointermove', (e) => {
+      if (!aj || !tira || e.pointerId !== tira.id) return;
+      const dx = e.clientX - tira.x, dy = e.clientY - tira.y; if (!tira.va) { if (Math.hypot(dx, dy) < 2) return; tira.va = true; paso(); }
+      cambiar(tira.t, tira.que, dx, dy);
+    });
+    const fin = (e) => {
+      if (!tira || e.pointerId !== tira.id) return;
+      const { va, que } = tira; tira = null; el.classList.remove('piz-tira');
+      if (!va && que === 'caja' && herr === 'seleccionar' && e.type === 'pointerup') { // un toque dentro del marco: puede ser para otro trazo que está ahí
+        const q = punto(e), otro = Z.enPunto(orden(z.lista), q, e.pointerType === 'touch' ? DEDO : GOMA, ver); if (otro && otro !== aj.t && otro !== aj.orig) { confirmar(); tomar(q, e.pointerType === 'touch' ? DEDO : GOMA); }
+      }
+    }; el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+    if (!orig) t.p = Z.moverFigura(t, 0, 0, borde()); aj = { t, el, nueva: !orig, orig, paso: false }; pintar(); barra.before(el); colocar(); colorear(); // hecha en la orilla, parte entera dentro de la pantalla
+    decir(orig ? `Seleccionó ${NOMBRE[t.tipo]}: se puede mover, estirar o cambiar de color. Suprimir lo borra y Enter lo suelta.` : 'Figura lista para ajustar: muévala o cambie su tamaño. Enter la deja fija y Escape la quita.');
     if (conTeclado) mueve_.focus({ preventScroll: true });
   }
-  function cambiar(de, que, dx, dy) { aj.t.p = que === 'mover' || que === 'caja' ? Z.moverFigura(de, dx, dy, borde()) : Z.tirarFigura(de, que, dx, dy, borde()); pintar(); colocar(); }
+  function cambiar(de, que, dx, dy) { if (!aj.nueva && !aj.paso) paso(); aj.t.p = que === 'mover' || que === 'caja' ? Z.moverFigura(de, dx, dy, borde()) : Z.tirarFigura(de, que, dx, dy, borde()); pintar(); colocar(); }
   function colocar() {
     const s = app.compacto() ? 40 : 32, m = Z.mandos(aj.t, s, borde(), tapas(true)), c = m.caja;
     for (const e of aj.el.children) {
@@ -205,21 +235,29 @@ export function iniciarPizarra(app) {
       const [x, y] = m[q] || m.tiradores[q]; e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
     }
   }
-  function cerrarAjuste() { const a = aj, con = a && a.el.contains(document.activeElement) ? document.activeElement : null, teclas = con && con.matches(':focus-visible'); aj = tira = null; if (a) a.el.remove(); if (teclas && zona) zona.focus({ preventScroll: true }); return a && a.t; }
-  const confirmar = () => { const t = cerrarAjuste(); if (t) fijar(t); };
-  const descartar = () => { if (!cerrarAjuste()) return false; Z.deshacer(z); alDia(); pintar(); decir('Figura quitada.'); return true; };
+  function cerrarAjuste() { const a = aj, con = a && a.el.contains(document.activeElement) ? document.activeElement : null, teclas = con && con.matches(':focus-visible'); aj = tira = null; if (a) a.el.remove(); if (teclas && zona) zona.focus({ preventScroll: true }); if (a && barra) colorear(); return a; }
+  // uno ya hecho que no cambió queda como estaba; si cambió, se vuelve a pegar al modelo y a desvanecer si ya era así
+  const confirmar = () => { const a = cerrarAjuste(); if (!a) return; if (a.nueva) { fijar(a.t); return; } if (a.orig.nace != null) a.orig.nace = performance.now(); if (a.paso) fijar(a.t, { ancla: !!a.orig.ancla, va: a.orig.nace != null }); };
+  const descartar = () => {
+    const a = aj; if (!a) return false;
+    if (a.nueva) { cerrarAjuste(); Z.deshacer(z); } else { confirmar(); Z.quitar(z, a.paso ? a.t : a.orig); }
+    alDia(); pintar(); decir(a.nueva ? 'Figura quitada.' : 'Trazo borrado.'); return true;
+  };
+  // el color de la barra es el del trazo elegido; tocar otro se lo cambia
+  const colorear = () => { for (const [id] of Z.COLORES) B[id].setAttribute('aria-pressed', String(id === (aj && !aj.nueva ? aj.t.color : color))); };
+  function ponerColor(id) { if (aj && !aj.nueva) { if (aj.t.color !== id) { paso(); aj.t.color = id; pintar(); } } else { confirmar(); color = id; } colorear(); }
   function borrarEn(q) {
     for (const t of z.lista.slice().reverse()) {
       let p = q, e = 1; if (t.ancla) { const v = Z.llevar(t.ancla.de, enPantalla(lugar(t.ancla))); p = [(q[0] - v.x) / v.k, (q[1] - v.y) / v.k]; e = v.k; }
       if (Z.distancia(t, p) * e <= GOMA) { Z.quitar(z, t); alDia(); pintar(); decir('Trazo borrado.'); return; }
     }
   }
-  const des = () => { if (descartar()) return; if (Z.deshacer(z)) { alDia(); pintar(); desvanecer(); decir('Deshecho.'); } }, reh = () => { if (Z.rehacer(z)) { alDia(); pintar(); desvanecer(); decir('Rehecho.'); } };
-  const borrarTodo = () => { cerrarAjuste(); if (z.lista.length) { Z.limpiar(z); alDia(); pintar(); decir('Pizarra limpia.'); } };
+  const des = () => { if (aj && aj.nueva) { descartar(); return; } confirmar(); if (Z.deshacer(z)) { alDia(); pintar(); desvanecer(); decir('Deshecho.'); } }, reh = () => { if (aj && !aj.nueva) confirmar(); if (Z.rehacer(z)) { alDia(); pintar(); desvanecer(); decir('Rehecho.'); } };
+  const borrarTodo = () => { if (aj && !aj.nueva) confirmar(); else cerrarAjuste(); if (z.lista.length) { Z.limpiar(z); alDia(); pintar(); decir('Pizarra limpia.'); } };
   function vaciar() { if (viva) soltar(false); cerrarAjuste(); z = Z.pizarraNueva(); alDia(); pintar(); } // otro momento u otro ejemplo: no queda ni para deshacer
 
   /* ---------- el puntero: antes que la escena ---------- */
-  let cediendo = false;
+  let cediendo = false, sobre = false; // sobre: con «Seleccionar», el mouse está encima de un trazo
   const mia = (e) => activa && !cediendo && e.target === lienzo && !hayDialogo();
   const raya = () => activa && herr !== 'girar' && !espacio;
   // el primer dedo ya estaba rayando y llegó otro: la cámara recibe los dos, como si nunca se hubiera rayado
@@ -242,8 +280,9 @@ export function iniciarPizarra(app) {
   };
   const mover = (e) => {
     if (dedos.has(e.pointerId)) dedos.set(e.pointerId, e);
+    if (!viva && herr === 'seleccionar') { const hay = e.pointerType === 'mouse' && mia(e) && raya() && !!Z.enPunto(orden(z.lista), punto(e), GOMA, ver); if (hay !== sobre) raiz.classList.toggle('piz-sobre', sobre = hay); }
     if (!viva || e.pointerId !== viva.id) return;
-    e.stopPropagation();
+    e.stopPropagation(); viva.redondo = e.shiftKey;
     const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; seguir((l.length ? l : [e]).map(punto));
   };
   const arriba = (e) => { dedos.delete(e.pointerId); if (!viva || e.pointerId !== viva.id) return; e.stopPropagation(); soltar(e.type === 'pointerup'); };
@@ -288,7 +327,7 @@ export function iniciarPizarra(app) {
     const t = colores(), v = aLaVista(), faltan = Z.HERRAMIENTAS.filter(([id]) => !v.herramientas.includes(id)).sort((a, b) => cfg.orden.indexOf(a[0]) - cfg.orden.indexOf(b[0]));
     caja.replaceChildren(...[
       faltan.length ? h('div', { class: 'piz-g', role: 'group', 'aria-label': 'Más herramientas' }, ...faltan.map(([id, n]) => opcion(DIB[id], n, (e) => { cerrarVentanitas(); elegir(id, !e.detail); }))) : null,
-      v.colores ? null : h('div', { class: 'piz-g piz-g3', role: 'group', 'aria-label': 'Color' }, ...Z.COLORES.map(([id, n]) => h('button', { class: 'piz-op', 'aria-pressed': String(color === id), onclick: () => { color = id; marcar(); pintarMas(); } }, h('span', { class: 'piz-punto', style: `background:${t[id]};border-color:${t.borde}` }), n))),
+      v.colores ? null : h('div', { class: 'piz-g piz-g3', role: 'group', 'aria-label': 'Color' }, ...Z.COLORES.map(([id, n]) => h('button', { class: 'piz-op', 'aria-pressed': String((aj && !aj.nueva ? aj.t.color : color) === id), onclick: () => { ponerColor(id); pintarMas(); } }, h('span', { class: 'piz-punto', style: `background:${t[id]};border-color:${t.borde}` }), n))),
       v.editar ? null : h('div', { class: 'piz-g' }, opcion(DIB.rehacer, 'Rehacer', () => { reh(); pintarMas(); }, { disabled: !z.adelante.length }), opcion(DIB.todo, 'Borrar todo', () => { borrarTodo(); pintarMas(); }, { disabled: !z.lista.length })),
       interruptor('Tinta que se desvanece', seVa, (x) => { seVa = x; }, 'Cada trazo se borra solo a los 6 segundos'),
       h('div', { class: 'piz-ancla' }, h('b', {}, 'Los trazos quedan'), segmentado([['pantalla', 'En la pantalla'], ['modelo', 'En el modelo']], enModelo ? 'modelo' : 'pantalla', (x) => { enModelo = x === 'modelo'; })),
@@ -318,11 +357,11 @@ export function iniciarPizarra(app) {
     zona = h('div', { id: 'pizarra', tabindex: '0', role: 'application', 'aria-label': 'Pizarra sobre el modelo. Las flechas mueven el cursor, Enter pone la marca y Escape sale' }, cv = h('canvas', { 'aria-hidden': 'true' }));
     cx = cv.getContext('2d'); dicho = h('p', { class: 'piz-voz', role: 'status', 'aria-live': 'polite' });
     zona.addEventListener('focus', () => { cursor = cursor || [W / 2, H / 2]; pintar(); }); zona.addEventListener('blur', () => pintar());
-    bMas = boton('mas', DIB.puntos, 'Opciones de la pizarra', () => { confirmar(); ordenando = false; pintarMas(); }); caja = h('div', { id: 'pizCaja', class: 'ventanita', role: 'group', 'aria-label': 'Opciones de la pizarra', hidden: true });
+    bMas = boton('mas', DIB.puntos, 'Opciones de la pizarra', () => { if (aj && aj.nueva) confirmar(); ordenando = false; pintarMas(); }); caja = h('div', { id: 'pizCaja', class: 'ventanita', role: 'group', 'aria-label': 'Opciones de la pizarra', hidden: true });
     grupo = h('div', { class: 'piz-s', role: 'group', 'aria-label': 'Herramientas' }, ...cfg.orden.map((id) => { const n = Z.HERRAMIENTAS.find(([x]) => x === id)[1]; return boton(id, DIB[id], TITULO(id, n), (e) => elegir(id, !e.detail), 'piz-h'); }));
     barra = h('div', { id: 'pizBarra', role: 'toolbar', 'aria-label': 'Pizarra' }, armarAsa(),
       h('div', { class: 'piz-s piz-pasos' }, boton('menos', IC.arriba, '', () => achicar(-1)), boton('agranda', IC.abajo, '', () => achicar(1))), grupo,
-      h('div', { class: 'piz-s piz-s3', role: 'group', 'aria-label': 'Color' }, ...Z.COLORES.map(([id, n]) => boton(id, '<span class="piz-punto"></span>', n, () => { confirmar(); color = id; marcar(); }, 'piz-c'))),
+      h('div', { class: 'piz-s piz-s3', role: 'group', 'aria-label': 'Color' }, ...Z.COLORES.map(([id, n]) => boton(id, '<span class="piz-punto"></span>', n, () => ponerColor(id), 'piz-c'))),
       h('div', { class: 'piz-s', role: 'group', 'aria-label': 'Editar' }, boton('reh', DIB.rehacer, 'Rehacer', reh), boton('todo', DIB.todo, 'Borrar todo (Supr)', borrarTodo)),
       h('div', { class: 'piz-s' }, boton('des', DIB.deshacer, 'Deshacer (Ctrl+Z)', des), h('div', { class: 'piz-z' }, bMas, caja), boton('x', IC.x, 'Dejar de rayar (Esc)', () => encender(false))));
     ventanita(bMas, caja); bMas.addEventListener('click', ubicarCaja);
@@ -332,20 +371,21 @@ export function iniciarPizarra(app) {
     if (!barra) return;
     const t = colores();
     for (const [id] of Z.HERRAMIENTAS) B[id].setAttribute('aria-pressed', String(id === herr));
-    for (const [id] of Z.COLORES) { B[id].setAttribute('aria-pressed', String(id === color)); Object.assign(B[id].firstChild.style, { background: t[id], borderColor: t.borde }); }
+    colorear(); for (const [id] of Z.COLORES) { Object.assign(B[id].firstChild.style, { background: t[id], borderColor: t.borde }); }
     const v = aLaVista(), n = nivel(); if ([...grupo.children].map((b) => b.dataset.p).join() !== cfg.orden.join()) grupo.append(...cfg.orden.map((id) => B[id]));
     for (const [id] of Z.HERRAMIENTAS) B[id].hidden = !v.herramientas.includes(id);
     B.rojo.parentElement.hidden = !v.colores; B.todo.parentElement.hidden = !v.editar; B.menos.disabled = n <= 1; B.agranda.disabled = n >= Z.NIVELES.length;
     for (const [b, d, t0] of [[B.menos, -1, 'Achicar la barra'], [B.agranda, 1, 'Agrandar la barra']]) { b.title = b.disabled ? t0 : `${t0}: ${Z.NIVELES[n + d - 1].charAt(0).toLowerCase()}${Z.NIVELES[n + d - 1].slice(1)}`; b.setAttribute('aria-label', b.title); }
-    raiz.classList.toggle('rayando', raya()); barra.classList.remove('piz-dos', 'piz-cuadro'); sitio.w = 0;
+    raiz.classList.toggle('rayando', raya()); raiz.classList.toggle('piz-elige', raya() && herr === 'seleccionar'); raiz.classList.toggle('piz-sobre', sobre = false); barra.classList.remove('piz-dos', 'piz-cuadro'); sitio.w = 0;
   }
   const alDia = () => { if (barra) { B.des.disabled = !z.atras.length; B.reh.disabled = !z.adelante.length; B.todo.disabled = !z.lista.length; } };
   // a la izquierda de lo que queda libre; en un celular de pie, abajo, sobre lo que haya
   function ubicar() {
     const zl = app.letreros.zona(), a = zl.area; if (!a) return;
     // si no cabe en una columna, va en dos, y si tampoco (celular acostado), en un cuadro de cuatro
-    const libre = Math.min(a.y1, raiz.clientHeight) - a.y0 - 8, C = barra.classList; if (!C.contains('piz-dos')) alto1 = barra.offsetHeight; C.toggle('piz-dos', alto1 > libre);
-    if (alto1 <= libre) C.remove('piz-cuadro'); else { if (!C.contains('piz-cuadro')) alto2 = barra.offsetHeight; C.toggle('piz-cuadro', alto2 > libre); }
+    // al achicarla o agrandarla, lo que cuenta es lo que hay desde su borde de arriba: antes que subir, usa dos columnas
+    const fondo = Math.min(a.y1, raiz.clientHeight), libre = fondo - a.y0 - 8, desde = tope === null || app.compacto() || suya().sitio ? libre : Math.min(libre, fondo - tope - 4), C = barra.classList; if (!C.contains('piz-dos')) alto1 = barra.offsetHeight; C.toggle('piz-dos', alto1 > desde);
+    if (alto1 <= desde) C.remove('piz-cuadro'); else { if (!C.contains('piz-cuadro')) alto2 = barra.offsetHeight; C.toggle('piz-cuadro', alto2 > libre); }
     const w = barra.offsetWidth, al = barra.offsetHeight, pie = raiz.clientWidth <= 760 && raiz.clientHeight > raiz.clientWidth, itr = app.interrogar.rect(), tap = itr ? [...zl.tapas, itr] : zl.tapas, propio = suya().sitio;
     let x, y;
     if (lleva && lleva.anda) { x = Math.round(lleva.x); y = Math.round(lleva.y); } // la está moviendo
@@ -361,9 +401,9 @@ export function iniciarPizarra(app) {
   /* ---------- encender y apagar ---------- */
   function encender(v) {
     v = !!v && app.modoId !== 'inicio'; if (v === activa) return;
-    activa = v; cerrarVentanitas();
+    activa = v; cerrarVentanitas(); app.soltarTeclas(); // una tecla de movimiento apretada al encender o al apagar no sigue llevando la cámara
     if (v) {
-      cfg = leerBarra(); tope = lleva = null; armar(); W = H = 0; medir(); donde = escena(); tema = temaActual(); if (herr === 'girar') herr = 'lapiz';
+      cfg = leerBarra(); tope = lleva = null; armar(); W = H = 0; medir(); donde = escena(); tema = temaActual(); if (herr === 'girar' || herr === 'seleccionar') herr = 'lapiz';
       giraba = app.controls.autoRotate ? seccion() : ''; app.controls.autoRotate = false; dosDedos = app.controls.touches.TWO; app.controls.touches.TWO = THREE.TOUCH.DOLLY_ROTATE; // con dos dedos también se gira
       for (const [e, f] of OYE) window.addEventListener(e, f, true); window.addEventListener('blur', suelta); window.addEventListener('keyup', alSubir, true);
       app.aquietar(); const r = [...raiz.querySelectorAll('.reproductor')].find((x) => x.estado && x.estado().andando); retomar = r ? r.esperar() : null; marcar(); alDia(); ubicar(); decir('Pizarra encendida: raye sobre el modelo. Escape para salir.');
@@ -373,7 +413,7 @@ export function iniciarPizarra(app) {
       app.controls.touches.TWO = dosDedos; if (giraba && giraba === seccion() && nivelMovimiento()) app.controls.autoRotate = true;
       const conFoco = zona.contains(document.activeElement) || barra.contains(document.activeElement);
       z = Z.pizarraNueva(); cv.width = cv.height = 0; zona.remove(); barra.remove(); dicho.remove(); zona = cv = cx = barra = dicho = caja = bMas = grupo = cursor = null; sitio = { x: 0, y: 0, w: 0, h: 0 }; for (const i of Object.keys(B)) delete B[i];
-      if (retomar) retomar(); retomar = null; espacio = mueve = conLapiz = false; dedos.clear(); raiz.classList.remove('rayando');
+      if (retomar) retomar(); retomar = null; espacio = mueve = conLapiz = false; dedos.clear(); raiz.classList.remove('rayando', 'piz-elige', 'piz-sobre'); sobre = false;
       if (conFoco) { const o = app.ajustes.docente ? $('docRay') : $('btnMas'); if (o && o.offsetWidth) o.focus({ preventScroll: true }); }
     }
     btn.setAttribute('aria-pressed', String(v)); app.momentos.repintar(); app.despertar();
@@ -391,8 +431,8 @@ export function iniciarPizarra(app) {
     const enBoton = e.target.closest && e.target.closest('button, a, summary, select, input'), deAjuste = aj && enBoton && enBoton.dataset.aj;
     if (aj && (!enBoton || deAjuste)) { // la figura que se está ajustando se queda con el teclado
       const f = FLECHA[e.key], n = e.shiftKey ? 40 : 8;
-      if (f && deAjuste !== 'listo') { cambiar(aj.t, deAjuste || 'mover', f[0] * n, f[1] * n); return true; }
-      if (e.key === 'Enter' && deAjuste !== 'listo') { if (!e.repeat) confirmar(); return true; }
+      if (f && !/^(listo|quitar)$/.test(deAjuste || '')) { const que = deAjuste || 'mover'; if (aj.tecla !== que) { paso(); aj.tecla = que; } cambiar({ ...aj.t, p: aj.t.p.map((v) => v.slice()) }, que, f[0] * n, f[1] * n); return true; }
+      if (e.key === 'Enter' && !/^(listo|quitar)$/.test(deAjuste || '')) { if (!e.repeat) confirmar(); return true; }
       if (e.key === 'Delete' || e.key === 'Backspace') { descartar(); return true; }
     }
     if (e.key === ' ' && !enBoton) { if (!e.repeat && !espacio) { if (viva) soltar(false); espacio = true; marcar(); } return true; }
@@ -401,8 +441,8 @@ export function iniciarPizarra(app) {
       const [x, y] = FLECHA[e.key], n = e.shiftKey ? 40 : 8, c = cursor || [W / 2, H / 2]; cursor = [Math.max(6, Math.min(W - 6, c[0] + x * n)), Math.max(6, Math.min(H - 6, c[1] + y * n))];
       if (document.activeElement !== zona) zona.focus({ preventScroll: true }); pintar(); return true;
     }
-    if (e.key === 'Enter' && cursor && document.activeElement === zona) { if (!e.repeat) { if (herr === 'goma') borrarEn(cursor); else poner({ tipo: herr === 'flecha' ? 'flecha' : 'circulo', g: grueso().circulo, color, p: [cursor.slice(), cursor.slice()] }, true, true); } return true; }
-    if (e.key === 'Delete' || e.key === 'Backspace') { borrarTodo(); return true; }
+    if (e.key === 'Enter' && cursor && document.activeElement === zona) { if (!e.repeat) { if (herr === 'goma') borrarEn(cursor); else if (herr === 'seleccionar') tomar(cursor.slice(), DEDO, true); else poner({ tipo: herr === 'flecha' ? 'flecha' : 'circulo', g: grueso().circulo, color, p: [cursor.slice(), cursor.slice()] }, true, true); } return true; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { if (herr === 'seleccionar') decir('Primero toque el trazo que quiere borrar.'); else borrarTodo(); return true; } // con «Seleccionar» nunca borra todo: sería fácil pasarse
     return false;
   }
 
@@ -410,7 +450,7 @@ export function iniciarPizarra(app) {
   app.pizarra = {
     get activa() { return activa; }, get raya() { return raya(); }, encender,
     alternar: () => { if (app.modoId === 'inicio') { aviso('Entre primero a una sección: se raya sobre su modelo.', 'info', 3600); return; } encender(!activa); },
-    tecla, escape: () => { if (!activa || app.momentos.estado().negro) return false; if (!descartar()) encender(false); return true; }, // Esc quita primero la figura que se ajusta
+    tecla, escape: () => { if (!activa || app.momentos.estado().negro) return false; if (!aj) encender(false); else if (aj.nueva) descartar(); else confirmar(); return true; }, // Esc quita primero la figura recién hecha, o suelta la que se eligió
     rect: () => (activa && sitio.w ? sitio : null),
     /** Cada cuadro. Apagada no cuesta nada; encendida y sin cambios, tampoco dibuja */
     actualizar() {
@@ -437,7 +477,7 @@ export function iniciarPizarra(app) {
     },
     /** Hasta dónde llega lo rayado, en píxeles de la vista: la lámina no lo corta */
     lleno: () => z.lista.map((t) => { const b = Z.caja(t), v = t.ancla ? Z.llevar(t.ancla.de, enPantalla(lugar(t.ancla))) : { x: 0, y: 0, k: 1 }, m = t.g * v.k; return { x0: b.x0 * v.k + v.x - m, y0: b.y0 * v.k + v.y - m, x1: b.x1 * v.k + v.x + m, y1: b.y1 * v.k + v.y + m }; }),
-    estado: () => ({ activa, herr, color, seVa, enModelo, nivel: nivel(), orden: cfg.orden.slice(), sitio: suya().sitio, ajuste: aj ? { tipo: aj.t.tipo, p: aj.t.p.map((q) => q.slice()) } : null, espacio, mueve, n: z.lista.length, atras: z.atras.length, adelante: z.adelante.length, trazos: z.lista.map((t) => ({ tipo: t.tipo, p: t.p.length, ini: t.p[0], fin: t.p.at(-1), ancla: t.ancla ? enPantalla(lugar(t.ancla)) : null, color: t.color })), rayando: !!viva, w: cv ? cv.width : 0 }),
+    estado: () => ({ activa, herr, color, seVa, enModelo, nivel: nivel(), orden: cfg.orden.slice(), sitio: suya().sitio, ajuste: aj ? { tipo: aj.t.tipo, nueva: aj.nueva, color: aj.t.color, p: aj.t.p.map((q) => q.slice()) } : null, espacio, mueve, n: z.lista.length, atras: z.atras.length, adelante: z.adelante.length, trazos: z.lista.map((t) => ({ tipo: t.tipo, p: t.p.length, ini: t.p[0], fin: t.p.at(-1), ancla: t.ancla ? enPantalla(lugar(t.ancla)) : null, color: t.color })), rayando: !!viva, w: cv ? cv.width : 0 }),
   };
   return app.pizarra;
 }

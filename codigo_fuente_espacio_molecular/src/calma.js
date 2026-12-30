@@ -30,7 +30,7 @@ export function iniciarCalma(app) {
     return performance.now() < hasta || !app.controls.enabled || (!(raya && helado) && document.querySelector('.baccion[data-estado="corriendo"]')) ? dt : 0;
   };
   window.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; }, true);
-  window.addEventListener('click', (e) => { if ((e.target === lienzo && app.pizarra && app.pizarra.raya) || (e.target.closest && e.target.closest('#pizBarra, #pizAjuste'))) return; if (e.target !== lienzo || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) < 6) mueve(); }, true); // girar la vista no cuenta
+  window.addEventListener('click', (e) => { if ((app.pizarra && app.pizarra.raya && e.target.contains && e.target.contains(lienzo)) || (e.target.closest && e.target.closest('#pizBarra, #pizAjuste'))) return; if (e.target !== lienzo || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) < 6) mueve(); }, true); // girar la vista no cuenta
   window.addEventListener('input', () => mueve(), true);
   window.addEventListener('pointerup', () => { if (!app.controls.enabled) mueve(); }, true);
   window.addEventListener('keydown', (e) => { if (app.pizarra && app.pizarra.activa && (e.ctrlKey || e.metaKey || /^(Enter| |Delete|Backspace)$/.test(e.key))) return; if (!DE_LA_VISTA.test(e.key) && !escribiendo(e)) mueve(); }, true);

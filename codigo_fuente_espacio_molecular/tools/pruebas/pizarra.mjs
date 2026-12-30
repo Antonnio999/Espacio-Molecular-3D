@@ -80,7 +80,7 @@ for (const [id, t] of Object.entries(TEMA3D)) {
 /* ===== la tecla Y ===== */
 const y = (alt) => ({ key: 'y', code: 'KeyY', altKey: !!alt, ctrlKey: false, metaKey: false, shiftKey: false });
 igual([filtrarTecla(y(), 'si', false), filtrarTecla(y(), 'no', false), filtrarTecla(y(), 'alt', false)], ['pasa', 'calla', 'calla'], 'sola: funciona, y se apaga con el ajuste'); ok(typeof filtrarTecla(y(true), 'alt', false) === 'object', 'con Alt, si se pidió así');
-igual(Z.HERRAMIENTAS.length, 6, 'seis herramientas');
+igual(Z.HERRAMIENTAS.length, 7, 'siete herramientas, con «Seleccionar»');
 
 /* ===== ajustar una figura antes de fijarla ===== */
 {
@@ -97,26 +97,70 @@ igual(Z.HERRAMIENTAS.length, 6, 'seis herramientas');
   { const p = Z.tirarFigura(f(), 'punta', -100, -50, lim); ok(Math.abs(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) - Z.CORTA) < 1e-9, 'una flecha no se queda sin largo', p); }
   const pisa = (a, b) => a[0] < b.x1 && a[1] > b.x0 && a[2] < b.y1 && a[3] > b.y0; let malos = 0, n = 0;
   for (const s of [32, 40]) for (const t of [c(), f(), { ...c(), p: [[20, 20], [14, 14]] }, { ...c(), p: [[400, 300], [390, 290]] }, { ...c(), p: [[780, 580], [14, 14]] }, { ...f(), p: [[790, 10], [760, 10]] }]) for (const tapas of [[], [{ x0: 0, y0: 0, x1: 60, y1: 500 }], [{ x0: 740, y0: 0, x1: 800, y1: 600 }, { x0: 0, y0: 0, x1: 800, y1: 50 }]]) {
-    const m = Z.mandos(t, s, lim, tapas), R = [m.mover, m.listo].map(([x, y]) => [x - s / 2, x + s / 2, y - s / 2, y + s / 2]); n++;
-    if (R.some((r) => r[0] < lim.x0 - 0.01 || r[1] > lim.x1 + 0.01 || r[2] < lim.y0 - 0.01 || r[3] > lim.y1 + 0.01 || tapas.some((q) => pisa(r, q))) || R[1][0] - R[0][1] < 5.9 || Object.values(m.tiradores).some(([x, y]) => x - 0.45 * s < lim.x0 - 5.01 || x + 0.45 * s > lim.x1 + 5.01 || y - 0.45 * s < lim.y0 - 5.01 || y + 0.45 * s > lim.y1 + 5.01)) malos++;
+    const m = Z.mandos(t, s, lim, tapas), R = [m.mover, m.listo, m.quitar].map(([x, y]) => [x - s / 2, x + s / 2, y - s / 2, y + s / 2]); n++;
+    if (R.some((r) => r[0] < lim.x0 - 0.01 || r[1] > lim.x1 + 0.01 || r[2] < lim.y0 - 0.01 || r[3] > lim.y1 + 0.01 || tapas.some((q) => pisa(r, q))) || R[1][0] - R[0][1] < 5.9 || R[0][0] - R[2][1] < 5.9 || Object.values(m.tiradores).some(([x, y]) => x - 0.45 * s < lim.x0 - 5.01 || x + 0.45 * s > lim.x1 + 5.01 || y - 0.45 * s < lim.y0 - 5.01 || y + 0.45 * s > lim.y1 + 5.01)) malos++;
   }
-  igual(malos, 0, `«mover» y ✓ quedan dentro de la pantalla, separados y sin tapar la interfaz (${n} casos)`);
+  igual(malos, 0, `«borrar», «mover» y ✓ quedan dentro de la pantalla, separados y sin tapar la interfaz (${n} casos)`);
   { const m = Z.mandos(c(), 32, lim); ok(m.arriba && m.mover[0] === 200 && m.mover[1] < m.caja.y0 && m.listo[0] === m.caja.x1, 'mover va arriba al medio y ✓ arriba a la derecha', JSON.stringify(m)); }
   // confirmar deja un solo paso; descartar deja todo como antes
   const z = Z.pizarraNueva(), t = c(); Z.agregar(z, { tipo: 'lapiz', p: [[1, 1]], g: 4 }); Z.agregar(z, t); t.p = Z.moverFigura(t, 30, 0, lim); t.p = Z.tirarFigura(t, 'ancho', 20, 0, lim); igual([z.lista.length, z.atras.length], [2, 2], 'ajustar no llena la historia'); Z.deshacer(z); igual(z.lista.length, 1, 'quitarla deja lo de antes'); Z.rehacer(z); igual(z.lista[1].p[0][0], 240, 'y rehacer la trae como quedó');
 }
 
+/* ===== el círculo nace donde se aprieta y crece hacia el cursor, en los cuatro cuadrantes ===== */
+{
+  const c0 = [400, 300]; let malos = [];
+  for (const [n, sx, sy] of [['abajo a la derecha', 1, 1], ['abajo a la izquierda', -1, 1], ['arriba a la derecha', 1, -1], ['arriba a la izquierda', -1, -1]]) for (const [w, h] of [[120, 80], [60, 200], [31, 31]]) {
+    const fin = [c0[0] + sx * w, c0[1] + sy * h], b = Z.caja({ tipo: 'circulo', p: Z.ovaloEntre(c0, fin), g: 4 }), z = Z.caja({ tipo: 'circulo', p: Z.ovaloFirme(c0, fin), g: 4 });
+    const esp = [Math.min(c0[0], fin[0]), Math.min(c0[1], fin[1]), Math.max(c0[0], fin[0]), Math.max(c0[1], fin[1])];
+    for (const q of [b, z]) if ([q.x0, q.y0, q.x1, q.y1].some((v, i) => Math.abs(v - esp[i]) > 1e-9)) malos.push(`${n} ${w}×${h}`);
+    const r = Z.caja({ tipo: 'circulo', p: Z.ovaloEntre(c0, fin, true), g: 4 }), m = Math.max(w, h), k = [sx > 0 ? r.x0 : r.x1, sy > 0 ? r.y0 : r.y1];
+    if (Math.abs(r.x1 - r.x0 - m) > 1e-9 || Math.abs(r.y1 - r.y0 - m) > 1e-9 || Math.hypot(k[0] - 400, k[1] - 300) > 1e-9) malos.push(`redondo, ${n} ${w}×${h}`);
+  }
+  igual(malos, [], 'encierra exactamente la zona recorrida, y con Mayúscula queda redondo desde el mismo punto');
+  { const b = Z.caja({ tipo: 'circulo', p: Z.ovaloFirme([100, 100], [200, 101]), g: 4 }); igual([b.x0, b.y0, b.x1, b.y1], [100, 100, 200, 128], 'uno casi plano se abre, sin moverse del punto donde nació'); }
+  { const b = Z.caja({ tipo: 'circulo', p: Z.ovaloFirme([100, 100], [60, 97]), g: 4 }); igual([b.x0, b.y0, b.x1, b.y1], [60, 72, 100, 100], 'también hacia arriba y a la izquierda'); }
+}
+
+/* ===== «Seleccionar»: qué trazo se toca, y cambiar uno ya hecho ===== */
+{
+  const lin = { tipo: 'lapiz', p: [[0, 0], [100, 0]], g: 4, color: 'tinta' }, fl = { tipo: 'flecha', p: [[0, 40], [100, 40]], g: 4, color: 'rojo' }, gran = { tipo: 'circulo', p: [[50, 20], [200, 150]], g: 4, color: 'azul' }, chico = { tipo: 'circulo', p: [[300, 20], [30, 30]], g: 4, color: 'azul' }, L = [lin, fl, gran, chico], en = (x, y, a) => L.indexOf(Z.enPunto(L, [x, y], a));
+  igual([en(50, 5), en(50, 36), en(250, 20), en(300, 50)], [0, 1, 2, 3], 'se elige la línea que se toca'); igual(en(50, 90), 2, 'dentro de un círculo, sin tocar otra cosa, se elige ese círculo'); igual(en(300, 20), 3, 'y si hay uno dentro de otro lado, el suyo'); igual(en(600, 600), -1, 'lejos de todo no se elige nada');
+  igual(en(50, 20), 2, 'con el mouse, a 18 píxeles de la línea, no la toma'); ok([0, 1].includes(en(50, 20, 22)), 'con el dedo, a 18 píxeles, toma la línea y no el círculo de afuera');
+  { const dos = [lin, { ...lin }]; igual(dos.indexOf(Z.enPunto(dos, [50, 0])), 1, 'de dos iguales, el de encima'); }
+  { const adentro = { tipo: 'circulo', p: [[50, 20], [60, 60]], g: 4 }; igual(Z.enPunto([adentro, gran], [90, 60], 2), adentro, 'de dos círculos uno dentro del otro, el más chico'); }
+  igual(Z.enPunto([lin], [50, 0], 12, () => null), null, 'el que ya no se ve no se elige'); igual(Z.enPunto([lin], [300, 100], 12, () => ({ x: 200, y: 100, k: 2 })), lin, 'uno pegado al modelo se toca donde se ve ahora');
+  { const f = JSON.stringify(gran), k = Z.copiaDe({ ...gran, ancla: { o: 1 }, nace: 5 }, { x: 10, y: 20, k: 2 }); igual([k.p, k.g, k.ancla, k.nace, k.color], [[[110, 60], [400, 300]], 8, undefined, undefined, 'azul'], 'la copia queda donde se ve, suelta del modelo'); Z.copiaDe(gran).p[0][0] = 999; igual(JSON.stringify(gran), f, 'y el original no cambia'); }
+  // mover, estirar, cambiar el color y borrar uno solo, y deshacer cada cosa
+  const lim = { x0: 5, y0: 5, x1: 795, y1: 595 }, z = Z.pizarraNueva(); for (const t of L) Z.agregar(z, t); const foto = z.lista, n0 = z.atras.length;
+  const c1 = Z.copiaDe(fl); Z.cambiar(z, fl, c1); c1.p = Z.moverFigura(c1, 50, 60, lim); igual([z.lista.indexOf(c1), z.lista.length, fl.p[0]], [1, 4, [0, 40]], 'el cambiado entra en el mismo lugar y el de antes no se toca');
+  const c2 = Z.copiaDe(c1); Z.cambiar(z, c1, c2); c2.color = 'azul'; Z.quitar(z, c2); igual([z.lista.length, z.lista.includes(lin), z.lista.includes(gran)], [3, true, true], 'borrar uno no toca a los demás'); igual(z.atras.length - n0, 3, 'cada cosa es un paso');
+  Z.deshacer(z); igual(z.lista[1].color, 'azul', 'deshacer 1: vuelve el borrado'); Z.deshacer(z); igual([z.lista[1].color, z.lista[1].p[0]], ['rojo', [50, 100]], 'deshacer 2: vuelve su color'); Z.deshacer(z); ok(z.lista === foto, 'deshacer 3: vuelve a su lugar, exacto'); igual(Z.cambiar(z, { p: [] }, c1).lista, foto, 'cambiar uno que ya no está no hace nada');
+  // los trazos a mano también se mueven y se estiran
+  const m = { tipo: 'lapiz', p: [[100, 100], [150, 140], [200, 120]], g: 4 }, cj = (p) => { const b = Z.caja({ tipo: 'lapiz', p, g: 4 }); return [b.x0, b.y0, b.x1, b.y1]; };
+  igual(Z.moverFigura(m, 10, -20, lim), [[110, 80], [160, 120], [210, 100]], 'a mano: se mueve entero'); igual(cj(Z.moverFigura(m, -999, 0, lim)), [5, 100, 105, 140], 'sin salirse de la pantalla');
+  igual(cj(Z.tirarFigura(m, 'ancho', 100, 50, lim)), [100, 100, 300, 140], 'el ancho, sin tocar el alto'); igual(cj(Z.tirarFigura(m, 'alto', 50, 40, lim)), [100, 100, 200, 180], 'el alto, sin tocar el ancho'); igual(cj(Z.tirarFigura(m, 'tam', 100, 0, lim)), [100, 100, 300, 180], 'los dos a la vez, sin deformarlo');
+  { const r = { tipo: 'lapiz', p: [[100, 100], [200, 100]], g: 4 }; igual(Z.tirarFigura(r, 'alto', 0, 50, lim), r.p, 'una línea derecha no tiene alto que estirar'); igual(Z.tirarFigura(r, 'tam', 50, 0, lim), [[100, 100], [250, 100]], 'pero sí se alarga'); igual(Z.tirarFigura({ ...r, p: [[7, 7]] }, 'tam', 50, 50, lim), [[7, 7]], 'y un punto queda igual'); }
+  for (const q of ['ancho', 'alto', 'tam']) for (const d of [-9999, 9999]) { const b = cj(Z.tirarFigura(m, q, d, d, lim)); ok(b.every(Number.isFinite) && b[2] - b[0] >= 27.9 && b[3] - b[1] >= 27.9 && b[2] <= 795.01 && b[3] <= 595.01, `a mano, ${q}: tiene un tamaño menor y uno mayor`, b.join()); }
+}
+
+/* ===== Ctrl, mientras se raya, es solo para los atajos ===== */
+{
+  const K = (key, m = {}) => ({ key, ctrlKey: key === 'Control', metaKey: key === 'Meta', shiftKey: false, altKey: false, ...m });
+  igual([K('Control'), K('z', { ctrlKey: true }), K('y', { ctrlKey: true }), K('z', { ctrlKey: true, shiftKey: true }), K('Meta'), K('z', { metaKey: true }), K('w', { ctrlKey: true })].map((e) => Z.soloAtajo(e, true)), Array(7).fill(true), 'ni sola ni con otra tecla llega a mover la cámara');
+  igual([K('w'), K('a'), K('Shift')].map((e) => Z.soloAtajo(e, true)), [false, false, false], 'las demás teclas siguen moviendo la vista'); igual([K('Control'), K('z', { ctrlKey: true })].map((e) => Z.soloAtajo(e, false)), [false, false], 'y sin la pizarra, Ctrl vuelve a bajar');
+}
+
 /* ===== la barra: secciones, orden y lugar ===== */
 {
   const V = (nivel, herr = 'girar', orden) => Z.visibles({ orden, nivel, herr }), cuenta = (v) => v.herramientas.length + (v.colores ? 3 : 0) + (v.editar ? 2 : 0);
-  igual([1, 2, 3, 4].map((n) => cuenta(V(n))), [3, 6, 9, 11], 'cada paso agrega una sección entera'); igual(V(1).herramientas, Z.ORDEN.slice(0, 3), 'lo más chico: tres herramientas');
+  igual([1, 2, 3, 4].map((n) => cuenta(V(n))), [3, 7, 10, 12], 'cada paso agrega una sección entera'); igual(V(1).herramientas, Z.ORDEN.slice(0, 3), 'lo más chico: tres herramientas');
   igual(V(1, 'goma').herramientas, [...Z.ORDEN.slice(0, 3), 'goma'], 'la herramienta en uso se ve aunque su sección esté guardada');
   igual([Z.pasoNivel(1, -1), Z.pasoNivel(4, 1), Z.pasoNivel(2, 1), Z.pasoNivel(3, -1)], [1, 4, 3, 2], 'los pasos tienen tope');
-  let o = Z.ORDEN.slice(); for (const [id, d] of [['goma', -1], ['goma', -1], ['goma', -1], ['goma', -1], ['circulo', -1], ['circulo', -1]]) o = Z.correr(o, id, d); igual(V(1, 'girar', o).herramientas, ['girar', 'goma', 'lapiz'], 'reordenar cambia las tres primeras'); igual([...o].sort(), [...Z.ORDEN].sort(), 'sin perder ninguna');
+  let o = Z.ORDEN.slice(); for (const [id, d] of [['goma', -1], ['goma', -1], ['goma', -1], ['goma', -1], ['goma', -1], ['circulo', -1], ['seleccionar', 1]]) o = Z.correr(o, id, d); igual(V(1, 'girar', o).herramientas, ['girar', 'goma', 'lapiz'], 'reordenar cambia las tres primeras'); igual([...o].sort(), [...Z.ORDEN].sort(), 'sin perder ninguna');
   igual(Z.correr(Z.ORDEN, 'girar', -1), Z.ORDEN, 'la primera no sube más'); igual(Z.correr(Z.ORDEN, 'goma', 1), Z.ORDEN, 'ni la última baja'); igual(Z.correr(Z.ORDEN, 'nada', 1), Z.ORDEN, 'una que no existe no cambia nada');
-  for (const roto of [null, undefined, 5, 'x', [], { orden: 7 }, { orden: ['x', '<img>', null] }, { grande: 3, chica: [] }, { grande: { nivel: 99, sitio: [2, 0] } }, { chica: { nivel: '2', sitio: [NaN, 0] } }]) { const b = Z.sanearBarra(roto); ok(b.orden.length === 6 && Z.deFabrica(b), `guardado roto (${JSON.stringify(roto)}): queda como venía`, JSON.stringify(b)); }
-  igual(Z.sanearBarra({ orden: ['goma', 'lapiz', 'goma', 'otra'] }).orden, ['goma', 'lapiz', 'girar', 'resaltador', 'flecha', 'circulo'], 'las que falten se agregan al final y no se repiten');
-  const bueno = { v: 1, orden: ['lapiz', 'goma', 'circulo', 'girar', 'resaltador', 'flecha'], grande: { nivel: 2, sitio: [0.25, 1] }, chica: { nivel: null, sitio: null } }; igual(Z.sanearBarra(JSON.parse(JSON.stringify(bueno))), bueno, 'lo guardado vuelve igual'); ok(!Z.deFabrica(bueno), 'y se sabe que cambió');
+  for (const roto of [null, undefined, 5, 'x', [], { orden: 7 }, { orden: ['x', '<img>', null] }, { grande: 3, chica: [] }, { grande: { nivel: 99, sitio: [2, 0] } }, { chica: { nivel: '2', sitio: [NaN, 0] } }]) { const b = Z.sanearBarra(roto); ok(b.orden.length === 7 && Z.deFabrica(b), `guardado roto (${JSON.stringify(roto)}): queda como venía`, JSON.stringify(b)); }
+  igual(Z.sanearBarra({ orden: ['goma', 'lapiz', 'goma', 'otra'] }).orden, ['goma', 'lapiz', 'girar', 'seleccionar', 'resaltador', 'flecha', 'circulo'], 'las que falten se agregan al final y no se repiten');
+  const bueno = { v: 1, orden: ['lapiz', 'goma', 'circulo', 'girar', 'seleccionar', 'resaltador', 'flecha'], grande: { nivel: 2, sitio: [0.25, 1] }, chica: { nivel: null, sitio: null } }; igual(Z.sanearBarra(JSON.parse(JSON.stringify(bueno))), bueno, 'lo guardado vuelve igual'); ok(!Z.deFabrica(bueno), 'y se sabe que cambió');
   let fuera = 0, ida = 0; const lim = (W, H) => ({ x0: 6, y0: 6, x1: W - 6, y1: H - 6 });
   for (const [W, H] of [[1920, 1080], [1366, 768], [390, 844], [844, 390]]) for (const [w, h] of [[52, 300], [96, 380], [300, 54]]) for (const p of [[0, 0], [1, 1], [0.5, 0.3], [1, 0]]) {
     const q = Z.deParte(p, { w, h }, lim(W, H)); if (q.x < 6 || q.y < 6 || q.x + w > W - 5 || q.y + h > Math.max(H - 5, h + 6)) fuera++; const r = Z.aParte({ ...q, w, h }, lim(W, H)); if (H > h + 12 && (Math.abs(r[0] - p[0]) > 0.01 || Math.abs(r[1] - p[1]) > 0.02)) ida++;

@@ -597,7 +597,7 @@ function alSoltar(e) {
   if (arrastre) { sonido.tocar('agarrar:soltar'); arrastre = null; app.controls.enabled = true; ui.lienzo.style.cursor = ''; refrescar(); }
 }
 function alTecla(e) {
-  if (!app) return;
+  if (!app || app.pizarra.activa) return; // al rayar, Ctrl+Z y Supr son de los trazos: aquí se deshacía el modelo
   if (escribiendo(e)) return;
   if (e.key === 'Escape' && colocando) { terminarColocar(); e.stopPropagation(); return; }
   if (esDeshacer(e)) { deshacer(); e.preventDefault(); e.stopPropagation(); return; }

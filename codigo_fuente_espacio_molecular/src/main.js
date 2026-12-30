@@ -37,6 +37,7 @@ import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
 import { iniciarInterrogar } from './interrogar.js';
 import { iniciarPizarra } from './pizarra.js';
+import { soloAtajo } from './pizarra_calc.js';
 import { iniciarEstado } from './estado_escena.js';
 import { iniciarCompartir } from './compartir.js';
 import { iniciarLamina } from './lamina.js';
@@ -746,7 +747,7 @@ window.addEventListener('keydown', (e) => {
   if (app.interrogar.tecla(e)) { e.preventDefault(); return; } // sin nombres: Av Pág y Espacio muestran el siguiente
   // Modo docente: Av Pág, 1 a 5, P, B y «.» mandan antes que las teclas de movimiento
   if (!(e.ctrlKey || e.metaKey || e.altKey) && app.momentos.tecla(e)) { e.preventDefault(); return; }
-  if (app.inmersiva && !e.metaKey) {
+  if (app.inmersiva && !e.metaKey && !soloAtajo(e, app.pizarra.activa)) { // al rayar, Ctrl es solo para Ctrl+Z y Ctrl+Y: no baja la cámara
     const acc = accionDe(app, e);
     if (MOV_INM.includes(acc)) {
       teclasInm.add(acc); e.preventDefault();
@@ -793,6 +794,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { const acc = accionDe(app, e); if (acc) teclasInm.delete(acc); const k = e.key.toLowerCase(); teclasMov.delete(k); if (k === '=' || k === '+') teclasMov.delete('+'); if (k === '_' || k === '-') teclasMov.delete('-'); });
 window.addEventListener('blur', () => { teclasMov.clear(); teclasInm.clear(); });
+app.soltarTeclas = () => { teclasMov.clear(); teclasInm.clear(); velCam.set(0, 0, 0); velZoom = 0; };
 // Ctrl sirve para bajar, pero Ctrl + W cierra la ventana del navegador: si pasa por accidente, se pide confirmar
 window.addEventListener('beforeunload', (e) => { if (app.inmersiva && teclasInm.has('bajar')) { e.preventDefault(); e.returnValue = ''; } });
 

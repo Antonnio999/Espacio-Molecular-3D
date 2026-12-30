@@ -1377,6 +1377,8 @@ itr-b[data-n] { cursor: pointer; }
 #pizarra canvas { display: block; width: 100%; height: 100%; }
 #pizarra:focus-visible { box-shadow: inset 0 0 0 4px var(--foco); }
 #app.rayando #lienzo canvas { cursor: crosshair !important; }
+#app.piz-elige #lienzo canvas { cursor: default !important; }
+#app.piz-elige.piz-sobre #lienzo canvas { cursor: move !important; }
 .piz-voz { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #pizBarra { position: absolute; left: 0; top: 0; z-index: var(--z-capsula); display: flex; flex-direction: column; box-sizing: border-box; padding: 4px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-2); }
 .piz-s { display: grid; grid-template-columns: 42px; gap: 2px; justify-items: stretch; }
@@ -1423,6 +1425,7 @@ itr-b[data-n] { cursor: pointer; }
 .piz-aj-b { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--borde-control); border-radius: var(--r-full); background: var(--panel); color: var(--tinta); box-shadow: var(--s-1); cursor: move; }
 .piz-aj-b svg { width: 18px; height: 18px; }
 .piz-aj-b.piz-aj-ok { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); cursor: pointer; }
+.piz-aj-b.piz-aj-q { cursor: pointer; }
 .piz-aj-t { width: 28px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: nwse-resize; }
 .piz-aj-t::before { content: ''; width: 12px; height: 12px; border: 2px solid var(--vivo); border-radius: 3px; background: var(--panel); }
 .piz-aj-t[data-aj="ancho"] { cursor: ew-resize; }
@@ -2631,7 +2634,7 @@ itr-b[data-n] { cursor: pointer; }
       <h3>Para practicar sin nombres</h3>
       <p class="ptxt">Con la tecla <kbd>I</kbd>, o en <b>Más</b>, los nombres, las fórmulas y las cifras se cambian por números. Toque un número para ver qué es y tóquelo otra vez para esconderlo; si lo mantiene apretado, da la primera letra. <kbd>Av Pág</kbd> o <kbd>Espacio</kbd> muestra el siguiente.</p>
       <h3>Para rayar sobre el modelo</h3>
-      <p class="ptxt">Con la tecla <kbd>Y</kbd>, o en <b>Más</b>, se dibuja encima con lápiz, resaltador, flecha y círculo, en tres colores. Si al final del trazo se queda quieto un momento, el lápiz lo endereza. Para girar el modelo sin dejar de rayar, use <b>Mover la vista</b>, dos dedos, el clic derecho o <kbd>Espacio</kbd> apretado. Una flecha o un círculo recién hecho se puede arrastrar y estirar; <b>✓</b>, <kbd>Enter</kbd> o un toque afuera lo dejan fijo, y <kbd>Esc</kbd> lo quita. Con el teclado, las flechas mueven el cursor y <kbd>Enter</kbd> pone la marca. <kbd data-atajo="deshacer">Ctrl+Z</kbd> deshace. En <b>⋯</b>, los trazos pueden borrarse solos o seguir al átomo. Lo rayado no se guarda: se borra al cambiar de momento, de ejemplo o de sección. Una <b>lámina</b> sí puede llevarlo.</p>
+      <p class="ptxt">Con la tecla <kbd>Y</kbd>, o en <b>Más</b>, se dibuja encima con lápiz, resaltador, flecha y círculo, en tres colores. Si al final del trazo se queda quieto un momento, el lápiz lo endereza. Para girar el modelo sin dejar de rayar, use <b>Mover la vista</b>, dos dedos, el clic derecho o <kbd>Espacio</kbd> apretado. Una flecha o un círculo recién hecho se puede arrastrar y estirar; <b>✓</b>, <kbd>Enter</kbd> o un toque afuera lo dejan fijo, y <kbd>Esc</kbd> lo quita. El círculo se arrastra de una esquina a la otra; con <kbd>Mayús</kbd> queda redondo. Con <b>Seleccionar</b> se toca cualquier trazo ya hecho para moverlo, estirarlo, cambiarle el color o borrarlo solo, con <kbd>Supr</kbd>. Con el teclado, las flechas mueven el cursor y <kbd>Enter</kbd> pone la marca. <kbd data-atajo="deshacer">Ctrl+Z</kbd> deshace. En <b>⋯</b>, los trazos pueden borrarse solos o seguir al átomo. Lo rayado no se guarda: se borra al cambiar de momento, de ejemplo o de sección. Una <b>lámina</b> sí puede llevarlo.</p>
       <p class="ptxt">La barra se mueve arrastrándola de los puntos de su orilla. Las dos flechas que siguen la achican o la agrandan de a una sección, y en <b>⋯</b>, <b>Ordenar la barra</b> elige qué herramientas van primero. Eso sí queda guardado en este equipo.</p>
       <h3>Para compartir lo que se ve</h3>
       <p class="ptxt">Con la tecla <kbd>Q</kbd>, o en <b>Más</b>, aparece un código QR y un enlace que abren la misma escena tal como está: el ejemplo, el paso, los controles y la cámara. El código se arma aquí, sin internet; el celular que lo lee sí la necesita, porque abre la app en la web. En el <b>Laboratorio</b> lleva además lo que hay armado en el espacio: los átomos, su forma y sus enlaces (en el código caben unos 30 átomos; en el enlace, más). No lleva nombres ni avance y, en las demás secciones, tampoco lo que se haya armado a mano o encendido tocando la escena. Ahí mismo se abre un enlace que le hayan dado.</p>
