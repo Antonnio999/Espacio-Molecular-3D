@@ -76,7 +76,7 @@ export async function correr(h) {
   comprobar((await guardado('preset')) === null, 'nada guardado de presets');
   await clic('#btnClase');
   const filas = await js(`[...document.querySelectorAll('#claseCaja .cl-op b')].map(b => b.textContent)`);
-  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Para docentes|Secuencia de clase|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
+  comprobar(filas.join('|') === 'Cuaderno de laboratorio|Ticket de salida|Glosario|Para docentes|Preguntas para el curso|Secuencia de clase|Clase guardada|Modo docente', 'la fila «Clase guardada» va antes del Modo docente', filas.join('|'));
   comprobar((await js(`[...document.querySelectorAll('#claseCaja .cl-op')].find((b) => b.textContent.startsWith('Clase guardada')).querySelector('kbd')`)) === null, 'la fila de la clase guardada no tiene tecla propia');
   await clic('#claseCaja .cl-op', 'Clase guardada');
   comprobar(await visible('#preset'), 'el diálogo de clases guardadas se abre desde el menú Clase');
@@ -283,7 +283,7 @@ export async function correr(h) {
   const de130 = await js(`({ docente: __em3d.ajustes.docente, ocultas: __em3d.ajustes.ocultarRespuestas !== false, clase: __em3d.clase.actual(), preg: __em3d.momentos.estado().preg, huella: __em3d.huellaPreset(), ticket: __em3d.presetTicket('1m-20') })`);
   comprobar(de130.huella === '39b8473f' && de130.docente && de130.ocultas && de130.clase.secciones.length === 3 && de130.ticket.preguntas.length === 2 && de130.ticket.modo === 'reemplazar', 'la clase de la 1.3.0 abre completa: Modo docente, respuestas ocultas, 3 paradas y su ticket', JSON.stringify(de130));
   await js('__em3d.momentos.pregunta(true)'); await esperar(300);
-  const q1 = await texto('#docPregunta .doc-q'); await clic('#docPregunta .doc-otra-p', 'Otra pregunta'); const q2 = await texto('#docPregunta .doc-q');
+  const q1 = await texto('#docPregunta .doc-q'); await clic('#docPregunta .doc-otra-p'); const q2 = await texto('#docPregunta .doc-q');
   comprobar(q1 === '¿Cuál es la fórmula de la sal?' && q2 === '¿Quién gana el electrón?' && !(await visible('#docPregunta .doc-r')), 'sus dos preguntas de la sección se pueden proyectar, con la respuesta guardada', `${q1} / ${q2}`);
   await foto('presets-clase-130');
   await js('__em3d.momentos.pregunta(false)'); await docente(false);

@@ -1468,11 +1468,29 @@ itr-b[data-n] { cursor: pointer; }
 /* pregunta */
 #docPregunta { position: absolute; z-index: var(--z-aviso); top: var(--doc-tit, calc(64px + var(--st))); left: 0; right: 0; width: fit-content; max-width: min(1180px, calc(100% - 16px)); max-height: calc(100% - var(--piso) - 72px); overflow: auto; margin: 0 auto; box-sizing: border-box; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-1) var(--e-3); padding: var(--e-2) var(--e-3) var(--e-2) var(--e-4); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }
 .doc-q, .doc-r p { margin: 0; font-size: var(--t-doc-2); line-height: 1.2; font-weight: 800; text-wrap: balance; }
-.doc-q { flex: 1 1 9em; }
+.doc-q { white-space: pre-line; }
+.doc-qs { flex: 1 1 9em; min-width: 0; }
+.doc-tipo { display: block; margin-bottom: 2px; font-size: var(--t-doc-1); font-weight: 700; color: var(--suave); }
+.doc-varias { flex: none; display: flex; align-items: center; gap: 2px; }
+.doc-varias .doc-cual { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-pista { flex: 1 1 100%; margin: 0; font-size: var(--t-doc-1); font-weight: 600; line-height: 1.35; }
+.doc-elige { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--e-1); padding-top: var(--e-2); border-top: 1px solid var(--borde); min-width: 0; }
+.doc-elige input { box-sizing: border-box; width: 100%; max-width: 28em; min-height: 46px; font-size: var(--t-doc-1); }
+.doc-lista { margin: 0; padding: 2px; list-style: none; display: flex; flex-direction: column; gap: 2px; max-height: min(42vh, 380px); overflow: auto; overscroll-behavior: contain; }
+.doc-lista .doc-el { width: 100%; min-height: 46px; justify-content: flex-start; align-items: baseline; gap: var(--e-2); text-align: left; white-space: normal; font-size: var(--t-doc-1); }
+.doc-el b { flex: none; min-width: 1.4em; text-align: right; }
+.doc-el span { min-width: 0; font-weight: 700; line-height: 1.3; }
+.doc-el small { display: block; font-size: max(12px, 0.75em); font-weight: 600; color: var(--suave); }
+.doc-el[aria-current] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+.doc-nada { margin: 0; font-size: var(--t-doc-1); }
+#docPregunta > :is(.voz, .voz-falta) { flex: 1 1 100%; border-radius: var(--r-2); }
 .doc-r { flex: 1 1 100%; padding-top: var(--e-2); border-top: 1px solid var(--borde); }
 .doc-r p { font-weight: 700; color: var(--ok); }
 .doc-ops { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: var(--e-1) var(--e-2); }
-.doc-op { border-color: var(--borde-control); }
+.doc-op { border-color: var(--borde-control); white-space: normal; }
+.doc-op.doc-bien { border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok); }
+.doc-bien-i { flex: none; display: inline-flex; margin-left: var(--e-1); color: var(--ok); }
+.doc-bien-i svg { width: 1.1em; height: 1.1em; }
 .doc-op[aria-pressed="true"] { border-color: var(--tinta); box-shadow: inset 0 0 0 2px var(--tinta); }
 .doc-acc { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--e-1) var(--e-2); }
 .doc-acc .doc-b { min-height: 48px; min-width: 48px; }
@@ -1692,6 +1710,46 @@ itr-b[data-n] { cursor: pointer; }
 .sec-ico { width: 36px; min-width: 36px; height: 32px; min-height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .sec-ico svg { width: 18px; height: 18px; }
 .sec-zona { display: flex; flex-direction: column; gap: var(--e-2); }
+.ayuda-caja.dlg-reg { max-width: 760px; height: 100%; }
+/* «Preguntas para el curso» (1.6.0): la lista, de a ocho, y el formulario de una sola pregunta */
+.pg-z { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
+.pg-guion { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-4); }
+.pg-guion > .pg-campo { flex: 1 1 240px; }
+.pg-mas { flex: 1 1 240px; min-width: 0; }
+.pg-mas[open] { flex-basis: 100%; }
+.pg-mas > summary { cursor: pointer; width: fit-content; min-height: 36px; display: flex; align-items: center; font-weight: 800; font-size: var(--t-2); color: var(--vivo); }
+.pg-mas-c { display: flex; flex-direction: column; gap: var(--e-2); padding-top: var(--e-1); }
+.pg-mas-c .ptxt { margin: 0; }
+.pg-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--t-2); font-weight: 800; }
+.pg-campo small, .pg-ops small { font-weight: 600; font-size: var(--t-1); color: var(--suave); }
+.dlg-pg :is(.pg-campo, .pg-ops, .pg-busca) :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-width: 0; font-weight: 600; }
+.pg-busca { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-2); }
+.pg-total { margin: 0; font-size: var(--t-2); font-weight: 700; color: var(--suave); }
+.pg-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-1); }
+.pg-p { display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; gap: var(--e-1) var(--e-2); align-items: center; border: 1px solid var(--borde); border-radius: var(--r-2); background: var(--sup); padding: var(--e-1) var(--e-2); }
+.pg-no { background: var(--sup2); border-style: dashed; }
+.pg-n { font-weight: 900; font-size: var(--t-3); text-align: center; }
+.pg-c { min-width: 0; }
+.pg-c p { margin: 0; font-size: var(--t-2); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pg-c small { font-size: var(--t-1); font-weight: 600; color: var(--suave); }
+.pg-b { display: flex; gap: 2px; }
+.pg-nada { padding: var(--e-3); font-size: var(--t-2); font-weight: 700; }
+.pg-editar h3 { margin: 0; font-size: var(--t-4); }
+.pg-editar h3 small { display: block; font-size: var(--t-1); font-weight: 600; color: var(--suave); }
+.pg-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2) var(--e-3); }
+.pg-ops { margin: 0; padding: var(--e-2) var(--e-3) var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-2); display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); min-width: 0; }
+.pg-ops legend { font-weight: 800; font-size: var(--t-2); padding: 0 4px; }
+.pg-op { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); align-items: center; gap: var(--e-1); width: 100%; }
+.pg-resp { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding: var(--e-3); border: 1px solid var(--borde); border-left: 4px solid var(--ok); border-radius: var(--r-2); }
+.pg-resp > .pg-campo { width: 100%; }
+.pg-tapada { border-left-color: var(--borde-control); }
+.pg-tapada .ptxt { margin: 0; }
+@media (max-width: 760px) {
+  .pg-busca { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-p { grid-template-columns: 1.6em minmax(0, 1fr); }
+  .pg-b { grid-column: 1 / -1; justify-content: flex-end; }
+  .pg-mas > summary { min-height: var(--toque); }
+}
 .dlg-sec .dlg-pie { flex-wrap: wrap; }
 .dlg-sec .sec-estado { flex: 1 1 220px; }
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
@@ -2612,7 +2670,8 @@ itr-b[data-n] { cursor: pointer; }
         <li><b>Para docentes:</b> antes de la clase, abra la ficha de la sección con la tecla O. Trae el OA, los errores más frecuentes con una forma de mostrarlos aquí y la clase paso a paso. Hay 24 secciones con ficha completa.</li>
         <li><b>Secuencia de clase:</b> «Dar esta clase», en la ficha, la proyecta en cinco pasos con sus minutos. También puede armar la suya, imprimirla con el código de cada escena y seguirla otro día.</li>
         <li><b>Modo docente:</b> elija la clase y proyecte. Queda el modelo con los momentos de la sección abajo; Av Pág y Re Pág (o el control remoto) los recorren uno a uno.</li>
-        <li><b>Pregunta:</b> el botón «Pregunta» la muestra sin alternativas ni respuesta. Dé tiempo para pensar y recién después toque «Mostrar respuesta».</li>
+        <li><b>Pregunta:</b> el botón «Pregunta» la muestra sin alternativas ni respuesta. Dé tiempo para pensar y recién después toque «Mostrar respuesta». Cada escena trae varias, de a una: pase con las flechas o elija en «1 de 5».</li>
+        <li><b>Preguntas para el curso:</b> con el lápiz, o en Más → Clase, puede cambiar las preguntas, agregar las suyas, ordenarlas y esconder las que no use. Quedan en un guion de este equipo, que también se guarda en un archivo para otro computador.</li>
         <li><b>Interrogar:</b> cambia los nombres por números. Pida que cada estudiante escriba qué es el 1, el 2 y el 3, y muéstrelos después de a uno con Av Pág. Al tocar un número se ve solo ese.</li>
         <li><b>Compartir:</b> proyecte el código QR de la escena con la tecla Q y el curso la abre en sus celulares. En el Laboratorio, el código lleva la molécula que usted armó. «Un ejemplo por grupo» arma una hoja para imprimir con un código distinto para cada equipo.</li>
         <li><b>«⋯»:</b> ahí están los controles de la sección, la explicación, el ticket y el tamaño de la letra. La tecla B deja la pantalla en pausa.</li>

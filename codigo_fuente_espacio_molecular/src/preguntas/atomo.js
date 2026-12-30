@@ -1,0 +1,136 @@
+// Banco de preguntas del Modo docente: modelos atómicos, el átomo, la tabla periódica y las sustancias. Cómo se escriben: base.js
+import { pr, ab, al, vf, C, A, D } from './base.js';
+export default {
+  'modelos-cuatro': [
+    pr('Si alguien de la antigua Grecia viera una olla hirviendo, ¿cómo explicaría el vapor sin conocer los átomos?', 'Diría que el agua, fría y húmeda, se volvió aire, caliente y húmedo. Era una explicación ordenada, pero no se ponía a prueba con mediciones.', 'Usen solo cuatro palabras: tierra, agua, aire y fuego.'),
+    al(C, '¿Qué le faltaba a la idea de los cuatro elementos para ser una teoría científica como las de hoy?', ['Ponerse a prueba con experimentos y mediciones', 'Que la dijera alguien famoso', 'Tener más elementos'], 0, 'Una explicación científica tiene que poder contrastarse y corregirse. Esta se apoyaba en la observación y el razonamiento.'),
+    ab(A, 'Quemamos un trozo de madera: sale humo, aparece llama y queda ceniza. ¿Cómo lo contaría cada mirada?', 'La antigua diría que la madera soltó su fuego, su aire y su tierra. La actual: sus moléculas reaccionaron con el oxígeno y formaron, sobre todo, CO₂ y agua.', 'Hagan dos columnas: lo que se ve y cómo se explica.'),
+    ab(D, 'Esa idea estaba equivocada y se enseñó por casi dos mil años. ¿Eso prueba que la ciencia no sirve?', 'Al revés: muestra que las ideas cambian cuando aparecen mejores pruebas. Lo valioso es tener una forma de descubrir los errores.', '¿Qué tuvo que aparecer para que la idea cambiara?'),
+  ],
+  'modelos-democrito': [
+    pr('Cortamos un papel por la mitad una y otra vez. ¿Cuántos cortes creen que alcanzarían para llegar al tamaño de un átomo?', 'Unos 30, si se parte de un papel de 30 centímetros. Cada corte divide por dos y el tamaño baja muy rápido.', 'Con 10 cortes ya queda mil veces más chico.'),
+    al(C, '¿En qué se apoyaba Demócrito para hablar de átomos?', ['En el razonamiento, sin experimentos', 'En lo que vio con un microscopio', 'En pesar sustancias'], 0, 'Era una idea filosófica. Las primeras pruebas basadas en mediciones llegaron más de dos mil años después, con Dalton.'),
+    ab(A, '¿Qué parte de la idea de Demócrito sigue en pie y cuál no?', 'Sigue en pie que la materia está hecha de partículas muy pequeñas en un espacio vacío. No es cierto que el átomo sea indivisible ni que tenga ganchos o formas que expliquen sus propiedades.', '¿Qué significa la palabra «átomo»?'),
+    vf(D, 'Si dividimos un trozo de oro hasta llegar a un solo átomo, ese átomo es dorado y brillante.', false, 'El color y el brillo aparecen cuando hay muchísimos átomos juntos. Un átomo solo no tiene esas propiedades.', '¿Una sola letra cuenta una historia?'),
+  ],
+  'modelos-leyes': [
+    pr('En un frasco cerrado se quema un papel. ¿El frasco pesará más, menos o lo mismo al final?', 'Lo mismo: el humo y los gases quedaron adentro. Los átomos son los mismos, ordenados de otra manera.', '¿Algo pudo entrar o salir?'),
+    al(C, '¿Qué dice la ley de las proporciones definidas de Proust?', ['Un compuesto tiene siempre la misma proporción en masa de sus elementos', 'La masa cambia en las reacciones', 'Todas las mezclas tienen partes iguales'], 0, 'El agua tiene siempre 8 g de oxígeno por cada gramo de hidrógeno, venga de un río o de un laboratorio.'),
+    ab(A, 'Hay 18 g de agua: 2 g son de hidrógeno y 16 g, de oxígeno. ¿Cuánto oxígeno hay en 90 g de agua?', '80 g. Son 5 veces 18 g, y 5 × 16 g = 80 g. Quedan 10 g de hidrógeno.', '¿Cuántas veces cabe 18 en 90?'),
+    ab(D, 'Un clavo oxidado pesa más que el clavo nuevo. ¿No se conserva la masa?', 'Sí se conserva: el hierro se unió con oxígeno del aire, que antes no estábamos pesando. Si se pesa todo, clavo y aire, da lo mismo.', '¿Qué se le agregó al clavo?'),
+  ],
+  'modelos-dalton': [
+    pr('Según Dalton, ¿dos átomos de oro de distintos lugares del mundo serán iguales o distintos?', 'Iguales en masa y propiedades. Hoy sabemos que un mismo elemento puede tener isótopos, con distinta masa, pero en química se comportan casi igual.'),
+    al(C, 'En el modelo de Dalton, ¿qué pasa con los átomos en una reacción química?', ['Se reordenan', 'Se transforman en otros', 'Se destruyen algunos'], 0, 'Los átomos cambian de compañeros. Por eso se conserva la masa.'),
+    ab(A, 'El agua (H₂O) y el agua oxigenada (H₂O₂) tienen los mismos elementos. ¿Qué diría Dalton al compararlas?', 'Que, para la misma masa de hidrógeno, el agua oxigenada tiene justo el doble de oxígeno. Esa razón de números enteros se explica si los átomos se unen de a uno, enteros.', 'Cuenten los oxígenos por cada dos hidrógenos.'),
+    ab(D, 'Dalton imaginó esferas macizas y hoy sabemos que no lo son. ¿Su modelo es inútil?', 'No: sigue sirviendo para balancear ecuaciones y explicar las proporciones. Falla cuando hay que explicar la electricidad, los enlaces o los espectros.', '¿Para qué usamos todavía bolitas de colores?'),
+  ],
+  'modelos-thomson': [
+    pr('Si cambiamos el metal del tubo, ¿las partículas del rayo serán distintas?', 'No: Thomson obtuvo siempre la misma relación entre carga y masa. Por eso concluyó que los electrones están en todos los átomos.'),
+    al(C, '¿Qué mostró el experimento de Thomson?', ['El átomo tiene partículas negativas más pequeñas que él', 'El átomo tiene un núcleo', 'El neutrón no tiene carga'], 0, 'El átomo dejó de ser indivisible. El núcleo llegó con Rutherford y el neutrón, con Chadwick.'),
+    ab(A, 'Si el átomo es neutro y adentro tiene electrones negativos, ¿qué más tiene que haber?', 'Carga positiva en la misma cantidad. Thomson la imaginó repartida por todo el átomo, con los electrones incrustados.', 'La suma tiene que dar cero.'),
+    ab(D, 'Al «modelo del budín de pasas» le falta algo que vio Rutherford. ¿Qué experimento lo hizo caer y por qué?', 'El de la lámina de oro. Con la carga positiva tan repartida, ninguna partícula alfa podría rebotar; como unas pocas rebotaron, esa carga tenía que estar concentrada.', '¿Qué rebota mejor una pelota, una nube de algodón o una bolita de acero?'),
+  ],
+  'modelos-millikan': [
+    pr('Si una gota tuviera la mitad de la carga de otra, ¿necesitaría más o menos voltaje para quedar quieta, con el mismo peso?', 'El doble. La fuerza eléctrica tiene que igualar el mismo peso con la mitad de la carga.'),
+    al(C, '¿Qué notó Millikan en las cargas de todas las gotas?', ['Eran múltiplos de una misma carga', 'Eran todas iguales', 'Eran números al azar'], 0, 'Cada gota tenía 1, 2, 3… veces la misma cantidad: la carga de un electrón, 1,6 × 10⁻¹⁹ C.'),
+    ab(A, 'Cuatro bolsas con bolitas iguales pesan 6, 9, 15 y 21 g. ¿Cuánto podría pesar cada bolita? ¿Cómo se parece a lo que hizo Millikan?', 'Lo más que puede pesar son 3 g, el mayor número que divide a todos. Millikan buscó igual la carga más pequeña que se repetía en sus gotas.', 'Busquen un número que quepa justo en los cuatro.'),
+    vf(D, 'Una gota podría tener una carga igual a dos electrones y medio.', false, 'La carga de un cuerpo cambia de a electrones enteros. Nunca se ha visto una gota con media carga de electrón.', '¿Se puede sacar medio electrón?'),
+  ],
+  'modelos-rutherford': [
+    pr('Lanzamos partículas alfa contra una lámina de oro muy delgada. ¿Cuántas de cada 10.000 creen que rebotarán?', 'Muy pocas, cerca de una. Casi todas pasan de largo, y esas pocas que rebotan cambiaron la idea del átomo.'),
+    al(C, 'Algunas partículas alfa se devolvieron. ¿Con qué se encontraron?', ['Con un núcleo pequeño, positivo y con casi toda la masa', 'Con un electrón muy rápido', 'Con otra partícula alfa'], 0, 'Solo algo muy concentrado, pesado y con carga positiva podía devolver partículas positivas tan rápidas.'),
+    ab(A, 'Si el núcleo fuera una bolita de 1 cm, ¿a qué distancia andarían los electrones más lejanos? ¿Dónde quedarían respecto del colegio?', 'A cientos de metros: el átomo es decenas de miles de veces más ancho que su núcleo. Quedarían a varias cuadras.', 'Multipliquen 1 cm por 50.000 y piensen en la mitad de eso.'),
+    ab(D, 'Si el átomo es casi todo vacío, ¿por qué no atravesamos la silla al sentarnos?', 'Porque los electrones de nuestra ropa y los de la silla se repelen. Lo que sentimos como «sólido» es esa fuerza, no bolitas macizas tocándose.', '¿Qué carga tiene la parte de afuera de todos los átomos?'),
+  ],
+  'modelos-bohr': [
+    pr('Un tubo de hidrógeno brilla con luz rosada. Si pasa por un prisma, ¿se verá un arcoíris completo o solo algunas líneas?', 'Solo algunas líneas. Cada una corresponde a un salto del electrón entre dos niveles permitidos.'),
+    al(C, '¿Qué idea nueva puso Bohr en el modelo del átomo?', ['Los electrones solo pueden tener ciertas energías', 'Los electrones están quietos', 'El núcleo es negativo'], 0, 'En cada nivel el electrón no pierde energía. Solo la gana o la entrega al cambiar de nivel.'),
+    ab(A, 'La luz ultravioleta tiene más energía que la roja. ¿Cuál saldrá en un salto grande, del nivel 2 al 1, y cuál en uno más chico, del 3 al 2?', 'Del 2 al 1 sale ultravioleta (121 nm) y del 3 al 2, roja (656 nm). A mayor diferencia de energía, más energía lleva la luz.', 'Comparen qué tan separados están los niveles.'),
+    vf(D, 'En el modelo actual, el electrón gira alrededor del núcleo como un planeta alrededor del Sol.', false, 'Los niveles de energía de Bohr siguen siendo útiles, pero las órbitas no. Hoy se habla de zonas donde es más probable encontrar al electrón.', '¿Qué cambió al pasar de «órbita» a «orbital»?'),
+  ],
+  'modelos-cuantico': [
+    pr('Lanzamos un solo electrón. ¿Podemos decir de antemano en qué punto exacto va a marcar la pantalla?', 'No: solo se sabe dónde es más probable. El dibujo de franjas aparece recién con muchos electrones.'),
+    al(C, '¿Qué representa la nube de un orbital?', ['Dónde es más probable encontrar al electrón', 'El camino que recorre el electrón', 'Muchos electrones pegados'], 0, 'Donde la nube es más densa, es más probable encontrarlo. No es una trayectoria.'),
+    ab(A, 'Si se mide por cuál de las rendijas pasa cada electrón, las franjas desaparecen. ¿Qué nos dice sobre medir cosas tan pequeñas?', 'Que medir no es solo mirar: para saber por dónde pasó hay que interactuar con él, y eso cambia el resultado. En objetos grandes ese efecto no se nota.', '¿Qué hay que hacer para «ver» algo a oscuras?'),
+    vf(D, 'No sabemos dónde está el electrón solo porque nuestros instrumentos son malos.', false, 'Es un límite de la naturaleza: mientras mejor se conoce la posición, menos se puede conocer la velocidad. Lo planteó Heisenberg en 1927.', '¿Un instrumento perfecto resolvería el problema?'),
+  ],
+  'modelos-chadwick': [
+    pr('Del berilio sale una radiación que no se desvía con placas cargadas. ¿Qué carga tendrá?', 'Ninguna: es neutra. Con carga positiva o negativa se curvaría hacia una de las placas.'),
+    al(C, '¿Por qué costó tanto descubrir el neutrón?', ['No tiene carga y casi no deja rastro en los detectores', 'Es mucho más pequeño que el electrón', 'Solo existe en el berilio'], 0, 'El electrón y el protón se encontraron por su carga. Al neutrón hubo que encontrarlo por los protones que empujaba al chocar.'),
+    ab(A, 'Un átomo de helio tiene 2 protones, pero pesa como 4. ¿Cómo lo explica el neutrón?', 'Tiene además 2 neutrones, de masa muy parecida a la del protón. Suman a la masa y no cambian la carga.', '¿Qué puede sumar masa sin sumar carga?'),
+    ab(D, 'Chadwick nunca vio un neutrón. ¿Cómo podemos estar seguros de que existe?', 'Por sus efectos: midió los protones que salían disparados y solo calzaban con choques de una partícula neutra de masa parecida. En ciencia, muchas cosas se conocen por las pruebas que dejan.', '¿Cómo saben que hay viento, si no lo ven?'),
+  ],
+  'modelos-comparar': [
+    pr('Ordenen de memoria: Bohr, Dalton, Rutherford y Thomson. ¿Quién fue primero?', 'Dalton, Thomson, Rutherford y Bohr: 1803, 1904, 1911 y 1913. Cada uno explicó algo que el anterior no podía.'),
+    al(C, '¿Qué hizo que un modelo reemplazara al anterior?', ['Un experimento que el anterior no podía explicar', 'La fama de quien lo propuso', 'Que fuera más fácil de dibujar'], 0, 'Los rayos catódicos, la lámina de oro y los espectros obligaron a cambiar el modelo.'),
+    ab(A, '¿Qué modelo usarían para explicar por qué se conserva la masa? ¿Y para explicar los colores a la llama?', 'Para la masa basta Dalton: átomos que se reordenan. Para los colores hace falta Bohr: electrones que cambian de nivel y emiten luz.', 'Elijan el más simple que alcance para explicarlo.'),
+    ab(D, 'Si mañana aparece un modelo mejor, ¿lo que aprendimos queda malo?', 'No: un modelo nuevo tiene que explicar todo lo que explicaba el anterior y algo más. Los modelos se usan según lo que haga falta explicar.', '¿Un mapa del metro es malo porque no muestra los cerros?'),
+  ],
+  'atomo-armar': [
+    pr('Si le quitamos un electrón a un átomo neutro, ¿quedará positivo o negativo?', 'Positivo: quedan más protones que electrones. Se forma un catión.', 'Cuenten cargas + y cargas −.'),
+    al(C, '¿Qué partícula decide de qué elemento es un átomo?', ['El protón', 'El neutrón', 'El electrón'], 0, 'El número atómico Z es la cantidad de protones. Cambiar neutrones da otro isótopo y cambiar electrones, un ion.'),
+    ab(A, 'Un átomo tiene 11 protones, 12 neutrones y 10 electrones. ¿Qué es?', 'El ion sodio, Na⁺, del isótopo sodio-23: Z = 11, masa 11 + 12 = 23 y carga +1.', 'Partan por los protones.'),
+    vf(D, 'El ion sodio que hay en la sal explota con el agua, igual que el sodio metálico.', false, 'Son del mismo elemento, pero el ion ya perdió su electrón de valencia y es estable. Por eso la sal se disuelve tranquila.', '¿Qué hace la sal cuando la echan a la olla?'),
+  ],
+  'atomo-isotopos': [
+    pr('Dos átomos de carbono tienen distinta masa. ¿Qué tendrán distinto por dentro?', 'El número de neutrones. Los protones son 6 en los dos; si no, uno no sería carbono.'),
+    al(C, 'El carbono-12 y el carbono-14 tienen…', ['Los mismos protones y distintos neutrones', 'Distintos protones y los mismos neutrones', 'Distinto símbolo'], 0, 'Son isótopos: 6 protones los dos, con 6 y con 8 neutrones.'),
+    ab(A, 'De cada 4 átomos de cloro, 3 son de masa 35 y 1 de masa 37. ¿Cuál es la masa promedio?', '35,5: (3 × 35 + 37) ÷ 4. La tabla dice 35,45 porque los porcentajes reales no son exactamente 75 y 25.', 'Es como sacar un promedio de notas.'),
+    vf(D, 'Todos los isótopos son radiactivos y peligrosos.', false, 'Muchos son estables: casi todo el carbono de nuestro cuerpo es carbono-12. Y algunos radiactivos se usan con control para diagnosticar y tratar enfermedades.', '¿De qué isótopos está hecho el aire?'),
+  ],
+  'atomo-particulas': [
+    pr('Entre el protón y el neutrón, ¿cuál tendrá más masa?', 'El neutrón, apenas un poco más: cerca del 0,1 %. En la práctica se cuenta 1 para los dos.'),
+    al(C, '¿Dónde está casi toda la masa de un átomo?', ['En el núcleo', 'En los electrones', 'Repartida en todo el átomo'], 0, 'Protones y neutrones están en el núcleo y suman más del 99,9 % de la masa.'),
+    ab(A, 'Los electrones casi no pesan. ¿Entonces para qué sirven en química?', 'Ocupan casi todo el espacio del átomo y son los que se comparten o se transfieren. De ellos dependen los enlaces, el tamaño y la forma en que reacciona.', '¿Qué parte de un átomo se encuentra primero con otro?'),
+    vf(D, 'Como el electrón tiene tan poca masa, su carga también es menor que la del protón.', false, 'Las dos cargas tienen exactamente el mismo valor y signo contrario. Por eso un átomo con igual número de los dos es neutro.', '¿Qué pasaría con los átomos si no fueran iguales?'),
+  ],
+  'tabla-tabla3d': [
+    pr('Hacia la derecha en un período hay más electrones. ¿Los átomos serán más grandes o más chicos?', 'Más chicos, en general. También hay más protones y atraen con más fuerza a los electrones, que están en el mismo nivel.', '¿Qué más aumenta, aparte de los electrones?'),
+    al(C, '¿Qué tienen en común los elementos de un mismo grupo principal?', ['El mismo número de electrones de valencia', 'La misma masa', 'El mismo estado a 25 °C'], 0, 'Por eso reaccionan de forma parecida. El flúor es gas y el yodo es sólido, y los dos forman iones 1−.'),
+    ab(A, 'Encuentren un elemento metálico, brillante, con 2 electrones de valencia y del período 3. ¿Cuál es?', 'El magnesio (Mg): período 3, tercer nivel; grupo 2, dos electrones de valencia.', 'El período es la fila; el grupo, la columna.'),
+    vf(D, 'El hidrógeno está arriba de los metales alcalinos, así que es un metal.', false, 'Comparte con ellos tener 1 electrón de valencia, pero en la Tierra es un gas no metálico. Su lugar en la tabla se debe a su configuración.', '¿Conduce la electricidad el gas hidrógeno?'),
+  ],
+  'tabla-historia': [
+    pr('Si tuvieran 60 tarjetas de elementos, ¿con qué dato las ordenarían?', 'Se probó con la masa y con las propiedades. Mendeléyev usó las dos; hoy se ordenan por número atómico, es decir, por protones.'),
+    al(C, '¿Por qué dejar huecos fue una buena idea?', ['Permitió predecir elementos que nadie conocía', 'Hizo la tabla más bonita', 'Ahorró papel'], 0, 'Predijo, por ejemplo, un elemento bajo el silicio. El germanio se descubrió en 1886 con propiedades muy parecidas a las anunciadas.'),
+    ab(A, 'Döbereiner juntó calcio, estroncio y bario. Sus masas son 40, 88 y 137. ¿Qué tiene de especial la del medio?', 'Es casi el promedio de las otras dos: (40 + 137) ÷ 2 = 88,5. A esos tríos los llamó tríadas.', 'Sumen la primera y la última y dividan por 2.'),
+    ab(D, '¿Se puede decir que Mendeléyev inventó la tabla periódica él solo?', 'No: antes hubo tríadas, espirales y octavas, y Lothar Meyer trabajó en algo muy parecido en la misma época. Mendeléyev destacó por confiar en el patrón y hacer predicciones.', 'Miren cuántas fechas hay antes de 1869.'),
+  ],
+  'tabla-propiedades': [
+    pr('Golpeamos con un martillo azufre y cobre. ¿Qué le pasará a cada uno?', 'El azufre se quiebra y el cobre se aplasta. Los no metales sólidos son frágiles; los metales, maleables.'),
+    al(C, '¿Por qué los metales conducen la electricidad?', ['Tienen electrones que se mueven por todo el sólido', 'Son pesados', 'Son brillantes'], 0, 'Los electrones de valencia no pertenecen a un solo átomo y pueden avanzar cuando se conecta una pila.'),
+    ab(A, 'El mango de una olla es de madera o plástico y la base, de metal. ¿Por qué?', 'La base tiene que pasar el calor a la comida: los metales lo conducen bien. El mango tiene que evitar que llegue a la mano.', '¿Dónde queremos que pase el calor y dónde no?'),
+    vf(D, 'Si un material conduce la electricidad, entonces es un metal.', false, 'El grafito, que es carbono, conduce y no es metal. También conduce el agua con sal disuelta, gracias a sus iones.', 'Piensen en la mina de un lápiz.'),
+  ],
+  'tabla-alcalinos': [
+    pr('El litio, el sodio y el potasio tienen 1 electrón de valencia. ¿Cuál lo perderá con más facilidad?', 'El potasio: su electrón está más lejos del núcleo y hay más electrones entre medio. Por eso reacciona con más violencia.'),
+    al(C, 'Cuando el sodio reacciona con agua, ¿qué gas se forma?', ['Hidrógeno', 'Oxígeno', 'Vapor de sodio'], 0, '2 Na + 2 H₂O → 2 NaOH + H₂. El calor que se libera puede encender el hidrógeno.'),
+    ab(A, 'El sodio se guarda dentro de un frasco con aceite. ¿Por qué no con agua, ni en un frasco abierto?', 'Con agua reacciona y al aire se oxida con el oxígeno y la humedad. El aceite lo separa de los dos.', '¿Qué hay en el aire, además de oxígeno?'),
+    ab(D, 'El sodio explota con el agua y el cloro es un gas tóxico. ¿Cómo puede ser comestible la sal, que se forma con los dos?', 'Porque al reaccionar se forma otra sustancia. El Na⁺ y el Cl⁻ ya tienen su nivel externo completo y sus propiedades no son las de los elementos.', '¿Un compuesto se parece a sus elementos?'),
+  ],
+  'tabla-armar': [
+    pr('Un elemento termina su configuración en 3s² 3p⁵. ¿En qué fila y en qué grupo lo pondrían?', 'En el período 3 y el grupo 17: es el cloro. El nivel más alto da la fila y los 7 electrones de valencia, el grupo.'),
+    al(C, '¿Qué indica el número de período de un elemento?', ['Cuántos niveles con electrones tiene', 'Cuántos enlaces forma', 'Cuánto pesa'], 0, 'Al empezar un período nuevo se empieza a llenar un nivel más.'),
+    ab(A, 'Mendeléyev predijo un elemento de masa cercana a 72, entre el silicio (28) y el estaño (119). ¿Cómo pudo acercarse tanto?', 'Miró a los vecinos: calculó a partir de los elementos de arriba, de abajo y de los lados. El germanio resultó tener 72,6.', '¿Cuál es el promedio de 28 y 119?'),
+    ab(D, 'Mendeléyev no conocía los protones y su tabla funcionó. ¿Por qué?', 'Porque se guio por propiedades que se repiten, y esas dependen de los electrones, que son tantos como los protones. Encontró el patrón antes de conocer su causa.', '¿Se puede predecir una marea sin saber por qué ocurre?'),
+  ],
+  'sustancias-zoom': [
+    pr('Si nos acercamos cada vez más a un trozo de metal, ¿llegaremos a algo distinto del metal?', 'Sí: a átomos y, dentro de ellos, a protones, neutrones y electrones, que no son «de metal». Esas partículas son iguales en todas las sustancias.'),
+    al(C, '¿Cuál de estos es el orden de mayor a menor?', ['Molécula, átomo, núcleo, protón', 'Átomo, molécula, protón, núcleo', 'Núcleo, átomo, molécula, protón'], 0, 'Una molécula reúne átomos; el átomo tiene un núcleo y el núcleo, protones y neutrones.'),
+    ab(A, 'Un átomo mide cerca de 0,0000001 mm. ¿Cuántos caben en fila en 1 mm?', 'Unos 10 millones. Si cada uno fuera del ancho de un pelo, la fila mediría cerca de un kilómetro.', 'Es lo mismo que dividir 1 por ese número.'),
+    vf(D, 'Una partícula de agua está mojada.', false, 'Estar mojado es algo que sentimos cuando hay muchísimas moléculas juntas y pegadas a una superficie. Una molécula sola no es líquida ni sólida.', '¿Una persona sola puede ser una multitud?'),
+  ],
+  'sustancias-clasificar': [
+    pr('Vemos esferas de dos colores en una caja. ¿Basta con eso para decir que es un compuesto?', 'No: hay que ver si están unidas. Dos colores sueltos forman una mezcla; unidos siempre igual, un compuesto.'),
+    al(C, '¿Cuál es la diferencia entre un elemento y un compuesto?', ['El elemento tiene un solo tipo de átomo', 'El elemento siempre es un átomo suelto', 'El compuesto es siempre líquido'], 0, 'El O₂ tiene dos átomos unidos y es un elemento, porque los dos son de oxígeno.'),
+    ab(A, 'El bronce tiene cobre y estaño. ¿Cómo podríamos saber si es una mezcla o un compuesto?', 'Es una mezcla: se puede fabricar con distintas proporciones de cada metal. Un compuesto tiene siempre la misma.', '¿Hay una sola receta para hacer bronce?'),
+    vf(D, 'El agua mineral embotellada es una sustancia pura.', false, 'En la vida diaria «pura» quiere decir limpia o segura. En química quiere decir una sola sustancia, y el agua mineral tiene sales disueltas.', 'Lean la etiqueta de la botella.'),
+  ],
+  'sustancias-alotropos': [
+    pr('El diamante y el grafito son carbono puro. ¿Cuál conducirá la electricidad?', 'El grafito: cada carbono usa 3 electrones para unirse y el cuarto queda libre para moverse por la lámina. En el diamante los cuatro están ocupados.'),
+    al(C, '¿Qué son los alótropos?', ['Formas distintas de un mismo elemento', 'Átomos con distinta masa', 'Compuestos con la misma fórmula'], 0, 'El O₂ y el O₃ son alótropos del oxígeno: cambia cómo se unen los átomos.'),
+    ab(A, '¿Por qué el grafito raya el papel y el diamante corta vidrio, si son el mismo elemento?', 'El grafito tiene láminas que se atraen poco y se resbalan: quedan en el papel. En el diamante cada átomo está unido con fuerza a otros cuatro en todas direcciones.', 'Miren hacia qué lados hay enlaces.'),
+    ab(D, 'El ozono nos protege arriba y nos hace daño abajo. ¿Son dos ozonos distintos?', 'Es la misma molécula, O₃. Arriba absorbe luz ultravioleta lejos de nosotros; a nivel del suelo la respiramos e irrita los pulmones. Importa dónde está.', '¿Qué cambia: la sustancia o el lugar?'),
+  ],
+};

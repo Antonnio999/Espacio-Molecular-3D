@@ -3,6 +3,8 @@
 // Todo texto queda como TEXTO PLANO: la vista lo pone con textContent; aquí se limpian caracteres de control
 // y de dirección (bidi), se normaliza (NFC) y se corta al largo máximo.
 
+import { guionDeClase } from './preguntas_calc.js'; // ese módulo usa las limpiezas de este: se llaman entre sí solo dentro de funciones
+
 export const FORMATO = 'em3d-preset';
 export const VERSION_ESQUEMA = 1;
 export const LIMITES = Object.freeze({
@@ -112,6 +114,11 @@ export function validarPreset(obj, cat = CATALOGO_VACIO) {
         if (!s || !cat.seccionExiste(s[0], s[1])) { avi(`preguntas.cierre.${textoPlano(k, 40)}`, 'seccion', `La sección “${textoPlano(k, 40)}” no existe en esta versión.`); continue; }
         const lista = listaPreguntas(p.cierre[k], `preguntas.cierre.${k}`, LIMITES.preguntasPorSeccion, err, avi);
         if (lista.length) preset.preguntas.cierre[s.join('/')] = lista;
+      }
+      // el guion de preguntas del Modo docente (1.6.0). Solo se escribe si viene: así la huella de las clases de antes no cambia
+      if (p.guion != null) {
+        const g = guionDeClase(p.guion, (k) => { const s = seccion(k); return !!s && cat.seccionExiste(s[0], s[1]); }, (t) => avi('preguntas.guion', 'guion', t));
+        if (g) preset.preguntas.guion = g;
       }
     }
   }

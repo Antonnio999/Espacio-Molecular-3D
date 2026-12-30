@@ -8,6 +8,7 @@ import { iniciarCuaderno } from './cuaderno.js';
 import { iniciarTicket } from './ticket.js';
 import { iniciarGlosario } from './glosario.js';
 import { iniciarPresets } from './presets.js';
+import { iniciarPreguntas } from './preguntas.js';
 import { conectarEdicionLibre } from './edicion_libre.js';
 
 export function iniciarClase(app) {
@@ -21,6 +22,7 @@ export function iniciarClase(app) {
     $('btnMenu').setAttribute('aria-expanded', 'false');
   };
   conectarEdicionLibre(app); // «Editar datos» de algunas secciones y su vuelta a los valores por defecto
+  iniciarPreguntas(app); // antes que el Modo docente, que las proyecta
   const docente = iniciarDocente(app);
   iniciarCuaderno(app);
   iniciarTicket(app);
@@ -39,6 +41,7 @@ export function iniciarClase(app) {
     fila('Ticket de salida', 'Dos preguntas para cerrar', 'T', () => app.abrirTicket(btn)),
     fila('Glosario', 'Conceptos y habilidades', 'G', () => app.abrirGlosario(btn)),
     fila('Para docentes', 'OA, errores frecuentes y clase 5E', 'O', () => app.paraDocentes.abrir(btn)),
+    fila('Preguntas para el curso', 'Elegir, editar o agregar', '', () => app.preguntas.abrir(btn)),
     fila('Secuencia de clase', 'Pasos con minutos para proyectar', '', () => app.secuencia.abrir(btn)),
     preset, modo, ocultar);
   $('vistaCtl').append(caja);

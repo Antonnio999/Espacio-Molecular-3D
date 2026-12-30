@@ -141,6 +141,8 @@ export function iniciarVoz(app) {
     boton: (f, clase = '') => h('button', { class: `btn voz-ir ${clase}`, html: `${IC_VOZ}<span>Escuchar</span>`, onclick: (e) => f(e.currentTarget) }),
     ficha(origen) { const z = ficha.querySelector('.ficha-cuerpo'); escuchar({ zona: z, donde: ficha, origen, lista: () => [ficha.querySelector('.ficha-cab h2'), ...bloquesDe(z)] }); },
     termino(art, origen) { escuchar({ zona: art, donde: art, origen, lista: () => [...art.querySelectorAll('h3, h3 ~ p:not(.gl-ver), header ~ p:not(.gl-ver)')] }); },
+    /** La pregunta que se proyecta: solo lo que ya está a la vista, nunca una respuesta guardada */
+    pregunta(caja, origen) { escuchar({ zona: caja, donde: caja, origen, lista: () => [...caja.querySelectorAll('.doc-q, .doc-pista, .doc-op, .doc-r p')] }); },
     /** Una frase de muestra, para elegir la voz en Ajustes */
     probar() {
       detener(); callar();

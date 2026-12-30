@@ -354,6 +354,7 @@ export const IC = {
   grafico: svg('<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.5 3 2.5L19 7"/>'),
   // una letra con sus electrones alrededor
   lewis: svg('<path d="M9 8v8h6"/><path class="ic-p" d="M12 3.5h.01M12 20.5h.01M4.5 10.5h.01M4.5 13.5h.01M19.5 10.5h.01M19.5 13.5h.01"/>'),
+  lapiz: svg('<path d="M4 20l1-4.2L16.2 4.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.2 19z"/><path d="M14.2 6.6l3.2 3.2"/>'),
   tablero: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 8v3M15 8v3M9 15h6"/>'),
 };
 

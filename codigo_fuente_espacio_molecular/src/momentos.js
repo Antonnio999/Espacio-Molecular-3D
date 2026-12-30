@@ -14,6 +14,8 @@ import { respuestaOculta } from './docente.js';
 import { ROTULO_ENLACE } from './mundo.js';
 import { sonido } from './sonido.js';
 import { enSilencio } from './sonido_app.js';
+import { IC_VOZ } from './voz.js';
+import { rotuloTipo, sinEtiquetas, normal } from './preguntas_calc.js';
 
 const QUIETA = 4000;   // ms sin moverse: la franja se atenúa
 const ESPERA = 6000;   // ms que dura «Sigue: …» esperando la segunda pulsación
@@ -26,7 +28,7 @@ export function iniciarMomentos(app) {
   let activo = false, x = null, clave = '', i = -1, reabriendo = false;
   let anunciado = 0, tAnuncio = 0;              // cambio de sección ya avisado: 1, −1 o 0
   let preg = null, abierta = false, revelada = false, conOp = false, elegida = null;
-  let cual = 0, vista = false;                  // cuál de las preguntas de la clase guardada, y si su respuesta ya se mostró
+  let preguntas = [], pid = null, eligiendo = false, conPista = false, vista = false; // las que se pueden proyectar aquí, la elegida, su selector y su pista; vista: si ya se mostró la respuesta de la de siempre
   let elegido = null, puesto = null;            // ejemplo que eligió el docente y último que puso un momento
   let muestra = null, negro = false, tQuieta = 0; // muestra: 'controles' | 'leer' | 'hoja' | null (lo pedido desde «⋯»)
   const fallas = [];
@@ -34,7 +36,8 @@ export function iniciarMomentos(app) {
   const n = () => (x ? x.m.length : 0);
   const ocultas = () => respuestaOculta(app) && !!preg && !(abierta && revelada);
   // un letrero de la escena que dice la respuesta espera a «Mostrar respuesta» o al momento siguiente (la pregunta es opcional)
-  app.guardaRespuesta = () => enSala() && respuestaOculta(app) && !!preg && preg.tipo !== 'clase' && !vista && i < preg.en;
+  const deSiempre = () => preguntas.find((p) => p.id === 'app' && !p.plana) || null;
+  app.guardaRespuesta = () => { const p = deSiempre(); return enSala() && respuestaOculta(app) && !!p && !vista && i < p.en; };
 
   /* ---------- lo que hace un momento ---------- */
   const rep = () => [...raiz.querySelectorAll('.reproductor')].find(disponible) || null;
@@ -221,6 +224,7 @@ export function iniciarMomentos(app) {
     l.push(op('Interrogar al curso', () => app.interrogar.alternar(), { detalle: 'Números en vez de nombres', tecla: 'I', on: app.interrogar.activo }));
     l.push(op('Rayar sobre el modelo', () => app.pizarra.alternar(), { detalle: 'Lápiz, flechas y círculos que no se guardan', tecla: 'Y', on: app.pizarra.activa }));
     l.push(op('Crear lámina', () => app.lamina.abrir(), { detalle: 'Una imagen para la guía o la prueba', foco: true }));
+    if (x) l.push(op('Preguntas para el curso', () => app.preguntas.abrir(bMas), { detalle: 'Elegir, ordenar, editar o agregar', foco: true }));
     l.push(op('Agregar esta vista a mi clase', () => app.secuencia.agregar(), { detalle: 'Queda como un paso, con sus minutos', foco: true }));
     l.push(op('Código QR de esta vista', () => app.compartir.abrir({ sala: true }), { detalle: 'Para que la abran en sus celulares', tecla: 'Q', foco: true }));
     l.push(op('Cuaderno', () => app.abrirCuaderno(bMas), { tecla: 'N' }), op('Ticket de salida', () => app.abrirTicket(bMas), { tecla: 'T' }), op('Glosario', () => app.abrirGlosario(bMas), { tecla: 'G' }), op('Ficha para docentes', () => app.paraDocentes.abrir(bMas), { detalle: 'Con respuestas: pregunta antes de mostrarla', tecla: 'O' }));
@@ -258,45 +262,89 @@ export function iniciarMomentos(app) {
   let guardando = false;
   function retener(v) { if (v && guardando) return; app.anuncio.retener(v); guardando = !!v; }
   let respuestaVista = '';
+  const original = () => (x ? resolverPregunta(x.p, { ticket: BANCO, cierre: app.cierresAqui || [], ejemplo: selector() ? selector().valor() : null }) : null);
+  // primero las que trae la clase guardada y después las del guion en uso (si la clase no pidió usar solo las suyas)
   function buscarPregunta() {
-    const deClase = app.presetCierre && app.modoId ? app.presetCierre(`${app.modoId}/${app.subId || ''}`) : null;
-    preg = deClase ? preguntaDeClase(deClase.preguntas, x && x.p, cual) : x ? resolverPregunta(x.p, { ticket: BANCO, cierre: app.cierresAqui || [], ejemplo: selector() ? selector().valor() : null }) : null;
-    if (x && x.p && !preg) falta('no se encontró su pregunta');
+    const c = app.presetCierre && app.modoId ? app.presetCierre(`${app.modoId}/${app.subId || ''}`) : null, o = original();
+    preguntas = c ? c.preguntas.map((y, k) => ({ ...preguntaDeClase(c.preguntas, x && x.p, k), id: `c${k}`, ok: y.ok })) : [];
+    if (x && !(c && c.modo === 'reemplazar')) preguntas.push(...app.preguntas.activas(clave, o));
+    preg = preguntas.find((p) => p.id === pid) || preguntas[0] || null;
+    if (x && x.p && !o) falta('no se encontró su pregunta');
   }
-  // la escena cambió: si la pregunta depende del ejemplo a la vista, se busca la que corresponde
+  // la escena cambió: si la pregunta de siempre depende del ejemplo a la vista, se busca la que corresponde
   function otraPregunta() {
-    if (!preg || !(preg.segun || (x && x.p && x.p.de === 'cierre:*'))) return;
+    const o = deSiempre(); if (!o || !(o.segun || (x && x.p && x.p.de === 'cierre:*'))) return;
+    if (preg !== o) { const q = o.q; buscarPregunta(); const p = deSiempre(); if (o.segun || !p || p.q !== q) vista = false; retener(ocultas()); return; }
     const antes = preg.q + respuestaVista; buscarPregunta(); respuestaVista = preg ? String(respuesta()) : '';
-    if (preg && preg.q + respuestaVista !== antes) deVuelta();
+    if (preg && preg.q + respuestaVista !== antes) { vista = false; deVuelta(); }
     if (abierta) pintarPregunta();
   }
   const respuesta = () => (preg.segun && app.ganchos && app.ganchos.respuesta ? app.ganchos.respuesta() : preg.r);
-  // otra pregunta, o la misma con otra respuesta: parte sin alternativas ni respuesta
-  function deVuelta() { revelada = vista = false; conOp = false; elegida = null; if (abierta && !respuestaOculta(app)) revelar(); retener(ocultas()); }
-  function revelar() { revelada = vista = true; app.anuncio.soltarGuardados(); guardando = false; app.despertar(); }
+  // otra pregunta, o la misma con otra respuesta: parte sin alternativas ni respuesta (verdadero o falso siempre se ve)
+  function deVuelta() { revelada = eligiendo = conPista = false; conOp = !!(preg && preg.conOp); elegida = null; if (abierta && !respuestaOculta(app)) revelar(); retener(ocultas()); }
+  function revelar() { revelada = true; if (preg && !preg.plana) vista = true; app.anuncio.soltarGuardados(); guardando = false; app.despertar(); }
   function ponerPregunta(v) {
     if (v && !preg) return;
-    abierta = !!v; revelada = false; conOp = false; elegida = null; respuestaVista = preg ? String(respuesta()) : '';
-    if (abierta && !respuestaOculta(app)) revelar();
-    retener(ocultas());
+    abierta = !!v; respuestaVista = preg ? String(respuesta()) : ''; app.voz && app.voz.detener();
+    deVuelta(); pintarPregunta(); pintar();
+  }
+  /** Pasar a otra pregunta de la escena: parte siempre con la respuesta guardada */
+  function elegirPregunta(id, foco = '.doc-otra-p') {
+    pid = id; buscarPregunta(); respuestaVista = preg ? String(respuesta()) : ''; app.voz.detener(); deVuelta(); pintarPregunta(); pintar();
+    const b = caja.querySelector(foco); if (b) b.focus({ preventScroll: true });
+  }
+  // el guion cambió (se editó, se eligió otro, se activó una clase guardada)
+  function preguntasAlDia() {
+    if (!activo) return;
+    const antes = preg && JSON.stringify(preg); buscarPregunta();
+    if (!preg) abierta = false; if (!preg || JSON.stringify(preg) !== antes) deVuelta(); else retener(ocultas());
     pintarPregunta(); pintar();
   }
   // lo que viene de una clase guardada se escribe siempre como texto, nunca como HTML
   const escribe = (tag, clase, t) => (preg.plana ? h(tag, { class: clase }, t) : h(tag, { class: clase, html: t }));
   function pintarPregunta() {
-    if (!preg) abierta = false; // se quitó la clase guardada que la traía
+    if (!preg) abierta = false; // se quitó la clase guardada que la traía, o se escondieron todas
+    if (caja.querySelector('.voz')) app.voz.detener();
     caja.hidden = !(abierta && enSala());
     bPreg.setAttribute('aria-expanded', String(!caja.hidden));
     if (caja.hidden) { acomodar(); return; }
-    caja.replaceChildren(escribe('p', 'doc-q', preg.q),
+    const ico = (clase, rot, html, hace, extra = {}) => h('button', { class: `doc-b doc-ico ${clase}`, title: rot, 'aria-label': rot, html, onclick: hace, ...extra });
+    const lugar = preguntas.indexOf(preg), de = preguntas.length, al = (d) => preguntas[(lugar + d + de) % de].id, foco = (q) => { const b = caja.querySelector(q); if (b) b.focus({ preventScroll: true }); };
+    const varias = de < 2 ? null : h('div', { class: 'doc-varias', role: 'group', 'aria-label': 'Preguntas de esta escena' },
+      ico('doc-otra-a', 'Pregunta anterior', IC.izq, () => elegirPregunta(al(-1), '.doc-otra-a')),
+      h('button', { class: 'doc-b doc-cual', title: 'Elegir la pregunta', 'aria-label': `Elegir la pregunta: ${lugar + 1} de ${de}`, 'aria-expanded': String(eligiendo), 'aria-controls': 'docElige', onclick: () => { eligiendo = !eligiendo; pintarPregunta(); foco(eligiendo ? '#docElige input, #docElige [aria-current]' : '.doc-cual'); } }, `${lugar + 1} de ${de}`),
+      ico('doc-otra-p', 'Pregunta siguiente', IC.der, () => elegirPregunta(al(1))));
+    const alternativa = (t, k) => {
+      const b = escribe('button', 'doc-b doc-op', t), bien = revelada && k === preg.ok; b.setAttribute('aria-pressed', String(elegida === k));
+      if (bien) { b.classList.add('doc-bien'); b.append(h('span', { class: 'doc-bien-i', role: 'img', 'aria-label': 'Correcta', html: IC.check })); }
+      b.addEventListener('click', () => { elegida = k; pintarPregunta(); caja.querySelectorAll('.doc-op')[k].focus({ preventScroll: true }); }); return b;
+    };
+    const rot = preg.t ? rotuloTipo(preg.t) : '';
+    caja.replaceChildren(h('div', { class: 'doc-qs' }, rot ? h('small', { class: 'doc-tipo' }, rot) : '', escribe('p', 'doc-q', preg.q)),
       h('div', { class: 'doc-acc' },
-        preg.op && !conOp && !revelada ? h('button', { class: 'doc-b doc-alt', onclick: () => { conOp = true; pintarPregunta(); caja.querySelector('.doc-op').focus({ preventScroll: true }); } }, 'Ver alternativas') : null,
-        preg.de > 1 && preg.tipo === 'clase' ? h('button', { class: 'doc-b doc-alt doc-otra-p', onclick: () => { cual++; buscarPregunta(); deVuelta(); pintarPregunta(); caja.querySelector('.doc-otra-p').focus({ preventScroll: true }); } }, `Otra pregunta (${preg.k + 1} de ${preg.de})`) : null,
-        revelada ? null : h('button', { class: 'doc-b mostrar-resp', onclick: () => { revelar(); pintarPregunta(); caja.querySelector('.doc-x').focus({ preventScroll: true }); } }, 'Mostrar respuesta'),
-        h('button', { class: 'doc-b doc-ico doc-x', title: 'Cerrar la pregunta (Esc)', 'aria-label': 'Cerrar la pregunta', html: IC.x, onclick: () => { ponerPregunta(false); bPreg.focus({ preventScroll: true }); } })),
-      conOp && preg.op ? h('div', { class: 'doc-ops', role: 'group', 'aria-label': 'Alternativas' }, ...preg.op.map((t, k) => { const b = escribe('button', 'doc-b doc-op', t); b.setAttribute('aria-pressed', String(elegida === k)); b.addEventListener('click', () => { elegida = k; pintarPregunta(); caja.querySelectorAll('.doc-op')[k].focus({ preventScroll: true }); }); return b; })) : '',
+        preg.pista && !conPista ? h('button', { class: 'doc-b doc-alt doc-pista-b', onclick: () => { conPista = true; pintarPregunta(); foco('.mostrar-resp, .doc-x'); } }, 'Pista') : null,
+        preg.op && !conOp && !revelada ? h('button', { class: 'doc-b doc-alt', onclick: () => { conOp = true; pintarPregunta(); foco('.doc-op'); } }, 'Ver alternativas') : null,
+        revelada ? null : h('button', { class: 'doc-b mostrar-resp', onclick: () => { revelar(); pintarPregunta(); foco('.doc-x'); } }, 'Mostrar respuesta'),
+        varias, h('div', { class: 'doc-varias' }, ico('doc-oir', 'Escuchar la pregunta', IC_VOZ, (e) => app.voz.pregunta(caja, e.currentTarget)),
+          preg.tipo === 'clase' ? null : ico('doc-edita', 'Editar las preguntas', IC.lapiz, () => app.preguntas.abrir(bPreg, { id: preg.id })),
+          ico('doc-x', 'Cerrar la pregunta (Esc)', IC.x, () => { ponerPregunta(false); bPreg.focus({ preventScroll: true }); }))),
+      eligiendo && de > 1 ? selectorDePreguntas() : '',
+      conPista && preg.pista ? h('p', { class: 'doc-pista', role: 'status' }, h('b', {}, 'Pista: '), preg.pista) : '',
+      conOp && preg.op ? h('div', { class: 'doc-ops', role: 'group', 'aria-label': 'Alternativas' }, ...preg.op.map(alternativa)) : '',
       revelada ? h('div', { class: 'doc-r', role: 'status' }, escribe('p', '', respuesta())) : '');
     acomodar();
+  }
+
+  // la lista para saltar a otra pregunta: solo enunciados, nunca respuestas
+  function selectorDePreguntas() {
+    const l = h('ul', { class: 'doc-lista' }), filas = preguntas.map((p, k) => {
+      const t = p.plana ? p.q : sinEtiquetas(p.q), b = h('button', { class: 'doc-b doc-el', onclick: () => elegirPregunta(p.id, '.doc-cual') }, h('b', {}, `${k + 1}`), h('span', {}, t, p.t ? h('small', {}, rotuloTipo(p.t)) : null)); if (p === preg) b.setAttribute('aria-current', 'true');
+      return [normal(`${t} ${p.t ? rotuloTipo(p.t) : ''}`), h('li', {}, b)];
+    });
+    l.append(...filas.map(([, li]) => li));
+    const nada = h('p', { class: 'doc-nada', role: 'status', hidden: true }, 'Ninguna pregunta dice eso.'), busca = filas.length < 9 ? null : h('input', { type: 'search', placeholder: 'Buscar una pregunta', 'aria-label': 'Buscar una pregunta', autocomplete: 'off', maxlength: '60' });
+    if (busca) busca.addEventListener('input', () => { const pal = normal(busca.value).split(' ').filter(Boolean); let hay = 0; for (const [t, li] of filas) { li.hidden = !pal.every((y) => t.includes(y)); hay += li.hidden ? 0 : 1; } nada.hidden = hay > 0; });
+    return h('div', { id: 'docElige', class: 'doc-elige', role: 'group', 'aria-label': 'Elegir la pregunta' }, busca, l, nada);
   }
 
   /* ---------- dibujo y medidas ---------- */
@@ -384,13 +432,14 @@ export function iniciarMomentos(app) {
   // Esc, de a uno: pantalla en pausa → lo abierto desde «⋯» → pregunta → el modo. (Los diálogos y las ventanitas se cierran antes)
   function escape() {
     if (!enSala()) return false;
+    if (eligiendo && abierta && !negro && !muestra) { eligiendo = false; pintarPregunta(); caja.querySelector('.doc-cual').focus({ preventScroll: true }); return true; }
     const que = pasoEsc({ negro, hoja: !!muestra, pregunta: abierta });
     if (que === 'negro') ponerNegro(false); else if (que === 'hoja') ver(muestra); else if (que === 'pregunta') ponerPregunta(false); else app.ponerDocente(false);
     return true;
   }
 
   /* ---------- entrar a una sección y al modo ---------- */
-  function limpio() { soltarAnuncio(); abierta = false; revelada = vista = false; cual = 0; conOp = false; elegida = null; muestra = null; i = -1; ponerNegro(false); }
+  function limpio() { soltarAnuncio(); abierta = false; revelada = vista = eligiendo = conPista = conOp = false; preguntas = []; preg = pid = elegida = null; muestra = null; i = -1; ponerNegro(false); }
   function leerSeccion() { clave = claveSeccion(app.modoId, app.subId); x = MOMENTOS[clave] || null; elegido = puesto = null; }
   function entrar() {
     if (reabriendo) return;
@@ -427,8 +476,8 @@ export function iniciarMomentos(app) {
   app.momentos = {
     /** Cambió la letra de la sala o el ajuste de las respuestas (Ajustes, Clase) */
     alDia: () => { letra(); if (!activo) return; acomodar(); if (app.ajustes.ocultarRespuestas === false && abierta) revelar(); retener(enSala() && ocultas()); pintar(); },
-    ir, llegar, paso, tecla, escape, pregunta: ponerPregunta, fallas, completar, animando, ver, negro: ponerNegro, repintar: () => { if (activo) pintar(); },
-    estado: () => ({ clave, i, n: n(), abierta, revelada, anunciado, muestra, negro, animando: animando(), preg: preg ? { ...preg, r: respuesta() } : null }),
+    ir, llegar, paso, tecla, escape, pregunta: ponerPregunta, elegirPregunta, preguntasAlDia, original, fallas, completar, animando, ver, negro: ponerNegro, repintar: () => { if (activo) pintar(); },
+    estado: () => ({ clave, i, n: n(), abierta, revelada, anunciado, muestra, negro, animando: animando(), preg: preg ? { ...preg, r: respuesta() } : null, preguntas: preguntas.map((p) => p.id), eligiendo, conOp, conPista }),
   };
   return { aplicar, entrar, pintar: () => { if (activo) { buscarPregunta(); pintarPregunta(); pintar(); } } };
 }

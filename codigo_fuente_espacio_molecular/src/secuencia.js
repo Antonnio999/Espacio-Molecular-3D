@@ -283,7 +283,7 @@ export function iniciarSecuencia(app) {
   }
 
   /* ---------- la hoja: por si no hay proyector ---------- */
-  function preguntaDe(p) { const M = MOMENTOS[claveSeccion(p.s[0], p.s[1])], q = M && M.p && !(M.p.de || '').startsWith('cierre') ? resolverPregunta(M.p, { ticket: BANCO }) : null; return q && q.r ? q.q : null; }
+  function preguntaDe(p) { const suya = app.preguntas.primera(claveSeccion(p.s[0], p.s[1])); if (suya !== undefined) return suya; const M = MOMENTOS[claveSeccion(p.s[0], p.s[1])], q = M && M.p && !(M.p.de || '').startsWith('cierre') ? resolverPregunta(M.p, { ticket: BANCO }) : null; return q && q.r ? q.q : null; }
   async function imprimir() {
     guardar();
     const l = b.paradas, titulo = b.titulo, hechas = new Set(), abiertas = new Set(), fotos = await Promise.all(l.map((p) => leerImagen(claveMini(p)).catch(() => null))), urls = fotos.map((x) => (x ? URL.createObjectURL(x) : null));

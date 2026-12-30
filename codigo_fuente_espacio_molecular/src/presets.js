@@ -66,6 +66,7 @@ export function iniciarPresets(app) {
     const l = k && p.preguntas.cierre[k];
     return l && l.length ? { preguntas: l.map(P.aPreguntaCierre), modo: p.preguntas.modoCierre } : null;
   };
+  app.presetGuion = () => { const p = act(); return (p && p.preguntas.guion) || null; }; // las preguntas que trae la clase para el Modo docente
   app.rutaAula = () => { const p = act(); return p && p.aula.ruta.length ? { id: 'preset', corto: recortar(p.ficha.titulo, 40), secciones: (p.aula.paradas || p.aula.ruta.map((s) => ({ s }))).map(({ s }) => [s[0], s[1]]), paradas: p.aula.paradas || null } : null; };
   app.hayPresetGuardado = () => !!reg && !!reg.preset.aula.ruta.length; // para «Elegir la clase»: guardada, aunque esté desactivada
   app.presetContenido = (lista) => { const p = act(); return p ? p.aula.contenido[lista] || [] : []; };
@@ -117,6 +118,7 @@ export function iniciarPresets(app) {
   }
   function efectos(activando) {
     pintarChip();
+    if (app.preguntas) app.preguntas.deLaClase(activando);
     if (app.reiniciarTicket) app.reiniciarTicket();
     if (app.refrescarRutaAula) app.refrescarRutaAula(activando);
   }
@@ -270,7 +272,7 @@ export function iniciarPresets(app) {
 
   /* ----- la secuencia con tiempos (secuencia.js) vive dentro de la clase guardada: es el mismo archivo, con sus pasos ----- */
   app.claseMia = {
-    leer: () => (reg ? { titulo: reg.preset.ficha.titulo, paradas: (reg.preset.aula.paradas || []).map((p) => ({ ...p, s: p.s.slice() })), activa: reg.activo } : null),
+    leer: () => (reg ? { titulo: reg.preset.ficha.titulo, guion: !!reg.preset.preguntas.guion, paradas: (reg.preset.aula.paradas || []).map((p) => ({ ...p, s: p.s.slice() })), activa: reg.activo } : null),
     /** Guarda los pasos sin tocar lo demás de la clase. Devuelve null o el motivo por el que no se pudo */
     poner({ titulo, paradas }) {
       const c = aCrudo(reg ? aBorrador(reg.preset) : nuevoBorrador());
@@ -285,6 +287,16 @@ export function iniciarPresets(app) {
       return null;
     },
     activar: () => { if (reg && !reg.activo) activar(reg.preset, { navegar: false }); },
+    /** Pone o quita (null) el guion de preguntas dentro de la clase. Devuelve null o el motivo por el que no se pudo */
+    ponerGuion(guion) {
+      if (!reg) return 'No hay una clase guardada.';
+      const r = P.validarPreset(aCrudo({ ...aBorrador(reg.preset), guion }), catalogo());
+      if (!r.ok) return r.errores[0].mensaje;
+      if (new TextEncoder().encode(P.serializarPreset(r.preset)).length > P.LIMITES.bytes) return 'Son demasiadas preguntas para el archivo de la clase. Guárdelas en un archivo aparte.';
+      reg = { ...reg, preset: r.preset, huella: P.huella(r.preset) };
+      guardarReg(); pintarChip();
+      return null;
+    },
     exportar,
   };
 
@@ -299,7 +311,7 @@ export function iniciarPresets(app) {
     const dc = p.aula.docente;
     return { titulo: p.ficha.titulo, curso: p.ficha.curso, consigna: p.ficha.consigna, autor: p.ficha.autor, inicio: p.ficha.inicio ? p.ficha.inicio.join('/') : '',
       modoTicket: p.preguntas.modoTicket, modoCierre: p.preguntas.modoCierre, ticket: mapaP(p.preguntas.ticket), cierre: mapaP(p.preguntas.cierre),
-      paradas: p.aula.paradas || null, ruta: p.aula.ruta.map((s) => s.join('/')), docente: { usar: !!dc, activo: dc ? dc.activo : true, ocultas: dc ? dc.respuestasOcultas : true },
+      paradas: p.aula.paradas || null, guion: p.preguntas.guion || null, ruta: p.aula.ruta.map((s) => s.join('/')), docente: { usar: !!dc, activo: dc ? dc.activo : true, ocultas: dc ? dc.respuestasOcultas : true },
       libre: p.aula.contenido.libre.slice(), nomen: p.aula.contenido.nomenclatura.slice(), notas: p.aula.notas ? { ...p.aula.notas } : null };
   }
   // del borrador al objeto que lee el validador (el mismo que tiene el archivo .json)
@@ -308,7 +320,7 @@ export function iniciarPresets(app) {
     return JSON.parse(JSON.stringify({
       formato: P.FORMATO, version: P.VERSION_ESQUEMA,
       ficha: { titulo: b.titulo, curso: b.curso, consigna: b.consigna, autor: b.autor, inicio: b.inicio || undefined },
-      preguntas: { modoTicket: b.modoTicket, ticket: lleno(b.ticket), modoCierre: b.modoCierre, cierre: lleno(b.cierre) },
+      preguntas: { modoTicket: b.modoTicket, ticket: lleno(b.ticket), modoCierre: b.modoCierre, cierre: lleno(b.cierre), guion: b.guion || undefined },
       aula: { ruta: b.ruta, paradas: b.paradas || undefined, docente: b.docente.usar ? { activo: b.docente.activo, respuestasOcultas: b.docente.ocultas } : undefined, contenido: { libre: b.libre, nomenclatura: b.nomen }, notas: b.notas || undefined },
     }));
   }
