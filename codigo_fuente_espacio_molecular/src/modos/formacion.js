@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo, panelALaVista, aviso, carrusel, controlesPantalla } from '../ui.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, radioCov, colorDe, tintaSobre, contar, formulaTexto, nombreDe, mcd, infoMol } from '../quimica.js';
-import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha, colorPar } from '../graficos.js';
+import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha, colorPar, alFrente, estiloSimbolo } from '../graficos.js';
+import { lugarLibre, separar } from '../formacion_calc.js';
 import { paletaElementos, SIMBOLOS_PALETA } from '../panel_lab.js';
 import { cajaMinima, miniAtomos } from './comun.js';
 import { FORMACION, CATEGORIAS } from '../enlace_formacion.js';
@@ -148,11 +149,18 @@ function crearAtomo(s, p) {
   const capa = new THREE.Group(); g.add(capa);
   const anillo = new THREE.Mesh(new THREE.TorusGeometry(rv, 0.026, 6, 72), new THREE.MeshBasicMaterial({ color: C_ANILLO.libre, transparent: true, opacity: 0.85 }));
   capa.add(anillo);
-  const etq = spriteTexto(s, 0.5, { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.85)', tam: 64, peso: 900, depthTest: false, orden: 18 });
-  g.add(etq);
+  // el símbolo va pegado a la cara de su bola, como en el resto de la app: si hay otro átomo delante, lo tapa. Antes se dibujaba por encima de
+  // todo, y el símbolo del átomo de atrás aparecía escrito sobre el de adelante
+  const etq = spriteTexto(s, 0.5, estiloSimbolo(colorDe(s)));
+  nucleo.add(alFrente(etq)); rotularAtomo(etq, s, s, rc);
   const a = { s, g, nucleo, nube, capa, anillo, etq, rv, p: g.position, v: new THREE.Vector3(), enl: [], dio: 0, gano: 0, elec: [], fase: Math.random() * 6, qMostrada: 0, est: '' };
   atomos.push(a);
   return a;
+}
+function rotularAtomo(etq, s, txt, rc) {
+  if (etq.userData.dice !== txt) cambiarTexto(etq, txt, estiloSimbolo(colorDe(s)));
+  const alto = Math.min(0.5 * etq.userData.cuerpo, 1.75 * rc / etq.material.map.userData.aspecto); // «Ca²⁺» cabe en su bola
+  etq.scale.set(alto * etq.material.map.userData.aspecto / rc, alto / rc, 1); // (es hija de la bola, que ya mide rc)
 }
 function borrarAtomo(a) {
   sinEjemplo();
@@ -165,8 +173,8 @@ function borrarAtomo(a) {
 }
 function limpiarTodo() {
   [...atomos].forEach(borrarAtomo);
-  vuelosE.forEach(v => grupo.remove(v.m)); vuelosE = [];
-  enlaces.forEach(e => { if (e.malla) grupo.remove(e.malla); });
+  vuelosE.forEach(v => { grupo.remove(v.m); v.m.material.dispose(); }); vuelosE = [];
+  enlaces.forEach(quitarMalla);
   enlaces = [];
 }
 
@@ -206,10 +214,12 @@ function formar(a, b, r) {
   else anotar(`${a.s} y ${b.s} se unieron${oculto ? '' : ': mar de electrones'}`, 'ok');
   refrescar();
 }
+// el dibujo del enlace: los pares compartidos o la nube del mar de electrones (esa trae su propio material)
+function quitarMalla(e) { if (!e.malla) return; grupo.remove(e.malla); if (e.malla.isMesh) e.malla.material.dispose(); e.malla = null; }
 function soltarEnlace(e) {
   enlaces = enlaces.filter(x => x !== e);
   e.a.enl = e.a.enl.filter(x => x !== e); e.b.enl = e.b.enl.filter(x => x !== e);
-  if (e.malla) grupo.remove(e.malla);
+  quitarMalla(e);
   if (e.t === 'ion') { const n = e.n - (e.pend || 0); e.m.dio -= n; e.nm.gano -= n; return n; }
   return 0;
 }
@@ -300,6 +310,13 @@ function paso(dt) {
     const y0 = alturaMinima(a.s, piso);
     if (a.p.y < y0) { a.p.y = y0; a.v.y = Math.max(0, a.v.y); }
   }
+  // las bolas nunca se meten una en otra, tampoco mientras se arrastra: el que lleva la persona corre al otro
+  for (let i = 0; i < atomos.length; i++) for (let j = i + 1; j < atomos.length; j++) {
+    const a = atomos[i], b = atomos[j], fa = arrastrando(a), fb = arrastrando(b);
+    if (fa && fb) continue;
+    const s = separar(a.p, b.p, rCore(a.s), rCore(b.s), fa ? 'a' : fb ? 'b' : '');
+    if (s) { a.p.add(s.a); b.p.add(s.b); }
+  }
   return fuerzas;
 }
 
@@ -324,7 +341,7 @@ function dibujar(fuerzas, dt) {
     a.anillo.material.opacity = total || est === 'completo' ? 0.85 : 0.25;
     a.anillo.scale.setScalar(hover === a ? 1.07 : 1);
     const q = c.q;
-    if (q !== a.qMostrada) { a.qMostrada = q; cambiarTexto(a.etq, a.s + (q ? cargaTexto(q) : ''), { color: '#FFFFFF', contorno: 'rgba(20,28,42,0.85)', tam: 64, peso: 900 }); }
+    if (q !== a.qMostrada) { a.qMostrada = q; rotularAtomo(a.etq, a.s, a.s + (q ? cargaTexto(q) : ''), rCore(a.s)); }
     const obj = q > 0 ? 0.82 : q < 0 ? 1.12 : 1;
     a.nube.scale.setScalar(THREE.MathUtils.lerp(a.nube.scale.x, (a.rv + 0.22) * obj, Math.min(1, dt * 4)));
   }
@@ -412,9 +429,18 @@ function tarjeta() {
   if (html !== T._html) { T._html = html; T.innerHTML = html; }
   T.hidden = !html;
   if (html) {
-    const R = T.getBoundingClientRect(), L = app.renderer.domElement.getBoundingClientRect();
-    const tapa = atomos.some(x => { const v = x.p.clone().project(app.camera); const px = L.left + (v.x + 1) / 2 * L.width, py = L.top + (1 - v.y) / 2 * L.height; return px > R.left - 30 && px < R.right + 30 && py > R.top - 30 && py < R.bottom + 30; });
-    T.classList.toggle('tenue', tapa);
+    // la ficha no va encima de un átomo: si tapa a uno, se cambia de esquina (abajo a la derecha, arriba a la derecha o, con «Leer» cerrado, arriba a la izquierda). Si no hay dónde, o mientras se
+    // arrastra, queda tenue
+    const L = app.renderer.domElement.getBoundingClientRect(), ppu = L.height / (2 * Math.tan(THREE.MathUtils.degToRad(app.camera.fov) / 2));
+    const P = atomos.map((x) => { const r = (rCore(x.s) * ppu) / Math.max(0.5, app.camera.position.distanceTo(x.p)) + 6, v = x.p.clone().project(app.camera); return { r, x: L.left + (v.x + 1) / 2 * L.width, y: L.top + (1 - v.y) / 2 * L.height }; });
+    const tapa = () => { const R = T.getBoundingClientRect(); return P.some((q) => q.x + q.r > R.left && q.x - q.r < R.right && q.y + q.r > R.top && q.y - q.r < R.bottom); };
+    let si = tapa();
+    if (si && !arrastre && !colocando && !app.compacto()) {
+      const poner = (c) => { T.classList.toggle('arriba', c === 'arriba'); T.classList.toggle('izq', c === 'izq'); }, antes = T.classList.contains('izq') ? 'izq' : T.classList.contains('arriba') ? 'arriba' : '';
+      const otra = ['', 'arriba', 'izq'].filter((c) => c !== antes && !(c === 'izq' && !document.getElementById('panel').classList.contains('oculto'))).find((c) => { poner(c); return !tapa(); });
+      if (otra === undefined) poner(antes); else si = false;
+    }
+    T.classList.toggle('tenue', si);
   }
 }
 function moleculas() {
@@ -470,7 +496,14 @@ function acomodar(p, s, fuera = []) {
   p.y = Math.max(p.y, alturaMinima(s, pisoY()));
   return p;
 }
-const dondePoner = (e, s) => { const p = puntoEnPlano(e); return p && acomodar(p, s); };
+// donde va a quedar un átomo nuevo: bajo el puntero o, si ahí ya hay otro, justo al lado
+const _der = new THREE.Vector3(), _arr = new THREE.Vector3();
+function alLado(p, s) {
+  _der.set(1, 0, 0).applyQuaternion(app.camera.quaternion); _arr.set(0, 1, 0).applyQuaternion(app.camera.quaternion);
+  const q = lugarLibre(p, rCore(s), atomos.map((x) => ({ p: x.p, r: rCore(x.s) })), _der, _arr);
+  return p.set(q.x, Math.max(q.y, alturaMinima(s, pisoY())), q.z);
+}
+const dondePoner = (e, s) => { const p = puntoEnPlano(e); return p && alLado(acomodar(p, s), s); };
 const sobreLienzo = (e) => document.elementFromPoint(e.clientX, e.clientY) === app.renderer.domElement;
 function atomoBajo(e) { rayoDesde(e); const hit = ray.intersectObjects(atomos.map(a => a.nube), false)[0]; return hit ? atomos.find(a => a.nube === hit.object) : null; }
 function ponerFantasma(s) {
@@ -493,7 +526,7 @@ function empezarColocar(s, modo) {
   // la vista previa aparece bajo el cursor; si el cursor está fuera del espacio (en el panel o la barra), aparece al centro y lo sigue apenas entre
   // si no, aparece donde estuvo el cursor por última vez dentro del espacio (o al centro)
   let p = ultimoPtr && sobreLienzo(ultimoPtr) ? dondePoner(ultimoPtr, s) : null;
-  if (!p && modo === 'clic') p = (ptrLienzo && dondePoner(ptrLienzo, s)) || acomodar(app.controls.target.clone(), s);
+  if (!p && modo === 'clic') p = (ptrLienzo && dondePoner(ptrLienzo, s)) || alLado(acomodar(app.controls.target.clone(), s), s);
   if (p && fantasma) { fantasma.visible = true; fantasma.position.copy(p); fantasma.userData.an.quaternion.copy(app.camera.quaternion); }
 }
 function terminarColocar() { colocando = null; marcar(-1); quitarFantasma(); if (ui.estado) ui.estado.textContent = ''; if (ui.paleta) ui.paleta.querySelectorAll('.pal-b.sel').forEach(x => x.classList.remove('sel')); }

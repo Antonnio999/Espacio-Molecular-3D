@@ -6,7 +6,7 @@ import { LIVIANO as MOVIL, MODESTO } from './dispositivo.js';
 import { TEMA3D } from './temas.js';
 import { estiloLetrero, brillo } from './letreros_color.js';
 import { deAtomo } from './arte3d.js';
-import { achicaSimbolo } from './acercar_calc.js';
+import { frenteSimbolo } from './acercar_calc.js';
 
 // en celulares y equipos modestos las esferas y cilindros tienen menos caras (se ven casi igual y se dibujan más rápido)
 export const GEO = {
@@ -130,7 +130,12 @@ export function texTexto(texto, opt = {}) {
   }
   const cadaLinea = (dibujar) => lineas.forEach((l, i) => dibujar(l, ancho / 2, hgt / 2 + tam * 0.04 + (i - (lineas.length - 1) / 2) * paso));
   // primero todos los halos: el de una línea no alcanza a tapar las letras de la otra
-  if (halo) { g.lineWidth = trazo; g.strokeStyle = halo; g.lineJoin = 'round'; cadaLinea((l, x, y) => g.strokeText(l, x, y)); }
+  // un halo casi transparente se dibuja entero y se aclara de una vez: si no, donde se tocan los de dos letras quedaba más oscuro (se veía al acercarse)
+  if (halo) {
+    const claro = /^rgba\((.+),\s*([\d.]+)\)$/.exec(halo);
+    g.lineWidth = trazo; g.strokeStyle = claro ? `rgb(${claro[1]})` : halo; g.lineJoin = 'round'; cadaLinea((l, x, y) => g.strokeText(l, x, y));
+    if (claro) { g.globalCompositeOperation = 'destination-in'; g.globalAlpha = +claro[2]; g.fillRect(0, 0, ancho, hgt); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+  }
   g.fillStyle = color; cadaLinea((l, x, y) => g.fillText(l, x, y));
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -183,20 +188,24 @@ export function spriteSimbolo(s, alto, color) {
 
 // Etiqueta que siempre mira a la cámara: en cada dibujo se pone sobre la cara de su esfera que se está viendo.
 // Debe ser hija directa de la esfera, y la esfera medir 1 de radio antes de escalarla (GEO.esfera).
-const _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3();
+// El adelanto dura solo mientras se dibuja: después el símbolo vuelve a su centro. Si quedaba corrido, quien medía su tamaño (letreros.js,
+// nitidez.js) lo encontraba unas veces en el centro y otras adelante, y muy de cerca saltaba de porte diez veces por segundo (1.6.0)
+const _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _suya = new THREE.Matrix4();
 export function alFrente(s, holgura = 1.06) {
   s.position.set(0, 0, 0);
   s.material.depthTest = true; // otra esfera que esté delante la tapa, como corresponde
   s.userData.letrero = false; // va pegada a su esfera: no se apaga ni se corre con los letreros
+  s.userData.pegado = true; // crece y se achica con su esfera: no se le pone tope de tamaño
+  s.onAfterRender = () => { if (s.parent) s.matrixWorld.copy(_suya); };
   s.onBeforeRender = (_r, _s, cam) => {
     const p = s.parent;
     if (!p) return;
+    _suya.copy(s.matrixWorld);
     _c.setFromMatrixPosition(p.matrixWorld);
     _d.setFromMatrixPosition(cam.matrixWorld).sub(_c);
     const lejos = _d.length(), r = p.getWorldScale(_e).x, z = cam.matrixWorld.elements;
-    // el letrero es un plano paralelo a la pantalla: lejos del centro de la vista, la esfera lo atravesaría y le mordería un borde. Avanza por la
-    // misma línea hacia la cámara hasta quedar entero por delante, y se achica lo justo para verse del mismo porte y en el mismo lugar
-    const recto = Math.max(0.4, (_d.x * z[8] + _d.y * z[9] + _d.z * z[10]) / lejos), base = r * holgura, avance = Math.min(base / recto, lejos * 0.8), k = achicaSimbolo(lejos, r, holgura) * Math.min(1, (lejos - avance) / Math.max(1e-6, lejos - base));
+    const { avance, k, aumento } = frenteSimbolo(lejos, r, holgura, (_d.x * z[8] + _d.y * z[9] + _d.z * z[10]) / lejos);
+    s.userData.aumento = aumento; // para darle a su letra los píxeles que de verdad ocupa (nitidez.js)
     _c.addScaledVector(_d, avance / lejos);
     s.matrixWorld.setPosition(_c);
     if (k < 1) { const e = s.matrixWorld.elements; for (let i = 0; i < 8; i++) e[i] *= k; } // de muy cerca no crece más que su esfera

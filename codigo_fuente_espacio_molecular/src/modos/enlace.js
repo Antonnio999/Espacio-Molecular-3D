@@ -388,7 +388,10 @@ function puntoVuelo(v, k, p) {
 }
 function ponerVuelo(v, k) {
   puntoVuelo(v, k, v.m.position);
-  if (v.rot) { v.rot.position.copy(v.m.position); v.rot.position.y += 0.6; }
+  if (v.rot) { // su texto va por encima de los átomos: al partir y al llegar quedaba escrito sobre la esfera más grande
+    let techo = -Infinity; if (mundo) for (const a of mundo.atomos) techo = Math.max(techo, a.p.y + mundo.radio(a));
+    v.rot.position.copy(v.m.position); v.rot.position.y = Math.max(v.m.position.y + 0.6, techo + 0.42);
+  }
   v.estela.forEach((p, i) => puntoVuelo(v, Math.max(0, k - (i + 1) * 0.028), p.position));
 }
 function actVuelos(dt) {
@@ -523,13 +526,19 @@ function limpiarLewis() {
   est.sinLewis = false; mostrarLewis(false);
 }
 
-function encuadrarMundo() {
+// pedido === true: lo eligió la persona. Los pasos del armado también encuadran solos, y si ella ya se acercó o corrió la vista no se la quitan
+// ¿queda algún átomo a la vista? Si la persona se acercó a uno y después se juntaron en otra parte, la pantalla quedaba vacía
+function algoALaVista() {
+  const c = appRef.camera, p = new THREE.Vector3(); c.updateMatrixWorld();
+  return mundo.atomos.some((a) => { p.copy(a.p).applyMatrix4(c.matrixWorldInverse); if (p.z > 0) return false; p.applyMatrix4(c.projectionMatrix); return Math.abs(p.x) < 0.85 && Math.abs(p.y) < 0.8; });
+}
+function encuadrarMundo(pedido) {
   if (!appRef || !mundo || !mundo.atomos.length) return;
   if (mundo.comps.length === 1) orientarFrente(mundo.comps[0]);
   const caja = comoda(cajaFinal());
   if (mar) caja.expandByPoint(new THREE.Vector3(0, mar.caja.y + 1.8, 0)).expandByPoint(new THREE.Vector3(0, -mar.caja.y - 1.5, 0)); // sus dos letreros
   if (est.pel) est.pel.cerca = true;
-  appRef.encuadrarLibre(caja, appRef.camera.position.clone().sub(appRef.controls.target));
+  if (pedido !== true && appRef.vista.movida && !appRef.viajando && algoALaVista()) appRef.cambiarEncuadre(caja); else appRef.encuadrarLibre(caja, appRef.camera.position.clone().sub(appRef.controls.target));
   setTimeout(dibujarLewis, 50);
 }
 // Gira la molécula para que quede "de frente": su plano principal mirando a la cámara y su eje largo horizontal
@@ -767,7 +776,7 @@ function prediccion(app) {
         barraDEN(t.d),
         t.tipo === 'ionico' && f ? h('p', { class: 'suave' }, `${enLaSal(f)}.`) : null,
         h('div', { html: t.tipo === 'metalico' ? `<p class="vida"><b>En la vida real:</b> ${a === b ? `${EL[a].n} metálico: brilla, conduce la electricidad y se puede doblar.` : ALEACIONES[[a, b].sort().join('|')] || 'Una aleación: metales mezclados y unidos por enlace metálico, como el acero o el bronce.'}</p><p class="ptxt suave">No se dibuja una estructura de Lewis: los electrones de valencia no quedan entre dos átomos, se mueven por todo el metal.</p>` : vidaHTML(f) })));
-      if (t.tipo === 'metalico') { construirMetal(a, b); setTimeout(encuadrarMundo, 60); return; }
+      if (t.tipo === 'metalico') { construirMetal(a, b); setTimeout(() => encuadrarMundo(true), 60); return; }
       if (pr.cuenta) {
         if (!pelicula(() => construirCompuesto(pr))) res.append(h('p', { class: 'ptxt suave' }, 'Esta combinación forma una estructura más compleja que no se arma automáticamente.'));
       } else { mundo.agregarAtomo(a, new THREE.Vector3(-2, 0, 0)); mundo.agregarAtomo(b, new THREE.Vector3(2, 0, 0)); app.encuadrarLibre(comoda(mundo.caja()), FRENTE); }
@@ -914,7 +923,7 @@ function ionico(app) {
     if (vc === va && est.mol.cat !== 'ter') redIonica(mundo, new THREE.Vector3(), c, a, vc, 3);
     else { redIonica(mundo, new THREE.Vector3(), 'Na', 'Cl', 1, 3); aviso(`La red del ${est.mol.nombre.toLowerCase()} es distinta; como ejemplo se muestra la del cloruro de sodio.`, 'info'); }
     mundo.setRep('compacto');
-    encuadrarMundo();
+    encuadrarMundo(true);
     aviso('En el cristal no hay moléculas: cada ion queda rodeado por iones de carga opuesta.', 'ok', undefined, { explica: true });
   });
   const ir = (id) => {

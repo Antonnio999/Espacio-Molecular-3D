@@ -1,5 +1,6 @@
 // Acercarse a los modelos (src/acercar_calc.js): hasta dónde se llega, cuándo se corre la mira y cuánto detalle gana lo que se ve grande.
-import { minimoDe, nuevaMira, densidad, ladosDe, nivelLados, achicaSimbolo } from '../../src/acercar_calc.js';
+import { minimoDe, nuevaMira, densidad, ladosDe, nivelLados, achicaSimbolo, frenteSimbolo, avanceHasta, cercaDe, TOPE_APUNTADO, TOPE_VECINO } from '../../src/acercar_calc.js';
+import { factor } from '../../src/letreros_calc.js';
 
 let n = 0, malos = 0;
 const ok = (v, t) => { n++; if (!v) { malos++; console.error('MAL', t); } };
@@ -57,5 +58,40 @@ for (const va of [1.05, 1.15, 1.3]) {
   const razon = (u) => achicaSimbolo(u, 1, va) / (u - va) * Math.sqrt(u * u - 1);
   for (const u of [6, 4, 2.5, 1.8]) ok(razon(u) <= razon(8) * 1.001, `a ${u} radios no se ve más grande que su esfera`);
 }
+
+/* ---------- 1.6.0: el símbolo no parpadea ni se vuelve loco de muy cerca ---------- */
+for (const va of [0.6, 1.06, 1.16]) for (const r of [0.13, 0.24, 0.42, 1.2, 3]) for (const recto of [1, 0.9, 0.7]) {
+  let antes = null;
+  for (let u = 12; u > 1.13; u -= 0.01) {
+    const { avance, k, aumento } = frenteSimbolo(u * r, r, va, recto);
+    ok(avance >= Math.min(va * r, u * r * 0.98) - 1e-9 && avance < u * r, `queda entre la esfera y la cámara (a ${u.toFixed(2)} radios de ${r})`);
+    ok(k > 0 && k <= 1 && Number.isFinite(aumento), 'nunca crece más que su esfera');
+    const porte = aumento / u * Math.sqrt(u * u - 1); // respecto de su esfera
+    if (antes !== null && u > 1.3) ok(Math.abs(Math.log(porte / antes)) < 0.06, `cambia de a poco (${u.toFixed(2)} radios, ${r}, ${recto}: ${antes.toFixed(3)} → ${porte.toFixed(3)})`);
+    antes = porte;
+  }
+}
+// la causa: medir el mismo símbolo desde su centro y desde su cara daba dos tamaños, y se alternaban. Sin tope, el tamaño no depende de eso
+{
+  const ppu = 1000, alto = 0.5, r = 0.42, d = 1.49, centro = alto * ppu / d, cara = alto * ppu / (d - 1.06 * r);
+  ok(Math.abs(factor(centro, 20, 64, 1.9) / factor(cara, 20, 64, 1.9) - 1) > 0.3, 'con el tope de 64 px, un símbolo medido en dos lugares salta (así era)');
+  ok(factor(centro, 20, Infinity, 1.9) === 1 && factor(cara, 20, Infinity, 1.9) === 1, 'pegado a su esfera ya no lleva tope: de cerca siempre mide lo mismo');
+}
+/* ---------- hasta dónde se llega a un átomo ---------- */
+{
+  const u = { x: 0, y: 0, z: -1 };
+  ok(Math.abs(avanceHasta({ x: 0, y: 0, z: -10 }, u, 0.5, 1.05) - 8.95) < 1e-9, 'de frente, se detiene a la distancia pedida de su centro');
+  ok(avanceHasta({ x: 3, y: 0, z: -10 }, u, 0.5, 1.05) === Infinity, 'si pasa por el lado, no estorba');
+  ok(avanceHasta({ x: 0, y: 0, z: 10 }, u, 0.5, 1.05) === Infinity, 'el que queda atrás no cuenta');
+  ok(avanceHasta({ x: 0, y: 0, z: -0.8 }, u, 0.5, 1.05) === 0, 'si ya está más cerca, no avanza más');
+  ok(avanceHasta({ x: 0, y: 0, z: -0.3 }, u, 0.5, 1.05) === Infinity, 'quien está adentro puede salir');
+  // la rueda, hasta el tope, apuntando un poco al lado del centro
+  for (const r of [0.13, 0.24, 0.42, 2]) for (const lado of [0, 0.5 * r]) { let z = 20 * r; for (let i = 0; i < 300; i++) z -= Math.min(z * 0.05, avanceHasta({ x: lado, y: 0, z: -z }, u, r, TOPE_APUNTADO * r)); ok(Math.abs(Math.hypot(lado, z) / r - TOPE_APUNTADO) < 0.02, `una esfera de ${r} se ve entera y de cerca: a ${(Math.hypot(lado, z) / r).toFixed(2)} radios`); }
+  ok(TOPE_VECINO > 1.06 && TOPE_APUNTADO > TOPE_VECINO, 'el que se apunta se detiene antes que el vecino');
+}
+/* ---------- plano de adelante ---------- */
+for (let d = 0.2; d < 130; d *= 1.07) { const c = cercaDe(d); ok(c >= 0.05 && c <= 0.5 && c < 0.26 * d, `a ${d.toFixed(1)} se dibuja desde ${c.toFixed(3)}`); }
+ok(cercaDe(40) / cercaDe(1) > 9, 'de lejos separa diez veces mejor dos superficies casi juntas');
+
 if (malos) { console.error(`${malos} de ${n} comprobaciones MAL`); process.exit(1); }
 console.log(`${n} comprobaciones, 0 malas`);

@@ -48,7 +48,7 @@ import { iniciarLeerRegion } from './leer_region.js';
 import { nivelMovimiento } from './accesibilidad.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
-import { minimoDe } from './acercar_calc.js';
+import { minimoDe, cercaDe } from './acercar_calc.js';
 import { crearNitidez } from './nitidez.js';
 import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
 import { crearEfimeros } from './efimeros.js';
@@ -80,7 +80,7 @@ lienzo.append(renderer.domElement);
 //   n: cambia cuando se mueve algo de la interfaz (hay que volver a medir la zona libre)
 //   movida: la persona acercó, giró o corrió la cámara desde donde la dejó la app · quieta: segundos que lleva sin moverse
 //   lejos: distancia a lo que se mira en la vista que dejó la app
-const vista = { w: 1, h: 1, rect: lienzo.getBoundingClientRect(), n: 0, movida: false, quieta: 0, lejos: 0, casa: false, pos: new THREE.Vector3(), mira: new THREE.Vector3(), pos0: new THREE.Vector3(), mira0: new THREE.Vector3() };
+const vista = { w: 1, h: 1, rect: lienzo.getBoundingClientRect(), n: 0, movida: false, quieta: 0, lejos: 0, casa: false, recintos: false, pos: new THREE.Vector3(), mira: new THREE.Vector3(), pos0: new THREE.Vector3(), mira0: new THREE.Vector3() };
 const medirLienzo = () => { vista.rect = lienzo.getBoundingClientRect(); vista.w = lienzo.clientWidth || 1; vista.h = lienzo.clientHeight || 1; };
 medirLienzo();
 Object.defineProperties(renderer.domElement, { clientWidth: { get: () => vista.w, configurable: true }, clientHeight: { get: () => vista.h, configurable: true } });
@@ -687,7 +687,7 @@ function seguirVista(dt) {
   if (p.distanceTo(v.pos) + t.distanceTo(v.mira) > 2e-4 * lejos) { v.pos.copy(p); v.mira.copy(t); v.quieta = 0; } else v.quieta += dt;
   if (anim) { v.movida = !!anim.propia; v.casa = false; return; }
   if (v.movida) return;
-  if (!v.casa) { v.casa = true; v.pos0.copy(p); v.mira0.copy(t); v.lejos = lejos; controls.minDistance = minimoDe(lejos); }
+  if (!v.casa) { v.casa = true; v.recintos = false; v.pos0.copy(p); v.mira0.copy(t); v.lejos = lejos; controls.minDistance = minimoDe(lejos); }
   else if (p.distanceTo(v.pos0) + t.distanceTo(v.mira0) > 0.01 * lejos) v.movida = true;
 }
 // Alt + flechas: gira la vista de a 15° alrededor de lo que se mira, sin mouse
@@ -998,7 +998,10 @@ function cuadro() {
   // el tope de giro se pone cuando la cámara ya llegó: así no salta a mitad de camino
   if (app.giro && app.giro.estricto) { controls.minAzimuthAngle = anim ? -Infinity : app.giro.min; controls.maxAzimuthAngle = anim ? Infinity : app.giro.max; }
   controls.update();
+  if (app.cuidarCamara) app.cuidarCamara();
   seguirVista(crudo);
+  const cerca = cercaDe(camera.position.distanceTo(controls.target));
+  if (Math.abs(cerca - camera.near) > 0.04 * camera.near) { camera.near = cerca; camera.updateProjectionMatrix(); }
   if (app.libreCfg && app.libreCfg.llegando && !anim) Object.assign(app.libreCfg, { llegando: false, pos: camera.position.clone(), mira: controls.target.clone() });
   app.ambiente.actualizar(dt);
   // con la app quieta y la vista detenida no hay nada que poner al día: así vuelve a reposo y no gasta batería

@@ -30,6 +30,29 @@ export function achicaSimbolo(dist, r, va) {
   const f = (x) => Math.max(0, x - va) / Math.sqrt(x * x - 1);
   return Math.max(0.1, Math.min(1, f(u) / f(8)));
 }
+// Dónde va ese símbolo y cuánto mide (1.6.0). Es un plano paralelo a la pantalla: lejos del centro de la vista la esfera lo atravesaría y le
+// mordería un borde. Avanza por la línea hacia la cámara hasta quedar entero por delante, y se achica lo justo para verse del mismo porte y en
+// el mismo lugar. recto: coseno entre esa línea y la dirección en que se mira. Todo depende solo de la distancia: nunca de lo que se dibujó antes
+export function frenteSimbolo(lejos, r, va, recto = 1) {
+  const base = r * va, avance = Math.min(base / Math.max(0.4, recto), Math.max(base, lejos * 0.8), lejos * 0.98), k = achicaSimbolo(lejos, r, va) * Math.min(1, (lejos - avance) / Math.max(1e-6, lejos - base));
+  return { avance, k, aumento: k * lejos / Math.max(1e-6, lejos - avance) }; // aumento: cuánto más grande se ve que puesto en el centro
+}
+
+// Hasta dónde se puede llegar a un átomo (1.6.0), en radios desde su centro: al que se apunta, cuando llena la pantalla (más cerca solo se ve
+// un color y una letra enorme); a los que quedan al lado, sin rozarlos
+export const TOPE_APUNTADO = 2.1, TOPE_VECINO = 1.25;
+// Cuánto puede avanzar la cámara en línea recta antes de quedar a menos de `tope` del centro de una esfera. c: del ojo al centro · u: hacia
+// dónde avanza (largo 1). Infinity: no se cruza con ella. Si ya está más cerca que eso y sigue hacia ella, 0; si ya está adentro, no la frena
+export function avanceHasta(c, u, r, tope) {
+  const a = c.x * u.x + c.y * u.y + c.z * u.z, d2 = c.x * c.x + c.y * c.y + c.z * c.z;
+  if (a <= 0 || d2 <= r * r) return Infinity;
+  const q = tope * tope - (d2 - a * a);
+  return q <= 0 ? Infinity : Math.max(0, a - Math.sqrt(q));
+}
+// Desde dónde dibuja la cámara. Con el plano de adelante siempre a 0,05, en una escena mirada de lejos dos superficies casi juntas se peleaban
+// el mismo lugar y titilaban. Va con la distancia a la que se mira: de cerca, lo mismo de siempre
+export const cercaDe = (radio) => Math.min(0.5, Math.max(0.05, 0.012 * radio));
+
 // Curvas: cuántos lados necesita un círculo de este radio para que su borde no se vea quebrado (se aparta menos de 0,4 px)
 const NIVELES = [24, 32, 48, 72, 112];
 // Con cuántos lados dibujar algo que necesita `nec` y trae `propios` de fábrica. ahora: los que tiene puestos si ya se afinó (para volver a

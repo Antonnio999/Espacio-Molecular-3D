@@ -25,7 +25,7 @@ export function crearNitidez(app) {
       _p.set(e[12], e[13], e[14]).applyMatrix4(camera.matrixWorldInverse);
       const prof = -_p.z;
       if (prof <= camera.near) return;
-      const letra = Math.hypot(e[4], e[5], e[6]) * factor / prof * (u.letra || 1); // píxeles reales que mide el alto de la letra
+      const letra = Math.hypot(e[4], e[5], e[6]) * factor / prof * (u.letra || 1) * (u.aumento || 1); // píxeles reales que mide el alto de la letra
       _p.applyMatrix4(camera.projectionMatrix);
       const seVe = Math.abs(_p.x) < 1.25 && Math.abs(_p.y) < 1.25 && o.material.opacity > 0.05;
       const ahora = u.dens || 1;
