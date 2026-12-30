@@ -81,4 +81,49 @@ for (const [id, t] of Object.entries(TEMA3D)) {
 const y = (alt) => ({ key: 'y', code: 'KeyY', altKey: !!alt, ctrlKey: false, metaKey: false, shiftKey: false });
 igual([filtrarTecla(y(), 'si', false), filtrarTecla(y(), 'no', false), filtrarTecla(y(), 'alt', false)], ['pasa', 'calla', 'calla'], 'sola: funciona, y se apaga con el ajuste'); ok(typeof filtrarTecla(y(true), 'alt', false) === 'object', 'con Alt, si se pidió así');
 igual(Z.HERRAMIENTAS.length, 6, 'seis herramientas');
+
+/* ===== ajustar una figura antes de fijarla ===== */
+{
+  const lim = { x0: 5, y0: 5, x1: 795, y1: 595 }, c = () => ({ tipo: 'circulo', p: [[200, 200], [50, 40]], g: 4, color: 'tinta' }), f = () => ({ tipo: 'flecha', p: [[100, 100], [200, 150]], g: 4, color: 'rojo' }), cj = (p) => Z.caja({ tipo: 'circulo', p, g: 4 });
+  igual([Z.esFigura(c()), Z.esFigura(f()), Z.esFigura({ tipo: 'lapiz', p: [[0, 0]] }), Z.esFigura(null)], [true, true, false, false], 'solo la flecha y el círculo se ajustan');
+  igual(Z.moverFigura(c(), 30, -20, lim), [[230, 180], [50, 40]], 'mover un círculo no cambia su tamaño'); igual(Z.moverFigura(f(), 10, 10, lim), [[110, 110], [210, 160]], 'mover una flecha la lleva entera');
+  igual(Z.moverFigura(c(), -999, 999, lim), [[55, 555], [50, 40]], 'no se sale de la pantalla'); igual(Z.moverFigura(f(), 9999, 0, lim), [[695, 100], [795, 150]], 'la flecha tampoco');
+  { const t = c(), foto = JSON.stringify(t); Z.moverFigura(t, 5, 5, lim); Z.tirarFigura(t, 'tam', 9, 9, lim); igual(JSON.stringify(t), foto, 'la figura de partida no se toca: se tira siempre desde ella'); }
+  { const p = Z.tirarFigura(c(), 'ancho', 40, 99, lim), b = cj(p); igual([b.x0, b.y0, b.x1, b.y1], [150, 160, 290, 240], 'ancho: crece a la derecha y el alto queda igual'); }
+  { const p = Z.tirarFigura(c(), 'alto', 99, 20, lim), b = cj(p); igual([b.x0, b.y0, b.x1, b.y1], [150, 160, 250, 260], 'alto: crece hacia abajo y el ancho queda igual'); }
+  { const p = Z.tirarFigura(c(), 'tam', 50, 0, lim), b = cj(p); ok(b.x0 === 150 && b.y0 === 160 && Math.abs(p[1][0] / p[1][1] - 50 / 40) < 1e-9 && b.x1 === 300, 'tamaño: crece sin deformarse, desde la misma esquina', JSON.stringify(b)); }
+  for (const q of ['ancho', 'alto', 'tam']) { const p = Z.tirarFigura(c(), q, -9999, -9999, lim), g = Z.tirarFigura(c(), q, 9999, 9999, lim), b = cj(g); ok(Math.min(...p[1]) >= Z.MENOR - 1e-9, `${q}: hay un tamaño menor`, p); ok(b.x1 <= lim.x1 + 1e-9 && b.y1 <= lim.y1 + 1e-9, `${q}: y uno mayor, el de la pantalla`, JSON.stringify(b)); }
+  igual(Z.tirarFigura(f(), 'punta', 50, 50, lim), [[100, 100], [250, 200]], 'la punta se lleva sola'); igual(Z.tirarFigura(f(), 'cola', -50, 0, lim), [[50, 100], [200, 150]], 'la cola también');
+  { const p = Z.tirarFigura(f(), 'punta', -100, -50, lim); ok(Math.abs(Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) - Z.CORTA) < 1e-9, 'una flecha no se queda sin largo', p); }
+  const pisa = (a, b) => a[0] < b.x1 && a[1] > b.x0 && a[2] < b.y1 && a[3] > b.y0; let malos = 0, n = 0;
+  for (const s of [32, 40]) for (const t of [c(), f(), { ...c(), p: [[20, 20], [14, 14]] }, { ...c(), p: [[400, 300], [390, 290]] }, { ...c(), p: [[780, 580], [14, 14]] }, { ...f(), p: [[790, 10], [760, 10]] }]) for (const tapas of [[], [{ x0: 0, y0: 0, x1: 60, y1: 500 }], [{ x0: 740, y0: 0, x1: 800, y1: 600 }, { x0: 0, y0: 0, x1: 800, y1: 50 }]]) {
+    const m = Z.mandos(t, s, lim, tapas), R = [m.mover, m.listo].map(([x, y]) => [x - s / 2, x + s / 2, y - s / 2, y + s / 2]); n++;
+    if (R.some((r) => r[0] < lim.x0 - 0.01 || r[1] > lim.x1 + 0.01 || r[2] < lim.y0 - 0.01 || r[3] > lim.y1 + 0.01 || tapas.some((q) => pisa(r, q))) || R[1][0] - R[0][1] < 5.9 || Object.values(m.tiradores).some(([x, y]) => x - 0.45 * s < lim.x0 - 5.01 || x + 0.45 * s > lim.x1 + 5.01 || y - 0.45 * s < lim.y0 - 5.01 || y + 0.45 * s > lim.y1 + 5.01)) malos++;
+  }
+  igual(malos, 0, `«mover» y ✓ quedan dentro de la pantalla, separados y sin tapar la interfaz (${n} casos)`);
+  { const m = Z.mandos(c(), 32, lim); ok(m.arriba && m.mover[0] === 200 && m.mover[1] < m.caja.y0 && m.listo[0] === m.caja.x1, 'mover va arriba al medio y ✓ arriba a la derecha', JSON.stringify(m)); }
+  // confirmar deja un solo paso; descartar deja todo como antes
+  const z = Z.pizarraNueva(), t = c(); Z.agregar(z, { tipo: 'lapiz', p: [[1, 1]], g: 4 }); Z.agregar(z, t); t.p = Z.moverFigura(t, 30, 0, lim); t.p = Z.tirarFigura(t, 'ancho', 20, 0, lim); igual([z.lista.length, z.atras.length], [2, 2], 'ajustar no llena la historia'); Z.deshacer(z); igual(z.lista.length, 1, 'quitarla deja lo de antes'); Z.rehacer(z); igual(z.lista[1].p[0][0], 240, 'y rehacer la trae como quedó');
+}
+
+/* ===== la barra: secciones, orden y lugar ===== */
+{
+  const V = (nivel, herr = 'girar', orden) => Z.visibles({ orden, nivel, herr }), cuenta = (v) => v.herramientas.length + (v.colores ? 3 : 0) + (v.editar ? 2 : 0);
+  igual([1, 2, 3, 4].map((n) => cuenta(V(n))), [3, 6, 9, 11], 'cada paso agrega una sección entera'); igual(V(1).herramientas, Z.ORDEN.slice(0, 3), 'lo más chico: tres herramientas');
+  igual(V(1, 'goma').herramientas, [...Z.ORDEN.slice(0, 3), 'goma'], 'la herramienta en uso se ve aunque su sección esté guardada');
+  igual([Z.pasoNivel(1, -1), Z.pasoNivel(4, 1), Z.pasoNivel(2, 1), Z.pasoNivel(3, -1)], [1, 4, 3, 2], 'los pasos tienen tope');
+  let o = Z.ORDEN.slice(); for (const [id, d] of [['goma', -1], ['goma', -1], ['goma', -1], ['goma', -1], ['circulo', -1], ['circulo', -1]]) o = Z.correr(o, id, d); igual(V(1, 'girar', o).herramientas, ['girar', 'goma', 'lapiz'], 'reordenar cambia las tres primeras'); igual([...o].sort(), [...Z.ORDEN].sort(), 'sin perder ninguna');
+  igual(Z.correr(Z.ORDEN, 'girar', -1), Z.ORDEN, 'la primera no sube más'); igual(Z.correr(Z.ORDEN, 'goma', 1), Z.ORDEN, 'ni la última baja'); igual(Z.correr(Z.ORDEN, 'nada', 1), Z.ORDEN, 'una que no existe no cambia nada');
+  for (const roto of [null, undefined, 5, 'x', [], { orden: 7 }, { orden: ['x', '<img>', null] }, { grande: 3, chica: [] }, { grande: { nivel: 99, sitio: [2, 0] } }, { chica: { nivel: '2', sitio: [NaN, 0] } }]) { const b = Z.sanearBarra(roto); ok(b.orden.length === 6 && Z.deFabrica(b), `guardado roto (${JSON.stringify(roto)}): queda como venía`, JSON.stringify(b)); }
+  igual(Z.sanearBarra({ orden: ['goma', 'lapiz', 'goma', 'otra'] }).orden, ['goma', 'lapiz', 'girar', 'resaltador', 'flecha', 'circulo'], 'las que falten se agregan al final y no se repiten');
+  const bueno = { v: 1, orden: ['lapiz', 'goma', 'circulo', 'girar', 'resaltador', 'flecha'], grande: { nivel: 2, sitio: [0.25, 1] }, chica: { nivel: null, sitio: null } }; igual(Z.sanearBarra(JSON.parse(JSON.stringify(bueno))), bueno, 'lo guardado vuelve igual'); ok(!Z.deFabrica(bueno), 'y se sabe que cambió');
+  let fuera = 0, ida = 0; const lim = (W, H) => ({ x0: 6, y0: 6, x1: W - 6, y1: H - 6 });
+  for (const [W, H] of [[1920, 1080], [1366, 768], [390, 844], [844, 390]]) for (const [w, h] of [[52, 300], [96, 380], [300, 54]]) for (const p of [[0, 0], [1, 1], [0.5, 0.3], [1, 0]]) {
+    const q = Z.deParte(p, { w, h }, lim(W, H)); if (q.x < 6 || q.y < 6 || q.x + w > W - 5 || q.y + h > Math.max(H - 5, h + 6)) fuera++; const r = Z.aParte({ ...q, w, h }, lim(W, H)); if (H > h + 12 && (Math.abs(r[0] - p[0]) > 0.01 || Math.abs(r[1] - p[1]) > 0.02)) ida++;
+  }
+  igual([fuera, ida], [0, 0], 'la barra nunca queda fuera al cambiar de pantalla, y vuelve al mismo lugar');
+  const L = lim(1366, 768), panel = { x0: 0, y0: 0, x1: 408, y1: 640 }, pie = { x0: 0, y0: 720, x1: 1366, y1: 768 };
+  const a = Z.lugarLibre({ x: 300, y: 200, w: 52, h: 300 }, [panel, pie], L); ok(a.libre && a.x === 414 && a.y === 200, 'si se suelta sobre un panel, va al lado', JSON.stringify(a)); igual(Z.lugarLibre({ x: 700, y: 100, w: 52, h: 300 }, [panel, pie], L), { x: 700, y: 100, libre: true }, 'donde no tapa nada, se queda');
+  ok(!Z.lugarLibre({ x: 0, y: 0, w: 52, h: 300 }, [{ x0: 0, y0: 0, x1: 1366, y1: 768 }], L).libre, 'si no hay lugar, lo dice y queda dentro');
+}
 console.log(`pizarra: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

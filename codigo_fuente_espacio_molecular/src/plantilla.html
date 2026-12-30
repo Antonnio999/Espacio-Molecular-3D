@@ -1378,11 +1378,27 @@ itr-b[data-n] { cursor: pointer; }
 #pizarra:focus-visible { box-shadow: inset 0 0 0 4px var(--foco); }
 #app.rayando #lienzo canvas { cursor: crosshair !important; }
 .piz-voz { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#pizBarra { position: absolute; left: 0; top: 0; z-index: var(--z-capsula); display: grid; grid-template-columns: 42px; gap: 2px; box-sizing: border-box; padding: 4px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-2); }
+#pizBarra { position: absolute; left: 0; top: 0; z-index: var(--z-capsula); display: flex; flex-direction: column; box-sizing: border-box; padding: 4px; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-2); }
+.piz-s { display: grid; grid-template-columns: 42px; gap: 2px; justify-items: stretch; }
+.piz-s + .piz-s { margin-top: 3px; padding-top: 3px; border-top: 1px solid var(--borde); }
+.piz-asa { display: grid; place-items: center; width: 100%; height: 24px; padding: 0; border: 0; border-radius: var(--r-2); background: none; color: var(--suave); cursor: grab; touch-action: none; }
+.piz-asa:hover { background: var(--gris); }
+.piz-asa svg { width: 22px; height: 22px; }
+.piz-lleva, .piz-lleva .piz-asa { cursor: grabbing; }
 #pizBarra:has(.ventanita:not([hidden])) { z-index: var(--z-flotante); }
 #app:is(.en-portada, .sin-ui) #pizBarra { display: none; }
-#pizBarra.piz-dos { grid-template-columns: 42px 42px; }
+#pizBarra.piz-dos .piz-s { grid-template-columns: 42px 42px; }
+#pizBarra.piz-dos .piz-s3 { grid-template-columns: repeat(3, 1fr); }
+#pizBarra.piz-dos .piz-s3 .piz-b { width: auto; }
+@media (orientation: landscape) { /* celular acostado: en cuadro */
+  #pizBarra.piz-cuadro { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; }
+  #pizBarra.piz-cuadro .piz-s:not([hidden]) { display: contents; }
+  #pizBarra.piz-cuadro .piz-asa { grid-column: 1 / -1; }
+  #pizBarra.piz-cuadro .piz-s3 .piz-b { width: 42px; }
+}
 .piz-b { display: grid; place-items: center; width: 42px; height: 40px; padding: 0; border: 1px solid transparent; border-radius: var(--r-2); background: none; color: var(--tinta); }
+.piz-pasos .piz-b { height: 25px; }
+.piz-pasos .piz-b svg { width: 18px; height: 18px; }
 .piz-b:hover { background: var(--gris); }
 .piz-b:disabled { color: var(--apagado); background: none; }
 .piz-b svg { width: 22px; height: 22px; }
@@ -1390,14 +1406,30 @@ itr-b[data-n] { cursor: pointer; }
 .piz-punto { display: block; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid; border-radius: 99px; }
 .piz-c .piz-punto { box-shadow: 0 0 0 1px var(--borde-control); }
 .piz-c[aria-pressed="true"] { border-color: var(--vivo); box-shadow: inset 0 0 0 2px var(--vivo); }
-.piz-z { position: relative; display: grid; }
-#pizBarra.piz-plegada { grid-template-columns: 42px; }
-#pizBarra.piz-plegada :is(.piz-h:not([aria-pressed="true"]), .piz-c, .piz-z, [data-p="todo"]) { display: none; }
-#pizCaja { left: calc(100% + 10px); right: auto; top: auto; bottom: -60px; transform: none; box-sizing: border-box; width: min(320px, calc(100vw - 80px)); max-height: min(70vh, 460px); overflow: hidden auto; }
+.piz-z { display: grid; }
+#pizCaja { left: 0; right: auto; top: 0; bottom: auto; transform: none; box-sizing: border-box; width: min(320px, calc(100vw - 24px)); overflow: hidden auto; }
 #pizCaja:not([hidden]) { display: flex; flex-direction: column; gap: var(--e-2); }
-#pizCaja.piz-sube { left: auto; right: -46px; bottom: calc(100% + 10px); width: min(330px, calc(100vw - 24px)); }
 .piz-g { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
-#pizBarra .piz-solo-cel { display: none; }
+.piz-g3 { grid-template-columns: repeat(3, 1fr); }
+.piz-orden { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.piz-orden li { display: grid; grid-template-columns: 24px 1fr auto auto; align-items: center; gap: 2px var(--e-2); font-size: var(--t-2); font-weight: 700; }
+.piz-orden li.piz-corte { border-top: 1px dashed var(--borde-control); padding-top: 2px; }
+.piz-orden .piz-b { width: 36px; height: 36px; }
+/* la figura recién hecha: un marco fino, sus puntos para estirarla, mover y ✓. Vive sobre el lienzo solo mientras se ajusta */
+#pizAjuste { position: absolute; inset: 0; z-index: var(--z-capsula); pointer-events: none; }
+#app:is(.en-portada, .sin-ui) #pizAjuste { display: none; }
+#pizAjuste > * { position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: auto; touch-action: none; }
+.piz-aj-caja { border: 1px dashed var(--vivo); border-radius: 4px; outline: 1px solid color-mix(in srgb, var(--panel) 70%, transparent); cursor: move; }
+.piz-aj-b { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--borde-control); border-radius: var(--r-full); background: var(--panel); color: var(--tinta); box-shadow: var(--s-1); cursor: move; }
+.piz-aj-b svg { width: 18px; height: 18px; }
+.piz-aj-b.piz-aj-ok { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); cursor: pointer; }
+.piz-aj-t { width: 28px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: nwse-resize; }
+.piz-aj-t::before { content: ''; width: 12px; height: 12px; border: 2px solid var(--vivo); border-radius: 3px; background: var(--panel); }
+.piz-aj-t[data-aj="ancho"] { cursor: ew-resize; }
+.piz-aj-t[data-aj="alto"] { cursor: ns-resize; }
+.piz-aj-t:is([data-aj="cola"], [data-aj="punta"]) { cursor: crosshair; }
+.piz-aj-t:is([data-aj="cola"], [data-aj="punta"])::before { border-radius: 99px; }
+.piz-tira .piz-aj-b { opacity: .35; } /* al arrastrar, los botones no tapan */
 .piz-op { display: flex; align-items: center; gap: var(--e-2); min-height: 40px; padding: var(--e-1) var(--e-2); border: 1px solid transparent; border-radius: var(--r-2); background: none; color: var(--tinta); font-size: var(--t-2); font-weight: 700; text-align: left; }
 .piz-op:hover { background: var(--gris); }
 .piz-op:disabled { color: var(--apagado); background: none; }
@@ -1408,17 +1440,29 @@ itr-b[data-n] { cursor: pointer; }
 #pizCaja .ptxt { margin: 0; font-size: var(--t-2); }
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
   #docRay { display: none !important; } /* ahí va en «⋯» */
-  #pizBarra :is(.piz-c, [data-p="pliega"], .piz-h:not([data-p="girar"], [data-p="lapiz"], [aria-pressed="true"])) { display: none; }
-  #pizBarra .piz-solo-cel { display: grid; }
+  .piz-aj-b { width: 40px; height: 40px; }
+  .piz-aj-t { width: 36px; height: 36px; }
+  .piz-aj-t::before { width: 14px; height: 14px; }
+  .piz-orden .piz-b { width: 44px; height: 40px; }
 }
 @media (max-width: 760px) and (orientation: portrait) {
-  #pizBarra, #pizBarra.piz-dos { display: flex; gap: 2px; }
-  .piz-b { width: 44px; height: 44px; }
+  /* de pie, la barra va acostada: si no cabe en una fila sigue en la de abajo, con los botones enteros */
+  #pizBarra, #pizBarra.piz-dos { flex-flow: row wrap; justify-content: center; gap: 2px; max-width: calc(100vw - 12px); }
+  #pizBarra .piz-s:not([hidden]) { display: contents; }
+  #pizBarra .piz-b, #pizBarra.piz-dos .piz-s3 .piz-b { width: 44px; height: 44px; }
+  .piz-asa { width: 24px; height: 44px; }
+  .piz-asa svg { transform: rotate(90deg); }
+  #pizBarra .piz-pasos .piz-b { width: 28px; }
+  #pizBarra .piz-pasos svg { transform: rotate(-90deg); } /* achicar hacia la izquierda, agrandar hacia la derecha */
+  #pizBarra .piz-orden .piz-b { height: 40px; }
 }
+@media (max-width: 380px) and (orientation: portrait) { #pizBarra .piz-b, #pizBarra.piz-dos .piz-s3 .piz-b { width: 40px; } }
 @media (max-height: 520px) and (orientation: landscape) {
-  #pizBarra, #pizBarra.piz-dos { grid-template-columns: 40px; padding: 3px; }
+  #pizBarra { padding: 3px; }
+  .piz-s { grid-template-columns: 40px; }
+  #pizBarra.piz-dos .piz-s { grid-template-columns: 40px 40px; }
+  #pizBarra.piz-dos .piz-s3 { grid-template-columns: repeat(3, 1fr); }
   .piz-b { width: 40px; height: 36px; }
-  #pizCaja { bottom: -40px; max-height: calc(100vh - 24px); }
 }
 @media (forced-colors: active) { .piz-punto { forced-color-adjust: none; } }
 /* pregunta */
@@ -2512,7 +2556,8 @@ itr-b[data-n] { cursor: pointer; }
       <h3>Para practicar sin nombres</h3>
       <p class="ptxt">Con la tecla <kbd>I</kbd>, o en <b>Más</b>, los nombres, las fórmulas y las cifras se cambian por números. Toque un número para ver qué es y tóquelo otra vez para esconderlo; si lo mantiene apretado, da la primera letra. <kbd>Av Pág</kbd> o <kbd>Espacio</kbd> muestra el siguiente.</p>
       <h3>Para rayar sobre el modelo</h3>
-      <p class="ptxt">Con la tecla <kbd>Y</kbd>, o en <b>Más</b>, se dibuja encima con lápiz, resaltador, flecha y círculo, en tres colores. Si al final del trazo se queda quieto un momento, el lápiz lo endereza. Para girar el modelo sin dejar de rayar, use <b>Mover la vista</b>, dos dedos, el clic derecho o <kbd>Espacio</kbd> apretado. Con el teclado, las flechas mueven el cursor y <kbd>Enter</kbd> pone la marca. <kbd data-atajo="deshacer">Ctrl+Z</kbd> deshace. En <b>⋯</b>, los trazos pueden borrarse solos o seguir al átomo. No se guarda nada: se borra al cambiar de momento, de ejemplo o de sección. Una <b>lámina</b> sí puede llevar lo rayado.</p>
+      <p class="ptxt">Con la tecla <kbd>Y</kbd>, o en <b>Más</b>, se dibuja encima con lápiz, resaltador, flecha y círculo, en tres colores. Si al final del trazo se queda quieto un momento, el lápiz lo endereza. Para girar el modelo sin dejar de rayar, use <b>Mover la vista</b>, dos dedos, el clic derecho o <kbd>Espacio</kbd> apretado. Una flecha o un círculo recién hecho se puede arrastrar y estirar; <b>✓</b>, <kbd>Enter</kbd> o un toque afuera lo dejan fijo, y <kbd>Esc</kbd> lo quita. Con el teclado, las flechas mueven el cursor y <kbd>Enter</kbd> pone la marca. <kbd data-atajo="deshacer">Ctrl+Z</kbd> deshace. En <b>⋯</b>, los trazos pueden borrarse solos o seguir al átomo. Lo rayado no se guarda: se borra al cambiar de momento, de ejemplo o de sección. Una <b>lámina</b> sí puede llevarlo.</p>
+      <p class="ptxt">La barra se mueve arrastrándola de los puntos de su orilla. Las dos flechas que siguen la achican o la agrandan de a una sección, y en <b>⋯</b>, <b>Ordenar la barra</b> elige qué herramientas van primero. Eso sí queda guardado en este equipo.</p>
       <h3>Para compartir lo que se ve</h3>
       <p class="ptxt">Con la tecla <kbd>Q</kbd>, o en <b>Más</b>, aparece un código QR y un enlace que abren la misma escena tal como está: el ejemplo, el paso, los controles y la cámara. El código se arma aquí, sin internet; el celular que lo lee sí la necesita, porque abre la app en la web. En el <b>Laboratorio</b> lleva además lo que hay armado en el espacio: los átomos, su forma y sus enlaces (en el código caben unos 30 átomos; en el enlace, más). No lleva nombres ni avance y, en las demás secciones, tampoco lo que se haya armado a mano o encendido tocando la escena. Ahí mismo se abre un enlace que le hayan dado.</p>
       <h3>Para llevar la escena a una guía</h3>

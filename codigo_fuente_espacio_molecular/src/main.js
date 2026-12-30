@@ -815,7 +815,7 @@ app.areaLibre = ({ cartel = true, camara = false } = {}) => {
   if (quitaLugar({ abierta: !fichaEl.hidden, quieta: app.ficha.quieta, camara })) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const sinCartel = [...tapas], ventana = ventanaDe(A.width, A.height, tapas);
-  const hueco = (t) => Object.assign(mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 }), { ventana });
+  const hueco = (t) => Object.assign(mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 }), { ventana, tapas });
   const c = app.anuncio.rectCartel({ guia: true });
   if (c) tapas.push({ x0: c.x, y0: c.y, x1: c.x + c.w, y1: c.y + c.h }); else pon($('fraseCaja').querySelector('.relato'));
   const a = hueco(tapas);

@@ -1,11 +1,11 @@
 // Pizarra efímera sobre el 3D (1.6.0, tecla Y): rayar con mouse, con el dedo y con el teclado, girar sin dejar de rayar, enderezar, seguir al
 // átomo, la tinta que se desvanece, el Modo docente, «Interrogar», la secuencia, la lámina, el tamaño de la ventana, los 6 temas y la memoria.
 //
-//   PIZ=rayar,gestos,modelo,efimera,teclas,sala,lamina,tamano,lectura,temas node tools/probar-clics.mjs --guion=pizarra --tamanos=1920x1080,1366x768,390x844,844x390 --salida=pizarra-lote
-//   A pedido: PIZ=memoria · PIZ=capturas
+//   PIZ=rayar,gestos,figura,barra,orden,modelo,efimera,teclas,sala,lamina,tamano,lectura,temas node tools/probar-clics.mjs --guion=pizarra --tamanos=1920x1080,1366x768,390x844,844x390 --salida=pizarra-lote
+//   A pedido: PIZ=memoria · PIZ=capturas · PIZ=avanzada (capturas de la figura que se ajusta y de la barra ordenada)
 import { tonos } from '../../src/pizarra_calc.js';
 
-const PARTES = {}, A_PEDIDO = ['memoria', 'capturas'], Q = JSON.stringify;
+const PARTES = {}, A_PEDIDO = ['memoria', 'capturas', 'avanzada'], Q = JSON.stringify;
 const TECLA = { Escape: 27, Enter: 13, ' ': 32, PageDown: 34, PageUp: 33, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46, F8: 119 }, TEMAS = ['claro', 'noche', 'pizarra', 'papel', 'contraste', 'daltonismo'];
 
 const SUELTAS = ['libre', 'enlace-formacion', 'fuerzas-puentes', 'experimentos-globo', 'tabla-tabla3d', 'atomo-armar'];
@@ -24,10 +24,10 @@ export async function correr(h) {
 // texto cortado o fuera de la pantalla, en la barra y su menú; y botones más chicos de lo que pide WCAG 2.2 (24 px)
 const JS_CABE = `(() => {
   const mal = [];
-  for (const R0 of document.querySelectorAll('#pizBarra, #pizCaja:not([hidden])')) {
+  for (const R0 of document.querySelectorAll('#pizBarra, #pizCaja:not([hidden]), #pizAjuste > button')) {
     const R = R0.getBoundingClientRect(); if (!R.width) continue;
     if (R.left < -1 || R.right > innerWidth + 1 || R.top < -1 || R.bottom > innerHeight + 1) mal.push('fuera de la pantalla: ' + R0.id + ' ' + [R.left, R.top, R.right, R.bottom].map(Math.round));
-    for (const e of R0.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (e.matches('button') && (r.width < 24 || r.height < 24)) mal.push('botón chico: ' + (e.title || e.textContent));
+    for (const e of [R0, ...R0.querySelectorAll('*')]) { const r = e.getBoundingClientRect(); if (!r.width) continue; if (e.matches('button') && (r.width < 24 || r.height < 24)) mal.push('botón chico: ' + (e.title || e.textContent));
       if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue; if (R0.id === 'pizBarra' && e.closest('.ventanita')) continue;
       if (r.left < R.left - 1 || r.right > R.right + 1) mal.push('se sale: ' + e.textContent.trim().slice(0, 40)); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') mal.push('cortado: ' + e.textContent.trim().slice(0, 40)); }
   }
@@ -39,7 +39,7 @@ const JS_CONTRASTE = `(() => {
   const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
   const fondo = (e) => { const pila = []; for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) { pila.push(c); if (c[3] > .995) break; } } let f = [255, 255, 255]; for (const c of pila.reverse()) f = f.map((v, i) => v * (1 - c[3]) + c[i] * c[3]); return f; };
   const mal = []; let peor = 99, n = 0;
-  for (const e of document.querySelectorAll('#pizBarra *, #docRay')) {
+  for (const e of document.querySelectorAll('#pizBarra *, #pizAjuste button, #docRay')) {
     if (!e.getClientRects().length || e.closest(':disabled')) continue; const dib = e.matches('button') && e.querySelector('svg') && !e.textContent.trim(), txt = [...e.childNodes].some((t) => t.nodeType === 3 && t.data.trim()); if (!dib && !txt) continue;
     const f = fondo(e), t = rgb(getComputedStyle(e).color), a = t.slice(0, 3).map((v, i) => v * t[3] + f[i] * (1 - t[3])), [p, q] = [lum(a), lum(f)].sort((m, k) => k - m), k = (p + .05) / (q + .05); n++;
     peor = Math.min(peor, k); if (k < 4.5) mal.push(k.toFixed(2) + ' ' + (e.textContent.trim() || e.title).slice(0, 30));
@@ -58,7 +58,7 @@ function utiles(h, medida, W, H) {
       await c.enviar('Input.dispatchKeyEvent', { type: escribe ? 'keyDown' : 'rawKeyDown', ...b, ...(escribe ? { text: key === 'Enter' ? '\r' : key } : {}) }); if (sube) await c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', ...b }); await esperar(espera);
     },
     sube: (key) => c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: TECLA[key] }),
-    limpio: async () => { await js(`(() => { ['accesibilidad', 'ajustes', 'curso', 'sonido', 'letreros', 'preset', 'ruta-oa', 'secuencia', 'ultimo'].forEach((k) => localStorage.removeItem('em3d-' + k)); if (window.__em3d) __em3d.ajustes.docente = false; })()`); await h.abrirPagina(); await esperar(200); },
+    limpio: async () => { await js(`(() => { ['accesibilidad', 'ajustes', 'curso', 'sonido', 'letreros', 'preset', 'ruta-oa', 'secuencia', 'ultimo', 'pizarra-barra'].forEach((k) => localStorage.removeItem('em3d-' + k)); if (window.__em3d) __em3d.ajustes.docente = false; })()`); await h.abrirPagina(); await esperar(200); },
     recargar: async () => { await h.abrirPagina(); await esperar(250); },
     sinSolapes: async (que) => { const s = await solapes(); u.bien(!s.length, `${que}, nada encimado${s.length ? `: ${s.join(' · ')}` : ''}`); },
     cabe: async (que) => { const m = await js(JS_CABE); u.bien(!m.length, `${que}: nada cortado, fuera ni chico${m.length ? `: ${m.join(' · ')}` : ''}`); },
@@ -67,11 +67,16 @@ function utiles(h, medida, W, H) {
     // la cámara llegó y está quieta (algunas escenas se acomodan solas uno o dos segundos después de entrar)
     quieta: async () => { let antes = '', n = 0; for (let i = 0; i < 40 && n < 6; i++) { const e = await js(`__em3d.camera.position.toArray().map((v) => v.toFixed(4)).join() + __em3d.viajando`); n = e === antes ? n + 1 : 0; antes = e; await esperar(150); } },
     toca: async (sel, pausa = 200) => { const si = await js(`(() => { const e = document.querySelector(${Q(sel)}); if (!e) return false; e.click(); return true; })()`); if (!si) u.bien(false, `no está ${sel}`); await esperar(pausa); },
+    todo: async () => { if (await js(`!!document.querySelector('#pizBarra [data-p="todo"]').offsetWidth`)) { await h.clic('#pizBarra [data-p="todo"]'); return; } await h.clic('#pizBarra [data-p="mas"]'); await h.clic('#pizCaja .piz-op', 'Borrar todo'); await js(`document.querySelector('#pizBarra [data-p="mas"]').click()`); await esperar(80); },
+    // la figura que se está ajustando: su marco y sus botones, en la pantalla
+    marco: () => js(`(() => { const a = __em3d.pizarra.estado().ajuste, E = document.getElementById('pizAjuste'); if (!a || !E) return null; const v = __em3d.vista.rect, r = { tipo: a.tipo, p: a.p, vx: v.left, vy: v.top }; for (const e of E.querySelectorAll('[data-aj]')) { const q = e.getBoundingClientRect(); r[e.dataset.aj] = [q.left + q.width / 2, q.top + q.height / 2, q.width, q.height]; } return r; })()`),
+    listo: async () => { if (await js(`!!document.getElementById('pizAjuste')`)) await h.clic('#pizAjuste [data-aj="listo"]'); },
+    barra: () => js(`(() => { const r = document.getElementById('pizBarra').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, ve: [...document.querySelectorAll('#pizBarra [data-p]')].filter((b) => b.offsetWidth && !b.closest('#pizCaja')).map((b) => b.dataset.p) }; })()`),
     herr: async (id) => { await js(`document.querySelector('#pizBarra [data-p="${id}"]').click()`); await esperar(80); },
     // un punto libre de la escena, como parte del área libre (0 a 1)
     en: (fx, fy) => js(`(() => { const a = __em3d.letreros.zona().area, b = __em3d.pizarra.rect() || { x: 0, w: 0, y: 1e4 }, v = __em3d.vista.rect, bajo = innerWidth <= 760 && innerHeight > innerWidth, x0 = bajo ? a.x0 : Math.max(a.x0, b.x + b.w + 8), y1 = bajo ? Math.min(a.y1, b.y - 8) : a.y1; return [Math.round(v.left + x0 + (a.x1 - x0) * ${fx}), Math.round(v.top + a.y0 + (y1 - a.y0) * ${fy})]; })()`),
     traza: async (l, { boton = 'left', quieto = 0, pausa = 200, pasos = 6 } = {}) => {
-      const buttons = boton === 'right' ? 2 : 1; await mouse('mouseMoved', ...l[0]); await mouse('mousePressed', ...l[0], { button: boton, buttons, clickCount: 1 });
+      const buttons = boton === 'right' ? 2 : 1; l = l.map(([x, y]) => [x, y]); await mouse('mouseMoved', ...l[0]); await mouse('mousePressed', ...l[0], { button: boton, buttons, clickCount: 1 });
       for (let i = 1; i < l.length; i++) for (let k = 1; k <= pasos; k++) { await mouse('mouseMoved', l[i - 1][0] + (l[i][0] - l[i - 1][0]) * k / pasos, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * k / pasos, { button: boton, buttons }); await esperar(8); }
       if (quieto) await esperar(quieto); await mouse('mouseReleased', ...l.at(-1), { button: boton, buttons: 0, clickCount: 1 }); await esperar(pausa);
     },
@@ -82,7 +87,7 @@ function utiles(h, medida, W, H) {
 }
 
 /* ---------- rayar con el mouse ---------- */
-PARTES.rayar = async ({ quieta, js, ir, bien, est, clic, toca, herr, en, traza, tecla, esperar, pintado, sinSolapes, cabe, cel, captura, medida, mouse, sube }) => {
+PARTES.rayar = async ({ todo, quieta, js, ir, bien, est, clic, toca, herr, en, traza, tecla, esperar, pintado, sinSolapes, cabe, cel, captura, medida, mouse, sube }) => {
   await ir('enlace-ionico', 1500); bien(!(await js(`!!document.getElementById('pizarra')`)), 'apagada, no hay lienzo en la página');
   await clic('#btnMas'); await clic('#btnRayar'); await esperar(300); await quieta(); let e = await est();
   bien(e.activa && e.herr === 'lapiz' && await js(`!!document.getElementById('pizBarra').offsetWidth && document.getElementById('btnRayar').getAttribute('aria-pressed') === 'true' && document.getElementById('masCaja').hidden`), 'se enciende desde Más, con el lápiz');
@@ -99,13 +104,71 @@ PARTES.rayar = async ({ quieta, js, ir, bien, est, clic, toca, herr, en, traza, 
   if (!cel) { await traza([await en(0.5, 0.3), await en(0.55, 0.4)], { boton: 'right', pausa: 500 }); e = await est(); bien(e.cam !== c2 && e.n === 3, 'el clic derecho mueve la vista'); c2 = e.cam; const p = await en(0.5, 0.5); await mouse('mouseWheel', ...p, { deltaX: 0, deltaY: -240 }); await quieta(); e = await est(); bien(e.cam !== c2 && e.n === 3, 'la rueda acerca'); c2 = e.cam; }
   await traza([await en(0.3, 0.25), await en(0.45, 0.25)]); e = await est(); bien(e.n === 4 && e.cam === c2, 'después de girar se sigue rayando');
   await herr('goma'); const m = await en(0.37, 0.25); await traza([m, [m[0] + 1, m[1]]]); bien((await est()).n === 3, 'la goma borra el trazo que se toca');
-  await clic('#pizBarra [data-p="todo"]'); e = await est(); bien(e.n === 0 && await pintado() === 0, 'borrar todo deja limpio'); await clic('#pizBarra [data-p="des"]'); bien((await est()).n === 3, 'y se puede deshacer');
+  await todo(); e = await est(); bien(e.n === 0 && await pintado() === 0, 'borrar todo deja limpio'); await clic('#pizBarra [data-p="des"]'); bien((await est()).n === 3, 'y se puede deshacer');
   // sostener al final endereza
   await toca('#pizBarra [data-p="todo"]'); await herr('lapiz'); const a = await en(0.3, 0.5), b = await en(0.6, 0.5); await traza([a, [(a[0] + b[0]) / 2, a[1] + 4], [(a[0] + b[0]) / 2 + 20, a[1] - 3], b], { quieto: 750 }); e = await est(); bien(e.n === 1 && e.trazos[0].p === 2, `sostener al final endereza una línea (${e.trazos[0] && e.trazos[0].p} puntos)`);
-  const k = await en(0.5, 0.45), r = Math.min(60, 0.12 * (await js('innerHeight'))); await traza(Array.from({ length: 25 }, (_, i) => [k[0] + r * Math.cos(i / 24 * 6.28) + (i % 3) - 1, k[1] + r * Math.sin(i / 24 * 6.28) + (i % 2)]), { quieto: 750, pasos: 2 }); e = await est(); bien(e.n === 2 && e.trazos[1].tipo === 'circulo', `y un redondel queda en círculo (${e.trazos[1] && e.trazos[1].tipo})`);
-  if (!cel) { await clic('#pizBarra [data-p="pliega"]'); bien(await js(`document.getElementById('pizBarra').offsetHeight < 200`), 'la barra se pliega'); await cabe('plegada'); await sinSolapes('plegada'); await clic('#pizBarra [data-p="pliega"]'); }
+  await tecla('Enter'); // la flecha queda fija: si no, un trazo que parte dentro de su marco la mueve
+  const k = await en(0.5, 0.45), r = Math.min(60, 0.12 * (await js('innerHeight'))); await traza(Array.from({ length: 25 }, (_, i) => [k[0] + r * Math.cos(i / 24 * 6.28) + (i % 3) - 1, k[1] + r * Math.sin(i / 24 * 6.28) + (i % 2)]), { quieto: 750, pasos: 2 }); e = await est(); bien(e.n === 2 && e.trazos[1].tipo === 'circulo', `y un redondel queda en círculo (${e.n}: ${e.trazos.map((x) => x.tipo)})`);
   await clic('#pizBarra [data-p="x"]'); await esperar(200); bien(!(await est()).activa && await js(`!document.getElementById('pizarra') && !document.getElementById('pizBarra') && !document.querySelector('.rayando')`), 'con la × se apaga y no queda nada en la página');
   const c3 = (await est()).cam; await traza([await en(0.06, 0.12), await en(0.2, 0.2)], { pausa: 500 }); bien((await est()).cam !== c3, 'apagada, arrastrar vuelve a girar el modelo');
+};
+
+/* ---------- la figura recién hecha se ajusta antes de fijarla ---------- */
+PARTES.figura = async ({ quieta, js, ir, bien, est, herr, en, traza, prende, marco, clic, cabe, sinSolapes, toque, esperar, cel, captura, medida, pintado }) => {
+  await ir('enlace-ionico', 1500); await prende(); await quieta(); const cam = (await est()).cam; await herr('circulo'); await traza([await en(0.5, 0.55), await en(0.6, 0.55)]); let e = await est(), m = await marco();
+  bien(e.n === 1 && m && m.tipo === 'circulo', 'al soltar el círculo aparece su marco'); if (!m) return;
+  bien(m.mover[1] < m.caja[1] - m.caja[3] / 2 && Math.abs(m.mover[0] - m.caja[0]) < 2 && m.listo[0] > m.mover[0] + 20 && Math.abs(m.listo[1] - m.mover[1]) < 2, 'mover va arriba al medio y ✓ arriba a la derecha'); await cabe('el marco'); await sinSolapes('el marco'); await captura(`ajuste-circulo_${medida}`);
+  const lleva = async (de, dx, dy) => { await traza([de, [de[0] + dx, de[1] + dy]]); e = await est(); m = await marco(); return e.trazos.at(-1); }, a0 = e.trazos[0];
+  let t = await lleva(m.mover, 24, 18); bien(Math.abs(t.ini[0] - a0.ini[0] - 24) < 1.5 && Math.abs(t.ini[1] - a0.ini[1] - 18) < 1.5 && Math.abs(t.fin[0] - a0.fin[0]) < 0.1 && e.n === 1 && e.cam === cam, 'desde «mover» se lleva a otra parte, sin cambiar de tamaño');
+  const a1 = t; t = await lleva([m.caja[0], m.caja[1]], -14, -10); bien(Math.abs(t.ini[0] - a1.ini[0] + 14) < 1.5 && e.n === 1, 'también arrastrando desde adentro');
+  const a2 = t; t = await lleva([m.caja[0] - m.caja[2] / 2 + 1, m.caja[1]], -10, 0); bien(Math.abs(t.ini[0] - a2.ini[0] + 10) < 1.5, 'y desde su borde');
+  const b0 = t; t = await lleva(m.ancho, 30, 5); bien(Math.abs(t.fin[0] - b0.fin[0] - 15) < 1.5 && Math.abs(t.fin[1] - b0.fin[1]) < 0.1, 'el punto del lado cambia solo el ancho'); const b1 = t; t = await lleva(m.alto, 5, -16); bien(Math.abs(t.fin[1] - b1.fin[1] + 8) < 1.5 && Math.abs(t.fin[0] - b1.fin[0]) < 0.1, 'el de abajo, solo el alto');
+  const b2 = t; t = await lleva(m.tam, 20, 12); bien(t.fin[0] > b2.fin[0] + 4 && Math.abs(t.fin[0] / t.fin[1] - b2.fin[0] / b2.fin[1]) < 0.02, 'el de la esquina, los dos a la vez y sin deformarla');
+  const p1 = await pintado(); await clic('#pizAjuste [data-aj="listo"]'); e = await est(); { const p2 = await pintado(), q = !(await js(`!!document.getElementById('pizAjuste')`)); bien(!e.ajuste && e.n === 1 && q && Math.abs(p2 - p1) < 60, `con ✓ queda fija, igual a como se veía, y el marco se va (${e.ajuste ? 'sigue ajustando' : 'fija'}; ${e.n}; ${p1} → ${p2} píxeles)`); }
+  // la flecha
+  await herr('flecha'); await traza([await en(0.25, 0.75), await en(0.45, 0.7)]); m = await marco(); const f0 = (await est()).trazos.at(-1); bien(m && m.tipo === 'flecha' && m.cola && m.punta, 'la flecha también se ajusta'); await captura(`ajuste-flecha_${medida}`); await cabe('la flecha');
+  t = await lleva(m.punta, 20, -24); bien(Math.abs(t.fin[0] - f0.fin[0] - 20) < 1.5 && Math.abs(t.ini[0] - f0.ini[0]) < 0.1, 'su punta se lleva sola'); const f1 = t; t = await lleva(m.cola, 0, 16); bien(Math.abs(t.ini[1] - f1.ini[1] - 16) < 1.5 && Math.abs(t.fin[1] - f1.fin[1]) < 0.1, 'y su principio también');
+  // tocar afuera la deja fija y no agrega nada; rayar afuera la deja fija y sigue
+  const l = await en(0.8, 0.25); await traza([l, [l[0] + 1, l[1]]]); e = await est(); bien(e.n === 2 && !e.ajuste, 'un toque afuera la deja fija, sin poner otra'); await traza([await en(0.6, 0.25), await en(0.75, 0.3)]); await traza([await en(0.3, 0.25), await en(0.4, 0.3)]); e = await est(); bien(e.n === 4 && e.ajuste, 'dibujar otra afuera deja fija la anterior');
+  await herr('lapiz'); e = await est(); bien(!e.ajuste && e.n === 4, 'cambiar de herramienta también la deja fija'); await herr('circulo'); await traza([await en(0.5, 0.4), await en(0.55, 0.4)]); await clic('#pizBarra [data-p="des"]'); e = await est(); bien(e.n === 4 && !e.ajuste, 'deshacer la quita');
+  // pegada al borde de la pantalla, sus botones siguen a la vista
+  for (const [x, y, q] of [[0.03, 0.03, 'arriba a la izquierda'], [0.97, 0.97, 'abajo a la derecha']]) { const c = await en(x, y); await traza([c, [c[0] + 1, c[1]]]); await cabe(`en la orilla, ${q}`); await sinSolapes(`en la orilla, ${q}`); await clic('#pizAjuste [data-aj="listo"]'); }
+  if (cel) { // con el dedo
+    await traza([await en(0.5, 0.5), await en(0.6, 0.5)]); m = await marco(); const g0 = (await est()).trazos.at(-1); await toque('touchStart', [m.mover]); for (let k = 1; k <= 6; k++) { await toque('touchMove', [[m.mover[0] + k * 5, m.mover[1] + k * 3]]); await esperar(14); } await toque('touchEnd', []); await esperar(150); t = (await est()).trazos.at(-1); bien(Math.abs(t.ini[0] - g0.ini[0] - 30) < 2 && (await est()).cam === cam, 'con el dedo se mueve igual');
+  }
+};
+
+/* ---------- la barra: a cualquier lugar y de a una sección ---------- */
+PARTES.barra = async ({ quieta, js, c, ir, bien, est, prende, barra, clic, cabe, sinSolapes, traza, tecla, esperar, recargar, W, H, cel, herr, captura, medida, en }) => {
+  await ir('enlace-ionico', 1500); await prende(); await quieta(); let b = await barra(); const lleno = cel ? 1 : 4; bien((await est()).nivel === lleno, `parte ${cel ? 'con lo esencial' : 'completa'} (${b.ve.length} botones)`); await cabe('de entrada'); await sinSolapes('de entrada');
+  const enteros = (q) => js(`(() => { const R = document.getElementById('pizBarra').getBoundingClientRect(), mal = [...document.querySelectorAll('#pizBarra [data-p]')].filter((x) => x.offsetWidth && !x.closest('#pizCaja')).filter((x) => { const r = x.getBoundingClientRect(); return r.left < R.left || r.right > R.right || r.top < R.top || r.bottom > R.bottom || r.width < 24 || r.height < 24; }); return mal.map((x) => x.dataset.p).join(); })()`).then((m) => bien(!m, `${q}: ningún botón cortado${m ? `: ${m}` : ''}`));
+  const cuenta = {}; for (let n = lleno; n < 4; n++) await clic('#pizBarra [data-p="agranda"]'); b = await barra(); const arriba = b.y;
+  for (const n of [4, 3, 2, 1]) { b = await barra(); cuenta[n] = b.ve.filter((x) => !['asa', 'menos', 'agranda', 'des', 'mas', 'x'].includes(x)).length; bien((await est()).nivel === n, `sección ${n}: ${b.ve.length} botones`); await enteros(`sección ${n}`); await cabe(`sección ${n}`); await sinSolapes(`sección ${n}`); if (!cel) bien(Math.abs(b.y - arriba) < 2, `sección ${n}: su borde de arriba no se mueve`); if (n > 1) await clic('#pizBarra [data-p="menos"]'); }
+  bien(cuenta[4] === 11 && cuenta[3] === 9 && cuenta[2] === 6 && cuenta[1] === 3, `de más a menos: ${[4, 3, 2, 1].map((n) => cuenta[n]).join(', ')} herramientas`); bien(await js(`document.querySelector('#pizBarra [data-p="menos"]').disabled`), 'en lo más chico ya no se achica más');
+  await clic('#pizBarra [data-p="mas"]'); bien(await js(`['Flecha', 'Círculo', 'Borrar un trazo', 'Rojo', 'Rehacer', 'Borrar todo'].every((t) => [...document.querySelectorAll('#pizCaja .piz-op')].some((b) => b.textContent.trim() === t))`), 'lo guardado sigue en ⋯'); await cabe('⋯ con todo'); await clic('#pizCaja .piz-op', 'Flecha'); b = await barra(); bien(b.ve.includes('flecha'), 'la herramienta en uso se ve igual');
+  // moverla
+  const asa = async () => js(`(() => { const r = document.querySelector('#pizBarra [data-p="asa"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`), a = await asa(), destino = [a[0] + (cel ? 0 : 240), a[1] - (cel && H > W ? 260 : -20)];
+  const b0 = await barra(), cam = (await est()).cam; await traza([a, destino]); b = await barra(); bien(Math.abs(b.x - b0.x - (destino[0] - a[0])) < 3 && Math.abs(b.y - b0.y - (destino[1] - a[1])) < 3 && (await est()).cam === cam, `se arrastra desde su orilla (${Math.round(b0.x)},${Math.round(b0.y)} → ${Math.round(b.x)},${Math.round(b.y)})`); await cabe('movida'); await sinSolapes('movida');
+  for (const [x, y, q] of [[-500, -500, 'arriba a la izquierda'], [W + 500, H + 500, 'abajo a la derecha'], [W + 500, -500, 'arriba a la derecha']]) { await traza([await asa(), [Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y))]]); await esperar(150); await cabe(`llevada ${q}`); await sinSolapes(`llevada ${q}`); await clic('#pizBarra [data-p="mas"]'); await cabe(`⋯ ${q}`); await clic('#pizBarra [data-p="mas"]'); }
+  await traza([await asa(), await en(0.6, 0.35)]); b = await barra(); const e1 = await est(); await captura(`barra-movida_${medida}`);
+  // girar o achicar la pantalla
+  const pon = async (w, h) => { await c.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: 1, mobile: cel }); await esperar(1200); };
+  await pon(...(cel ? [H, W] : [1000, 640])); await cabe('con otra pantalla'); await sinSolapes('con otra pantalla'); await enteros('con otra pantalla'); await pon(W, H); const b2 = await barra(); bien(Math.abs(b2.x - b.x) < 3 && Math.abs(b2.y - b.y) < 3, `de vuelta, en el mismo lugar (${Math.round(b.x)},${Math.round(b.y)} → ${Math.round(b2.x)},${Math.round(b2.y)})`);
+  await js(`document.querySelector('#pizBarra [data-p="asa"]').focus()`); const sube = b2.y > 90 ? -1 : 1; await tecla(sube < 0 ? 'ArrowUp' : 'ArrowDown'); const b3 = await barra(); bien(Math.abs(b3.y - b2.y - 16 * sube) < 3 && (await est()).cam === e1.cam, 'con las flechas del teclado también se mueve');
+  await recargar(); await ir('enlace-ionico', 1200); await prende(); await esperar(300); const b4 = await barra(), e4 = await est(); bien(e4.nivel === 1 && Math.abs(b4.x - b3.x) < 3, `al volver a abrir la app sigue ahí y del mismo tamaño (${Math.round(b3.x)} → ${Math.round(b4.x)})`);
+  await js(`document.querySelector('#pizBarra [data-p="asa"]').focus()`); await tecla('Home'); b = await barra(); bien(!(await est()).sitio, 'con Inicio vuelve a su lugar'); await herr('lapiz'); await traza([await en(0.3, 0.4), await en(0.6, 0.5)]); bien((await est()).n === 1, 'y se sigue rayando');
+};
+
+/* ---------- el orden de las herramientas ---------- */
+PARTES.orden = async ({ js, ir, bien, est, prende, barra, clic, cabe, sinSolapes, recargar, captura, medida, esperar, cel, tecla, temaListo }) => {
+  void temaListo; await ir('enlace-ionico', 1200); await prende(); const abre = async () => { await clic('#pizBarra [data-p="mas"]'); await clic('#pizCaja .piz-op', 'Ordenar la barra'); await esperar(100); }; await abre(); await cabe('el orden'); await sinSolapes('el orden');
+  for (const [id, n] of [['goma', 5], ['circulo', 4], ['lapiz', 3]]) for (let i = 0; i < n; i++) { await js(`document.querySelector('[data-mueve="${id}-1"]').scrollIntoView({ block: 'nearest' })`); await clic(`#pizCaja [data-mueve="${id}-1"]`); }
+  let e = await est(); bien(e.orden.slice(0, 3).join() === 'lapiz,goma,circulo', `lápiz, goma y círculo primero (${e.orden})`); await captura(`orden_${medida}`); await js(`document.querySelector('[data-mueve="flecha-1"]').focus()`); await tecla('Enter'); await tecla('Enter'); e = await est(); bien(e.orden.indexOf('flecha') === 3 && e.orden.slice(0, 3).join() === 'lapiz,goma,circulo', `con el teclado también (${e.orden})`);
+  await clic('#pizBarra [data-p="mas"]'); for (let i = e.nivel; i > 1; i--) await clic('#pizBarra [data-p="menos"]'); let b = await barra(); bien(b.ve.filter((x) => ['girar', 'lapiz', 'resaltador', 'flecha', 'circulo', 'goma'].includes(x)).join() === 'lapiz,goma,circulo', `en lo más chico quedan esas tres (${b.ve})`); await captura(`orden-chica_${medida}`);
+  await recargar(); await ir('enlace-ionico', 1000); await prende(); e = await est(); b = await barra(); bien(e.orden.slice(0, 3).join() === 'lapiz,goma,circulo' && e.nivel === 1 && b.ve.slice(0, 6).includes('goma'), 'al volver a abrir la app sigue igual');
+  // algo dañado en lo guardado no rompe nada
+  await js(`localStorage.setItem('em3d-pizarra-barra', '{"orden":["<img src=x onerror=alert(1)>",3],"grande":{"nivel":77},"chica":[]')`); await recargar(); await ir('enlace-ionico', 1000); await prende(); e = await est(); bien(e.orden.length === 6 && e.nivel === (cel ? 1 : 4), 'si lo guardado está dañado, la barra viene como de fábrica');
+  await abre(); await clic('#pizCaja [data-mueve="girar1"]'); await js(`document.querySelector('[data-orden="fabrica"]').scrollIntoView({ block: 'nearest' })`); await clic('#pizCaja [data-orden="fabrica"]'); e = await est(); bien(e.orden[0] === 'girar' && await js(`localStorage.getItem('em3d-pizarra-barra')`) === null, '«Dejar la barra como venía» la restablece y no deja nada guardado');
 };
 
 /* ---------- con el dedo: uno raya, dos mueven ---------- */
@@ -131,12 +194,12 @@ PARTES.escenas = async ({ js, ir, bien, est, en, traza, prende, quieta, esperar,
 };
 
 /* ---------- pegado al modelo ---------- */
-PARTES.modelo = async ({ quieta, js, ir, bien, est, herr, prende, traza, esperar, toca, clic, sinSolapes, cabe }) => {
+PARTES.modelo = async ({ listo, quieta, js, ir, bien, est, herr, prende, traza, esperar, toca, clic, sinSolapes, cabe }) => {
   await ir('enlace-ionico', 1500); await prende(); await toca('#pizBarra [data-p="mas"]'); await cabe('el menú'); await sinSolapes('el menú'); await clic('#pizCaja .segb', 'En el modelo'); await toca('#pizBarra [data-p="mas"]'); await herr('circulo'); await quieta();
   // el átomo más grande a la vista, en píxeles
   const atomo = `(() => { const A = __em3d, V = A.camera.position.constructor; let m = null; A.camera.updateMatrixWorld(); A.scene.traverseVisible((o) => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.type.startsWith('Sphere') || !o.material.userData || !o.material.userData.elemento) return; o.updateWorldMatrix(true, false); const p = new V().setFromMatrixPosition(o.matrixWorld).project(A.camera), r = o.geometry.parameters.radius * o.matrixWorld.getMaxScaleOnAxis(); if (Math.abs(p.x) < 0.6 && Math.abs(p.y) < 0.6 && (!m || r > m.r)) m = { r, x: (p.x + 1) / 2 * A.vista.w, y: (1 - p.y) / 2 * A.vista.h, s: o.material.userData.elemento, id: o.uuid }; }); return m; })()`;
   const a = await js(atomo); if (!a) { bien(false, 'no se encontró un átomo'); return; }
-  const v = await js(`({ x: __em3d.vista.rect.left, y: __em3d.vista.rect.top })`); await traza([[a.x + v.x, a.y + v.y], [a.x + v.x + 1, a.y + v.y]]); let e = await est(); bien(e.n === 1 && e.trazos[0].ancla && Math.hypot(e.trazos[0].ancla.x - a.x, e.trazos[0].ancla.y - a.y) < 4, `el círculo queda en el átomo (${a.s})`);
+  const v = await js(`({ x: __em3d.vista.rect.left, y: __em3d.vista.rect.top })`); await traza([[a.x + v.x, a.y + v.y], [a.x + v.x + 1, a.y + v.y]]); bien(!(await est()).trazos[0].ancla, 'mientras se ajusta, todavía no se pega'); await listo(); let e = await est(); bien(e.n === 1 && e.trazos[0].ancla && Math.hypot(e.trazos[0].ancla.x - a.x, e.trazos[0].ancla.y - a.y) < 4, `el círculo queda en el átomo (${a.s})`);
   const dice = await js(`document.querySelector('.piz-voz').textContent`); bien(/^Se marcó: [a-záéíóúñ]+\.$/.test(dice), `el lector de pantalla dice qué se marcó: «${dice}»`);
   await js(`(__em3d.girarVista(2, 0), 1)`); await quieta(); e = await est(); const b = await js(`(() => { const A = __em3d, V = A.camera.position.constructor, o = A.scene.getObjectByProperty('uuid', '${a.id}'); if (!o) return null; const p = new V().setFromMatrixPosition(o.matrixWorld).project(A.camera); return { x: (p.x + 1) / 2 * A.vista.w, y: (1 - p.y) / 2 * A.vista.h }; })()`);
   bien(e.n === 1 && b && Math.hypot(b.x - a.x, b.y - a.y) > 10 && Math.hypot(e.trazos[0].ancla.x - b.x, e.trazos[0].ancla.y - b.y) < 3, `al girar 30°, la marca sigue al átomo (se corrió ${b && Math.round(Math.hypot(b.x - a.x, b.y - a.y))} px)`);
@@ -156,8 +219,11 @@ PARTES.efimera = async ({ js, ir, bien, est, en, traza, esperar, prende, clic, t
 /* ---------- teclado, y el interruptor de los atajos de una letra ---------- */
 PARTES.teclas = async ({ quieta, js, ir, bien, est, tecla, esperar, recargar }) => {
   await ir('enlace-ionico', 1200); await tecla('y', { espera: 350 }); await quieta(); let e = await est(); bien(e.activa, 'la tecla Y enciende'); const cam = e.cam;
-  await tecla('ArrowRight'); await tecla('ArrowRight', { mods: 8 }); await tecla('ArrowUp'); await tecla('Enter'); e = await est(); bien(e.n === 1 && e.trazos[0].tipo === 'circulo' && e.cam === cam, 'las flechas mueven el cursor y Enter pone un círculo'); bien(await js(`document.activeElement.id`) === 'pizarra', 'el foco está en la pizarra, con su nombre');
-  const x0 = e.trazos[0].ini[0]; await tecla('ArrowRight', { mods: 8 }); await tecla('ArrowRight', { mods: 8 }); await js(`(() => { const b = document.querySelector('#pizBarra [data-p="flecha"]'); b.focus(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })); })()`); await esperar(100); await tecla('Enter'); e = await est(); bien(e.n === 2 && e.trazos[1].tipo === 'flecha' && Math.abs(e.trazos[1].fin[0] - x0 - 80) < 2, 'con la flecha elegida, Enter pone una que apunta al cursor');
+  await tecla('ArrowRight'); await tecla('ArrowRight', { mods: 8 }); await tecla('ArrowUp'); await tecla('Enter'); e = await est(); bien(e.n === 1 && e.trazos[0].tipo === 'circulo' && e.cam === cam, 'las flechas mueven el cursor y Enter pone un círculo'); bien(await js(`document.activeElement.dataset.aj`) === 'mover' && e.ajuste, 'queda lista para ajustarla, con el foco en «mover»');
+  const x0 = e.trazos[0].ini[0], y0 = e.trazos[0].ini[1], r0 = e.trazos[0].fin[0]; await tecla('ArrowDown', { mods: 8 }); await tecla('ArrowLeft'); e = await est(); bien(Math.abs(e.trazos[0].ini[1] - y0 - 40) < 1 && Math.abs(e.trazos[0].ini[0] - x0 + 8) < 1, 'las flechas la mueven');
+  await tecla('Tab'); bien(await js(`document.activeElement.dataset.aj`) === 'ancho', 'con Tab se llega a sus puntos'); await tecla('ArrowRight', { mods: 8 }); e = await est(); bien(Math.abs(e.trazos[0].fin[0] - r0 - 20) < 1 && Math.abs(e.trazos[0].fin[1] - r0) < 1 && e.cam === cam, 'y las flechas la ensanchan');
+  await tecla('Enter'); e = await est(); bien(e.n === 1 && !e.ajuste && await js(`document.activeElement.id`) === 'pizarra', 'Enter la deja fija y el foco vuelve a la pizarra, con su nombre');
+  await tecla('Enter'); bien((await est()).n === 2, 'otra más'); await tecla('Escape'); e = await est(); bien(e.activa && e.n === 1 && !e.ajuste, 'Esc quita la que se está ajustando y la pizarra sigue'); await tecla('Enter'); await tecla('Delete'); e = await est(); bien(e.n === 1 && !e.ajuste, 'Supr también quita solo esa'); await tecla('ArrowRight', { mods: 8 }); await tecla('ArrowRight', { mods: 8 }); await js(`(() => { const b = document.querySelector('#pizBarra [data-p="flecha"]'); b.focus(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })); })()`); await esperar(100); await tecla('Enter'); e = await est(); await tecla('Enter'); bien(e.n === 2 && e.trazos[1].tipo === 'flecha' && Math.abs(e.trazos[1].fin[0] - x0 - 80) < 2, 'con la flecha elegida, Enter pone una que apunta al cursor');
   await tecla('Delete'); bien((await est()).n === 0, 'Supr borra todo'); await tecla('z', { mods: 2 }); bien((await est()).n === 2, 'y Ctrl+Z lo devuelve'); await tecla('Escape'); bien(!(await est()).activa && !(await js(`!!document.querySelector('.dlg:not([hidden])')`)), 'Esc la apaga y no abre Ajustes');
   await js(`(__em3d.abrirCuaderno(), 1)`); await esperar(400); await js(`(() => { const t = document.querySelector('.dlg:not([hidden]) textarea, .dlg:not([hidden]) input[type="text"], .dlg:not([hidden]) input:not([type])'); if (t) t.focus(); })()`); await tecla('y'); bien(!(await est()).activa, 'en una casilla de texto, la y se escribe'); await tecla('Escape'); await tecla('Escape');
   for (const [modo, que] of [['no', 'apagados'], ['alt', 'con Alt']]) {
@@ -209,7 +275,7 @@ PARTES.lectura = async ({ js, ir, bien, recargar, prende, toca, cabe, sinSolapes
 PARTES.temas = async ({ quieta, js, ir, bien, recargar, prende, toca, est, en, traza, esperar, herr }) => {
   const lum = (x) => { const c = [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }, k = (a, b) => { const [p, q] = [lum(a), lum(b)].sort((m, n) => n - m); return (p + 0.05) / (q + 0.05); };
   for (const t of TEMAS) {
-    await js(`localStorage.setItem('em3d-ajustes', JSON.stringify({ tema: '${t}' }))`); await recargar(); await ir('enlace-ionico', 900); await prende(); await quieta(); await toca('#pizBarra [data-p="mas"]'); const a = await js(JS_CONTRASTE); await toca('#pizBarra [data-p="mas"]');
+    await js(`localStorage.setItem('em3d-ajustes', JSON.stringify({ tema: '${t}' }))`); await recargar(); await ir('enlace-ionico', 900); await prende(); await quieta(); await toca('#pizBarra [data-p="mas"]'); const a = await js(JS_CONTRASTE); await toca('#pizBarra [data-p="mas"]'); await herr('circulo'); await traza([await en(0.6, 0.6), await en(0.68, 0.6)]); const aj = await js(JS_CONTRASTE); a.n = Math.max(a.n, aj.n); a.peor = Math.min(a.peor, aj.peor); a.mal.push(...aj.mal); await toca('#pizAjuste [data-aj="listo"]'); await toca('#pizBarra [data-p="todo"]');
     // el color que de verdad quedó en el lienzo, y el fondo que de verdad hay debajo
     const vistos = []; for (const color of ['tinta', 'rojo', 'azul']) { await js(`document.querySelector('#pizBarra [data-p="${color}"]').click()`); await herr('lapiz'); const p = await en(0.2, 0.2), q = await en(0.35, 0.2); await traza([p, q]); vistos.push(await js(`(() => { const A = __em3d, c = document.querySelector('#pizarra canvas'), k = c.width / A.vista.w, d = c.getContext('2d').getImageData(Math.round((${(p[0] + q[0]) / 2} - A.vista.rect.left) * k), Math.round((${p[1]} - A.vista.rect.top) * k), 1, 1).data; return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase(); })()`)); await toca('#pizBarra [data-p="todo"]', 60); }
     const fondo = await js(`(() => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim(); return x.fillStyle.toUpperCase(); })()`), peor = Math.min(...vistos.map((v) => k(v, fondo)));
@@ -228,7 +294,15 @@ PARTES.memoria = async ({ js, c, ir, esperar, bien }) => {
   bien(r === 120 && sube('l') === 0 && sube('g') <= 0 && sube('t') <= 0 && sube('o') < 10 && sube('n') < 60, `120 veces encender, rayar 4 trazos y apagar no se acumulan (lienzos ${t('l')}; nodos ${t('n')}; oyentes ${t('o')}; geometrías ${t('g')}; texturas ${t('t')})`);
 };
 
-PARTES.capturas = async ({ js, ir, recargar, esperar, captura, medida, prende, quieta, traza, clic, cel, mouse }) => {
+PARTES.avanzada = async ({ js, ir, prende, quieta, herr, traza, captura, medida, clic, esperar, marco, cel }) => {
+  await ir('enlace-ionico', 1800); await prende(); await quieta();
+  const at = await js(`(() => { const A = __em3d, V = A.camera.position.constructor, r = {}; A.camera.updateMatrixWorld(); A.scene.traverseVisible((o) => { const s = o.isMesh && !o.isInstancedMesh && o.geometry.type.startsWith('Sphere') && o.material.userData && o.material.userData.elemento; if (!s) return; o.geometry.computeBoundingSphere(); const p = new V().setFromMatrixPosition(o.matrixWorld), g = o.getWorldScale(new V()).x * o.geometry.boundingSphere.radius, q = p.clone().project(A.camera), u = p.clone().add(new V(0, 1, 0).applyQuaternion(A.camera.quaternion).multiplyScalar(g)).project(A.camera), v = A.vista.rect; if (!r[s] || r[s][2] < Math.abs(u.y - q.y) / 2 * v.height) r[s] = [v.left + (q.x + 1) / 2 * v.width, v.top + (1 - q.y) / 2 * v.height, Math.abs(u.y - q.y) / 2 * v.height]; }); return r; })()`);
+  const k = at.Na || Object.values(at)[0]; await js(`document.querySelector('#pizBarra [data-p="rojo"]').click()`); await herr('circulo'); await traza([[k[0], k[1]], [k[0] + k[2] * 1.1, k[1]]]); const m = await marco(); await traza([m.ancho, [m.ancho[0] + (cel ? 10 : 26), m.ancho[1]]]); await captura(`pizarra-ajuste_${medida}`);
+  await clic('#pizAjuste [data-aj="listo"]'); await clic('#pizBarra [data-p="mas"]'); await clic('#pizCaja .piz-op', 'Ordenar la barra'); await esperar(150); await js(`(() => { for (const [id, n] of [['goma', 5], ['circulo', 4], ['lapiz', 3]]) for (let i = 0; i < n; i++) document.querySelector('[data-mueve="' + id + '-1"]').click(); })()`); await captura(`pizarra-orden_${medida}`);
+  await clic('#pizBarra [data-p="mas"]'); for (let i = (await js(`__em3d.pizarra.estado().nivel`)); i > 1; i--) await clic('#pizBarra [data-p="menos"]'); const a = await js(`(() => { const r = document.querySelector('#pizBarra [data-p="asa"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); await traza([a, cel ? [a[0], a[1] - 300] : [a[0] + 560, a[1] - 60]]); await captura(`pizarra-compacta_${medida}`);
+};
+
+PARTES.capturas = async ({ listo, js, ir, recargar, esperar, captura, medida, prende, quieta, traza, clic, cel, mouse }) => {
   const esferas = () => js(`(() => { const A = __em3d, V = A.camera.position.constructor, r = {}; A.camera.updateMatrixWorld(); A.scene.traverseVisible((o) => { const s = o.isMesh && !o.isInstancedMesh && o.geometry.type.startsWith('Sphere') && o.material.userData && o.material.userData.elemento; if (!s) return; o.updateWorldMatrix(true, false); const p = new V().setFromMatrixPosition(o.matrixWorld), prof = p.distanceTo(A.camera.position), R = o.geometry.parameters.radius * o.matrixWorld.getMaxScaleOnAxis(); p.project(A.camera); const px = R * A.vista.h / (2 * prof * Math.tan(A.camera.fov * Math.PI / 360)); if (!r[s] || px > r[s][2]) r[s] = [(p.x + 1) / 2 * A.vista.w + A.vista.rect.left, (1 - p.y) / 2 * A.vista.h + A.vista.rect.top, px]; }); return r; })()`);
   const herr = async (id, t) => { if (cel) { await clic('#pizBarra [data-p="mas"]'); await clic('#pizCaja .piz-op', t); } else await clic(`#pizBarra [data-p="${id}"]`); }, color = async (id, t) => { if (cel) { await clic('#pizBarra [data-p="mas"]'); await clic('#pizCaja .piz-op', t); await clic('#pizBarra [data-p="mas"]'); } else await clic(`#pizBarra [data-p="${id}"]`); };
   const dibuja = async () => { await quieta(); const { Na, Cl } = await esferas(); await color('rojo', 'Rojo'); await herr('circulo', 'Círculo'); await traza([[Na[0], Na[1]], [Na[0] + Na[2] * 1.14, Na[1]]]); await color('azul', 'Azul'); await herr('flecha', 'Flecha'); await traza([[Cl[0] - Cl[2] * 1.5, Cl[1] + Cl[2] * 2.1], [Cl[0] - Cl[2] * 0.62, Cl[1] + Cl[2] * 0.98]]); await color('tinta', 'Tinta'); await herr('lapiz', 'Lápiz'); await mouse('mouseMoved', 2, 300); await esperar(500); };

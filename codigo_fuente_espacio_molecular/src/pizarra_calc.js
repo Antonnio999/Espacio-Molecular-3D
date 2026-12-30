@@ -115,3 +115,73 @@ export function reubicar(t, de, a) {
   const k = a.h / de.h, f = ([x, y]) => [a.w / 2 + (x - de.w / 2) * k, a.h / 2 + (y - de.h / 2) * k];
   return { ...t, p: t.tipo === 'circulo' ? [f(t.p[0]), t.p[1].map((r) => r * k)] : t.p.map(f) };
 }
+
+/* ---------- ajustar una figura recién hecha, antes de fijarla ---------- */
+export const esFigura = (t) => !!t && (t.tipo === 'circulo' || t.tipo === 'flecha');
+export const MENOR = 14, CORTA = 26; // el radio más chico de un círculo y el largo menor de una flecha
+const acota = (v, a, b) => (b < a ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
+const puntas = (t) => (t.tipo === 'circulo' ? caja(t) : { x0: Math.min(t.p[0][0], t.p[1][0]), y0: Math.min(t.p[0][1], t.p[1][1]), x1: Math.max(t.p[0][0], t.p[1][0]), y1: Math.max(t.p[0][1], t.p[1][1]) });
+/** La figura corrida dx, dy sin salirse de lim { x0, y0, x1, y1 }. Devuelve los puntos nuevos; la original no cambia */
+export function moverFigura(t, dx, dy, lim) {
+  const b = puntas(t); dx = acota(dx, lim.x0 - b.x0, lim.x1 - b.x1); dy = acota(dy, lim.y0 - b.y0, lim.y1 - b.y1);
+  const f = ([x, y]) => [x + dx, y + dy]; return t.tipo === 'circulo' ? [f(t.p[0]), t.p[1].slice()] : t.p.map(f);
+}
+/** Tirar de un punto: 'ancho', 'alto' o 'tam' (los dos a la vez, sin deformar) en un círculo; 'cola' o 'punta' en una flecha */
+export function tirarFigura(t, que, dx, dy, lim) {
+  if (t.tipo === 'flecha') {
+    const i = que === 'cola' ? 0 : 1, o = t.p[1 - i], q = [acota(t.p[i][0] + dx, lim.x0, lim.x1), acota(t.p[i][1] + dy, lim.y0, lim.y1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]);
+    if (l < CORTA) { const u = l > 0.5 ? [(q[0] - o[0]) / l, (q[1] - o[1]) / l] : [(t.p[i][0] - o[0]) / (Math.hypot(t.p[i][0] - o[0], t.p[i][1] - o[1]) || 1), (t.p[i][1] - o[1]) / (Math.hypot(t.p[i][0] - o[0], t.p[i][1] - o[1]) || 1)]; q[0] = o[0] + u[0] * CORTA; q[1] = o[1] + u[1] * CORTA; }
+    return i ? [o.slice(), q] : [q, o.slice()];
+  }
+  // la esquina de arriba a la izquierda no se mueve: crece hacia donde se tira
+  const b = caja(t), w = b.x1 - b.x0, al = b.y1 - b.y0; let W = w, H = al;
+  if (que === 'ancho') W = acota(w + dx, 2 * MENOR, lim.x1 - b.x0); else if (que === 'alto') H = acota(al + dy, 2 * MENOR, lim.y1 - b.y0); else {
+    const k = acota(Math.max((w + dx) / w, (al + dy) / al), (2 * MENOR) / Math.min(w, al), Math.min((lim.x1 - b.x0) / w, (lim.y1 - b.y0) / al)); W = w * k; H = al * k;
+  }
+  return [[b.x0 + W / 2, b.y0 + H / 2], [W / 2, H / 2]];
+}
+const pisa = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+/** El lugar más cercano a (x, y) donde cabe un recuadro de w × h dentro de lim sin pisar nada. Si no hay ninguno, el pedido, pero siempre dentro */
+export function lugarLibre({ x, y, w, h }, tapas, lim, aire = 6) {
+  const X = (v) => Math.max(lim.x0, Math.min(v, lim.x1 - w)), Y = (v) => Math.max(lim.y0, Math.min(v, lim.y1 - h)), x0 = X(x), y0 = Y(y);
+  const T = tapas.filter((t) => t.x1 > lim.x0 && t.x0 < lim.x1 && t.y1 > lim.y0 && t.y0 < lim.y1), libre = (a, b) => !T.some((t) => pisa({ x0: a, y0: b, x1: a + w, y1: b + h }, t));
+  if (libre(x0, y0)) return { x: x0, y: y0, libre: true };
+  const xs = [x0, ...T.flatMap((t) => [t.x0 - w - aire, t.x1 + aire])].filter((v) => v === X(v)), ys = [y0, ...T.flatMap((t) => [t.y0 - h - aire, t.y1 + aire])].filter((v) => v === Y(v));
+  let mejor = null, d = Infinity;
+  for (const a of xs) for (const b of ys) { const l = Math.hypot(a - x0, b - y0); if (l < d && libre(a, b)) { d = l; mejor = { x: a, y: b, libre: true }; } }
+  return mejor || { x: x0, y: y0, libre: false };
+}
+/** Dónde van el marco y sus botones. s: tamaño de un botón. Mover va arriba al medio y ✓ arriba a la derecha; si arriba no caben, van debajo */
+export function mandos(t, s, lim, tapas = []) {
+  const m = t.g / 2 + 7, b = caja(t), c = { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m };
+  for (const [a, z] of [['x0', 'x1'], ['y0', 'y1']]) { const falta = 28 - (c[z] - c[a]); if (falta > 0) { c[a] -= falta / 2; c[z] += falta / 2; } }
+  const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2, ancho = Math.max(s * 2 + 6, (c.x1 - c.x0) / 2 + s); // desde el borde izquierdo de «mover» hasta el derecho de ✓
+  const d = s * 0.45 - 5, entero = ([x, y]) => [acota(x, lim.x0 + d, lim.x1 - d), acota(y, lim.y0 + d, lim.y1 - d)]; // en la orilla de la pantalla, los puntos se ven enteros
+  const tiradores = Object.fromEntries(Object.entries(t.tipo === 'flecha' ? { cola: t.p[0], punta: t.p[1] } : { ancho: [c.x1, cy], alto: [cx, c.y1], tam: [c.x1, c.y1] }).map(([k, q]) => [k, entero(q)]));
+  const arriba = c.y0 - s - 8 >= lim.y0, y = arriba ? c.y0 - s - 8 : c.y1 + 18, f = lugarLibre({ x: cx - s / 2, y, w: ancho, h: s }, tapas, lim);
+  return { caja: c, mover: [f.x + s / 2, f.y + s / 2], listo: [f.x + ancho - s / 2, f.y + s / 2], tiradores, arriba };
+}
+
+/* ---------- la barra: por secciones, en el orden de cada quien y en cualquier lugar ---------- */
+export const ORDEN = HERRAMIENTAS.map(([id]) => id), ESENCIALES = 3;
+// de menos a más: cada paso agrega una sección entera
+export const NIVELES = ['Las tres primeras herramientas', 'Todas las herramientas', 'También los colores', 'La barra completa'];
+/** Qué botones se ven. La herramienta en uso se ve siempre, aunque su sección esté guardada: así se sabe con qué se está rayando */
+export function visibles({ orden = ORDEN, nivel = NIVELES.length, herr = '' } = {}) {
+  const l = nivel >= 2 ? orden.slice() : orden.slice(0, ESENCIALES); if (herr && !l.includes(herr)) l.push(herr);
+  return { herramientas: l, colores: nivel >= 3, editar: nivel >= 4 };
+}
+export const pasoNivel = (n, d) => Math.max(1, Math.min(NIVELES.length, n + d));
+/** Una herramienta, un lugar antes (-1) o después (1) */
+export function correr(orden, id, d) { const i = orden.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= orden.length) return orden.slice(); const l = orden.slice(); [l[i], l[j]] = [l[j], l[i]]; return l; }
+/** Lo guardado puede venir de otra versión o estar dañado: siempre salen las seis herramientas, una vez cada una. sitio y nivel van aparte para el celular */
+export function sanearBarra(g) {
+  const o = g && typeof g === 'object' && !Array.isArray(g) ? g : {}, l = Array.isArray(o.orden) ? [...new Set(o.orden.filter((x) => ORDEN.includes(x)))] : [];
+  const nivel = (v) => (Number.isInteger(v) && v >= 1 && v <= NIVELES.length ? v : null), sitio = (v) => (Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && n >= 0 && n <= 1) ? v.slice() : null);
+  const de = (v) => { const x = v && typeof v === 'object' ? v : {}; return { nivel: nivel(x.nivel), sitio: sitio(x.sitio) }; };
+  return { v: 1, orden: [...l, ...ORDEN.filter((x) => !l.includes(x))], grande: de(o.grande), chica: de(o.chica) };
+}
+export const deFabrica = (b) => b.orden.join() === ORDEN.join() && [b.grande, b.chica].every((x) => x.nivel === null && x.sitio === null);
+/** El lugar se guarda como parte de lo que la barra se puede correr (0 a 1): al girar o achicar la pantalla nunca queda fuera */
+export const aParte = ({ x, y, w, h }, lim) => [[x, lim.x0, lim.x1 - w], [y, lim.y0, lim.y1 - h]].map(([v, a, b]) => (b > a ? Math.round(Math.max(0, Math.min(1, (v - a) / (b - a))) * 1e4) / 1e4 : 0));
+export const deParte = ([px, py], { w, h }, lim) => ({ x: Math.round(lim.x0 + px * Math.max(0, lim.x1 - w - lim.x0)), y: Math.round(lim.y0 + py * Math.max(0, lim.y1 - h - lim.y0)) });
