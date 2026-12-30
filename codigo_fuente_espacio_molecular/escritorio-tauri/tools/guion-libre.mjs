@@ -1,0 +1,130 @@
+// Laboratorio libre (1.6.0): la ficha compacta que no mueve la cámara, «Ver ficha completa», «Leer más» y los nombres por enlaces reales.
+//
+//   LIB=camara,ficha,nombres,lectura,temas node tools/probar-clics.mjs --guion=libre --tamanos=1366x768,390x844 --salida=libre-lote
+//   A pedido: LIB=memoria · LIB=capturas
+const Q = JSON.stringify, PARTES = {}, A_PEDIDO = ['memoria', 'capturas'], TEMAS = ['claro', 'noche', 'pizarra', 'papel', 'contraste', 'daltonismo'];
+export async function correr(h) {
+  const pedidas = (process.env.LIB || '').split(',').filter(Boolean), [W, H] = h.tam;
+  for (const [n, f] of Object.entries(PARTES)) {
+    if (pedidas.length ? !pedidas.includes(n) : A_PEDIDO.includes(n)) continue;
+    h.log(`— ${n}`); h.donde(`libre:${n}`); const antes = h.errores.length, u = utiles(h, `${W}x${H}`);
+    await f({ ...h, ...u, W, H, cel: W <= 760 || H <= 520 });
+    u.bien(h.errores.length === antes, `${n}: sin errores de consola${h.errores.length > antes ? `: ${h.errores.slice(antes).join(' | ')}` : ''}`);
+  }
+}
+const VISTA = `(()=>{const a=__em3d,c=a.camera,d=a.desfase(),r=(v)=>+v.toFixed(4); return JSON.stringify([c.position.toArray().map(r),a.controls.target.toArray().map(r),[d.x,d.y,d.mx,d.my].map(Math.round),c.view&&c.view.enabled?[c.view.offsetX,c.view.offsetY].map(Math.round):0,r(c.fov)])})()`;
+function utiles(h, m) {
+  const { js, esperar, ir } = h, W = '__em3d.extra.mundoLab';
+  return {
+    m, bien: (si, que) => h.comprobar(si, `${m}: ${que}`), vista: () => js(VISTA),
+    // parte siempre de lo mismo y con la vista ya quieta
+    async entrar(armar = '') {
+      await js(`(()=>{localStorage.removeItem('em3d-lab');__em3d.extra.labBorrado=true;})()`); await ir('inicio-tarjetas', 300); await ir('libre', 1100);
+      if (armar) { await js(`(()=>{const w=${W}; w.limpiar(); const A=(s,...p)=>w.agregarAtomo(s,__em3d.controls.target.clone().add({x:p[0],y:p[1],z:p[2]||0})), U=(i,j,o=1)=>{for(let k=0;k<o;k++)w.enlazar(w.atomos[i],w.atomos[j],{guardar:false,colocar:false})}; ${armar}; for(let g=0;g<200;g++)w.actualizar(1/60); __em3d.encuadrar(w.caja()); })()`); await esperar(1100); }
+      await h.mouseFuera(); await esperar(200);
+    },
+    // un toque de verdad sobre el átomo i, en un punto donde de verdad está el lienzo
+    async tocarAtomo(i) {
+      const p = await js(`(()=>{const a=__em3d,x=${W}.atomos[${i}],q=x.p.clone().project(a.camera),r=a.renderer.domElement.getBoundingClientRect(),X=r.left+(q.x+1)/2*r.width,Y=r.top+(1-q.y)/2*r.height; return [X,Y,document.elementFromPoint(X,Y)===a.renderer.domElement]})()`);
+      if (!p[2]) return false; await h.clicEn(p[0], p[1]); await esperar(900); await h.mouseFuera(); await esperar(250); return true;
+    },
+    seVe: () => js(`!document.getElementById('ficha').hidden`),
+    ficha: () => js(`(()=>{const f=document.getElementById('ficha'); return f.hidden?null:{ h:f.querySelector('h2').innerText.replace(/\\s+/g,' ').trim(), t:f.querySelector('.ficha-cuerpo').innerText.replace(/\\s+/g,' ').trim(), abiertos:f.querySelectorAll('details[open]').length, details:[...f.querySelectorAll('summary')].map(s=>s.textContent), filas:[...f.querySelectorAll('.fl-atomo dt')].map(s=>s.textContent) }})()`),
+    async abrir(t) { await js(`[...document.querySelectorAll('#ficha summary')].find(s=>s.textContent===${Q(t)}).scrollIntoView({block:'nearest'})`); await esperar(150); await h.clic('#ficha summary', t, { pausa: 400 }); },
+    // el átomo de ese elemento más fácil de tocar: que no lo tape otro ni un recuadro
+    cual: (s) => js(`(()=>{const a=__em3d,w=${W},r=a.renderer.domElement.getBoundingClientRect(); return w.atomos.findIndex(x=>{ if(${Q(s)}&&x.s!==${Q(s)}) return false; const q=x.p.clone().project(a.camera),X=r.left+(q.x+1)/2*r.width,Y=r.top+(1-q.y)/2*r.height; return document.elementFromPoint(X,Y)===a.renderer.domElement && !w.atomos.some(y=>y!==x&&y.p.distanceTo(a.camera.position)<x.p.distanceTo(a.camera.position)&&Math.hypot(...['x','y'].map(k=>y.p.clone().project(a.camera)[k]-q[k]))<.05) })})()`),
+  };
+}
+
+PARTES.camara = async (h) => {
+  const { entrar, tocarAtomo, vista, bien, clic, cual, seVe, js, esperar, cel, panel, abrir } = h;
+  await entrar(); const v0 = await vista(); let n = 0;
+  for (const s of ['O', 'C', 'Na', 'Cl']) { const i = await cual(s); if (i < 0) continue; if (await tocarAtomo(i)) { n++; bien(await seVe(), `tocar ${s} abre su ficha`); bien((await vista()) === v0, `tocar ${s} no mueve la vista`); if (cel) { await clic('#ficha .cerrar', '', { pausa: 500 }); } } }
+  bien(n >= 2, `${n} átomos tocados`);
+  if (cel) await tocarAtomo(await cual(''));
+  for (const t of await js(`[...document.querySelectorAll('#ficha summary')].map(s=>s.textContent)`)) { await abrir(t); bien((await vista()) === v0, `desplegar «${t}» no mueve la vista`); }
+  await clic('#ficha .cerrar', '', { pausa: 800 }); bien(!(await seVe()) && (await vista()) === v0, 'cerrar la ficha no mueve la vista');
+  await clic('.lab-fila button', '¿Qué construí?', { pausa: 900 }); bien((await seVe()) && (await vista()) === v0, '«¿Qué construí?» tampoco'); await clic('#ficha .cerrar', '', { pausa: 500 });
+  // con «Leer» abierto: en el celular la ficha lo cierra, y la vista igual se queda
+  await panel('abierto'); await esperar(1000); const v1 = await vista(), j = await cual('');
+  if (j >= 0 && await tocarAtomo(j)) { bien((await vista()) === v1, 'con «Leer» abierto, tocar un átomo no mueve la vista'); await clic('#ficha .cerrar', '', { pausa: 800 }); bien((await vista()) === v1, 'y al cerrar tampoco'); } else h.log('  (con «Leer» abierto no queda un átomo a la vista)');
+  // pero la vista sigue respondiendo a lo demás
+  await panel(cel ? 'abierto' : 'oculto'); await esperar(900); await panel(cel ? 'oculto' : 'abierto'); await esperar(900);
+  await js(`__em3d.encuadrar(__em3d.extra.mundoLab.caja())`); await esperar(1000); bien((await vista()) !== v1, 'centrar la vista sigue funcionando');
+  await js(`document.getElementById('btnCentrar').click()`); await esperar(500);
+  // en otra sección la ficha sigue haciéndose su lugar, como siempre
+  await h.ir('entorno-bio', 1200); bien(!(await js('__em3d.ficha.quieta')), 'fuera del Laboratorio la ficha funciona como antes');
+};
+
+PARTES.ficha = async (h) => {
+  const { entrar, tocarAtomo, bien, clic, cual, ficha, js, solapes } = h;
+  await entrar('A("C",-2,0);A("Na",2,0)');
+  await tocarAtomo(await cual('C')); let f = await ficha();
+  bien(f && f.h === 'Carbono C', `título: ${f && f.h}`);
+  bien(f.filas.join('|') === 'Número atómico (Z)|Electrones de valencia|Enlaces que suele formar', `a la vista, lo esencial: ${f.filas.join(', ')}`);
+  const alt = await js(`['h2','.voz-ir','.cerrar'].map(q=>{const r=document.querySelector('#ficha .ficha-cab '+q).getBoundingClientRect();return [Math.round(r.top+r.height/2),Math.round(r.height)]})`);
+  bien(alt.every((y) => Math.abs(y[0] - alt[2][0]) <= 3), `el título, «Escuchar» y la X quedan a la misma altura (${alt.map((y) => y.join('/'))})`);
+  bien(f.abiertos === 0 && f.details.join() === 'Ver ficha completa' && !/Masa atómica|Configuración/.test(f.t), 'parte cerrada: la masa, el grupo y el estado no se ven');
+  bien(/4 electrones disponibles/.test(f.t), 'dice cuántos electrones le quedan para enlazarse');
+  bien(!(await solapes()).length, `sin solapes ${(await solapes()).join(' · ')}`);
+  await clic('#ficha summary', 'Ver ficha completa', { pausa: 400 }); f = await ficha();
+  bien(['Masa atómica', 'Grupo · período', 'Tipo', 'Estado a 25 °C', 'Configuración', 'Electronegatividad'].every((t) => f.t.includes(t)), 'desplegada: están todos los datos de antes');
+  bien(!(await solapes()).length, `desplegada, sin solapes ${(await solapes()).join(' · ')}`);
+  await js(`document.querySelector('#ficha summary').focus()`); await h.c.enviar('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await h.c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await h.esperar(250);
+  bien((await ficha()).abiertos === 0, 'también se pliega con el teclado');
+  const chico = await js(`[...document.querySelectorAll('#ficha summary, #ficha button')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.height<24||r.width<24)}).map(e=>e.textContent)`); bien(!chico.length, `controles de 24 px o más ${chico.join()}`);
+};
+
+const H6 = 'A("H",-3,1);A("H",-3,-1);A("H",-2,1.4)';
+PARTES.nombres = async (h) => {
+  const { entrar, tocarAtomo, bien, abrir, cual, ficha, js } = h;
+  const casos = [
+    ['agua', 'A("O",0,0);A("H",1,0);A("H",-1,0);U(0,1);U(0,2)', 'O', /^Agua H₂?2?O/, /En la vida real/],
+    ['dióxido de carbono', 'A("C",0,0);A("O",1.3,0);A("O",-1.3,0);U(0,1,2);U(0,2,2)', 'C', /^Dióxido de carbono/, /En la vida real/],
+    ['etanol', `A("C",-1.4,0);A("C",0,0);A("O",1.4,0);${H6};A("H",0,1.2);A("H",0,-1.2);A("H",2.4,.5);U(0,1);U(1,2);U(0,3);U(0,4);U(0,5);U(1,6);U(1,7);U(2,8)`, 'O', /^Etanol/, /En la vida real/],
+    ['dimetil éter', `A("C",-1.4,0);A("O",0,0);A("C",1.4,0);${H6};A("H",2.4,1);A("H",2.4,-1);A("H",1.4,1.4);U(0,1);U(1,2);U(0,3);U(0,4);U(0,5);U(2,6);U(2,7);U(2,8)`, 'O', /^Estructura personalizada C2H6O/, /isómero/],
+    ['O–C–O a medio armar', 'A("C",0,0);A("O",1.4,0);A("O",-1.4,0);U(0,1);U(0,2)', 'C', /^Molécula a medio armar/, /todavía les falta compartir electrones/],
+    ['combinación libre', `A("C",-.8,0);A("C",.8,0);A("Cl",-2,1);A("F",2,1);A("H",-1.6,-1);A("H",-.8,1.2);A("H",1.6,-1);A("H",.8,1.2);U(0,1);U(0,2);U(1,3);U(0,4);U(0,5);U(1,6);U(1,7)`, 'Cl', /^Estructura personalizada C2H4ClF/, /sin una ficha en la app/],
+  ];
+  for (const [n, armar, s, titulo, texto] of casos) {
+    await entrar(armar); const i = await cual(s); if (!(await tocarAtomo(i))) { bien(false, `${n}: no se pudo tocar`); continue; }
+    if ((await js(`[...document.querySelectorAll('#ficha summary')].some(s=>s.textContent==='Leer más')`))) await abrir('Leer más');
+    const f = await ficha(), k = (f ? f.h : '').replace(/[₀-₉]/g, (c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c));
+    bien(!!f && titulo.test(k), `${n}: ${f && f.h}`); bien(!!f && texto.test(f.t), `${n}: ${f && f.t.slice(0, 90)}…`);
+    if (/personalizada|medio armar/.test(k)) bien(!/En la vida real/.test(f.t), `${n}: no se le pone la descripción de otra sustancia`);
+  }
+};
+
+const CABE = `(()=>{const F=document.getElementById('ficha'),R=F.getBoundingClientRect(),mal=[]; for(const e of F.querySelectorAll('*')){const r=e.getBoundingClientRect(); if(!r.width||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())) continue; if(r.right>R.right+1||r.left<R.left-1||(e.scrollWidth>e.clientWidth+1&&e.clientWidth&&getComputedStyle(e).display!=='inline')) mal.push(e.textContent.trim().slice(0,30)); const s=parseFloat(getComputedStyle(e).fontSize); if(s<11.9&&!e.closest('sub,sup')) mal.push('letra de '+s+' px: '+e.textContent.trim().slice(0,20)); } if(R.left<-1||R.right>innerWidth+1||R.top<-1||R.bottom>innerHeight+1) mal.push('fuera de la pantalla'); return mal})()`;
+PARTES.lectura = async (h) => {
+  const { js, entrar, tocarAtomo, bien, cual, abrir, abrirPagina, solapes } = h;
+  for (const [n, a] of [['Atkinson y más espacio', { lectura: 'espacio' }], ['Letra grande', { lectura: 'grande' }]]) {
+    await js(`localStorage.setItem('em3d-accesibilidad', JSON.stringify(${Q(a)}))`); await abrirPagina();
+    await entrar('A("O",0,0);A("H",1,0);A("H",-1,0);U(0,1);U(0,2)'); await tocarAtomo(await cual('O'));
+    for (const t of ['Leer más', 'Ver ficha completa']) await abrir(t);
+    const mal = await js(CABE); bien(!mal.length, `${n}: nada cortado ${mal.join(' · ')}`); const s = await solapes(); bien(!s.length, `${n}: sin solapes ${s.join(' · ')}`);
+  }
+  await js(`localStorage.removeItem('em3d-accesibilidad')`); await abrirPagina();
+};
+const CONTRASTE = `(()=>{const lz=document.createElement('canvas');lz.width=lz.height=1;const x=lz.getContext('2d',{willReadFrequently:true}),rgb=(c)=>{x.clearRect(0,0,1,1);x.fillStyle=c;x.fillRect(0,0,1,1);const d=x.getImageData(0,0,1,1).data;return[d[0],d[1],d[2],d[3]/255]},lum=(c)=>{const[r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b},fondo=(e)=>{const p=[];for(;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c[3]>0){p.push(c);if(c[3]>.995)break}}let f=[255,255,255];for(const c of p.reverse())f=f.map((v,i)=>v*(1-c[3])+c[i]*c[3]);return f};
+  let peor=99;const mal=[];for(const e of document.querySelectorAll('#ficha *')){if(!e.getClientRects().length||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))continue;const f=fondo(e),t=rgb(getComputedStyle(e).color).slice(0,3),[p,q]=[lum(t),lum(f)].sort((a,b)=>b-a),k=(p+.05)/(q+.05);const g=parseFloat(getComputedStyle(e).fontSize)>=18.7&&+getComputedStyle(e).fontWeight>=700;if(g){if(k<3)mal.push(k.toFixed(2)+' '+e.textContent.trim());continue}peor=Math.min(peor,k);if(k<4.5)mal.push(k.toFixed(2)+' '+e.textContent.trim().slice(0,24))}return{peor:+peor.toFixed(2),mal}})()`;
+PARTES.temas = async (h) => {
+  const { js, entrar, tocarAtomo, bien, cual, clic, abrirPagina } = h;
+  for (const t of TEMAS) {
+    await js(`localStorage.setItem('em3d-ajustes', JSON.stringify({ tema: '${t}' }))`); await abrirPagina();
+    let peor = 99; const mal = [];
+    for (const s of ['O', 'C', 'Na']) { await entrar(`A("${s}",0,0);A("H",1.2,0);U(0,1)`); await tocarAtomo(await cual(s)); for (const q of ['Leer más', 'Ver ficha completa']) await js(`[...document.querySelectorAll('#ficha summary')].find(s=>s.textContent===${Q(q)})?.click()`); await h.esperar(200); const c = await js(CONTRASTE); peor = Math.min(peor, c.peor); mal.push(...c.mal); }
+    bien(!mal.length, `tema ${t}: contraste de la ficha ${peor}:1 ${mal.join(' · ')}`);
+  }
+  await js(`localStorage.removeItem('em3d-ajustes')`); await abrirPagina();
+};
+PARTES.memoria = async (h) => {
+  const { js, entrar, bien } = h; await entrar();
+  const cuenta = () => js(`(()=>{const m=__em3d.renderer.info.memory; return [m.geometries,m.textures,document.querySelectorAll('*').length]})()`), vuelta = (n) => js(`(async()=>{const w=__em3d.extra.mundoLab; for(let i=0;i<${n};i++){ for(const a of w.atomos.slice(0,6)){ w.seleccionar(a); __em3d.interaccion.alSeleccionar(a); document.querySelectorAll('#ficha details').forEach(d=>{d.open=true}); await new Promise(r=>requestAnimationFrame(r)); } __em3d.ficha.ocultar(); } })()`);
+  await vuelta(3); const a = await cuenta(); await vuelta(30); const b = await cuenta(); bien(b.every((v, i) => v <= a[i] + 2), `180 fichas abiertas y cerradas: ${a} → ${b}`);
+};
+PARTES.capturas = async (h) => {
+  const { entrar, tocarAtomo, cual, captura, abrir, m } = h;
+  await entrar(); await tocarAtomo(await cual('O')); await captura(`libre-ficha-compacta-${m}`);
+  await abrir('Leer más'); await abrir('Ver ficha completa'); await captura(`libre-ficha-desplegada-${m}`);
+};

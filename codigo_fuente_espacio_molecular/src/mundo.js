@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   EL, MOL, esMetal, esNoble, electronesValencia, valencia, radioCov, radioVdw, radioIon,
-  contar, formulaTexto, nombreDe, masaMolar, tipoEnlace, EXPANDE, formulaVis, colorDe,
+  contar, formulaTexto, masaMolar, tipoEnlace, EXPANDE, formulaVis, colorDe,
 } from './quimica.js';
 import {
   GEO, MAT, matColor, matElemento, ponerCilindro, spriteTexto, cambiarTexto, texTexto, flecha, ponerFlecha,
@@ -10,6 +10,7 @@ import {
 } from './graficos.js';
 import { cargaTexto, formulaHTML, num, sub } from './ui.js';
 import { achicaSimbolo } from './acercar_calc.js';
+import { reconocer } from './reconocer_calc.js';
 import { crearLotes, molde } from './lotes.js';
 
 export const LIMITE = 45;
@@ -369,8 +370,11 @@ export class Mundo {
     this.atomos.forEach(a => { const el = this.electrones(a); a.q = el.q; });
     for (const c of this.comps) {
       c.carga = c.atomos.reduce((s, a) => s + a.q, 0);
-      c.nombre = nombreDe(c.formula, c.atomos.length, c.carga) || null;
-      c.formulaVis = formulaVis(c.formula, c.carga);
+      // el nombre sale de la fórmula y de cómo están unidos los átomos (reconocer_calc.js): un isómero no lleva el nombre de otra sustancia
+      const lugar = new Map(c.atomos.map((a, i) => [a, i]));
+      c.rec = reconocer({ simbolos: c.atomos.map((a) => a.s), enlaces: c.enlaces.map((e) => [lugar.get(e.a), lugar.get(e.b), e.o, e.t]), carga: c.carga, libres: c.atomos.reduce((s, a) => s + this.electrones(a).libres, 0) });
+      c.nombre = c.rec.nombre;
+      c.formulaVis = c.rec.parecida ? c.formula : formulaVis(c.formula, c.carga); // C₂H₅OH es la del etanol, no la de su isómero
     }
     this.sucio = false;
     this._refrescarEtiquetas();
@@ -1050,7 +1054,7 @@ export class Mundo {
   }
 
   infoComp(c) {
-    const out = { formula: c.formula, formulaVis: c.formulaVis || c.formula, carga: c.carga || 0, nombre: c.nombre, n: c.atomos.length };
+    const out = { formula: c.formula, formulaVis: c.formulaVis || c.formula, carga: c.carga || 0, nombre: c.nombre, rec: c.rec, n: c.atomos.length };
     out.masa = masaMolar(c.cuenta);
     out.cuenta = c.cuenta;
     const tipos = {};

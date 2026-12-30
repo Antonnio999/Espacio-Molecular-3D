@@ -1,6 +1,6 @@
 // Fichas de información para átomos y moléculas del mundo
 import * as THREE from 'three';
-import { EL, configuracion, configAbreviada, electronesValencia, valencia, esMetal, infoMol } from './quimica.js';
+import { EL, configuracion, configAbreviada, electronesValencia, valencia, esMetal } from './quimica.js';
 import { formulaHTML, num, cargaTexto } from './ui.js';
 
 export function filas(pares) {
@@ -42,7 +42,7 @@ export function mostrarFichaMundo(app, mundo, a, extra = {}) {
   const info = mundo.infoComp(c);
   const cuenta = Object.entries(info.cuenta).map(([s, n]) => `${n} ${EL[s].n.toLowerCase()}`).join(', ');
   const enl = Object.entries(info.enlaces).map(([k, n]) => `${n} ${k}`).join('<br>');
-  const m = infoMol(info.formula, info.carga);
+  const m = info.rec ? info.rec.mol : null;
   app.ficha.mostrar({
     titulo: `${info.nombre || (c.ionica ? 'Compuesto iónico' : info.carga ? 'Ion' : 'Molécula')} <span class="sim">${formulaHTML(info.formulaVis)}</span>`,
     html: filas([

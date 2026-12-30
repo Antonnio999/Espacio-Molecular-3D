@@ -191,6 +191,8 @@ export function iniciarMarco(app) {
       px('--tb-der', Math.max(0, ...hojas.filter((r) => r.left > A.left + A.width * 0.4).map((r) => A.right - r.left)));
       px('--tb-top', Math.max(0, ...ce.map((r) => r.bottom - A.top), suelto ? p.bottom - A.top : 0, cel && c ? c.bottom - A.top : 0, ...[sal, rect($('docTitulo')), rect($('docPregunta'))].map((r) => (r ? r.bottom - A.top : 0))));
       raiz.classList.toggle('hoja-abierta', !!(p || preg || hojas.length));
+      // la ficha del Laboratorio va encima sin mover nada: lo de arriba y la frase siguen en su lugar
+      raiz.classList.toggle('ficha-quieta', !!(app.ficha && app.ficha.quieta && rect($('ficha')) && (!cel || (!p && !preg))));
       if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo vuelve a medir su alto
     },
     // al entrar a una sección o cambiar de pantalla: cada botón en su lugar y el panel del tamaño que corresponde

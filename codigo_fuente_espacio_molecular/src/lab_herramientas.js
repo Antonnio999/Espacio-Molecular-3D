@@ -1,6 +1,6 @@
 // Laboratorio libre: buscador que arma la molécula y botón "¿Qué construí?"
 import { h, aviso, formulaHTML } from './ui.js';
-import { EL, MOLECULAS, contar, formulaTexto, formulaVis, esMetal } from './quimica.js';
+import { EL, MOLECULAS, formulaVis, esMetal } from './quimica.js';
 import { filas } from './fichas.js';
 import { compuestoArmado } from './modos/escenas/nomenclatura_calc.js';
 
@@ -61,29 +61,14 @@ export function buscadorArmar(alElegir, redes) {
 }
 
 /* ---------- ¿Qué construí? ---------- */
-// Huella de cómo están unidos los átomos (sin mirar el orden de cada enlace), para reconocer isómeros
-function huella(simbolos, enlaces) {
-  const vec = simbolos.map(() => []);
-  enlaces.forEach(([i, j]) => { vec[i].push(j); vec[j].push(i); });
-  const resumir = (t) => { let x = 5381; for (let i = 0; i < t.length; i++) x = ((x * 33) ^ t.charCodeAt(i)) >>> 0; return x.toString(36); };
-  let marca = simbolos.slice();
-  for (let r = 0; r < 4; r++) marca = marca.map((m, i) => resumir(`${m}(${vec[i].map(j => marca[j]).sort().join(',')})`));
-  return marca.sort().join('|');
-}
-const cargaDe = (m) => m.at.reduce((s, a) => s + (a[4] || 0), 0);
-
-// { nombre, nota } de un compuesto del espacio
-function nombrar(c) {
-  if (c.atomos.length === 1) return { nombre: `${EL[c.atomos[0].s].n} (átomo suelto)`, nota: '' };
-  if (c.atomos.length > 40) return { nombre: 'Red de átomos', nota: 'Es un sólido que se repite en 3D: la fórmula solo cuenta los átomos dibujados.' };
-  const iguales = MOLECULAS.filter(m => formulaTexto(contar(m.at.map(a => a[0]))) === c.formula && (c.ionica || cargaDe(m) === c.carga));
-  if (!iguales.length) return { nombre: c.nombre || null, nota: '' };
-  if (c.ionica) return { nombre: c.nombre || iguales[0].n, nota: '' };
-  const idx = new Map(c.atomos.map((a, i) => [a, i]));
-  const mia = huella(c.atomos.map(a => a.s), c.enlaces.map(e => [idx.get(e.a), idx.get(e.b)]));
-  const igual = iguales.find(m => huella(m.at.map(a => a[0]), m.b) === mia);
-  if (igual) return { nombre: igual.n, nota: '' };
-  return { nombre: null, nota: `Tiene la misma fórmula que “${iguales[0].n}”, pero los átomos están unidos en otro orden: sería otra sustancia (un <b>isómero</b>).` };
+// { nombre, nota } de un compuesto del espacio. Lo que es lo dice reconocer_calc.js, por su fórmula y sus enlaces
+export function nombrar(c) {
+  const r = c.rec;
+  if (r.estado === 'atomo') return { nombre: `${r.nombre} (átomo suelto)`, nota: '' };
+  if (r.estado === 'red') return { nombre: r.nombre || 'Red de átomos', nota: 'Es un sólido que se repite en 3D: la fórmula solo cuenta los átomos dibujados.' };
+  if (r.estado === 'isomero') return { nombre: null, nota: `Tiene la misma fórmula que “${r.parecida.n}”, pero los átomos están unidos en otro orden: es otra sustancia (un <b>isómero</b>).` };
+  if (r.estado === 'incompleta') return { nombre: null, nota: `Los átomos están unidos como en “${r.parecida.n}”, pero todavía le falta compartir electrones.` };
+  return { nombre: r.nombre, nota: '' };
 }
 
 export function tipoPredominante(c) {
@@ -116,7 +101,7 @@ export function queConstrui(app, mundo) {
       titulo: '¿Qué construí?',
       html: `<p class="nota">Hay ${orden.length} piezas en el espacio. Toque una y vuelva a apretar el botón para ver su detalle.</p>`
         + '<table class="tablita"><thead><tr><th>Nombre</th><th>Fórmula</th><th>Enlace</th></tr></thead><tbody>'
-        + orden.slice(0, 10).map(c => `<tr><td>${nombrar(c).nombre || 'Sin nombre aquí'}</td><td>${formulaHTML(formulaVis(c.formula, c.carga))}</td><td>${tipoPredominante(c).corto}</td></tr>`).join('')
+        + orden.slice(0, 10).map(c => `<tr><td>${nombrar(c).nombre || 'Sin nombre aquí'}</td><td>${formulaHTML(c.formulaVis)}</td><td>${tipoPredominante(c).corto}</td></tr>`).join('')
         + '</tbody></table>' + (orden.length > 10 ? `<p class="nota">Y ${orden.length - 10} piezas más.</p>` : ''),
     });
     return;

@@ -7,6 +7,7 @@ import { barraEnUnaFila } from './barra.js';
 import { iniciarMarco } from './marco.js';
 import { barraSubs } from './modos/comun.js';
 import { mayorLibre, ventanaDe } from './area_calc.js';
+import { quitaLugar, crearRetencion } from './quieta_calc.js';
 import { iniciarClase, atajoClase } from './clase.js';
 import { sonido } from './sonido.js';
 import { iniciarSonido, saleSeccion, llegaSeccion } from './sonido_app.js';
@@ -280,17 +281,23 @@ window.__em3d = app;
 window.__em3dAviso = aviso; // la app de escritorio lo usa para avisar que descargó una versión nueva
 
 app.ficha = {
+  // quieta: la ficha va encima de la escena y la vista no se corre al abrirla, al desplegarla ni al cerrarla (Laboratorio libre)
+  quieta: false,
   mostrar({ titulo, html, acciones = [] }) {
     fichaEl.innerHTML = '';
+    // la ficha quieta es corta: «Escuchar» va arriba, junto a la X, y no ocupa otra fila
+    const voz = app.voz.boton((b) => app.voz.ficha(b)), corta = app.ficha.quieta && !acciones.length;
+    if (corta) voz.setAttribute('aria-label', 'Escuchar la ficha');
     fichaEl.append(
-      h('div', { class: 'ficha-cab' }, h('h2', { html: titulo }), h('button', { class: 'cerrar hoja-x', title: 'Cerrar ficha', 'aria-label': 'Cerrar ficha', onclick: () => app.ficha.ocultar(), html: IC.x })),
+      h('div', { class: 'ficha-cab' }, h('h2', { html: titulo }), corta ? voz : null, h('button', { class: 'cerrar hoja-x', title: 'Cerrar ficha', 'aria-label': 'Cerrar ficha', onclick: () => app.ficha.ocultar(), html: IC.x })),
       h('div', { class: 'ficha-cuerpo', html }),
-      h('div', { class: 'ficha-acc' }, ...acciones.map(([t, f, c]) => h('button', { class: 'btn ' + (c || ''), onclick: f, html: t })), app.voz.boton((b) => app.voz.ficha(b))),
+      corta ? '' : h('div', { class: 'ficha-acc' }, ...acciones.map(([t, f, c]) => h('button', { class: 'btn ' + (c || ''), onclick: f, html: t })), voz),
     );
-    if (fichaEl.hidden) app.dejarLugar('ficha');
+    fichaEl.scrollTop = 0;
+    if (fichaEl.hidden) { if (app.ficha.quieta) app.retenerVista(() => { app.dejarLugar('ficha'); fichaEl.hidden = false; }); else app.dejarLugar('ficha'); }
     fichaEl.hidden = false;
   },
-  ocultar() { fichaEl.hidden = true; },
+  ocultar() { if (app.ficha.quieta && !fichaEl.hidden) app.retenerVista(() => { fichaEl.hidden = true; }); else fichaEl.hidden = true; },
 };
 
 // Cámara: transición suave
@@ -792,7 +799,8 @@ window.addEventListener('beforeunload', (e) => { if (app.inmersiva && teclasInm.
 // El rectángulo más grande de la pantalla que no tapa ningún recuadro, según la forma de lo que se muestra (area_calc.js).
 // { cartel: false }: sin descontar la frase de la escena (los letreros la esquivan por su cuenta), pero siempre en el mismo hueco
 // donde la cámara puso el modelo. Los avisos, que duran poco, no cuentan: no mueven la cámara.
-app.areaLibre = ({ cartel = true } = {}) => {
+// { camara: true }: para centrar la vista. Con la ficha quieta no se descuenta (los letreros sí la esquivan)
+app.areaLibre = ({ cartel = true, camara = false } = {}) => {
   const A = raiz.getBoundingClientRect(), tapas = [];
   const pon = (el) => {
     if (!el || el.hidden || !el.offsetWidth) return;
@@ -804,7 +812,7 @@ app.areaLibre = ({ cartel = true } = {}) => {
   const tit = $('docTitulo');
   if (tit && !tit.hidden && tit.offsetWidth && A.height >= 520) { const r = tit.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(tit);
   for (const el of [$('panel'), $('panelPestana'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
-  if (!fichaEl.hidden) pon(fichaEl); else pon(app.panelDer);
+  if (quitaLugar({ abierta: !fichaEl.hidden, quieta: app.ficha.quieta, camara })) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const sinCartel = [...tapas], ventana = ventanaDe(A.width, A.height, tapas);
   const hueco = (t) => Object.assign(mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 }), { ventana });
@@ -833,7 +841,7 @@ app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = 
   // su forma vista desde ahí (ancho dividido por alto) decide cuál de los huecos de la pantalla le conviene más
   app.libreCfg.prop = Math.max(0.05, ...puntas.map((v) => Math.abs(v.dot(r)))) / Math.max(0.05, ...puntas.map((v) => Math.abs(v.dot(u))));
   ajustar(suave);
-  const a = app.areaLibre(), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const a = app.areaLibre({ camara: true }), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
   const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
   let d = 4;
   for (const v of puntas) { const z = v.dot(n); d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z); }
@@ -897,7 +905,7 @@ function ajustar(suave = false) {
   // el centro de la vista es el de la zona libre (en la pantalla de inicio, un poco a la derecha de los textos)
   let off = w > 1100 ? 182 : 0, offY = 0;
   if (!raiz.classList.contains('en-portada')) {
-    const a = app.areaLibre();
+    const a = app.areaLibre({ camara: true });
     off = Math.round((a.x0 + a.x1) / 2 - w / 2);
     offY = Math.round((a.y0 + a.y1) / 2 - hh / 2);
   }
@@ -917,11 +925,15 @@ const rehacerEncuadre = (suave = false) => {
 new ResizeObserver(() => { if (app.libreCfg) rehacerEncuadre(); else ajustar(); }).observe(raiz);
 // la barra de abajo cambia de alto (preguntas, pestañas plegadas) o la guía de arriba aparece o se va: se recalculan el
 // centro y también la distancia, salvo que la persona haya movido la cámara o que el cambio casi no se note
+// En el celular, abrir la ficha cierra «Leer»: la zona libre cambia, pero la vista se queda donde está hasta que cambie por otra cosa
+const retencion = crearRetencion(() => { const a = app.areaLibre({ camara: true }); return [a.x0, a.y0, a.x1, a.y1, a.W, a.H].map(Math.round).join(); });
+app.retenerVista = (hacer) => retencion.retener(() => { hacer(); app.medirMarco(); });
 app.zonaCambio = () => {
+  if (retencion.aguanta()) return;
   if (app.anchoEnMarcha) return; // el borde del panel se está arrastrando: encuadrarVivo() lleva la cámara
   if (!app.libreCfg) { ajustar(true); return; }
   if (!encuadreIntacto()) { ajustar(true); return; }
-  const a = app.areaLibre(), c = app.libreCfg, cambia = (x, y) => Math.abs(x - y) > 0.03 * y;
+  const a = app.areaLibre({ camara: true }), c = app.libreCfg, cambia = (x, y) => Math.abs(x - y) > 0.03 * y;
   if (cambia(a.x1 - a.x0, c.ancho) || cambia(a.y1 - a.y0, c.alto)) rehacerEncuadre(true);
   else ajustar(true);
 };

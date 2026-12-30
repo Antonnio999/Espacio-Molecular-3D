@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Mundo } from '../mundo.js';
 import { h, aviso, seccion, parrafo, boton, notaEstado, destinoAvisos, interruptor, pestanasTeclado, escribiendo, formulaHTML } from '../ui.js';
 import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, agregarElemento, agregarMoleculaEnVista, lugarLibre, mostrarAgregados } from '../panel_lab.js';
-import { mostrarFichaMundo } from '../fichas.js';
+import { mostrarFichaLab } from '../ficha_lab.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
 import { buscadorArmar, queConstrui } from '../lab_herramientas.js';
 import { vista } from './comun.js';
@@ -191,7 +191,8 @@ export const libre = {
   entrar(app) {
     mundo = new Mundo(app, { rep: app.extra.rep || 'kit' });
     app.extra.mundoLab = mundo;
-    const alSel = (a) => mostrarFichaMundo(app, mundo, a);
+    const alSel = (a) => mostrarFichaLab(app, mundo, a);
+    app.ficha.quieta = true; // tocar un átomo no mueve la vista
     appL = app; alSelL = alSel;
     app.inmersiva = true;
     activarHotbar({
@@ -338,7 +339,7 @@ export const libre = {
   },
   salir(app) {
     terminarColocarLab();
-    desactivarHotbar(); app.inmersiva = false;
+    desactivarHotbar(); app.inmersiva = false; app.ficha.quieta = false;
     window.removeEventListener('pointermove', movL, true);
     window.removeEventListener('pointerdown', bajarL, true);
     window.removeEventListener('pointerup', soltarL, true);

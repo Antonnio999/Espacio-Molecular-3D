@@ -201,6 +201,22 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .fl dt { color: var(--suave); font-weight: 700; }
 .fl dd { margin: 0; font-weight: 700; }
 .nota { margin: 0; font-size: var(--t-2); color: var(--suave); font-weight: 700; background: var(--gris); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); }
+/* ficha del Laboratorio: la casilla del elemento y lo esencial; lo demás se despliega */
+.fl-atomo { display: flex; align-items: flex-start; gap: var(--e-3); }
+.fl-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--e-1); }
+.fl-casilla { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--r-2); border: 1px solid color-mix(in srgb, var(--tinta) 25%, transparent); font-size: 24px; font-weight: 900; line-height: 1; letter-spacing: 0; }
+.fl-tocado { margin: 0; font-size: var(--t-2); font-weight: 800; }
+.fl-libres { margin: 0; color: var(--suave); font-size: var(--t-2); }
+.fl-mases { display: flex; flex-wrap: wrap; gap: 0 var(--e-4); }
+.fl-mas[open] { flex: 1 1 100%; }
+.fl-mas > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--e-2); width: fit-content; min-height: 28px; font-size: var(--t-2); font-weight: 800; color: var(--vivo); }
+.fl-mas > summary::-webkit-details-marker { display: none; }
+.fl-mas > summary::before { content: '›'; font-weight: 900; }
+.fl-mas[open] > summary::before { transform: rotate(90deg); }
+.fl-cont { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-1) 0; }
+.tactil .fl-mas > summary { min-height: var(--toque); }
+.ficha-quieta .ficha-cab { position: sticky; top: calc(-1 * var(--e-3)); z-index: 1; align-items: center; margin: calc(-1 * var(--e-2)) 0 0; padding-top: var(--e-2); background: var(--panel); } /* la X queda a mano al desplegar */
+.ficha-quieta .ficha-cab .voz-ir { flex: none; min-height: 28px; }
 .nota.alerta { color: var(--tinta); background: color-mix(in srgb, var(--dato-ambar) 16%, var(--sup)); }
 /* selector de paletas de color */
 .temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--e-2); }
@@ -2189,7 +2205,7 @@ itr-b[data-n] { cursor: pointer; }
   .fr-ir::after { content: ''; position: absolute; inset: -13px -4px; }
   :is(#arribaCentro, .dock, .capas-caja, .panel-cuerpo, .pd-cuerpo) :is(.btn, .segb, .chip, .interr) { min-height: var(--toque); }
   :is(.dock, #arribaCentro) :is(.btn, .segb) { min-width: var(--toque); flex-shrink: 0; }
-  .hoja-abierta .lab-fila > :is(.btn-centro, .geo-flotante) { display: none; } /* con una hoja abierta, del laboratorio queda solo el buscador */
+  .hoja-abierta:not(.ficha-quieta) .lab-fila > :is(.btn-centro, .geo-flotante) { display: none; } /* con una hoja abierta, del laboratorio queda solo el buscador */
   #barra input[type="range"], .panel-cuerpo input[type="range"] { height: var(--toque); }
   .dock .seg { padding: 0; }
   .rp-paso { min-width: var(--toque); justify-content: center; }
@@ -2249,7 +2265,9 @@ itr-b[data-n] { cursor: pointer; }
   #docFranja > .doc-z:has(> #docMas) { margin-left: auto; }
   #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { left: 8px; right: 8px; top: auto; bottom: calc(var(--sobre) + 6px); width: auto; max-height: min(60%, calc(100% - var(--sobre) - 12px - max(52px + var(--st), var(--tb-top, 0px)))); }
   #panel::before, .panel-der::before, #graficoVivo::before, #ficha::before, .preguntas-caja::before { content: ''; flex: none; align-self: center; display: block; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
-  #app.hoja-abierta #anuncio[data-tipo="guia"], #app.hoja-abierta #btnFigura { display: none; }
+  .ficha-quieta .ficha-cab .voz-ir { min-width: var(--toque); min-height: var(--toque); padding: 0; justify-content: center; }
+  .ficha-quieta .ficha-cab .voz-ir > span { display: none; }
+  #app.hoja-abierta:not(.ficha-quieta) #anuncio[data-tipo="guia"], #app.hoja-abierta #btnFigura { display: none; }
   #btnFigura { bottom: calc(var(--sobre) + 6px); }
   /* la tabla de la guía: cada módulo en su bloque, con el nombre arriba y su OA abajo */
   #guia .tablita thead { display: none; }
