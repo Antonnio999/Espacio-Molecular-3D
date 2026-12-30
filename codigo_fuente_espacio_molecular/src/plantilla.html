@@ -1714,22 +1714,80 @@ itr-b[data-n] { cursor: pointer; }
 .sec-ico { width: 36px; min-width: 36px; height: 32px; min-height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .sec-ico svg { width: 18px; height: 18px; }
 .sec-zona { display: flex; flex-direction: column; gap: var(--e-2); }
-.ayuda-caja.dlg-reg { max-width: 760px; height: 100%; }
+/* «Más información» del mapa (1.6.0): una página para leer. El texto corrido va en Atkinson Hyperlegible Next de peso normal: Nunito viene en la
+   app solo desde 600, así que pedirle letra normal igual salía gruesa y títulos y párrafos se confundían. Los títulos siguen en Nunito.
+   Las medidas --l-… son las --t-… con el aumento de Lectura cómoda */
+.ayuda-caja.dlg-reg { max-width: 720px; height: min(100%, 780px); }
 .dlg-reg .reg-elige { align-self: flex-start; max-width: 100%; }
-.reg-cont { padding: 0; gap: var(--e-5); }
+.reg-cont { --reg-letra: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, 'DejaVu Sans', var(--f); padding: var(--e-1) 0 var(--e-4); gap: var(--e-5); }
 .reg-cont:focus-visible { outline-offset: 4px; }
-.reg-cont section { display: flex; flex-direction: column; gap: var(--e-3); }
-.reg-cont :is(h3, h4, p, ul) { margin: 0; }
-.reg-cont p { font-size: var(--t-2); line-height: 1.55; max-width: 66ch; text-wrap: pretty; }
-.reg-cont h3 { font-size: var(--t-4); } .reg-cont h4 { font-size: var(--t-3); }
-.reg-cont .reg-entrada { font-size: var(--t-3); font-weight: 700; }
-.reg-p { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); }
-.reg-cont .reg-de { font-size: var(--t-1); font-weight: 600; color: var(--suave); }
-.reg-q { width: 100%; box-sizing: border-box; padding: var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-2); }
-.reg-q .reg-ir { margin-top: var(--e-1); }
-.reg-fuentes { padding-top: var(--e-4); border-top: 1px solid var(--borde); }
-.reg-fuentes ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-1); line-height: 1.5; }
-.reg-fuentes li { padding-left: 1.6em; text-indent: -1.6em; overflow-wrap: anywhere; user-select: text; }
+.reg-cont :is(h3, h4, p, ul, ol) { margin: 0; padding: 0; }
+.reg-cont :is(p, ul, ol) { font-family: var(--reg-letra); font-weight: 400; }
+:root:not([data-legible]) #regionHoy .reg-cont :is(p, ul, ol) { font-family: var(--reg-letra); font-weight: 400; } /* Lectura cómoda pide un peso intermedio, que esta letra no trae */
+.reg-cont p { font-size: calc(var(--l-3) * 1.06); line-height: 1.6; max-width: 54ch; text-wrap: pretty; }
+.reg-cont .reg-entrada { font-size: calc(var(--l-4) * 1.08); line-height: 1.5; max-width: 50ch; }
+/* las tres partes: etiqueta de color, título grande y cuánto trae */
+.reg-parte { border-top: 1px solid var(--borde); padding-top: var(--e-2); }
+.reg-parte > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--e-1) var(--e-3); padding: var(--e-2) var(--e-1); }
+.reg-cont summary { list-style: none; cursor: pointer; border-radius: var(--r-2); }
+.reg-cont summary::-webkit-details-marker { display: none; }
+.reg-cont summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: rotate(45deg); margin: 0 5px 4px; flex: none; }
+.reg-cont details[open] > summary::after { transform: rotate(-135deg); margin-bottom: -4px; }
+.reg-cont summary:hover { background: var(--sup2); }
+.reg-ceja { grid-column: 1 / -1; justify-self: start; padding: 2px var(--e-3); border-radius: var(--r-full); background: var(--vivo-suave); color: var(--vivo); font-size: var(--t-1); font-weight: 800; }
+.ayuda-caja .reg-cont h3 { font-size: calc(var(--l-4) * 1.28); line-height: 1.2; font-weight: 900; color: var(--tinta); text-wrap: balance; }
+.reg-cuanto { font-size: var(--t-1); font-weight: 600; color: var(--suave); }
+.reg-dentro { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-3) var(--e-1) 0; }
+.reg-todos { align-self: flex-start; font-size: var(--t-1); padding: var(--e-1) var(--e-3); }
+/* cada tema: su título, con una barra de color al costado, y su texto. Al estirar la ventana pasan a dos columnas */
+.reg-temas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(400px, 34%)), 1fr)); gap: var(--e-5) var(--e-6); align-items: start; }
+.reg-p { padding-left: var(--e-4); border-left: 3px solid var(--borde); }
+.reg-p[open] { border-left-color: var(--vivo); }
+.reg-p > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); min-height: 32px; padding: 2px var(--e-2); margin: 0 0 0 calc(-1 * var(--e-2)); }
+.reg-cont h4 { font-size: var(--l-4); line-height: 1.3; font-weight: 800; }
+.reg-p > p { margin-top: var(--e-1); }
+.reg-cont .reg-de { margin-top: var(--e-2); font-size: var(--l-1); line-height: 1.5; color: var(--suave); }
+/* las preguntas: tarjetas numeradas */
+.reg-qs { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(380px, 34%)), 1fr)); gap: var(--e-3); }
+#regionHoy .reg-cont .reg-qs { max-width: none; }
+.reg-q { display: flex; align-items: flex-start; gap: var(--e-3); padding: var(--e-4); background: var(--sup2); border: 1px solid var(--borde); border-radius: var(--r-3); }
+.reg-q > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); }
+.reg-q h4 { font-size: var(--l-3); color: var(--vivo); line-height: 28px; }
+.reg-num { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--vivo); color: var(--sobre-vivo); font-family: var(--f); font-size: var(--t-2); font-weight: 900; }
+.reg-q .reg-ir { margin-top: var(--e-2); }
+/* las fuentes: más chicas y suaves, con sangría francesa */
+.reg-fuentes .reg-dentro { margin-top: var(--e-2); padding: var(--e-4); background: var(--sup2); border-radius: var(--r-3); }
+.reg-fuentes ul { list-style: none; display: flex; flex-direction: column; gap: var(--e-3); font-size: var(--l-2); line-height: 1.55; color: var(--suave); }
+.reg-fuentes li { padding-left: 2em; text-indent: -2em; overflow-wrap: anywhere; user-select: text; }
+/* una ventana que se estira (ventana_estirable.js): bordes y esquina con el mouse o el dedo, y un botón para usar toda la pantalla */
+.est { position: relative; }
+.est .dlg-cab h2 { flex: 1 1 auto; min-width: 0; }
+.est-boton { display: flex; align-items: center; gap: var(--e-2); flex: none; min-height: 40px; }
+.est-boton svg { width: 18px; height: 18px; flex: none; }
+.ayuda-caja.est.est-propia { width: var(--est-w); max-width: none; height: var(--est-h); max-height: none; }
+.ayuda-caja.est.est-amplia { max-width: 1280px; height: 100%; }
+.est .dlg-pie { padding-right: var(--e-5); }
+.est-asa { position: absolute; z-index: 1; touch-action: none; }
+.est-asa::after { content: ''; position: absolute; border-radius: 2px; background: var(--borde-control); opacity: 0; }
+.est-asa:hover::after, .est-moviendo .est-asa::after { opacity: 1; }
+.est-der, .est-izq { top: 72px; bottom: 48px; width: 10px; cursor: ew-resize; }
+.est-der { right: 0; } .est-izq { left: 0; }
+.est-der::after, .est-izq::after { width: 4px; height: 48px; top: calc(50% - 24px); left: 3px; }
+.est-abajo { left: 48px; right: 48px; bottom: 0; height: 10px; cursor: ns-resize; }
+.est-abajo::after { width: 48px; height: 4px; left: calc(50% - 24px); top: 3px; }
+.est-esquina { right: 0; bottom: 0; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-2); background: none; color: var(--suave); display: grid; place-items: center; cursor: nwse-resize; }
+.est-esquina::after { content: none; }
+.est-esquina svg { width: 20px; height: 20px; }
+.est-esquina:hover, .est-moviendo .est-esquina { color: var(--vivo); }
+.est-moviendo, .est-moviendo * { user-select: none; }
+@media (max-width: 760px), (max-height: 520px) {
+  .est-asa { display: none; }
+  .est .dlg-pie { padding-right: 0; }
+  .dlg.est-llena { padding: 0; }
+  .est-llena > .est { border-radius: 0; }
+}
+.est-angosta .est-boton span { display: none; } .est-angosta .est-boton { width: 40px; padding: 0; justify-content: center; }
+@media (max-width: 560px) { .est-boton span { display: none; } .est-boton { width: 40px; padding: 0; justify-content: center; } .reg-q { flex-direction: column; gap: var(--e-2); } .reg-cuanto { display: none; } }
 /* «Preguntas para el curso» (1.6.0): la lista, de a ocho, y el formulario de una sola pregunta */
 .pg-z { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; }
 .pg-guion { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-4); }

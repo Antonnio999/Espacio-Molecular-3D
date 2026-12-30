@@ -143,8 +143,8 @@ export function iniciarVoz(app) {
     termino(art, origen) { escuchar({ zona: art, donde: art, origen, lista: () => [...art.querySelectorAll('h3, h3 ~ p:not(.gl-ver), header ~ p:not(.gl-ver)')] }); },
     /** La pregunta que se proyecta: solo lo que ya está a la vista, nunca una respuesta guardada */
     pregunta(caja, origen) { escuchar({ zona: caja, donde: caja, origen, lista: () => [...caja.querySelectorAll('.doc-q, .doc-pista, .doc-op, .doc-r p')] }); },
-    /** El texto de una región del mapa, sin sus referencias: leídas en voz alta no se entienden */
-    region(zona, cont, origen) { escuchar({ zona, donde: zona, antes: cont, origen, lista: () => [...cont.querySelectorAll('.reg-entrada, section:not(.reg-fuentes) :is(h3, h4, p:not(.reg-de))')] }); },
+    /** El texto de una región del mapa, sin sus referencias, que leídas en voz alta no se entienden, ni lo que está plegado */
+    region(zona, cont, origen) { escuchar({ zona, donde: zona, antes: cont, origen, lista: () => [...cont.querySelectorAll('.reg-entrada, section:not(.reg-fuentes) :is(h3, h4, p:not(.reg-de))')].filter((e) => !e.closest('details:not([open]) > :not(summary)')) }); },
     /** Una frase de muestra, para elegir la voz en Ajustes */
     probar() {
       detener(); callar();

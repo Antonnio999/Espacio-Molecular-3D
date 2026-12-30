@@ -8,6 +8,7 @@ import { limitesTramo } from './momentos_calc.js';
 import { oirReproductor } from './sonido_app.js';
 import { sonido } from './sonido.js';
 import { crearCola } from './avisos_cola.js';
+import { iniciarFoco } from './foco.js';
 // celular acostado: poco alto. Ahí los recuadros parten plegados y se abre uno a la vez
 export const ACOSTADO = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : { matches: false, addEventListener() {} };
 // celular en cualquier posición: no caben dos recuadros abiertos
@@ -523,6 +524,7 @@ function teclaPestana(e) {
 
 // estos oyentes se registran antes que los de las secciones: con una ventana abierta, las teclas no llegan a la escena
 if (typeof window.addEventListener === 'function') {
+  iniciarFoco(); // el primero: una ventana abierta no deja pasar sus teclas, y el recuadro del foco tiene que enterarse de Tab
   window.addEventListener('keydown', teclaPestana, true);
   window.addEventListener('keydown', (e) => {
     if (!dialogo) return;

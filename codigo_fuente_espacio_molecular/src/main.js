@@ -37,7 +37,6 @@ import { iniciarLectura } from './lectura.js';
 import { iniciarCalma } from './calma.js';
 import { iniciarInterrogar } from './interrogar.js';
 import { iniciarPizarra } from './pizarra.js';
-import { iniciarFoco } from './foco.js';
 import { soloAtajo } from './pizarra_calc.js';
 import { iniciarEstado } from './estado_escena.js';
 import { iniciarCompartir } from './compartir.js';
@@ -1042,7 +1041,7 @@ function inicio() {
   aplicarAjustes(app);
   aplicarTema(app, app.ajustes.tema, false);
   iniciarSonido(app);
-  iniciarFoco(); const clase = iniciarClase(app); iniciarInterrogar(app); iniciarPizarra(app); clase.aplicar();
+  const clase = iniciarClase(app); iniciarInterrogar(app); iniciarPizarra(app); clase.aplicar();
   iniciarBuscador(app);
   marcarSueltas();
   iniciarLectura(app);
