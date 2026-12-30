@@ -179,7 +179,8 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   comprobar(await dibujados(1000) === 0, 'biomoléculas quietas: en reposo');
   await clic('#ficha button', 'laboratorio', 1500);
   comprobar(await js('__em3d.modoId') === 'libre', 'abrir en el laboratorio');
-  comprobar(await js(`__em3d.scene.children.filter(o=>o.userData.derivado).length`) === 0, 'al salir no quedan piezas instanciadas');
+  // (el grupo de las señas de los átomos es fijo: vacío no dibuja nada y no cuenta)
+  comprobar(await js(`__em3d.scene.children.filter(o=>o.userData.derivado && (o.isMesh || o.children.length)).length`) === 0, 'al salir no quedan piezas instanciadas');
 
   /* ---------- mezclas ---------- */
   marcar('materia-mezclas');
@@ -215,11 +216,16 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   marcar('materia-mezclas');
   await ir('materia', 'mezclas');
   comprobar(await js('__em3d.letreros.lejanos') === 0, 'mezclas, vista normal: ningún letrero apagado por lejano');
-  // mirando las cajas de costado y de cerca: las del otro extremo quedan a más del doble de distancia
-  await js(`(()=>{const a=__em3d; a.controls.target.set(-5.7,3.4,0); a.camera.position.set(-13,4.2,1);})()`);
-  await esperar(1800);
-  const opacidades = await js(`(()=>{const a=__em3d, L=[]; a.scene.traverseVisible(o=>{ if(o.isSprite&&o.userData.letrero&&o.userData.lt&&o.userData.lt.lejos!==undefined){ L.push([o.getWorldPosition(a.camera.position.clone()).distanceTo(a.camera.position)/a.camera.position.distanceTo(a.controls.target), o.material.opacity, o.userData.lt.lejos]); } }); return L;})()`);
-  const cerca = opacidades.filter((o) => o[0] < 1.3), lejos = opacidades.filter((o) => o[0] > 2.3);
+  // mirando las cajas de costado y de cerca. «Lejos» se mide contra 0,6 veces la distancia de entrada: acercarse no apaga lo de atrás
+  const deCostado = async (entrada) => {
+    await js(`(()=>{const a=__em3d; if (${entrada}) a.vista.lejos=${entrada}; a.controls.target.set(-5.7,3.4,0); a.camera.position.set(-13,4.2,1);})()`);
+    await esperar(1800);
+    return js(`(()=>{const a=__em3d, L=[], foco=Math.max(1, a.camera.position.distanceTo(a.controls.target), 0.6*a.vista.lejos); a.scene.traverseVisible(o=>{ if(o.isSprite&&o.userData.letrero&&!o.userData.prio&&o.userData.lt&&o.userData.lt.lejos!==undefined) L.push([o.getWorldPosition(a.camera.position.clone()).distanceTo(a.camera.position)/foco, o.material.opacity, o.userData.lt.lejos])}); return L})()`);
+  };
+  const normal = await deCostado(0);
+  comprobar(normal.length > 3 && normal.filter((o) => o[0] < 1.3).every((o) => o[2] > 0.99), `de costado: los ${normal.length} letreros de atrás conservan su nombre`);
+  // como si la vista de entrada hubiera sido muy de cerca: las del otro extremo quedan a más del doble de distancia y se apagan
+  const opacidades = await deCostado(1), cerca = opacidades.filter((o) => o[0] < 1.3), lejos = opacidades.filter((o) => o[0] > 2.3);
   comprobar(lejos.length > 0 && lejos.every((o) => o[1] < 0.05), `de costado: ${lejos.length} letreros lejanos apagados`);
   comprobar(cerca.length > 0 && cerca.some((o) => o[1] > 0.9) && cerca.every((o) => o[2] > 0.99), `de costado: los ${cerca.length} letreros en foco siguen enteros`);
   await captura('fase3-letreros-de-costado');
