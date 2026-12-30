@@ -9,7 +9,7 @@ import { taller } from './taller.js';
 import { mesa as crearMesa } from '../../piezas.js';
 import { crearColgantes, curvaHilo } from '../../pendulo_calc.js';
 import { RB, CLAVO, LARGO_2, FRENO_2, LANA, fuerzaCargas } from '../../globos_datos.js';
-import { VIVO, NUDO, globo as crearGlobo, cuerda, lana as crearLana, barraColgar, papelitos, cargas, lugarFrente } from './kit_globos.js';
+import { VIVO, NUDO, globo as crearGlobo, cuerda, lana as crearLana, barraColgar, papelitos, cargas, lugaresDelFrente, lugarLana, enObjeto, acercarCarga } from './kit_globos.js';
 import { sonido } from '../../sonido.js';
 
 const N = 10; // electrones (y protones) que se dibujan en cada objeto neutro
@@ -35,21 +35,21 @@ export function escenaElectrica(app, grupo) {
 
   // las cargas van en el sistema de su objeto: se mueven con él en el mismo cuadro
   // de los 26 lugares del frente, 10 son de los protones y 16 de los electrones (los 6 últimos, para los que lleguen al frotar)
-  const frente = Array.from({ length: 2 * N + 6 }, (_, i) => i), deMas = frente.filter((i) => i % 5 === 1 || i % 5 === 3), libres = frente.filter((i) => !deMas.includes(i));
-  const mas = deMas.map((i) => lugarFrente(i, 26)), menos = libres.map((_, j) => lugarFrente(libres[(j * 7) % libres.length], 26));
-  const enLana = (i, corre) => new THREE.Vector3(-1.3 + (i % 5) * 0.58 + corre, LANA.h + 0.12, i < 5 ? 0.75 : 0.15);
-  const slotsGlobo = (i) => menos[i], slotsLana = (i) => lanaMenos[i], lanaMas = Array.from({ length: N }, (_, i) => enLana(i, 0)), lanaMenos = Array.from({ length: N }, (_, i) => enLana(i, 0.29));
-  const masP = cargas(tl, app, '+', 3 * N, { r: 0.165 }), menosP = cargas(tl, app, '−', 4 * N, { r: 0.165 });
+  const RC = 0.165, { mas, menos } = lugaresDelFrente(N, N + 6);
+  // en la lana, de pie en dos filas (una en cada orilla), un protón y un electrón por medio
+  const enLana = (i, corre) => lugarLana(-1.46 + (i % 5) * 0.66 + corre - (i < 5 ? 0.06 : 0), i < 5 ? 0.88 : -0.88, LANA, RC);
+  const lanaMas = Array.from({ length: N }, (_, i) => enLana(i, 0)), lanaMenos = Array.from({ length: N }, (_, i) => enLana(i, 0.33));
+  const masP = cargas(tl, app, '+', 3 * N, { r: RC }), menosP = cargas(tl, app, '−', 4 * N, { r: RC });
 
   const qGlobo = spriteTexto('Globo: neutro (0)', 0.42, OPT_Q), qLana = spriteTexto('Lana: neutra (0)', 0.42, OPT_Q);
   raiz.add(qGlobo, qLana);
   const titulo = letrero('', 0.5); raiz.add(titulo);
 
   // electrones: cada uno pertenece a la lana o al globo. El segundo globo muestra los mismos que el primero
-  const elec = [], _w = new THREE.Vector3();
+  const elec = [];
   const objDe = (d) => (d === 'lana' ? lana : globo);
-  const slot = (e) => (e.dueño === 'lana' ? slotsLana(e.i) : slotsGlobo(e.i));
-  for (let i = 0; i < N; i++) for (const dueño of ['lana', 'globo']) { const e = { dueño, i }; e.off = slot(e).clone(); elec.push(e); }
+  const slot = (e) => (e.dueño === 'lana' ? lanaMenos[e.i] : menos[e.i]);
+  for (let i = 0; i < N; i++) for (const dueño of ['lana', 'globo']) { const e = { dueño, i }; e.off = slot(e).p.clone(); elec.push(e); }
   // el electrón cambia de dueño sin moverse del lugar donde está; de ahí viaja al que le toca
   function pasar(e, dueño, i) {
     if (e.dueño !== dueño) { [lana, globo].forEach((o) => o.updateMatrixWorld(true)); objDe(e.dueño).localToWorld(e.off); objDe(dueño).worldToLocal(e.off); }
@@ -58,10 +58,10 @@ export function escenaElectrica(app, grupo) {
   function pintarCargas() {
     const m = st.modo, dos = m === 'globos';
     [lana, globo, globo2].forEach((o) => o.updateMatrix());
-    masP.poner((i) => { const k = i % N; if (i < N) return _w.copy(mas[k]).applyMatrix4(globo.matrix); if (i < 2 * N) return dos ? _w.copy(mas[k]).applyMatrix4(globo2.matrix) : null; return lana.visible ? _w.copy(lanaMas[k]).applyMatrix4(lana.matrix) : null; });
-    menosP.poner((i) => {
-      if (i < 2 * N) { const e = elec[i], o = objDe(e.dueño); return o.visible ? _w.copy(e.off).applyMatrix4(o.matrix) : null; }
-      return dos && i - 2 * N < N - st.q ? _w.copy(menos[i - 2 * N]).applyMatrix4(globo2.matrix) : null;
+    masP.poner((i, q) => { const k = i % N; if (i < N) return enObjeto(q, globo, mas[k]); if (i < 2 * N) return dos && enObjeto(q, globo2, mas[k]); return lana.visible && enObjeto(q, lana, lanaMas[k]); });
+    menosP.poner((i, q) => {
+      if (i < 2 * N) { const e = elec[i], o = objDe(e.dueño); return o.visible && enObjeto(q, o, slot(e), e.off); }
+      return dos && i - 2 * N < N - st.q && enObjeto(q, globo2, menos[i - 2 * N]);
     });
   }
 
@@ -281,7 +281,7 @@ export function escenaElectrica(app, grupo) {
       });
       // electrones hacia su lugar
       let viaja = 0;
-      elec.forEach((e) => { const s = slot(e); e.off.lerp(s, Math.min(1, dt * 5)); viaja = Math.max(viaja, e.off.distanceTo(s)); });
+      elec.forEach((e) => { const s = slot(e); acercarCarga(e.off, s, Math.min(1, dt * 5)); viaja = Math.max(viaja, e.off.distanceTo(s.p)); });
       pintarCargas(); papel.pintar();
       if (viaja > 0.01 || st.frotando > 0 || arr || Math.hypot(A.v.x, A.v.y, A.v.z) > 0.01 || (globo2.visible && Math.hypot(B.v.x, B.v.y) > 0.01)) app.despertar(400);
     },

@@ -9,7 +9,7 @@ import { taller } from './taller.js';
 import { mesa } from '../../piezas.js';
 import { crearColgantes, curvaHilo } from '../../pendulo_calc.js';
 import { RB, MESA, PIVOTE, LARGO, POSTE_X, ALTO_POSTE, LANA, LUGAR, BARRAS, LIMITES, FRENO } from '../../globos_datos.js';
-import { VIVO, NUDO, globo, cuerda, lana as crearLana, soporteDePie, papelitos, cargas, lugarGlobo } from './kit_globos.js';
+import { VIVO, NUDO, globo, cuerda, lana as crearLana, soporteDePie, papelitos, cargas, lugaresCargas, lugarLana, enObjeto, acercarCarga } from './kit_globos.js';
 import { sonido } from '../../sonido.js';
 
 const N = 8; // electrones (y protones) de cada objeto neutro
@@ -38,24 +38,28 @@ export function escenaGlobo(app, grupo) {
   const OBJ = [rojo, azul, lana];
   const fisica = crearColgantes({ cuerpos: [rojo, azul], barras: BARRAS, cajas: [lana], g: G, freno: FRENO });
 
-  // las cargas se reparten por toda la superficie (también por detrás): los protones (+) en los lugares impares y los electrones
-  // (−) en los pares. Van en el sistema del objeto (`off`), así se mueven con él en el mismo cuadro, sin atraso.
-  const slotLana = (i) => new THREE.Vector3(-1.38 + (i % 8) * 0.395, LANA.h + 0.12, i < 8 ? 0.62 : -0.3);
-  const lugares = (o) => Array.from({ length: 2 * (N + MAX_EXTRA) + 2 }, (_, i) => (o.tipo === 'lana' ? slotLana(i % 16) : lugarGlobo(i % 16, 16, i < 16 ? 0.6 : 1.9)));
-  OBJ.forEach((o) => { o.lugar = lugares(o); });
-  const masP = cargas(tl, app, '+', 3 * N), menosP = cargas(tl, app, '−', 3 * N);
+  // las cargas se reparten por toda la superficie (también por detrás), acostadas sobre la goma (cargas_globo_calc.js). Van en el sistema
+  // del objeto (`off`), así se mueven con él en el mismo cuadro, sin atraso. En la lana, de pie en dos filas: una adelante y otra atrás.
+  const RC = 0.19, enFila = (i) => lugarLana(-1.48 + (i % 8) * 0.395 + (i < 8 ? 0 : 0.195), i < 8 ? 0.85 : -0.85, LANA, RC);
+  const filas = Array.from({ length: 2 * N }, (_, i) => enFila(i));
+  OBJ.forEach((o) => { o.lugar = o.tipo === 'lana' ? { mas: filas.filter((_, i) => i % 2), menos: filas.filter((_, i) => i % 2 === 0) } : lugaresCargas(N, N + MAX_EXTRA, o === rojo ? 0.6 : 2.1); });
+  const masP = cargas(tl, app, '+', 3 * N, { r: RC }), menosP = cargas(tl, app, '−', 3 * N, { r: RC });
   const electrones = [], _w = new THREE.Vector3();
   function nuevoE(dueño, desdeMundo) {
     const e = { dueño, off: new THREE.Vector3() }; dueño.e.push(e); electrones.push(e);
-    if (desdeMundo) e.off.copy(dueño.g.worldToLocal(_w.copy(desdeMundo))); else e.off.copy(slotDe(dueño, dueño.e.length - 1));
+    if (desdeMundo) e.off.copy(dueño.g.worldToLocal(_w.copy(desdeMundo))); else e.off.copy(slotDe(dueño, dueño.e.length - 1).p);
     return e;
   }
-  const slotDe = (o, i) => o.lugar[i * 2];
+  const slotDe = (o, i) => o.lugar.menos[i];
   const carga = (o) => N - o.e.length;
   function pintarCargas() {
     OBJ.forEach((o) => o.g.updateMatrixWorld(true));
-    masP.poner((i) => (st.cargas ? _w.copy(OBJ[Math.floor(i / N)].lugar[(i % N) * 2 + 1]).applyMatrix4(OBJ[Math.floor(i / N)].g.matrix) : null));
-    menosP.poner((i) => { const e = electrones[i]; if (!e || (!st.cargas && e.dueño)) return null; _w.copy(e.off); return e.dueño ? _w.applyMatrix4(e.dueño.g.matrix) : _w; });
+    masP.poner((i, q) => { const o = OBJ[Math.floor(i / N)]; return st.cargas && enObjeto(q, o.g, o.lugar.mas[i % N]); });
+    menosP.poner((i, q) => {
+      const e = electrones[i]; if (!e || (!st.cargas && e.dueño)) return false;
+      if (e.dueño) return enObjeto(q, e.dueño.g, slotDe(e.dueño, e.dueño.e.indexOf(e)), e.off);
+      q.p.copy(e.off); return true;
+    });
   }
 
   // papelitos
@@ -178,7 +182,7 @@ export function escenaGlobo(app, grupo) {
     // distancia media entre cada carga y el lugar del globo (o la lana) donde tiene que estar: casi cero aun en pleno arrastre
     atrasoCargas: () => {
       const con = electrones.filter((e) => e.dueño);
-      return con.reduce((s, e) => s + e.off.distanceTo(slotDe(e.dueño, e.dueño.e.indexOf(e))), 0) / Math.max(1, con.length);
+      return con.reduce((s, e) => s + e.off.distanceTo(slotDe(e.dueño, e.dueño.e.indexOf(e)).p), 0) / Math.max(1, con.length);
     },
     carga: (id) => carga(OBJ.find((x) => x.id === id) || rojo),
     frotando: () => !!st.frota,
@@ -280,7 +284,7 @@ export function escenaGlobo(app, grupo) {
           if (e.off.distanceTo(e.huye) < 0.2) electrones.splice(i, 1);
           continue;
         }
-        e.off.lerp(slotDe(e.dueño, e.dueño.e.indexOf(e)), Math.min(1, dt * 18));
+        acercarCarga(e.off, slotDe(e.dueño, e.dueño.e.indexOf(e)), Math.min(1, dt * 18));
       }
       pintarCargas();
 

@@ -2,7 +2,7 @@
 // Cada electrón dibujado (−) se ve moverse; los protones (+) no se mueven. Todo sale del tiempo del reproductor.
 import * as THREE from 'three';
 import { h, segmentado, reproductor, boton, ponerTexto, IC } from '../../ui.js';
-import { spriteTexto } from '../../graficos.js';
+import { spriteTexto, alFrente } from '../../graficos.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe, v3 } from './taller.js';
 import { montar } from './reac_comun.js';
@@ -50,10 +50,11 @@ export function escenaElectroscopio(app, grupo) {
   const electron = (padre) => {
     const m = tl.bola(0.13, matE, 0, 0, 0, padre);
     const s = spriteTexto('−', 0.28, { color: '#FFFFFF', tam: 80, peso: 900, contorno: 'rgba(20,40,90,0.8)' });
-    s.scale.multiplyScalar(1 / 0.13); s.position.z = 1.3; m.add(s);
+    s.scale.multiplyScalar(1 / 0.13); m.add(s); alFrente(s); // el signo va siempre sobre la cara que se está viendo
     return m;
   };
-  const enEsfera = (x, y) => v3(x, CY + y, Math.sqrt(Math.max(0.05, RE * RE - x * x - y * y)) + 0.14);
+  // entero por fuera de la esfera, también en la orilla: se aleja en la dirección en que mira la superficie
+  const enEsfera = (x, y) => v3(x, y, Math.sqrt(Math.max(0.05, RE * RE - x * x - y * y))).setLength(RE + 0.15).add(v3(0, CY, 0));
   const pares = [0.5, 0.17, -0.17, -0.5].flatMap((y) => [[-0.5, y], [0.12, y]]); // 8 protones con su electrón al lado
   const sueltos = [[-0.72, 0.17], [0.7, 0.17], [-0.72, -0.17], [0.7, -0.17], [-0.22, 0.74], [0.22, 0.74], [-0.22, -0.74], [0.22, -0.74]];
   pares.forEach(([x, y]) => { const s = mas(); s.position.copy(enEsfera(x, y)); tl.raiz.add(s); });
@@ -75,7 +76,7 @@ export function escenaElectroscopio(app, grupo) {
   const punta = tl.bola(0.3, varillas.plastico, 0, 0, 0, varilla);
   // las cargas de la varilla (un dibujo cada dos electrones)
   const cargasVarilla = Array.from({ length: 8 }, (_, i) => {
-    const p = DIR.clone().multiplyScalar(0.25 + i * 0.38).add(v3(0, 0, 0.36));
+    const p = DIR.clone().multiplyScalar(0.25 + i * 0.38).add(v3(0, 0, 0.45)); // por fuera de la varilla, que mide 0,3 de radio
     const neg = electron(varilla); neg.position.copy(p);
     const pos = mas(); pos.position.copy(p); varilla.add(pos);
     return { neg, pos };

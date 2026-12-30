@@ -2,15 +2,13 @@
 // tejida, soporte, papelitos de colores y las cargas + y −. Todo lo que se repite va en una sola malla por tipo.
 import * as THREE from 'three';
 import { tema3D } from '../../graficos.js';
+import { SOBRE, perfilGlobo, enGlobo, lugaresGlobo, lugaresFrente, repartir, giroLibre } from '../../cargas_globo_calc.js';
 import { juntar, juntarTonos, cajita, torno, copias, geoPoste, geoAlambre, codos, sinToque } from '../../piezas.js';
 
 export const VIVO = { rojo: '#F5193F', azul: '#0A66FF', lana: '#FFA21A', lana2: '#F2502B', soporte: '#6A45F2', acero: '#B4C2D8', madera: '#E79A4B' };
 const PAPEL = ['#FF2E63', '#FFC400', '#12B886', '#1C8DFF', '#A63DFF', '#FF7A00'];
 export const NUDO = 1.44; // del centro del globo a su nudo, donde se amarra el hilo
 
-const BOCA = [[0, -1.62], [0.15, -1.62], [0.2, -1.58], [0.19, -1.53], [0.09, -1.46], [0.075, -1.4]];
-const CUERPO = [[0.1, -1.34], [0.3, -1.14], [0.62, -0.93], [0.93, -0.6], [1.1, -0.2], [1.15, 0.15], [1.05, 0.55], [0.8, 0.88], [0.46, 1.1], [0, 1.19]];
-export const perfilGlobo = () => [...BOCA, ...new THREE.SplineCurve(CUERPO.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(26).map((p) => [Math.max(0, p.x), p.y])];
 let formas = null; // la forma del globo es la misma para todos los de la escena
 export function globo(tl, color, padre = tl.raiz) {
   if (!formas || formas.tl !== tl) formas = { tl, geo: tl.guardar(torno(perfilGlobo(), 36)) };
@@ -87,25 +85,45 @@ export function papelitos(tl, n, padre = tl.raiz) {
   return { objs, pintar: () => c.seguir(objs) };
 }
 
-/** Cargas: fichas redondas con su signo, siempre de frente a quien mira. poner(lugares): [x, y, z] de cada una, o null */
+/** Cargas: fichas redondas con su signo. poner(f): f(i, q) pone en `q` el lugar (p), hacia dónde mira la superficie (n) y a qué distancia está
+ *  de ella (d), y devuelve si se ve. Sobre la goma, la ficha va acostada; mientras más lejos de la superficie, más se vuelve hacia quien mira:
+ *  así nunca se mete en ella. El signo queda siempre derecho en la pantalla. */
 export function cargas(tl, app, signo, n, { r = 0.19, padre = tl.raiz } = {}) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d');
   x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, 128, 128);
   x.fillStyle = signo === '+' ? '#C4002F' : '#0038B8'; x.beginPath(); x.arc(64, 64, 53, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#FFFFFF'; x.fillRect(32, 55, 64, 18); if (signo === '+') x.fillRect(55, 32, 18, 64);
-  const mapa = tl.guardar(new THREE.CanvasTexture(c)); mapa.colorSpace = THREE.SRGBColorSpace; mapa.anisotropy = 4;
-  const k = copias(tl.guardar, new THREE.CircleGeometry(1, 22), tl.basico({ map: mapa, toneMapped: false }), n, padre), v = new THREE.Vector3();
-  return { malla: k.malla, poner(lugar) { k.poner((i) => { const p = lugar(i); if (!p) return null; v.copy(app.camera.position).sub(p).setLength(0.11).add(p); return [v.x, v.y, v.z, r]; }, 1, app.camera.quaternion); } };
+  const mapa = tl.guardar(new THREE.CanvasTexture(c)); mapa.colorSpace = THREE.SRGBColorSpace; mapa.anisotropy = 8;
+  const k = copias(tl.guardar, new THREE.CircleGeometry(1, 28), tl.basico({ map: mapa, toneMapped: false }), n, padre);
+  const q = { p: new THREE.Vector3(), n: new THREE.Vector3(), d: Infinity }, ver = new THREE.Vector3(), eje = new THREE.Vector3(), lado = new THREE.Vector3(), alto = new THREE.Vector3(), M = new THREE.Matrix4(), giro = new THREE.Quaternion();
+  const gira = () => {
+    ver.copy(app.camera.position).sub(q.p).normalize();
+    const falta = q.d >= r ? 0 : Math.acos(THREE.MathUtils.clamp(q.n.dot(ver), -1, 1)), puede = giroLibre(q.d, r);
+    if (falta > puede) { eje.crossVectors(q.n, ver).normalize(); ver.copy(q.n).applyAxisAngle(eje, puede); }
+    alto.set(0, 1, 0).applyQuaternion(app.camera.quaternion).addScaledVector(ver, -alto.dot(ver));
+    if (alto.lengthSq() < 1e-6) alto.set(1, 0, 0).applyQuaternion(app.camera.quaternion).addScaledVector(ver, -alto.dot(ver));
+    lado.crossVectors(alto.normalize(), ver); return giro.setFromRotationMatrix(M.makeBasis(lado, alto, ver));
+  };
+  return { malla: k.malla, poner(f) { k.poner((i) => { q.d = Infinity; return f(i, q) ? [q.p.x, q.p.y, q.p.z, r] : null; }, 1, gira); } };
 }
 
-/** Lugares repartidos por toda la superficie de un globo (el i de n), un poco por fuera */
-export function lugarGlobo(i, n, fase = 0.6) {
-  const y = 1 - 2 * (i + 0.5) / n, th = 2.39996 * i + fase, s = Math.sqrt(1 - y * y);
-  return new THREE.Vector3(Math.cos(th) * s * 1.13, y * 1.08, Math.sin(th) * s * 1.13);
+/** El lugar i de una lista de lugares sobre el globo, llevado al espacio con el objeto `g`. off: dónde va ahora esa carga, si viene de viaje */
+export function enObjeto(q, g, lugar, off = null) {
+  if (off && off.distanceToSquared(lugar.p) > 1e-6) { const e = lugar.piso === undefined ? enGlobo(off.x, off.y, off.z) : { d: off.y - lugar.piso, n: lugar.n }; q.p.copy(off); q.n.copy(e.n); q.d = Math.max(0, e.d); }
+  else { q.p.copy(lugar.p); q.n.copy(lugar.n); q.d = lugar.piso === undefined ? SOBRE : lugar.p.y - lugar.piso; }
+  q.p.applyMatrix4(g.matrix); q.n.transformDirection(g.matrix); return true;
 }
-/** Lo mismo, pero solo por el lado que se ve de frente y sin que dos fichas se encimen */
-export function lugarFrente(i, n) {
-  const k = Math.sqrt((i + 0.5) / n) * 0.97, th = 2.39996 * i;
-  return new THREE.Vector3(Math.cos(th) * k * 1.13, Math.sin(th) * k * 1.08, Math.sqrt(1 - k * k) * 1.13);
+/** Una carga que viaja hacia su lugar: rodea el globo por fuera, no lo atraviesa */
+export function acercarCarga(off, lugar, k) {
+  off.lerp(lugar.p, k);
+  if (lugar.piso !== undefined) return;
+  const e = enGlobo(off.x, off.y, off.z); if (e.d < SOBRE - 1e-4) off.addScaledVector(e.n, SOBRE - e.d);
 }
+const vectores = (L) => L.map(({ p, n }) => ({ p: new THREE.Vector3(p.x, p.y, p.z), n: new THREE.Vector3(n.x, n.y, n.z) }));
+const mezclar = (L, nMas) => { const { mas, menos } = repartir(L, nMas); return { mas: vectores(mas), menos: vectores(menos) }; };
+/** Los lugares de las cargas de un globo, { mas, menos }: por toda la goma, o solo por el frente (para contarlas) */
+export const lugaresCargas = (nMas, nMenos, giro) => mezclar(lugaresGlobo(nMas + nMenos, giro), nMas);
+export const lugaresDelFrente = (nMas, nMenos) => mezclar(lugaresFrente(nMas + nMenos), nMas);
+/** Un lugar sobre la lana: la ficha va de pie, entera por encima de los puntos */
+export const lugarLana = (x, z, { h }, r) => ({ p: new THREE.Vector3(x, h * 1.08 + r + 0.02, z), n: new THREE.Vector3(0, 1, 0), piso: h * 1.08 });
