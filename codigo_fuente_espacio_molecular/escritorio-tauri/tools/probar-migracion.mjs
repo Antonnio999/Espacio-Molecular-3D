@@ -207,12 +207,25 @@ async function via(nombre, viejo, nuevo) {
   ver(Object.entries(g0.progreso).every(([k, x]) => g2.progreso[k] && g2.progreso[k].v >= x.v && Object.keys(x.h).every((h) => g2.progreso[k].h[h])), 'el avance solo creció: ninguna sección ni logro se perdió');
   const at = await js(`({ ...document.documentElement.dataset })`); ver(at.tema === 'pizarra' && at.lectura === 'comoda' && at.atomos === 'distinguibles', 'la paleta de antes y la lectura cómoda conviven', at);
 
+  /* lo que llegó en la 1.6.0, encima de lo mismo: preguntas propias, barra de la pizarra, tecla de la casa y pasos con minutos */
+  await js(`__em3d.ponerDocente(false)`); await ir('enlace', 'ionico', 700); await sinFoco();
+  await js(`(() => { const p = __em3d.preguntas; p.abrir(null); })()`); await esperar(250);
+  await js(`(() => { const e = document.querySelector('#pgNueva'); e.click(); })()`); await esperar(150);
+  await js(`(() => { const e = document.getElementById('pgQ'); e.value = '¿Qué pasa con el electrón del sodio?'; e.dispatchEvent(new Event('input', { bubbles: true })); })()`); await tocar('#pgListo'); await cerrarTodo();
+  await tecla('y', { pausa: 400 }); const piz = await js(`({ on: !!__em3d.pizarra.activa, menos: !!document.querySelector('[data-p="menos"]') })`);
+  if (piz.menos) await tocar('[data-p="menos"]'); await tecla('Escape'); if (await js(`!!__em3d.pizarra.activa`)) await tecla('y');
+  await js(`(() => { const c = __em3d.claseMia.leer(); __em3d.claseMia.poner({ titulo: c.titulo, paradas: [{ s: ['enlace', 'ionico'], min: 10 }, { s: ['enlace', 'covalente'], min: 15 }] }); })()`); await esperar(200);
+  const g3 = await guardado(); await abrir(nuevo); const g4 = await guardado(), sumadas = distintas(g2, g4).filter((k) => !['ultimo', 'progreso', 'lab'].includes(k)).sort();
+  ver(piz.on && !!g3.preguntas && g3.preguntas.l.length === 1 && Q(g3.preguntas) === Q(g4.preguntas) && sumadas.every((k) => ['ajustes', 'pizarra-barra', 'preguntas', 'preset', 'secuencia'].includes(k)), `lo de la 1.6.0 se guarda aparte y sigue al volver a abrir (${sumadas.join(', ')})`, { piz, sumadas, p: g3.preguntas });
+  ver(Object.keys(g0).every((k) => k in g4) && Q({ ...g4.ajustes, docente: 0 }) === Q({ ...g0.ajustes, docente: 0 }) && Q(g4.cuaderno) === Q(g0.cuaderno) && Q(g4.desafios) === Q(g0.desafios) && Q(g4.hotbar) === Q(g0.hotbar) && g4.accesibilidad.lectura === 'comoda', 'y no falta ninguna clave de antes: ajustes, cuaderno, desafíos, barra rápida y accesibilidad iguales', distintas(g0, g4));
+  const sinAula = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => !['aula', 'app', 'creado'].includes(k)).map(([k, v]) => [k, v])); ver(!distintas(sinAula(g0.preset.preset), sinAula(g4.preset.preset)).length && (g4.preset.preset.aula.paradas || []).length === 2, 'la clase guardada recibe los pasos con minutos y conserva su ficha y sus preguntas', { a: g0.preset.preset, b: g4.preset.preset });
+
   if (nombre === 'web') { // la copia guardada tiene que ser ya la nueva, y una sola
     await js(`navigator.serviceWorker.ready.then(() => new Promise((ok) => setTimeout(ok, 1500)))`);
     const copias = await js(`(async () => { const l = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (/(\\/|\\.html)$/.test(new URL(r.url).pathname)) l.push(k); return l; })()`), sello = /const CACHE = '([^']+)'/.exec(fs.readFileSync(path.join(DESPUES, 'sw.js'), 'utf8'))[1];
     ver(copias.join() === sello, `la copia sin conexión de la versión anterior se reemplazó por la nueva (${copias})`, { copias, sello });
     await cerrarSitio(); await abrir(nuevo);
-    ver(await js(`!!__em3d.interrogar`) && !distintas(g2, await guardado()).length, 'y sin conexión abre la nueva, con todo lo guardado'); await abrirSitio();
+    ver(await js(`!!__em3d.interrogar`) && !distintas(g4, await guardado()).length, 'y sin conexión abre la nueva, con todo lo guardado'); await abrirSitio();
   }
 }
 

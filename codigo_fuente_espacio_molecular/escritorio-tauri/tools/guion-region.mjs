@@ -55,7 +55,7 @@ function utiles(h, medida) {
       const suelta = [...key].length === 1, b = { key, code: suelta ? `Key${key.toUpperCase()}` : key, windowsVirtualKeyCode: TECLA[key] || key.toUpperCase().charCodeAt(0), modifiers: mods }, escribe = suelta || key === 'Enter';
       await c.enviar('Input.dispatchKeyEvent', { type: escribe ? 'keyDown' : 'rawKeyDown', ...b, ...(escribe ? { text: key === 'Enter' ? '\r' : key } : {}) }); await c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', ...b }); await esperar(espera);
     },
-    limpio: async () => { await js(`(() => { ['accesibilidad', 'ajustes', 'curso', 'sonido', 'letreros', 'notas-docente', 'preset', 'preguntas', 'ruta-oa', 'secuencia', 'ultimo'].forEach((k) => localStorage.removeItem('em3d-' + k)); history.replaceState(null, '', location.pathname); if (window.__em3d) __em3d.ajustes.docente = false; })()`); await u.recargar(); },
+    limpio: async () => { await js(`(() => { ['accesibilidad', 'ajustes', 'curso', 'lab', 'sonido', 'letreros', 'notas-docente', 'preset', 'preguntas', 'ruta-oa', 'secuencia', 'ultimo'].forEach((k) => localStorage.removeItem('em3d-' + k)); history.replaceState(null, '', location.pathname); if (window.__em3d) __em3d.ajustes.docente = false; })()`); await u.recargar(); },
     recargar: async () => { await h.abrirPagina(); await esperar(250); },
     sinSolapes: async (que) => { const s = await solapes(); u.bien(!s.length, `${que}, nada encimado${s.length ? `: ${s.join(' · ')}` : ''}`); },
     cabe: async (que) => { const m = await js(JS_CABE); u.bien(!m.length, `${que}: nada cortado ni fuera${m.length ? `: ${m.join(' · ')}` : ''}`); },

@@ -175,7 +175,7 @@ PARTES.teclas = async ({ js, bien, sala, est, tecla, esperar, clic, ve }) => {
 
 /* ---------- lectura cómoda y los 6 temas ---------- */
 PARTES.lectura = async ({ js, bien, sala, recargar, cabe, sinSolapes, clic, captura, medida, ir, abre }) => {
-  for (const l of ['hiper', 'espacio']) {
+  for (const l of ['espacio', 'grande']) {
     await js(`localStorage.setItem('em3d-accesibilidad', JSON.stringify({ v: 1, lectura: ${Q(l)} }))`); await recargar(); await sala(); await cabe(`${l}, la pregunta`); await sinSolapes(`${l}, la pregunta`); await clic('#docPregunta .doc-cual'); await cabe(`${l}, el selector`); await clic('#docPregunta .doc-edita'); await clic('#pgVerR'); await cabe(`${l}, el formulario`); await captura(`lectura-${l}_${medida}`); await clic('#pgCancelar'); await cabe(`${l}, la lista`); await sinSolapes(`${l}, la lista`); await clic('#pregDocente .dlg-x'); await js(`(__em3d.ponerDocente(false), 1)`);
   } void ir; void abre; void bien;
 };
