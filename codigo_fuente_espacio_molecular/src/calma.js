@@ -27,7 +27,8 @@ export function iniciarCalma(app) {
     const raya = !!app.pizarra && app.pizarra.activa, n = raya ? 0 : nivelMovimiento();
     if (n) return n === 1 ? dt * 0.75 : dt;
     // un ensayo que la persona echó a andar sigue hasta que termina o lo pausa; lo que se arrastra, también
-    return performance.now() < hasta || !app.controls.enabled || (!(raya && helado) && document.querySelector('.baccion[data-estado="corriendo"]')) ? dt : 0;
+    // y un péndulo no queda clavado en el aire: la escena que lo pide (`asienta`) sigue hasta que para sola
+    return performance.now() < hasta || !app.controls.enabled || (!(raya && helado) && (document.querySelector('.baccion[data-estado="corriendo"]') || (app.ganchos && app.ganchos.asienta && app.ganchos.asienta()))) ? dt : 0;
   };
   window.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; }, true);
   window.addEventListener('click', (e) => { if ((app.pizarra && app.pizarra.raya && e.target.contains && e.target.contains(lienzo)) || (e.target.closest && e.target.closest('#pizBarra, #pizAjuste'))) return; if (e.target !== lienzo || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) < 6) mueve(); }, true); // girar la vista no cuenta

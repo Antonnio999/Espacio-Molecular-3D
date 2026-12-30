@@ -9,7 +9,7 @@ import { taller } from './taller.js';
 import { mesa } from '../../piezas.js';
 import { crearColgantes, curvaHilo } from '../../pendulo_calc.js';
 import { RB, MESA, PIVOTE, LARGO, POSTE_X, ALTO_POSTE, LANA, LUGAR, BARRAS, LIMITES, FRENO } from '../../globos_datos.js';
-import { VIVO, NUDO, globo, cuerda, lana as crearLana, soporteDePie, papelitos, cargas, lugaresCargas, lugarLana, enObjeto, acercarCarga } from './kit_globos.js';
+import { VIVO, NUDO, globo, cuerda, lana as crearLana, soporteDePie, papelitos, pegarPapel, cargas, lugaresCargas, lugaresLana, enObjeto, acercarCarga } from './kit_globos.js';
 import { sonido } from '../../sonido.js';
 
 const N = 8; // electrones (y protones) de cada objeto neutro
@@ -38,27 +38,25 @@ export function escenaGlobo(app, grupo) {
   const OBJ = [rojo, azul, lana];
   const fisica = crearColgantes({ cuerpos: [rojo, azul], barras: BARRAS, cajas: [lana], g: G, freno: FRENO });
 
-  // las cargas se reparten por toda la superficie (también por detrás), acostadas sobre la goma (cargas_globo_calc.js). Van en el sistema
-  // del objeto (`off`), así se mueven con él en el mismo cuadro, sin atraso. En la lana, de pie en dos filas: una adelante y otra atrás.
-  const RC = 0.19, enFila = (i) => lugarLana(-1.48 + (i % 8) * 0.395 + (i < 8 ? 0 : 0.195), i < 8 ? 0.85 : -0.85, LANA, RC);
-  const filas = Array.from({ length: 2 * N }, (_, i) => enFila(i));
-  OBJ.forEach((o) => { o.lugar = o.tipo === 'lana' ? { mas: filas.filter((_, i) => i % 2), menos: filas.filter((_, i) => i % 2 === 0) } : lugaresCargas(N, N + MAX_EXTRA, o === rojo ? 0.6 : 2.1); });
-  const masP = cargas(tl, app, '+', 3 * N, { r: RC }), menosP = cargas(tl, app, '−', 3 * N, { r: RC });
+  // las cargas se reparten por toda la superficie (también por detrás), pegadas a la goma (cargas_globo_calc.js). Van en el sistema
+  // del objeto (`off`), así se mueven con él en el mismo cuadro, sin atraso. En la lana, en dos filas por el costado que se mira.
+  OBJ.forEach((o) => { o.lugar = o.tipo === 'lana' ? lugaresLana(N, LANA, 0.155) : lugaresCargas(N, N + MAX_EXTRA, o === rojo ? 0.6 : 2.1, 0.195); });
+  const masP = cargas(tl, app, '+', 3 * N), menosP = cargas(tl, app, '−', 3 * N), atras = () => app.camera.position.z < lana.p.z;
   const electrones = [], _w = new THREE.Vector3();
   function nuevoE(dueño, desdeMundo) {
-    const e = { dueño, off: new THREE.Vector3() }; dueño.e.push(e); electrones.push(e);
+    const e = { dueño, off: new THREE.Vector3(), r: 0.195 }; dueño.e.push(e); electrones.push(e);
     if (desdeMundo) e.off.copy(dueño.g.worldToLocal(_w.copy(desdeMundo))); else e.off.copy(slotDe(dueño, dueño.e.length - 1).p);
     return e;
   }
   const slotDe = (o, i) => o.lugar.menos[i];
   const carga = (o) => N - o.e.length;
   function pintarCargas() {
-    OBJ.forEach((o) => o.g.updateMatrixWorld(true));
-    masP.poner((i, q) => { const o = OBJ[Math.floor(i / N)]; return st.cargas && enObjeto(q, o.g, o.lugar.mas[i % N]); });
+    OBJ.forEach((o) => o.g.updateMatrixWorld(true)); const at = atras();
+    masP.poner((i, q) => { const o = OBJ[Math.floor(i / N)]; return st.cargas && enObjeto(q, o.g, o.lugar.mas[i % N], null, at); });
     menosP.poner((i, q) => {
       const e = electrones[i]; if (!e || (!st.cargas && e.dueño)) return false;
-      if (e.dueño) return enObjeto(q, e.dueño.g, slotDe(e.dueño, e.dueño.e.indexOf(e)), e.off);
-      q.p.copy(e.off); return true;
+      if (e.dueño) return enObjeto(q, e.dueño.g, slotDe(e.dueño, e.dueño.e.indexOf(e)), e, at);
+      q.p.copy(e.off); q.n.set(0, 0, 1); q.lado.set(1, 0, 0); q.d = 9; q.r = e.r; q.curva = 0.8; return true; // por el soporte: siempre de frente
     });
   }
 
@@ -68,7 +66,7 @@ export function escenaGlobo(app, grupo) {
     const m = papel.objs[i];
     const p0 = new THREE.Vector3(rnd(-4.3, -1.9), MESA + 0.02, rnd(-1.3, 1.3));
     m.position.copy(p0); m.rotation.y = rnd(0, 3);
-    papeles.push({ m, p0, estado: 'mesa', k: 0, de: null, off: new THREE.Vector3(), desde: new THREE.Vector3(), vy: 0 });
+    papeles.push({ m, p0, estado: 'mesa', k: 0, de: null, lugar: null, giro: new THREE.Quaternion(), desde: new THREE.Vector3(), vy: 0 });
   }
   const etPapel = letrero('Papelitos', 0.38); etPapel.position.set(-3.1, -2.2, 1.6); raiz.add(etPapel);
 
@@ -121,7 +119,7 @@ export function escenaGlobo(app, grupo) {
   const enLana = (p) => Math.hypot(Math.max(Math.abs(p.x - lana.p.x) - LANA.w, 0), Math.max(Math.abs(p.y - lana.p.y) - LANA.h, 0), Math.max(Math.abs(p.z - lana.p.z) - LANA.d, 0));
   const enMetal = (p) => Math.min(...BARRAS.map(({ a, b, r }) => Math.hypot(Math.max(a.x - p.x, p.x - b.x, 0), Math.max(a.y - p.y, p.y - b.y, 0), p.z) - r));
 
-  const _r = new THREE.Vector3(), _n = new THREE.Vector3();
+  const _r = new THREE.Vector3(), _n = new THREE.Vector3(), _g = new THREE.Quaternion();
   function colocar() {
     OBJ.forEach(o => o.g.position.copy(o.p));
     // globo azul: con el hilo tirante, el nudo apunta al clavo; con el hilo flojo se endereza
@@ -156,6 +154,7 @@ export function escenaGlobo(app, grupo) {
     if (lana.e.length <= 1 || globo.e.length >= N + MAX_EXTRA) return false;
     const e = lana.e.pop();
     lana.g.updateMatrixWorld(true); globo.g.updateMatrixWorld(true);
+    if (atras()) e.off.z *= -1;
     globo.g.worldToLocal(lana.g.localToWorld(e.off)); // sigue en el mismo lugar del espacio y de ahí viaja hasta su sitio en el globo
     e.dueño = globo; globo.e.push(e);
     return true;
@@ -200,7 +199,7 @@ export function escenaGlobo(app, grupo) {
       rojo.p.set(-0.2, 1.3, 0); st.pista = 2;
       colocar();
     },
-    corriendo: () => !!st.frota,
+    corriendo: () => !!st.frota, asienta: () => !!st.frota || fisica.vivo(), // con «Todo quieto», lo que se echó a andar termina antes de detenerse
     completar: () => { for (let g = 0; g < 400 && st.frota; g++) escena.actualizar(1 / 60, st.t); },
   });
   const escena = {
@@ -284,7 +283,7 @@ export function escenaGlobo(app, grupo) {
           if (e.off.distanceTo(e.huye) < 0.2) electrones.splice(i, 1);
           continue;
         }
-        acercarCarga(e.off, slotDe(e.dueño, e.dueño.e.indexOf(e)), Math.min(1, dt * 18));
+        acercarCarga(e, slotDe(e.dueño, e.dueño.e.indexOf(e)), Math.min(1, dt * 18));
       }
       pintarCargas();
 
@@ -299,19 +298,21 @@ export function escenaGlobo(app, grupo) {
             const dist = o.tipo === 'lana' ? enLana(p.m.position) : p.m.position.distanceTo(o.p) - RB;
             if (dist < 0.45 + q * 0.24) {
               p.estado = 'vuela'; p.de = o; p.k = 0; p.desde.copy(p.m.position);
-              const dir = p.m.position.clone().sub(o.p).normalize();
-              p.off.copy(o.tipo === 'lana' ? new THREE.Vector3(rnd(-1.2, 1.2), -LANA.h - 0.04, rnd(-0.6, 0.6)) : dir.multiplyScalar(RB * 0.98).add(new THREE.Vector3(rnd(-0.2, 0.2), 0, rnd(-0.2, 0.3))));
+              p.giro.copy(p.m.quaternion);
+              p.lugar = o.tipo === 'lana' ? { p: new THREE.Vector3(rnd(-1.2, 1.2), -LANA.h - 0.04, rnd(-0.6, 0.6)), q: new THREE.Quaternion() }
+                : pegarPapel(o.g, p.m.position.clone().sub(o.p).normalize().multiplyScalar(RB).add(_n.set(rnd(-0.25, 0.25), 0, rnd(-0.25, 0.3))).add(o.p), rnd(0, 3));
               break;
             }
           }
         } else if (p.estado === 'vuela' || p.estado === 'pegado') {
           if (Math.abs(carga(p.de)) < 2) { p.estado = 'cae'; p.vy = 0; return; }
-          const meta = p.de.p.clone().add(p.off);
-          if (p.estado === 'vuela') { p.k = Math.min(1, p.k + dt * 3); p.m.position.lerpVectors(p.desde, meta, suave(p.k)); p.m.rotation.x = p.k * 1.3; if (p.k >= 1) p.estado = 'pegado'; }
-          else p.m.position.copy(meta);
+          // pegado queda acostado sobre la goma y se mueve con ella
+          const meta = _n.copy(p.lugar.p).applyMatrix4(p.de.g.matrixWorld), giro = _g.copy(p.de.g.quaternion).multiply(p.lugar.q);
+          if (p.estado === 'vuela') { p.k = Math.min(1, p.k + dt * 3); p.m.position.lerpVectors(p.desde, raiz.worldToLocal(meta), p.k * p.k); p.m.quaternion.slerpQuaternions(p.giro, giro, suave(p.k)); if (p.k >= 1) p.estado = 'pegado'; }
+          else { p.m.position.copy(raiz.worldToLocal(meta)); p.m.quaternion.copy(giro); }
         } else if (p.estado === 'cae') {
           p.vy -= G * dt; p.m.position.y += p.vy * dt;
-          if (p.m.position.y <= MESA + 0.02) { p.m.position.y = MESA + 0.02; p.estado = 'mesa'; p.de = null; p.m.rotation.x = 0; }
+          if (p.m.position.y <= MESA + 0.02) { p.m.position.y = MESA + 0.02; p.estado = 'mesa'; p.de = null; p.m.rotation.set(0, p.m.rotation.y, 0); }
         }
         if (p.estado === 'cae' || p.estado === 'vuela') app.despertar(300);
       });

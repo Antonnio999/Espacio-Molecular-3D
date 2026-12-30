@@ -8,6 +8,7 @@
 // Los lugares son objetos {x, y, z}: sirven los Vector3 de three.js, que se mueven ahí mismo.
 export const AIRE = 0.004; // lo que se deja entre dos cosas que se tocan
 const TRAMO = 0.15, TIRON = 0.3, PASO = 1 / 120, RAPIDEZ_MANO = 40, RAPIDEZ_EMPUJE = 14, RAPIDEZ_LIBRE = 14, ROCE = 0.03; // empujando a otro globo, la mano va más lento
+const SUAVE = 0.12; // bajo esta rapidez dos globos que se tocan ya no rebotan
 const JUSTO = 1e-9; // error de redondeo de las cuentas
 const EJES = ['x', 'y', 'z'];
 const copia = (a) => ({ x: a.x, y: a.y, z: a.z });
@@ -25,8 +26,9 @@ const enCaja = (k, p) => ({ x: entre(p.x, k.p.x - k.w, k.p.x + k.w), y: entre(p.
 
 /** cuerpos: [{ p, r, v?, cuerda?: { p, L }, plano?, min?, max?, mano? }]. Con `cuerda` cuelga (peso y hilo); sin ella, se queda donde lo
  *  dejan. plano: solo se mueve de lado y de alto. mano: { p, k } es a dónde lo llevan y con qué rapidez lo siguen (null: suelto).
- *  barras: [{ a, b, r }] soportes fijos · cajas: [{ p, w, h, d, mano?, piso? }] medios lados; suelta, cae hasta `piso` */
-export function crearColgantes({ cuerpos, barras = [], cajas = [], g = 9.8, freno = 0.6, hilo = 0.03 }) {
+ *  barras: [{ a, b, r }] soportes fijos · cajas: [{ p, w, h, d, mano?, piso? }] medios lados; suelta, cae hasta `piso`
+ *  rebote: con qué parte de su rapidez se separan dos globos que chocan (0: quedan pegados; la goma, cerca de la mitad) */
+export function crearColgantes({ cuerpos, barras = [], cajas = [], g = 9.8, freno = 0.6, hilo = 0.03, rebote = 0 }) {
   cuerpos.forEach((c) => { c.v = c.v || { x: 0, y: 0, z: 0 }; });
   cajas.forEach((k) => { k.v = k.v || { x: 0, y: 0, z: 0 }; });
   const rango = (c) => (c.mano ? 2 : c.cuerda ? 0 : 1); // cuál cede primero: el que cuelga, después el que está quieto, al final el de la mano
@@ -132,10 +134,25 @@ export function crearColgantes({ cuerpos, barras = [], cajas = [], g = 9.8, fren
       return caben() && cuerpos.every((c, i) => lejos(c.p, antes[i]) < TIRON);
     });
     if (!bien) cuerpos.forEach((c, i) => poner(c.p, antes[i]));
+    const venian = rebote ? cuerpos.map((c) => copia(c.v)) : null; // con qué rapidez venían, antes de tocarse
     cuerpos.forEach((c, i) => {
       for (const e of EJES) c.v[e] = (c.p[e] - antes[i][e]) / h;
       if (c.tope && c.v.y > 0) c.v.y *= 0.6; // arrinconado contra algo fijo pierde el impulso: no sale disparado hacia arriba
     });
+    if (rebote) rebotar(venian);
+  }
+  // dos que chocan se devuelven parte de la rapidez con que se acercaban. El que lleva la mano no cambia la suya
+  function rebotar(venian) {
+    for (let i = 0; i < cuerpos.length; i++) for (let j = i + 1; j < cuerpos.length; j++) {
+      const a = cuerpos[i], b = cuerpos[j], d = deFrente(a.p, b.p), libreA = a.cuerda && !a.mano, libreB = b.cuerda && !b.mano;
+      if (d > a.r + b.r + AIRE * 2 || d < 1e-6 || (!libreA && !libreB)) continue;
+      const x = (a.p.x - b.p.x) / d, y = (a.p.y - b.p.y) / d, va = libreA ? venian[i] : a.v, vb = libreB ? venian[j] : b.v;
+      const venia = (va.x - vb.x) * x + (va.y - vb.y) * y, va2 = (a.v.x - b.v.x) * x + (a.v.y - b.v.y) * y;
+      if (venia > -SUAVE) continue; // apenas se tocan: se quedan juntos, sin temblar
+      const falta = -venia * rebote - va2; if (falta <= 0) continue;
+      const ka = libreA && libreB ? 0.5 : libreA ? 1 : 0;
+      a.v.x += x * falta * ka; a.v.y += y * falta * ka; b.v.x -= x * falta * (1 - ka); b.v.y -= y * falta * (1 - ka);
+    }
   }
   return {
     /** Avanza dt segundos. fuerza(cuerpo, F) escribe en F la fuerza de las cargas · cadaTramo: para las pruebas */

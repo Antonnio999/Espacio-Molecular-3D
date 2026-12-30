@@ -142,6 +142,8 @@ for (const { id } of TEMAS) {
   }
   // la línea guía es de adorno: basta 3 a 1 con el fondo
   casos++; if (razon(t.guia, t.fondo) < 3) mal(`${id}: línea guía ${t.guia} = ${razon(t.guia, t.fondo).toFixed(2)} : 1`);
+  // las líneas de campo eléctrico son delgadas: se les pide lo mismo que a la letra
+  casos++; if (!t.campo || razon(t.campo, t.fondo) < minimo) mal(`${id}: campo eléctrico ${t.campo} = ${t.campo ? razon(t.campo, t.fondo).toFixed(2) : 0} : 1`);
   // el fondo declarado para los letreros es de verdad uno de los tonos del fondo de la app
   const app = PALETAS.find(([n]) => n === id)[1]['--fondo-app'];
   casos++; if (!app.includes(t.fondo)) mal(`${id}: ${t.fondo} no está en --fondo-app`);

@@ -2,19 +2,21 @@
 // Cada electrón dibujado (−) se ve moverse; los protones (+) no se mueven. Todo sale del tiempo del reproductor.
 import * as THREE from 'three';
 import { h, segmentado, reproductor, boton, ponerTexto, IC } from '../../ui.js';
-import { spriteTexto, alFrente } from '../../graficos.js';
 import { texto } from '../comun.js';
 import { cierre, cajaDe, v3 } from './taller.js';
 import { montar } from './reac_comun.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
 import { vidrio } from './util.js';
+import { cargas } from './kit_globos.js';
 import { BASE, VARILLAS, METODOS, estado, frase, txCarga } from './cargas_calc.js';
 
 const CY = 2.6, RE = 0.95;          // centro y radio de la esfera de arriba
 const BY = -0.3, LARGO = 2.3;       // bisagra y largo de las hojas
+const CENTRO = v3(0, CY, 0);
 const DIR = v3(Math.cos(0.32), Math.sin(0.32), 0); // por dónde llega la varilla
 
-const mas = () => spriteTexto('+', 0.34, { color: '#C8323C', tam: 80, peso: 900, contorno: '#FFFFFF' });
+// las cargas son los mismos botones del globo (kit_globos.js): van pegados al metal, siguen su curva y no se despegan al mirarlo de lado
+const R_ESFERA = 0.14, R_HOJA = 0.118, R_VARILLA = 0.125;
 
 export function escenaElectroscopio(app, grupo) {
   const caja = cajaDe(-4.6, -3.75, 6.4, 5.0);
@@ -45,25 +47,31 @@ export function escenaElectroscopio(app, grupo) {
     return g;
   });
 
-  /* ---------- cargas: protones fijos y electrones que se mueven ---------- */
-  const matE = tl.mat({ color: '#2B6FE0', emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.45 });
-  const electron = (padre) => {
-    const m = tl.bola(0.13, matE, 0, 0, 0, padre);
-    const s = spriteTexto('−', 0.28, { color: '#FFFFFF', tam: 80, peso: 900, contorno: 'rgba(20,40,90,0.8)' });
-    s.scale.multiplyScalar(1 / 0.13); m.add(s); alFrente(s); // el signo va siempre sobre la cara que se está viendo
-    return m;
+  /* ---------- cargas: protones fijos y electrones que se mueven ----------
+     Cada lugar: p, en la superficie; n, hacia dónde mira ahí; lado, hacia dónde va el palito del −; curva y r, para que el botón calce. */
+  // en la esfera, cuatro filas por la cara que da al curso, cada + con un − al lado (grados hacia el costado y hacia arriba)
+  const enEsfera = ([lon, lat]) => {
+    const a = lon * Math.PI / 180, b = lat * Math.PI / 180, n = v3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b));
+    return { p: n.clone().multiplyScalar(RE).add(v3(0, CY, 0)), n, lado: v3(Math.cos(a), 0, -Math.sin(a)), curva: 1 / RE, r: R_ESFERA };
   };
-  // entero por fuera de la esfera, también en la orilla: se aleja en la dirección en que mira la superficie
-  const enEsfera = (x, y) => v3(x, y, Math.sqrt(Math.max(0.05, RE * RE - x * x - y * y))).setLength(RE + 0.15).add(v3(0, CY, 0));
-  const pares = [0.5, 0.17, -0.17, -0.5].flatMap((y) => [[-0.5, y], [0.12, y]]); // 8 protones con su electrón al lado
-  const sueltos = [[-0.72, 0.17], [0.7, 0.17], [-0.72, -0.17], [0.7, -0.17], [-0.22, 0.74], [0.22, 0.74], [-0.22, -0.74], [0.22, -0.74]];
-  pares.forEach(([x, y]) => { const s = mas(); s.position.copy(enEsfera(x, y)); tl.raiz.add(s); });
-  const lugaresEsfera = [...pares.map(([x, y]) => enEsfera(x + 0.24, y)), ...sueltos.map(([x, y]) => enEsfera(x, y))];
-  // en cada hoja: 4 pares a lo largo y hasta 4 electrones más
-  const enHoja = (i, col) => v3(col, -0.55 - i * 0.46, 0.2);
-  hojas.forEach((g) => { for (let i = 0; i < 4; i++) { const s = mas(); s.position.copy(enHoja(i, -0.24)); g.add(s); } });
-  const lugarHoja = (lado, n) => (n < 4 ? enHoja(n, 0.02) : enHoja(n - 4, 0.28)).clone();
-  const elec = Array.from({ length: BASE * 4 }, () => electron(tl.raiz));
+  const FILAS = [
+    [50, { mas: [-32, 32], menos: [0, 64], extra: [-64] }], [17, { mas: [-48, 24], menos: [-24, 48], extra: [0, 72, -72] }],
+    [-16, { mas: [-24, 48], menos: [24, -48], extra: [0, 72, -72] }], [-48, { mas: [-32, 32], menos: [0, -64], extra: [64] }],
+  ], fila = (k) => FILAS.flatMap(([lat, f]) => f[k].map((lon) => enEsfera([lon, lat])));
+  const masEsfera = fila('mas'), lugaresEsfera = [...fila('menos'), ...fila('extra')];
+  // en cada hoja: 4 pares a lo largo y hasta 4 electrones más. La hoja es plana: el botón se apoya con su orilla a ras del metal
+  const enHoja = (i, col) => ({ p: v3(col, -0.55 - i * 0.46, 0.053), n: v3(0, 0, 1), lado: v3(1, 0, 0), curva: 1, r: R_HOJA });
+  const masHoja = Array.from({ length: 4 }, (_, i) => enHoja(i, -0.27)), menosHoja = Array.from({ length: 8 }, (_, i) => enHoja(i % 4, i < 4 ? 0 : 0.27));
+  const elec = Array.from({ length: BASE * 4 }, () => ({ p: v3(), r: R_ESFERA, d: 9, visible: false, meta: null }));
+  const porAtras = () => app.camera.position.z < 0; // las hojas y la varilla llevan sus cargas por la cara que se mira
+  /** Deja en `q` un lugar del cuerpo `g` (o de la escena); los de cara plana se pasan al otro lado si se mira por atrás */
+  const _a = v3();
+  function copiar(q, l, g, atras) {
+    q.p.copy(l.p); q.n.copy(l.n); q.lado.copy(l.lado); q.curva = l.curva; q.r = l.r;
+    if (atras) { q.p.z *= -1; q.n.z *= -1; q.lado.negate(); }
+    if (g) { q.p.applyEuler(g.rotation).add(g.position); q.n.applyEuler(g.rotation); q.lado.applyEuler(g.rotation); }
+    return true;
+  }
 
   /* ---------- varilla y dedo ---------- */
   const varillas = {
@@ -74,13 +82,9 @@ export function escenaElectroscopio(app, grupo) {
   const palo = tl.cil(0.3, 3.2, varillas.plastico, 0, 0, 0, varilla);
   palo.quaternion.setFromUnitVectors(v3(0, 1, 0), DIR); palo.position.copy(DIR).multiplyScalar(1.6);
   const punta = tl.bola(0.3, varillas.plastico, 0, 0, 0, varilla);
-  // las cargas de la varilla (un dibujo cada dos electrones)
-  const cargasVarilla = Array.from({ length: 8 }, (_, i) => {
-    const p = DIR.clone().multiplyScalar(0.25 + i * 0.38).add(v3(0, 0, 0.45)); // por fuera de la varilla, que mide 0,3 de radio
-    const neg = electron(varilla); neg.position.copy(p);
-    const pos = mas(); pos.position.copy(p); varilla.add(pos);
-    return { neg, pos };
-  });
+  // las cargas de la varilla (un dibujo cada dos electrones), a lo largo de la goma o el vidrio
+  const enVarilla = Array.from({ length: 8 }, (_, i) => ({ p: DIR.clone().multiplyScalar(0.25 + i * 0.38).add(v3(0, 0, 0.3)), n: v3(0, 0, 1), lado: DIR.clone(), curva: 2, r: R_VARILLA }));
+  const signos = { mas: cargas(tl, app, '+', 16 + enVarilla.length), menos: cargas(tl, app, '−', elec.length + enVarilla.length) };
   const dedo = new THREE.Group(); tl.raiz.add(dedo);
   const piel = tl.mat({ color: '#E9B997', roughness: 0.75 });
   tl.varilla(v3(-RE - 0.12, CY, 0), v3(-3.3, CY - 0.55, 0), 0.24, piel, dedo);
@@ -122,18 +126,18 @@ export function escenaElectroscopio(app, grupo) {
   app.extra.vida = {
     metodo: () => metodo, varilla: () => material, paso: () => (rep.estado().nuevo ? -1 : rep.estado().paso),
     hojas: () => actual.hojas, total: () => actual.n, angulo: () => Math.round(actual.angulo),
-    posVarilla: () => varilla.position.toArray(), pasoRep: () => rep.estado().t,
+    cargas: () => ({ mas: signos.mas.malla, menos: signos.menos.malla, RE, CY }), posVarilla: () => varilla.position.toArray(), pasoRep: () => rep.estado().t,
   };
 
   // cada electrón va hacia su lugar; los que sobran esperan en la varilla o en la tierra
   const vivos = []; // índice de cada electrón dentro del electroscopio
   function poner(dt, e, paso) {
     const nEsfera = BASE + e.esfera, nHojas = BASE + e.hojas, izq = Math.ceil(nHojas / 2);
-    const metas = [];
-    for (let i = 0; i < nEsfera; i++) metas.push({ p: lugaresEsfera[i] });
+    const metas = [], atras = porAtras();
+    for (let i = 0; i < nEsfera; i++) metas.push({ l: lugaresEsfera[i], p: lugaresEsfera[i].p });
     for (let i = 0; i < nHojas; i++) {
-      const lado = i < izq ? 0 : 1, n = lado ? i - izq : i, g = hojas[lado];
-      metas.push({ p: lugarHoja(lado, n).applyEuler(g.rotation).add(g.position), hoja: lado });
+      const lado = i < izq ? 0 : 1, l = menosHoja[lado ? i - izq : i], g = hojas[lado], p = l.p.clone(); if (atras) p.z *= -1;
+      metas.push({ l, g, p: p.applyEuler(g.rotation).add(g.position) });
     }
     // de dónde salen o adónde van los que ganan o pierden
     const afuera = metodo === 'contacto' ? varilla.position.clone().add(v3(0.5, 0.2, 0.4)) : v3(-3.3, -1.5, 0.3);
@@ -141,20 +145,42 @@ export function escenaElectroscopio(app, grupo) {
     elec.forEach((m, i) => {
       const meta = metas[i];
       if (meta) {
-        if (!m.visible) { m.position.copy(vivos.length ? afuera : meta.p); m.visible = true; }
-        m.position.lerp(meta.p, paso < 0 ? 1 : k);
+        if (!m.visible) { m.p.copy(vivos.length ? afuera : meta.p); m.visible = true; }
+        const puesto = m.d < 0.01 && m.meta === meta.l; // el que ya llegó se mueve con su hoja, sin quedarse atrás
+        m.p.lerp(meta.p, paso < 0 || puesto ? 1 : k); m.d = m.p.distanceTo(meta.p); m.meta = meta.l; m.g = meta.g; m.r += (meta.l.r - m.r) * (paso < 0 ? 1 : k);
       } else if (m.visible) {
-        m.position.lerp(afuera, paso < 0 ? 1 : k);
-        if (paso < 0 || m.position.distanceTo(afuera) < 0.25) m.visible = false;
+        m.p.lerp(afuera, paso < 0 ? 1 : k); m.d = 9; m.meta = null;
+        if (paso < 0 || m.p.distanceTo(afuera) < 0.25) m.visible = false;
       }
     });
     vivos.length = metas.length;
   }
-  elec.forEach((m) => { m.visible = false; });
+  function pintarCargas(e) {
+    const atras = porAtras(), enV = Math.round(Math.abs(e.varilla) / 2), neg = e.varilla > 0;
+    signos.mas.poner((i, q) => {
+      if (i < 8) return copiar(q, masEsfera[i]);
+      if (i < 16) return copiar(q, masHoja[i % 4], hojas[i < 12 ? 0 : 1], atras);
+      return !neg && i - 16 < enV && copiar(q, enVarilla[i - 16], varilla, atras);
+    });
+    signos.menos.poner((i, q) => {
+      if (i >= elec.length) return neg && i - elec.length < enV && copiar(q, enVarilla[i - elec.length], varilla, atras);
+      const m = elec[i]; if (!m.visible) return false;
+      if (m.meta) copiar(q, m.meta, m.g, atras && !!m.g); else { q.n.copy(_a.copy(app.camera.position).sub(m.p).normalize()); q.lado.set(1, 0, 0); q.curva = 1; }
+      q.r = m.r;
+      if (m.d > 0.002) {
+        // de viaje, mira a la persona y se acuesta al llegar. Cerca de la esfera va por fuera, acostado sobre ella: no la atraviesa
+        q.d = m.d; _a.copy(m.p).sub(CENTRO); const s = _a.length() - RE;
+        if (s < 0) { m.p.addScaledVector(_a.normalize(), -s); _a.copy(m.p).sub(CENTRO); }
+        if (s < q.d) { q.d = Math.max(0, s); q.n.copy(_a).normalize(); q.lado.set(q.n.z, 0, -q.n.x); if (q.lado.lengthSq() < 1e-4) q.lado.set(1, 0, 0); q.curva = 1 / RE; }
+        q.p.copy(m.p);
+      }
+      return true;
+    });
+  }
 
   /* ---------- arrastrar la varilla por su riel: manda el mismo estado que el reproductor ---------- */
   const H_LEJOS = 0.55 + 1.8;          // hueco con la varilla lejos (cerca = 0)
-  const CENTRO = v3(0, CY, 0), PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const PLANO = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const _p = new THREE.Vector3();
   const invSuave = (y) => { let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m * m * (3 - 2 * m) < y) a = m; else b = m; } return (a + b) / 2; };
   const huecoDe = (pt) => pt.clone().sub(CENTRO).dot(DIR) - (RE + 0.3); // dónde queda un punto del espacio sobre el riel
@@ -199,13 +225,8 @@ export function escenaElectroscopio(app, grupo) {
       if (metodo === 'contacto' && paso === 2) hueco = 0.55 * (1 - Math.min(1, k / 0.22));
       const tip = DIR.clone().multiplyScalar(RE + 0.3 + hueco).add(v3(0, CY, 0));
       varilla.position.copy(tip);
-      const signo = e.varilla > 0 ? 'neg' : 'pos';
-      cargasVarilla.forEach((c, i) => {
-        const hay = i < Math.round(Math.abs(e.varilla) / 2);
-        c.neg.visible = hay && signo === 'neg'; c.pos.visible = hay && signo === 'pos';
-      });
       dedo.visible = e.dedo;
-      poner(dt, e, r.nuevo ? -1 : paso);
+      poner(dt, e, r.nuevo ? -1 : paso); pintarCargas(e);
       escribir(tl, eVarilla, `varilla de ${material === 'plastico' ? 'plástico' : 'vidrio'} (${VARILLAS[material].carga})`);
       eVarilla.position.set(tip.x + 2.2, tip.y - 0.75, 0.5);
       escribir(tl, eEsfera, `esfera: ${txCarga(e.esfera)}`);

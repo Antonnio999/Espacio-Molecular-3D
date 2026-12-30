@@ -1,5 +1,6 @@
 // Cargas + y − sobre superficies curvas (1.6.0): el globo de «Electricidad estática» y los de «Fuerzas eléctricas» mirados de frente, de lado,
-// en 3/4, por detrás, desde arriba y desde abajo. Ninguna ficha se mete en la goma ni cambia la silueta del globo.
+// en 3/4, por detrás, desde arriba y desde abajo. Cada una es un botón curvo pegado a la goma: su orilla
+// queda dentro de ella y su cara, apenas por fuera. No hay separación desde ningún ángulo.
 //
 //   CAR=fuera,temas node tools/probar-clics.mjs --guion=cargas --tamanos=1366x768,844x390 --salida=cargas-lote
 //   A pedido: CAR=capturas · CAR=otras CAR_ESCENAS=cargas-electroscopio
@@ -34,6 +35,7 @@ PARTES.capturas = async (h) => {
   for (const [k, a] of Object.entries(ANGULOS)) { await mirar(await js(`__em3d.extra.globo.centro('rojo')`), a); await captura(`${nom}-globo-${k}`); }
   await ir('experimentos-electrica'); await panel('oculto'); await esperar(500);
   for (const [k, a] of Object.entries(ANGULOS)) { await mirar(await js('__em3d.extra.electrica.centro(0)'), a); await captura(`${nom}-electrica-${k}`); }
+  await mirar(await js('__em3d.extra.electrica.centro(0)'), [90, 4], 2.9); await captura(`${nom}-electrica-perfil-cerca`);
 };
 
 // Las demás escenas con signos sobre superficies curvas, desde tres ángulos
@@ -46,29 +48,54 @@ PARTES.otras = async (h) => {
   }
 };
 
-// la orilla de cada ficha que se ve, en el sistema del globo que tiene más cerca
-const ORILLAS = `(()=>{ const a=__em3d, globos=[], fichas=[]; a.scene.updateMatrixWorld(true);
-  a.scene.traverseVisible((o)=>{ if (!o.isMesh || o.userData.derivado || o.userData.cercana) return; if (o.geometry.type==='LatheGeometry' && !o.isInstancedMesh && o.geometry.boundingBox===null) o.geometry.computeBoundingBox(); if (!o.isInstancedMesh && o.geometry.type==='LatheGeometry' && Math.abs(o.geometry.boundingBox.min.y+1.62)<.01) globos.push(o); if (o.isInstancedMesh && o.geometry.type==='CircleGeometry') fichas.push(o); });
+// cada botón que está puesto sobre un globo, en el sistema de ese globo: 12 puntos de su orilla y 12 de su cara
+const BOTONES = `(()=>{ const a=__em3d, globos=[], fichas=[]; a.scene.updateMatrixWorld(true);
+  a.scene.traverseVisible((o)=>{ if (!o.isMesh || o.userData.derivado || o.userData.cercana) return; const g=o.geometry; if (g.type==='LatheGeometry' && !o.isInstancedMesh && !g.boundingBox) g.computeBoundingBox();
+    if (!o.isInstancedMesh && g.type==='LatheGeometry' && Math.abs(g.boundingBox.min.y+1.62)<.01) globos.push(o); if (o.isInstancedMesh && o.material.emissiveMap) fichas.push(o); });
   const V=()=>a.camera.position.clone(), M=a.camera.matrixWorld.clone(), out=[];
-  for (const f of fichas) for (let i=0;i<f.count;i++) { f.getMatrixAt(i,M); M.premultiply(f.matrixWorld); const c=V().setFromMatrixPosition(M), r=V().setFromMatrixScale(M).x; if (r<.05) continue;
-    let g=null, d=9; for (const b of globos) { const e=c.distanceTo(V().setFromMatrixPosition(b.matrixWorld)); if (e<d) { d=e; g=b; } } if (!g || d>1.75) continue;
-    const l=[]; for (let k=0;k<12;k++) { const p=V().set(Math.cos(k*Math.PI/6),Math.sin(k*Math.PI/6),0).applyMatrix4(M); g.worldToLocal(p); l.push([p.x,p.y,p.z]); } out.push(l); }
+  for (const f of fichas) { const P=f.geometry.attributes.position, L=[]; for (let v=0;v<P.count;v++) { const u=Math.hypot(P.getX(v),P.getY(v)); if (u>.999) L.push([v,1]); else if (u>.8&&u<.9) L.push([v,0]); }
+    for (let i=0;i<f.count;i++) { f.getMatrixAt(i,M); M.premultiply(f.matrixWorld); const c=V().setFromMatrixPosition(M), r=V().setFromMatrixScale(M).x; if (r<.05) continue;
+      let g=null, d=9; for (const b of globos) { const e=c.distanceTo(V().setFromMatrixPosition(b.matrixWorld)); if (e<d) { d=e; g=b; } } if (!g || d>1.75) continue;
+      const orilla=[], cara=[]; L.forEach(([v,o],k)=>{ if (k%2) return; const p=V().fromBufferAttribute(P,v).applyMatrix4(M); g.worldToLocal(p); (o?orilla:cara).push([p.x,p.y,p.z]); }); const q=g.worldToLocal(c.clone()); out.push({ centro:[q.x,q.y,q.z], orilla, cara }); } }
   return { globos: globos.length, out }; })()`;
 PARTES.fuera = async (h) => {
   const { js, ir, esperar, mirar, comprobar, clic, mouseFuera, m } = h;
   for (const [sec, centro, boton, carga] of [['experimentos-globo', `__em3d.extra.globo.centro('rojo')`, 'Frotar el globo rojo', `__em3d.extra.globo.carga('rojo')`], ['experimentos-electrica', '__em3d.extra.electrica.centro(0)', 'Frotar', '__em3d.extra.electrica.carga()']]) {
-    await ir(sec, 900); let n = 0, peor = 9, veces = 0;
-    const medir = async () => { const r = await js(ORILLAS); veces++; for (const l of r.out) { n++; for (const p of l) peor = Math.min(peor, enGlobo(...p).d); } return r; };
+    await ir(sec, 900); let n = 0, veces = 0, separa = -9, hunde = 9, sale = 0, adentro = 9;
+    const puesto = (l) => Math.abs(enGlobo(...l.centro).d) < 0.0008; // más lejos todavía viene por el aire y se está acostando
+    const medir = async () => { const r = await js(BOTONES); veces++; for (const l of r.out) { if (!puesto(l)) { adentro = Math.min(adentro, enGlobo(...l.centro).d); continue; } n++;
+      for (const p of l.orilla) { const d = enGlobo(...p).d; if (d > separa) { separa = d; if (process.env.CAR_VER) h.log(`   ${veces}: centro ${l.centro.map((v) => v.toFixed(3))} a ${enGlobo(...l.centro).d.toFixed(5)} · orilla ${d.toFixed(4)}`); } } for (const p of l.cara) { const d = enGlobo(...p).d; hunde = Math.min(hunde, d); sale = Math.max(sale, d); } } return r; };
     for (const a of Object.values(ANGULOS)) { await mirar(await js(centro), a); await medir(); }
     await js(`__em3d.irModo(${Q(sec.split('-')[0])}, ${Q(sec.split('-')[1])})`); await esperar(700);
     await clic(sec.endsWith('globo') ? '#barra button' : '#barra .btn', boton, { pausa: 60 }); await mouseFuera();
     for (let i = 0; i < 24; i++) { await medir(); await esperar(110); } // mientras se frota, con electrones de viaje
     await esperar(900); const r = await medir(), q = await js(carga);
-    comprobar(r.globos > 0 && n > 200, `${m}: ${sec}: ${n} fichas medidas en ${veces} momentos`);
-    comprobar(peor > -0.004, `${m}: ${sec}: ninguna se mete en la goma, ni al frotar (la más justa, ${peor.toFixed(4)})`);
+    comprobar(r.globos > 0 && n > 200, `${m}: ${sec}: ${n} cargas medidas en ${veces} momentos`);
+    comprobar(separa < 0, `${m}: ${sec}: 0 separación: la orilla de todas queda dentro de la goma (la que menos, a ${(-separa).toFixed(4)})`);
+    comprobar(hunde > 0.004 && sale < 0.04, `${m}: ${sec}: y su cara, por fuera, entre ${hunde.toFixed(4)} y ${sale.toFixed(4)}`);
+    comprobar(adentro > -0.004, `${m}: ${sec}: los electrones que viajan nunca se meten en el globo${adentro < 9 ? ` (el más cercano, a ${adentro.toFixed(3)})` : ''}`);
     comprobar(q < 0, `${m}: ${sec}: al frotar queda con carga ${q}`);
+    // desde cualquier lado se ven cargas: ninguna cara del globo queda vacía
+    const lados = await js(`(()=>{ const c=__em3d.scene.position.clone(); return 1; })()`) && Object.entries(ANGULOS).map(([k, [g, e]]) => { const a = g * Math.PI / 180, b = e * Math.PI / 180, v = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; return [k, r.out.filter((l) => { const nn = enGlobo(...l.centro).n; return Math.abs(nn.x * v[0] + nn.z * v[2]) > 0 && (nn.x * v[0] + nn.y * v[1] + nn.z * v[2]) > 0.35; }).length]; });
+    comprobar(lados.every(([, c]) => c >= 5), `${m}: ${sec}: se ven cargas desde todos lados (${lados.map(([k, c]) => `${k} ${c}`).join(', ')})`);
   }
 };
+
+// El electroscopio: los mismos botones, pegados a la esfera y a las hojas, también mientras las hojas se abren
+const DE_METAL = `(()=>{ const x=__em3d.extra.vida, C=x.cargas(), a=__em3d, M=a.camera.matrixWorld.clone(), V=()=>a.camera.position.clone(); a.scene.updateMatrixWorld(true); const r={ mas:0, menos:0, esfera:0, separa:-9, sale:0, cara:9 };
+  for (const [k,f] of [['mas',C.mas],['menos',C.menos]]) { const P=f.geometry.attributes.position; for (let i=0;i<f.count;i++) { f.getMatrixAt(i,M); M.premultiply(f.matrixWorld); if (V().setFromMatrixScale(M).x<.05) continue; r[k]++;
+    const c=V().setFromMatrixPosition(M).sub(V().set(0,C.CY,0)); if (Math.abs(c.length()-C.RE)>.002) continue; r.esfera++;
+    for (let v=0;v<P.count;v++) { const u=Math.hypot(P.getX(v),P.getY(v)), d=V().fromBufferAttribute(P,v).applyMatrix4(M).sub(V().set(0,C.CY,0)).length()-C.RE; if (u>.999) r.separa=Math.max(r.separa,d); else { r.sale=Math.max(r.sale,d); if (u<.9) r.cara=Math.min(r.cara,d); } } } }
+  return { ...r, angulo:x.angulo(), hojas:x.hojas() }; })()`;
+PARTES.electroscopio = async (h) => {
+  const { js, ir, esperar, captura, comprobar, clic, mouseFuera, panel, m } = h; await ir('cargas-electroscopio', 900); await panel('oculto');
+  for (const [met, corto] of [['Por contacto', 'contacto'], ['Por inducción', 'induccion']]) for (const mat of ['Plástico (−)', 'Vidrio (+)']) {
+    await clic('#barra .segb', met, { pausa: 200 }); await clic('#barra .segb', mat, { pausa: 200 }); if (await js(`[...document.querySelectorAll('.capas-caja')].some((e) => e.getClientRects().length > 0)`)) await clic('.capas-b', '', { pausa: 250 }); await clic('.baccion', 'Hacer el experimento', { pausa: 100 }); await mouseFuera(); let separa = -9, sale = 0, cara = 9, abre = 0, n = 0;
+    for (let i = 0; i < 45; i++) { const r = await js(DE_METAL); separa = Math.max(separa, r.separa); sale = Math.max(sale, r.sale); cara = Math.min(cara, r.cara); abre = Math.max(abre, r.angulo); n += r.esfera; if (i === 22) await captura(`electroscopio-${corto}-${mat[0] === 'P' ? 'plastico' : 'vidrio'}_${m}`); await esperar(200); if (i > 30 && await js(`__em3d.extra.vida.angulo()`) === abre && await js(`!document.querySelector('.baccion[data-estado="corriendo"]')`)) break; }
+    comprobar(n > 200 && separa < 0 && cara > 0.004 && sale < 0.03, `${m}: ${met}, ${mat}: pegadas a la esfera (orilla a ${(-separa).toFixed(4)} bajo el metal; cara entre ${cara.toFixed(4)} y ${sale.toFixed(4)}) y las hojas se abren ${abre}°`);
+  }
+};
+
 PARTES.temas = async (h) => {
   const { js, ir, mirar, captura, comprobar, m } = h, PONER = (t) => `localStorage.setItem('em3d-ajustes', JSON.stringify({ tema: '${t}' }))`;
   for (const t of ['claro', 'noche', 'pizarra', 'papel', 'contraste', 'daltonismo']) {

@@ -1,7 +1,7 @@
 // Física de los globos con carga: hilo, peso y choques. El globo que se lleva con la mano se acerca al que cuelga hasta los topes
 // de arriba y de los lados, a cualquier rapidez, y nunca lo atraviesa ni aparece al otro lado.
 import { crearColgantes, curvaHilo } from '../../src/pendulo_calc.js';
-import { RB, PIVOTE, LARGO, LANA, LUGAR, BARRAS, LIMITES, FRENO, MESA, CLAVO, LARGO_2, FRENO_2, fuerzaCargas } from '../../src/globos_datos.js';
+import { RB, PIVOTE, LARGO, LANA, LUGAR, BARRAS, LIMITES, FRENO, MESA, CLAVO, LARGO_2, FRENO_2, FRENO_QUIETO, REBOTE, fuerzaCargas } from '../../src/globos_datos.js';
 let ok = 0, mal = 0;
 const comprobar = (v, t) => { if (v) ok++; else { mal++; console.log('MAL ' + t); } };
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), c3 = (p) => ({ ...p });
@@ -100,10 +100,43 @@ for (let n = 0; n < 24; n++) {
 // 6. dos globos del mismo clavo: neutros se tocan; con carga igual se separan y quedan quietos y parejos
 for (const q of [0, -3, -6]) {
   const cu = [-1, 1].map((s) => ({ p: { x: CLAVO.x + s * Math.sin(0.3) * LARGO_2, y: CLAVO.y - Math.cos(0.3) * LARGO_2, z: 0 }, r: RB, plano: true, cuerda: { p: CLAVO, L: LARGO_2 }, max: { x: 9, y: CLAVO.y, z: 0 } }));
-  const m = crearColgantes({ cuerpos: cu, freno: FRENO_2 }), f = (c, F) => { const o = cu.find((x) => x !== c), d = D(c.p, o.p), w = fuerzaCargas(q, q, d); F.x = (c.p.x - o.p.x) / d * w; F.y = (c.p.y - o.p.y) / d * w; };
-  let menor = Infinity; for (let i = 0; i < 900; i++) { m.avanzar(FPS, { fuerza: q ? f : null }); menor = Math.min(menor, D(cu[0].p, cu[1].p)); }
+  const m = crearColgantes({ cuerpos: cu, freno: FRENO_2, rebote: REBOTE }), f = (c, F) => { const o = cu.find((x) => x !== c), d = D(c.p, o.p), w = fuerzaCargas(q, q, d); F.x = (c.p.x - o.p.x) / d * w; F.y = (c.p.y - o.p.y) / d * w; };
+  let menor = Infinity; for (let i = 0; i < 2100; i++) { m.avanzar(FPS, { fuerza: q ? f : null }); menor = Math.min(menor, D(cu[0].p, cu[1].p)); }
   const d = D(cu[0].p, cu[1].p), ang = Math.asin(cu[1].p.x / LARGO_2);
   comprobar(menor >= 2 * RB && !m.vivo() && Math.abs(cu[0].p.x + cu[1].p.x) < 0.02, `dos globos con carga ${q}: quietos y parejos (${d.toFixed(2)})`);
   comprobar(q ? d > 2 * RB + 0.5 && Math.abs(9.8 * Math.tan(ang) - Math.abs(fuerzaCargas(q, q, d))) < 0.3 : d < 2 * RB + 0.02, `con carga ${q} quedan donde el peso y la fuerza se igualan`);
+}
+// 7. al cargarse se balancean varias veces, cada vez menos y sin tirones, hasta quedar quietos; no se clavan en el aire
+const par = (lado) => [-1, 1].map((s) => ({ p: { x: CLAVO.x + s * lado, y: CLAVO.y - Math.sqrt(LARGO_2 ** 2 - lado ** 2), z: 0 }, r: RB, plano: true, cuerda: { p: CLAVO, L: LARGO_2 }, max: { x: 9, y: CLAVO.y, z: 0 } }));
+const empujan = (cu, q) => (c, F) => { const o = cu.find((x) => x !== c), d = D(c.p, o.p), w = fuerzaCargas(q, q, d); F.x = (c.p.x - o.p.x) / d * w; F.y = (c.p.y - o.p.y) / d * w; };
+for (const [freno, nombre, minimo, maximo, segundos] of [[FRENO_2, 'movimiento normal', 3, 40, 40], [FRENO_QUIETO, 'con «Todo quieto»', 0, 2, 12]]) {
+  const cu = par(1.23), m = crearColgantes({ cuerpos: cu, freno, rebote: REBOTE }); let q = 0, v0 = null, tiron = 0, sube = 0, ultimo = cu[1].p.x, para = 0; const topes = [];
+  for (let i = 0; i < segundos * 60; i++) {
+    q += (-6 - q) * (1 - Math.exp(-FPS * 4)); m.avanzar(FPS, { fuerza: empujan(cu, q) }); const c = cu[1], v = { ...c.v };
+    if (v0) tiron = Math.max(tiron, D(v, v0)); v0 = v; if (Math.hypot(v.x, v.y) > 0.02) para = i * FPS;
+    const s = Math.sign(c.p.x - ultimo); if (s && sube && s !== sube && Math.abs(c.p.x - ultimo) > 1e-5) topes.push(ultimo); if (s) sube = s; ultimo = c.p.x;
+  }
+  const fin = cu[1].p.x, lejosDe = topes.map((x) => Math.abs(x - fin)).filter((x) => x > 0.03);
+  comprobar(lejosDe.length >= minimo && lejosDe.length <= maximo, `${nombre}: ${lejosDe.length} vaivenes que se notan`);
+  comprobar(lejosDe.every((x, i) => !i || x < lejosDe[i - 1]), `${nombre}: cada uno más corto (${lejosDe.slice(0, 5).map((x) => x.toFixed(2)).join(' · ')})`);
+  comprobar(tiron < 0.45, `${nombre}: 0 tirones: de un cuadro a otro la rapidez cambia a lo más ${tiron.toFixed(3)}`);
+  comprobar(!m.vivo() && para < segundos - 1, `${nombre}: queda quieto a los ${para.toFixed(1)} s, donde el peso y la fuerza se igualan (${(2 * fin).toFixed(2)})`);
+}
+// 8. al descargarlos caen, chocan y rebotan cada vez menos: ni se atraviesan ni quedan pegados de golpe
+{
+  const cu = par(2.95), m = crearColgantes({ cuerpos: cu, freno: FRENO_2, rebote: REBOTE }); let menor = 9, junto = false, golpes = 0, antes = 0; const saltos = []; let alto = 0;
+  for (let i = 0; i < 40 * 60; i++) { m.avanzar(FPS); const d = D(cu[0].p, cu[1].p); menor = Math.min(menor, d); const toca = d < 2 * RB + 0.03, v = cu[1].v.x; if (toca && !junto && antes < -0.12) { golpes++; if (golpes > 1) saltos.push(alto); alto = 0; } alto = Math.max(alto, d - 2 * RB); junto = toca; antes = v; }
+  comprobar(menor >= 2 * RB, `al chocar no se atraviesan (${menor.toFixed(4)})`); comprobar(golpes >= 3, `rebotan ${golpes} veces`);
+  comprobar(saltos.every((s, i) => !i || s < saltos[i - 1]) && saltos[0] > 0.1 && saltos[0] < 2, `cada rebote es más corto (${saltos.slice(0, 5).map((s) => s.toFixed(2)).join(' · ')})`);
+  comprobar(!m.vivo() && D(cu[0].p, cu[1].p) < 2 * RB + 0.02, 'y terminan juntos y quietos');
+  const pega = par(2.95), n = crearColgantes({ cuerpos: pega, freno: FRENO_2 }); let salta = 0, toco = false; for (let i = 0; i < 6 * 60; i++) { n.avanzar(FPS); const d = D(pega[0].p, pega[1].p); if (d < 2 * RB + 0.01) toco = true; if (toco) salta = Math.max(salta, d - 2 * RB); }
+  comprobar(salta < 0.05, 'sin `rebote` todo sigue como antes: Electricidad estática no cambia');
+}
+// 9. empujado con la mano contra el otro y soltado: el otro se aparta sin tocarse a la fuerza y los dos vuelven a su lugar
+{
+  const cu = par(2.95), m = crearColgantes({ cuerpos: cu, freno: FRENO_2, rebote: REBOTE }), f = empujan(cu, -6); let menor = 9;
+  cu[0].mano = { p: { x: 0.6, y: 0, z: 0 }, k: 20 }; for (let i = 0; i < 180; i++) { m.avanzar(FPS, { fuerza: f }); menor = Math.min(menor, D(cu[0].p, cu[1].p)); } const x1 = cu[1].p.x;
+  cu[0].mano = null; for (let i = 0; i < 40 * 60; i++) m.avanzar(FPS, { fuerza: f });
+  comprobar(menor >= 2 * RB && x1 > 3.2, `el que cuelga se aparta (${x1.toFixed(2)})`); comprobar(!m.vivo() && Math.abs(cu[0].p.x + cu[1].p.x) < 0.03, `y al soltarlo los dos vuelven a quedar parejos (${cu[0].p.x.toFixed(2)} y ${cu[1].p.x.toFixed(2)})`);
 }
 console.log(`bien ${ok} de ${ok + mal}`); if (mal) process.exit(1); console.log('Todo bien');

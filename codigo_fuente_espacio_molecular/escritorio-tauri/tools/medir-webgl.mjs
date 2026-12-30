@@ -47,6 +47,9 @@ const ESCENAS = [
   ['democrito-mod', 'modelos', 'democrito', 0, 'Modelo'], ['tipos', 'cotidianas', 'tipos', 0], ['clasificar', 'nomenclatura', 'clasificar', 0], ['calor', 'experimentos', 'calor', 0],
   // cargas dibujadas sobre superficies curvas (1.6.0)
   ['globo', 'experimentos', 'globo', 0], ['electroscopio', 'cargas', 'electroscopio', 0], ['electrica', 'experimentos', 'electrica', 0],
+  // con «Ver campo eléctrico» encendido: un globo con la lana, y dos globos (el que más líneas dibuja)
+  ...[['campo-frotar', 'Frotar', 'Frotar'], ['campo-globos', 'Dos globos', 'Frotar los dos globos']].map(([n, modo, frota]) => [n, 'experimentos', 'electrica', 0,
+    `=const toca=(s,t)=>[...document.querySelectorAll(s)].find((x)=>x.textContent.trim()===t).click(); toca('.segb','${modo}'); __paso(3); toca('.btn','${frota}'); __em3d.ganchos.completar(); toca('.interr','Ver campo eléctrico');`]),
 ].filter(([n]) => !SOLO.length || SOLO.includes(n));
 
 // Los números solo sirven con el PC libre: si otro programa usa la tarjeta de video, no se mide (--forzar para saltarlo).

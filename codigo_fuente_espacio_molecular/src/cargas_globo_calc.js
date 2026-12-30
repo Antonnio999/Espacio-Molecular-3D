@@ -1,26 +1,35 @@
 // La forma del globo y el lugar de cada carga sobre ella. Sin Three: lo usan el dibujo (kit_globos.js) y su prueba de Node.
-// Cada ficha + o − va acostada sobre la goma, como una calcomanía: por fuera de la superficie y sin cambiar la silueta desde ningún ángulo.
-export const SOBRE = 0.016; // cuánto queda la ficha por fuera de la goma
-const BOCA = [[0, -1.62], [0.15, -1.62], [0.2, -1.58], [0.19, -1.53], [0.09, -1.46], [0.075, -1.4]];
-const CUERPO = [[0.1, -1.34], [0.3, -1.14], [0.62, -0.93], [0.93, -0.6], [1.1, -0.2], [1.15, 0.15], [1.05, 0.55], [0.8, 0.88], [0.46, 1.1], [0, 1.19]];
-const PASOS = 26, ORO = Math.PI * (3 - Math.sqrt(5));
+//   · Cada carga + o − es un botón curvo, pegado a la goma: su orilla queda hundida en ella y su cara, apenas por fuera, sigue la misma curva.
+//     Por eso no se separa del globo ni queda de canto como una lámina: al mirarlo de lado se ve el relieve, y los demás siguen a la vista.
+//   · Las cargas van repartidas por toda la goma, también por detrás: se ven desde cualquier lado.
 
-// curva suave que pasa por los puntos (la misma cuenta que THREE.SplineCurve)
-function suave(P, t) {
-  const n = P.length, p = (n - 1) * t, i = Math.min(n - 1, Math.floor(p)), w = p - i, w2 = w * w, w3 = w2 * w;
-  const a = P[i === 0 ? i : i - 1], b = P[i], c = P[i > n - 2 ? n - 1 : i + 1], d = P[i > n - 3 ? n - 1 : i + 2];
-  return [0, 1].map((k) => { const v0 = (c[k] - a[k]) / 2, v1 = (d[k] - b[k]) / 2; return (2 * b[k] - 2 * c[k] + v0 + v1) * w3 + (-3 * b[k] + 3 * c[k] - 2 * v0 - v1) * w2 + v0 * w + b[k]; });
-}
-const BORDE = Array.from({ length: PASOS + 1 }, (_, i) => { const [x, y] = suave(CUERPO, i / PASOS); return [Math.max(0, x), y]; }); // de la boca hacia arriba
+/* ---------- la forma ----------
+   Arriba, media elipse. Abajo, una gota que se afina hasta el cuello: parte con la misma curvatura que la de arriba (de ahí sale AFINA), así que
+   no se nota dónde se juntan. El cuello se une con una curva suave, y después vienen el nudo y el labio de la boca. */
+const ANCHO = 1.13, MEDIO = 0.13, ALTO = 1.06, BAJO = 1.47, CUELLO = 0.075, AFINA = BAJO * BAJO / (2 * ALTO * ALTO);
+const NUDO_BOCA = [[0, -1.53], [0.08, -1.575], [0.15, -1.612], [0.172, -1.62], [0.189, -1.611], [0.192, -1.592], [0.178, -1.572], [0.13, -1.532], [0.094, -1.502], [0.079, -1.482],
+  [0.098, -1.47], [0.123, -1.453], [0.135, -1.428], [0.13, -1.402], [0.11, -1.382], [0.087, -1.369]];
+const anchoEn = (y) => {
+  if (y >= MEDIO) return ANCHO * Math.sqrt(Math.max(0, 1 - ((y - MEDIO) / ALTO) ** 2));
+  const s = Math.min(1, (MEDIO - y) / BAJO); return Math.cbrt((ANCHO * (1 - s * s) ** AFINA) ** 3 + CUELLO ** 3);
+};
+const ABAJO = 30, ARRIBA = 24, PASOS = ABAJO + ARRIBA;
+// de la boca hacia arriba, con los puntos más juntos donde más se curva
+const BORDE = Array.from({ length: PASOS + 1 }, (_, i) => {
+  const y = i <= ABAJO ? MEDIO - BAJO * Math.cos(i / ABAJO * Math.PI / 2) : MEDIO + ALTO * Math.sin((i - ABAJO) / ARRIBA * Math.PI / 2);
+  return [i === PASOS ? 0 : anchoEn(y), y];
+});
 /** El borde del globo, de abajo hacia arriba: [distancia al eje, altura] */
-export const perfilGlobo = () => [...BOCA, ...BORDE].map((p) => [...p]);
+export const perfilGlobo = () => [...NUDO_BOCA, ...BORDE].map((p) => [...p]);
+/** Cuánto más oscura es la goma a esa altura: en el cuello y el nudo se estiró menos, así que es más gruesa */
+export const gruesa = (y) => { const k = Math.min(1, Math.max(0, (y + 1.36) / 0.62)); return 0.6 + 0.4 * k * k * (3 - 2 * k); };
 
 // hacia dónde mira la goma en cada punto del borde (promedio de sus dos tramos): [hacia afuera, hacia arriba]
 const uno = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 const TRAMO = BORDE.slice(1).map((b, i) => uno(b[1] - BORDE[i][1], BORDE[i][0] - b[0]));
 const MIRA = BORDE.map((_, i) => (i === PASOS ? [0, 1] : i === 0 ? TRAMO[0] : uno(TRAMO[i - 1][0] + TRAMO[i][0], TRAMO[i - 1][1] + TRAMO[i][1])));
 
-/** Dónde está un punto respecto de la goma: d, a qué distancia (negativa si está adentro); n: hacia dónde mira la goma ahí cerca */
+/** Dónde está un punto respecto de la goma: d, a qué distancia (negativa si está adentro); n: hacia dónde mira la goma ahí cerca; j: el punto del borde más cercano */
 export function enGlobo(x, y, z) {
   const r = Math.hypot(x, z); let mejor = Infinity, s = 0, k = 0;
   for (let i = 0; i < PASOS; i++) {
@@ -29,37 +38,36 @@ export function enGlobo(x, y, z) {
   }
   const [ax, ay] = BORDE[s], [bx, by] = BORDE[s + 1], [u, v] = uno(MIRA[s][0] * (1 - k) + MIRA[s + 1][0] * k, MIRA[s][1] * (1 - k) + MIRA[s + 1][1] * k);
   const fuera = (r - ax - (bx - ax) * k) * u + (y - ay - (by - ay) * k) * v, c = r > 1e-6 ? x / r : 1, e = r > 1e-6 ? z / r : 0;
-  return { d: fuera < 0 ? -mejor : mejor, n: { x: u * c, y: v, z: u * e } };
+  return { d: fuera < 0 ? -mejor : mejor, n: { x: u * c, y: v, z: u * e }, j: k < 0.5 ? s : s + 1 };
 }
-const sobre = (r, y, giro) => { const q = enGlobo(r * Math.cos(giro), y, r * Math.sin(giro)), k = SOBRE - q.d; return { p: { x: r * Math.cos(giro) + q.n.x * k, y: y + q.n.y * k, z: r * Math.sin(giro) + q.n.z * k }, n: q.n }; };
 
+/* ---------- los botones ----------
+   Un solo molde de radio 1: su cara cae con la curva de una esfera (−u²/2) más un relieve que se redondea hacia la orilla y termina bajo la goma.
+   Al ponerlo se escala: r a lo ancho y r²·curva a lo alto. Así cada uno toma la curvatura del lugar donde está. */
+export const RELIEVE = [[0, 0.62], [0.5, 0.62], [0.86, 0.6], [0.95, 0.4], [1, -0.42]]; // [distancia al centro, alto sobre la goma]
+export const moldeBoton = () => RELIEVE.map(([u, h]) => [u, h - u * u / 2]);
+/** Cuánto se escala el molde a lo alto */
+export const altoBoton = (r, curva) => r * r * curva;
+// curvatura media de la goma en el tramo j del borde: el promedio de lo que se dobla hacia arriba y de lo que se dobla alrededor
+export function curvaEn(j) {
+  const a = Math.max(1, j - 1), b = Math.min(PASOS - 1, j + 1), giro = Math.acos(Math.min(1, MIRA[a][0] * MIRA[b][0] + MIRA[a][1] * MIRA[b][1]));
+  let largo = 0; for (let i = a; i < b; i++) largo += Math.hypot(BORDE[i + 1][0] - BORDE[i][0], BORDE[i + 1][1] - BORDE[i][1]);
+  return (giro / largo + MIRA[j][0] / Math.max(0.05, BORDE[j][0])) / 2;
+}
+// lado: hacia dónde va el palito del −, siempre acostado (alrededor del globo)
+const sobre = (r, y, giro, j) => {
+  const q = enGlobo(r * Math.cos(giro), y, r * Math.sin(giro)), k = -q.d;
+  return { p: { x: r * Math.cos(giro) + q.n.x * k, y: y + q.n.y * k, z: r * Math.sin(giro) + q.n.z * k }, n: q.n, lado: { x: Math.sin(giro), y: 0, z: -Math.cos(giro) }, curva: curvaEn(j) };
+};
 /** n lugares repartidos por toda la goma, a la misma distancia unos de otros (sin el cuello, que es muy angosto) */
+const ORO = Math.PI * (3 - Math.sqrt(5));
 export function lugaresGlobo(n, giro = 0.6) {
-  const B = BORDE.filter(([, y]) => y > -0.88), area = [0];
+  const desde = BORDE.findIndex(([, y]) => y > -0.86), B = BORDE.slice(desde), area = [0];
   for (let i = 1; i < B.length; i++) area.push(area[i - 1] + (B[i][0] + B[i - 1][0]) / 2 * Math.hypot(B[i][0] - B[i - 1][0], B[i][1] - B[i - 1][1]));
   return Array.from({ length: n }, (_, i) => {
     const a = area[area.length - 1] * (i + 0.5) / n, j = Math.max(1, area.findIndex((v) => v >= a)), k = (a - area[j - 1]) / (area[j] - area[j - 1]);
-    return sobre(B[j - 1][0] + (B[j][0] - B[j - 1][0]) * k, B[j - 1][1] + (B[j][1] - B[j - 1][1]) * k, ORO * i + giro);
+    return sobre(B[j - 1][0] + (B[j][0] - B[j - 1][0]) * k, B[j - 1][1] + (B[j][1] - B[j - 1][1]) * k, ORO * i + giro, desde + (k > 0.5 ? j : j - 1));
   });
-}
-const anchoEn = (y) => { for (let i = 1; i <= PASOS; i++) if (BORDE[i][1] >= y) { const [ax, ay] = BORDE[i - 1], [bx, by] = BORDE[i]; return ax + (bx - ax) * (y - ay) / (by - ay); } return 0; };
-const CY = 0.1, AX = 1.15, AY = 1.02; // el óvalo del frente
-/** n lugares solo por el lado que se ve de frente (+z), para poder contarlos: ninguno tan a la orilla que no se lea, ni dos encimados */
-export function lugaresFrente(n, hasta = 0.88) {
-  const P = Array.from({ length: n }, (_, i) => { const k = Math.sqrt((i + 0.5) / n) * hasta; return [Math.cos(ORO * i) * k * AX, CY + Math.sin(ORO * i) * k * AY]; });
-  const poner = ([x, y]) => { const r = anchoEn(y), c = Math.max(-r * 0.92, Math.min(r * 0.92, x)); return sobre(r, y, Math.atan2(Math.sqrt(r * r - c * c), c)); };
-  // se empujan entre sí hasta quedar parejos, sin salir del óvalo (siempre la misma cuenta: quedan siempre en el mismo lugar)
-  const JUSTO = 0.42;
-  for (let v = 0; v < 90; v++) {
-    const L = P.map(poner);
-    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
-      const a = L[i].p, b = L[j].p, d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); if (d >= JUSTO) continue;
-      const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], l = Math.hypot(dx, dy) || 1, e = (JUSTO - d) * 0.25;
-      P[i][0] += dx / l * e; P[i][1] += dy / l * e; P[j][0] -= dx / l * e; P[j][1] -= dy / l * e;
-    }
-    for (const q of P) { const k = Math.hypot(q[0] / AX, (q[1] - CY) / AY); if (k > hasta) { q[0] *= hasta / k; q[1] = CY + (q[1] - CY) * hasta / k; } }
-  }
-  return P.map(poner);
 }
 
 /** Reparte los lugares entre protones y electrones bien mezclados: cada uno va lo más lejos posible de los de su mismo signo. Así, con pocos
@@ -71,5 +79,6 @@ export function repartir(lugares, nMas, neutro = nMas) {
   return { mas, menos };
 }
 
-/** Cuánto puede girar una ficha de radio r hacia quien mira, a esa distancia de la superficie, sin que su orilla la toque */
-export const giroLibre = (d, r) => (d >= r ? Math.PI : Math.asin(Math.max(0, (d - 0.004) / r)));
+/** Un electrón que viaja de un cuerpo a otro se ve de frente. Al llegar se va acostando: cuánto puede girar un botón de radio r hacia quien mira,
+ *  a esa distancia de la superficie, sin que su orilla se meta en ella */
+export const giroLibre = (d, r) => (d >= r ? Math.PI : Math.asin(Math.max(0, d / r)));

@@ -98,7 +98,7 @@ const OTROS = {
   'fuerzas-polaridad': 'molecula polar, molecula apolar, dipolo, por que el aceite no se mezcla con el agua',
   'fuerzas-puentes': 'por que flota el hielo, hielo flota, puente de hidrogeno, enlaces de hidrogeno, fuerzas intermoleculares',
   'fuerzas-dipolo': 'dipolo, fuerzas intermoleculares, fuerzas de van der waals',
-  'experimentos-electrica': 'frotar un globo, papelitos, atraccion y repulsion, cargas iguales se repelen, ley de coulomb',
+  'experimentos-electrica': 'frotar un globo, papelitos, atraccion y repulsion, cargas iguales se repelen, ley de coulomb, campo electrico, lineas de campo',
   'experimentos-globo': 'globos, estatica, pelo parado, me da la corriente',
   'experimentos-llama': 'color de la llama, fuegos artificiales, mechero, ensayo de llama, luces de colores',
   'experimentos-calor': 'conduccion, cuchara caliente, taza caliente, conductor de calor',

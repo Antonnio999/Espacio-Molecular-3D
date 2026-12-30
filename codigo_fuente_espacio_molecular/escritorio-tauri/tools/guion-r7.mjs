@@ -275,7 +275,7 @@ export async function correr(h) {
     await clic('#barra .segb', 'Papelitos', { pausa: 800 });
     await partir();
     await clic('#barra .btn', 'Frotar y acercar', { pausa: 0 });
-    entre(await desde(`${JS_LETREROS(`t.includes('(carga -6)')`)}.length > 0`), 2.1, 3.1, 'atajo de frotar: el sexto electrón pasa a los');
+    entre(await desde(`${JS_LETREROS(`t.includes('(carga −6)')`)}.length > 0`), 2.1, 3.1, 'atajo de frotar: el sexto electrón pasa a los');
     await esperar(1500); await captura('electrica-papelitos');
   }
 

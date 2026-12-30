@@ -4,7 +4,7 @@ export const MESA = -3;
 
 /* ---------- Electricidad estática: el globo azul cuelga del soporte y el rojo se lleva con la mano ---------- */
 export const PIVOTE = { x: 3, y: 5.3, z: 0 }, LARGO = 4, POSTE_X = 6.6, ALTO_POSTE = 5.6;
-export const LANA = { w: 1.6, h: 0.28, d: 1.0 };
+export const LANA = { w: 1.6, h: 0.4, d: 1.0 };
 export const Z_MAX = 1.4;
 export const LUGAR = { rojo: { x: -1.4, y: 1, z: 0 }, azul: { x: PIVOTE.x, y: PIVOTE.y - LARGO, z: 0 }, lana: { x: -7.2, y: MESA + LANA.h, z: 0 } };
 export const BARRAS = [
@@ -20,7 +20,8 @@ export const LIMITES = {
 export const FRENO = 0.7; // roce con el aire
 
 /* ---------- Fuerzas eléctricas: los globos cuelgan del mismo clavo ---------- */
-export const CLAVO = { x: 0, y: 4.8, z: 0 }, LARGO_2 = 5.2, FRENO_2 = 1.7;
+// Con poco roce se balancean varias veces, cada vez menos, hasta quedar quietos. Con «Todo quieto» el roce es mayor y paran en un vaivén.
+export const CLAVO = { x: 0, y: 4.8, z: 0 }, LARGO_2 = 5.2, FRENO_2 = 0.55, FRENO_QUIETO = 3.4, REBOTE = 0.5;
 export const K_CARGAS = 6.4, F_MAX = 12;
 /** Fuerza entre dos cargas a la distancia d (positiva: se separan) */
 export const fuerzaCargas = (q1, q2, d) => Math.sign(q1 * q2) * Math.min(F_MAX, K_CARGAS * Math.abs(q1 * q2) / (d * d));
