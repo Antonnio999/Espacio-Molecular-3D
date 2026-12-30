@@ -45,6 +45,8 @@ const ESCENAS = [
   ['rutherford', 'modelos', 'rutherford', 0], ['rutherford-mod', 'modelos', 'rutherford', 0, 'Modelo'], ['bohr', 'modelos', 'bohr', 0], ['bohr-mod', 'modelos', 'bohr', 0, 'Modelo'],
   ['cuantico', 'modelos', 'cuantico', 0], ['cuantico-mod', 'modelos', 'cuantico', 0, 'Modelo'], ['democrito', 'modelos', 'democrito', 0], ['democrito-max', 'modelos', 'democrito', 0, '=__em3d.ganchos.cortar(); __em3d.ganchos.completar();'],
   ['democrito-mod', 'modelos', 'democrito', 0, 'Modelo'], ['tipos', 'cotidianas', 'tipos', 0], ['clasificar', 'nomenclatura', 'clasificar', 0], ['calor', 'experimentos', 'calor', 0],
+  // cargas dibujadas sobre superficies curvas (1.6.0)
+  ['globo', 'experimentos', 'globo', 0], ['electroscopio', 'cargas', 'electroscopio', 0], ['electrica', 'experimentos', 'electrica', 0],
 ].filter(([n]) => !SOLO.length || SOLO.includes(n));
 
 // Los números solo sirven con el PC libre: si otro programa usa la tarjeta de video, no se mide (--forzar para saltarlo).
