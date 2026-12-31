@@ -50,6 +50,8 @@ import { iniciarLeerRegion } from './leer_region.js';
 import { nivelMovimiento } from './accesibilidad.js';
 import { iniciarGestos } from './gestos.js';
 import { iniciarAcercar } from './acercar.js';
+import { iniciarToque } from './toque.js';
+import { iniciarAtras } from './atras.js';
 import { minimoDe, cercaDe } from './acercar_calc.js';
 import { crearNitidez } from './nitidez.js';
 import { ponerAvisoModelo, claveAviso } from './avisos_modelo.js';
@@ -277,6 +279,7 @@ app.prepararDibujo = () => {
   } catch (_) { fin(); }
 };
 
+iniciarToque(app); // antes que nadie: los demás le preguntan si fue un toque
 app.interaccion = new Interaccion(app);
 app.letreros = crearLetreros(app);
 app.nitidez = crearNitidez(app);
@@ -502,7 +505,8 @@ function irModo(id, sub) {
   pintarAvance();
   ponerAvisoModelo(app, claveAviso(def.id, sub)); // «Límites del modelo»: solo en las secciones que tienen aviso
   app.despertar();
-  try { history.replaceState(null, '', '#' + def.id + (sub ? '-' + sub : '')); } catch (_) {}
+  app.direccion = '#' + def.id + (sub ? '-' + sub : '');
+  try { history.replaceState(history.state, '', app.direccion); } catch (_) {}
   if (piso.visible) setTimeout(app.ajustarPiso, 50);
   for (const f of app.alEntrar || []) f();
   llegaSeccion(); // después de todo: lo que se arma al entrar no suena
@@ -779,6 +783,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'escape') {
     e.preventDefault();
     if (cerrarVentanitas()) return;
+    if (app.atomos.abierta()) { app.atomos.abrir(false, true); return; }
     if (app.anuncio.cerrarPreguntas()) return; // la caja «Preguntas» abierta se cierra primero
     if (raiz.classList.contains('sin-ui')) { verInterfaz(true); return; }
     const menuAbierto = $('menu') && !$('menu').hidden;
@@ -826,6 +831,7 @@ app.areaLibre = ({ cartel = true, camara = false } = {}) => {
   if (tit && !tit.hidden && tit.offsetWidth && A.height >= 520) { const r = tit.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(tit);
   for (const el of [$('panel'), $('panelPestana'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) if (el && el.matches('.consigna') && el.offsetWidth) { const r = el.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(el); // la consigna va sola en su franja: la escena queda debajo, al centro
   if (quitaLugar({ abierta: !fichaEl.hidden, quieta: app.ficha.quieta, camara })) pon(fichaEl); else pon(app.panelDer);
+  if (A.width > A.height) pon(app.atomos.el); // de pie va abajo, baja, y la vista no se mueve; acostado va al costado
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const sinCartel = [...tapas], ventana = ventanaDe(A.width, A.height, tapas);
   const hueco = (t) => Object.assign(mayorLibre({ W: A.width, H: A.height, tapas: t, prop: app.libreCfg ? app.libreCfg.prop : 0 }), { ventana, tapas });
@@ -936,7 +942,9 @@ const rehacerEncuadre = (suave = false) => {
   const propia = c.dir !== c.ancha && c.dir !== c.angosta;
   app.encuadrarLibre(c.caja, propia ? c.dir : c.ancha, c.margen, { suave, angosta: propia ? null : c.angosta });
 };
-new ResizeObserver(() => { if (app.libreCfg) rehacerEncuadre(); else ajustar(); }).observe(raiz);
+// En un teléfono el alto cambia solo (la barra de direcciones que se esconde, el teclado): si la persona ya movió la vista, se respeta
+let anchoDeAntes = 0;
+new ResizeObserver(() => { const giro = raiz.clientWidth !== anchoDeAntes; anchoDeAntes = raiz.clientWidth; if (app.libreCfg && (giro || !app.compacto() || encuadreIntacto())) rehacerEncuadre(); else ajustar(); }).observe(raiz);
 // la barra de abajo cambia de alto (preguntas, pestañas plegadas) o la guía de arriba aparece o se va: se recalculan el
 // centro y también la distancia, salvo que la persona haya movido la cámara o que el cambio casi no se note
 // En el celular, abrir la ficha cierra «Leer»: la zona libre cambia, pero la vista se queda donde está hasta que cambie por otra cosa
@@ -1042,6 +1050,12 @@ function inicio() {
   iniciarComoApp();
   iniciarSinInternet(app);
   iniciarHotbar(app);
+  iniciarAtras(app, () => { // lo que esté encima de la escena, de lo más nuevo a lo de abajo
+    if (cerrarVentanitas()) return true;
+    if (hayDialogo()) { cerrarDialogo(); return true; }
+    if (!menu.hidden) { cerrarMenu(); return true; }
+    return app.cerrarHojas();
+  });
   let id = 'inicio', sub = null;
   const ult = leer('ultimo', null);
   if (app.ajustes.directo && ult && MODOS.find(m => m.id === ult.id)) { id = ult.id; sub = ult.sub; }

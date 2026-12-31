@@ -351,6 +351,7 @@ export const IC = {
   arriba: svg('<path d="M6 15l6-6 6 6"/>'),
   capas: svg('<path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12.5 12 17.5l9.5-5"/><path d="M2.5 17 12 22l9.5-5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path class="ic-p" d="M12 7.5h.01"/>'),
   lupa: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>'),
   ficha: svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/>'),
   grafico: svg('<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.5 3 2.5L19 7"/>'),
@@ -734,7 +735,8 @@ export function franja() {
   const el = h('div', { class: 'franja', role: 'status', 'aria-live': 'polite' }, det, fila, extra);
   let clave = '', abierta = false;
   // en el celular acostado la frase va en una línea: si no cabe, «Ver más» la muestra entera
-  const cortada = () => txt.scrollWidth > txt.clientWidth + 2;
+  // (y en el vertical, en dos)
+  const cortada = () => txt.scrollWidth > txt.clientWidth + 2 || txt.scrollHeight > txt.clientHeight + 4;
   const verMas = () => { mas.hidden = !det.innerHTML && !abierta && !cortada(); };
   const abrir = (v) => {
     abierta = v; det.hidden = !v || !det.innerHTML; el.classList.toggle('entera', v);

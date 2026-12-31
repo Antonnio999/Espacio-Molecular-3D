@@ -5,6 +5,8 @@ import { htmlReal } from './tapar_dom.js';
 import { ventanita, cerrarVentanitas, VERTICAL, ACOSTADO, SALA } from './ui.js';
 import { leer, escribir } from './almacen.js';
 import { iniciarAnchoPanel } from './panel_ancho.js';
+import { iniciarHojaAtomos } from './hoja_atomos.js';
+import { alSoltarHoja } from './toque_calc.js';
 
 const $ = (id) => document.getElementById(id);
 const CLAVE_ACOSTADO = 'panel-acostado'; // celular acostado: 'abierto' o 'plegado' (viene de la 1.3.0)
@@ -17,6 +19,7 @@ export function iniciarMarco(app) {
   const bLeer = $('btnVolver'), bHoja = $('btnHoja'), bMas = $('btnMas'), bSec = $('btnSecciones'), bPanel = $('btnPanel'), bPreg = $('preguntasBtn');
   const compacto = () => VERTICAL.matches || ACOSTADO.matches;
   app.compacto = compacto;
+  const atomos = iniciarHojaAtomos(app, pie), [bAtomos, bInfo] = atomos.botones;
 
   /* ---------- dónde va cada botón ---------- */
   const caja = $('masCaja');
@@ -25,7 +28,7 @@ export function iniciarMarco(app) {
   caja.addEventListener('click', (e) => { const b = e.target.closest('.vbtn'); if (b && !b.matches('#btnAcercar, #btnAlejar, #btnPiso, #btnLetreros, #btnSonido')) cerrarVentanitas($('claseCaja')); });
   function repartir() {
     const cel = compacto(), vista = [$('btnCentrar'), $('btnLetreros'), $('btnSonido'), $('btnPresentar')];
-    if (cel) { pie.append(bLeer, bHoja, bPreg); ctl.before(cab); } else { $('btnCasa').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
+    if (cel) { pie.append(bLeer, bAtomos, bInfo, bHoja, bPreg); ctl.before(cab); } else { $('btnCasa').after(bLeer, bHoja, bPreg); panel.prepend(cab); }
     if (VERTICAL.matches) caja.prepend(...vista); else bMas.before(...vista);
     if (cel) caja.prepend($('btnBuscar'), $('btnCalma')); else { $('btnCasa').after($('btnBuscar')); $('btnPiso').before($('btnCalma')); } // en el celular, buscar y «Necesito calma» son lo primero de «Más»
     pie.hidden = !cel;
@@ -40,6 +43,8 @@ export function iniciarMarco(app) {
     bPanel.setAttribute('aria-expanded', String(t === 'completo'));
     bPanel.textContent = t === 'completo' ? 'Leer menos' : 'Leer más';
   }
+  // en el celular, abrir o cerrar una hoja corre la vista, pero nunca pierde el giro ni el acercamiento de la persona
+  const correrVista = () => { if (app.libreCfg && !compacto()) app.reencuadrar(); else app.zonaCambio(); };
   app.panelTamano = tamano;
   app.panelEn = (t) => {
     if (compacto() && t === 'resumen') t = 'completo'; // en el celular «Leer» es una hoja: abierta o cerrada
@@ -47,7 +52,7 @@ export function iniciarMarco(app) {
     if (t !== 'cerrado') { app.dejarLugar('panel', t); ancho.alAbrir(t); }
     poner(t);
     marco.medir();
-    if (app.libreCfg) app.reencuadrar(); else app.zonaCambio();
+    correrVista();
   };
   app.plegarPanel = () => { if (compacto()) app.panelEn('cerrado'); };
   // Un recuadro por lado y, en el celular, uno solo en toda la pantalla: antes de abrir uno se cierran los que estorban
@@ -56,6 +61,7 @@ export function iniciarMarco(app) {
     if (quien !== 'preguntas' && (cel || t === 'completo')) app.anuncio.cerrarPreguntas();
     if (quien !== 'panel') { if (cel) app.panelEn('cerrado'); else if (quien === 'preguntas' && tamano() === 'completo') app.panelEn('resumen'); }
     if (cel && quien !== 'hoja') app.abrirHoja(false);
+    if (cel && quien !== 'atomos') atomos.abrir(false);
     if (quien !== 'ficha' && (cel || quien === 'hoja') && !$('ficha').hidden) app.ficha.ocultar();
   };
   const recordar = () => {
@@ -125,10 +131,31 @@ export function iniciarMarco(app) {
     pintarHoja();
     if (hoja.alCambiar) hoja.alCambiar(si);
     marco.medir();
-    if (app.libreCfg) app.reencuadrar(); else app.zonaCambio();
+    correrVista();
     if (foco) { const b = si ? hoja.el.querySelector('.hoja-x') : bHoja; if (b) b.focus({ preventScroll: true }); }
   };
   bHoja.addEventListener('click', () => app.abrirHoja(!abierta(), { foco: true }));
+
+  /* ---------- volver a la escena con un solo toque (1.7.0) ---------- */
+  // cierra la hoja que esté encima de la escena; dice si había alguna
+  app.cerrarHojas = () => {
+    if (!compacto() || raiz.classList.contains('docente') || raiz.classList.contains('en-portada')) return false;
+    if (atomos.abierta()) { atomos.abrir(false); return true; }
+    if (app.anuncio.cerrarPreguntas()) return true;
+    if (!$('ficha').hidden) { app.ficha.ocultar(); return true; }
+    if (abierta()) { app.abrirHoja(false); return true; }
+    if (tamano() !== 'cerrado') { app.panelEn('cerrado'); recordar(); return true; }
+    return false;
+  };
+  // un toque corto en la escena, donde no hay nada que tocar, cierra la hoja. Girar o acercar la deja abierta
+  let baja = null;
+  const lienzo = app.renderer.domElement;
+  lienzo.addEventListener('pointerdown', (e) => { if (!app.toque.reenvia) baja = [e.clientX, e.clientY]; }, true);
+  window.addEventListener('pointerup', (e) => {
+    const b = baja; baja = null;
+    if (!b || e.target !== lienzo || app.toque.usado || (app.pizarra && app.pizarra.activa)) return;
+    if (e.pointerType === 'touch' ? app.toque.corto() : Math.hypot(e.clientX - b[0], e.clientY - b[1]) < 5) app.cerrarHojas();
+  });
 
   /* ---------- secciones del módulo: se abren desde el título ---------- */
   const secciones = $('secciones');
@@ -166,13 +193,14 @@ export function iniciarMarco(app) {
       const des = rect($('desafio'));
       px('--des-alto', des ? des.bottom - A.top : 0);
       const p = rect(panel), c = rect(cab), preg = rect($('preguntasCaja')), sal = rect($('docSalir')) || rect($('verUI'));
-      const hojas = [hoja && hoja.el, $('ficha'), $('desLista')].map(rect).filter(Boolean);
+      const hojas = [hoja && hoja.el, $('ficha'), $('desLista')].map(rect).filter(Boolean), deAtomos = rect(atomos.el);
+      for (const e of [panel, hoja && hoja.el, $('ficha'), $('preguntasCaja'), atomos.el]) if (e && e.classList.contains('alta') && !rect(e)) e.classList.remove('alta'); // cada hoja vuelve a abrirse baja
       const finIzq = cel ? 0 : (p || c || rect(riel) || { right: A.left }).right - A.left;
       px('--panel-fin', p && !cel ? p.bottom - A.top : 8);
       // la frase y lo que va sobre la barra se centran entre los recuadros que llegan hasta ahí abajo
       const X0 = inferior.getBoundingClientRect().left, bajo = (r) => r && r.bottom > piso - 70 && r.top < piso && r.width < A.width * 0.7, fig = VERTICAL.matches ? null : rect($('btnFigura'));
       px('--fr-izq', Math.max(0, ...[p, preg].filter(bajo).map((r) => r.right - X0)));
-      px('--fr-der', Math.max(0, ...[...hojas, fig].filter(bajo).map((r) => A.right - r.left)));
+      px('--fr-der', Math.max(0, ...[...hojas, deAtomos, fig].filter(bajo).map((r) => A.right - r.left)));
       // arriba al centro: entre el título y la hoja; en el celular, en la fila de arriba si cabe y, si no, debajo
       const alta = hojas.filter((r) => r.top < A.top + 90 && r.left > A.left + A.width * 0.4).map((r) => A.right - r.left);
       const der = Math.max(sal ? A.right - sal.left : 0, ...alta) + 12;
@@ -190,13 +218,13 @@ export function iniciarMarco(app) {
       px('--tb-izq', cel ? (ACOSTADO.matches && p ? p.right - A.left : 0) : suelto ? (rect($('panelPestana')) || rect(riel) || { right: A.left }).right - A.left : finIzq);
       px('--tb-der', Math.max(0, ...hojas.filter((r) => r.left > A.left + A.width * 0.4).map((r) => A.right - r.left)));
       px('--tb-top', Math.max(0, ...ce.map((r) => r.bottom - A.top), suelto ? p.bottom - A.top : 0, cel && c ? c.bottom - A.top : 0, ...[sal, rect($('docTitulo')), rect($('docPregunta'))].map((r) => (r ? r.bottom - A.top : 0))));
-      raiz.classList.toggle('hoja-abierta', !!(p || preg || hojas.length));
+      raiz.classList.toggle('hoja-abierta', !!(p || preg || hojas.length || deAtomos));
       // la ficha del Laboratorio va encima sin mover nada: lo de arriba y la frase siguen en su lugar
       raiz.classList.toggle('ficha-quieta', !!(app.ficha && app.ficha.quieta && rect($('ficha')) && (!cel || (!p && !preg))));
       if (app.alAcomodar) app.alAcomodar(); // el gráfico en vivo vuelve a medir su alto
     },
     // al entrar a una sección o cambiar de pantalla: cada botón en su lugar y el panel del tamaño que corresponde
-    entrada() { repartir(); pintarResumen(); ancho.leer(); poner(deEntrada()); marco.medir(); },
+    entrada() { repartir(); atomos.acomodar(); pintarResumen(); ancho.leer(); poner(deEntrada()); marco.medir(); if (app.alCambiarPantalla) app.alCambiarPantalla(); },
   };
   app.medirMarco = marco.medir;
   app.entradaMarco = marco.entrada;
@@ -204,27 +232,49 @@ export function iniciarMarco(app) {
   const ojoTam = new ResizeObserver(() => { if (!p && !app.anchoEnMarcha) p = requestAnimationFrame(() => { p = 0; marco.medir(); }); });
   for (const e of [panel, cab, inferior, app.centro, ctl, $('desafio'), $('ficha'), $('verUI'), $('preguntasCaja'), $('anuncio')]) ojoTam.observe(e);
   for (const m of [VERTICAL, ACOSTADO, SALA]) m.addEventListener('change', () => { cerrarVentanitas(); app.anuncio.cerrarPreguntas(); marco.entrada(); if (compacto()) app.abrirHoja(false); app.zonaCambio(); });
-  iniciarManijas(raiz);
+  iniciarManijas(app);
+  cuidarTeclado(app);
   pintarPanel();
   repartir();
   return marco;
 }
 
-// Celular vertical: las hojas suben desde abajo y se cierran deslizando su cabecera hacia abajo (hace lo mismo que su ×)
-function iniciarManijas(raiz) {
-  let el = null, y0 = 0, id = null;
+// Celular vertical: las hojas suben desde abajo y parten bajas. Su cabecera se desliza: hacia arriba la hoja crece para leer más;
+// hacia abajo se achica o se cierra (hace lo mismo que su ×). Un toque en la manija también la agranda o la achica
+const HOJAS = '#panel, .panel-der, #graficoVivo, #ficha, #preguntasCaja, #hojaAtomos';
+function iniciarManijas(app) {
+  let el = null, y0 = 0, id = null, d = 0;
+  const alta = (hoja, si) => { app.retenerVista(() => hoja.classList.toggle('alta', si)); };
   const soltar = (e) => {
     if (!el || e.pointerId !== id) return;
-    const hoja = el, d = e.type === 'pointerup' ? e.clientY - y0 : 0;
-    el = null; hoja.style.transform = '';
-    if (d > 60) hoja.querySelector('.hoja-x').click();
+    const hoja = el, bien = e.type === 'pointerup';
+    el = null; hoja.style.transform = ''; hoja.style.transition = '';
+    if (!bien) return;
+    const era = hoja.classList.contains('alta'), crece = hoja.scrollHeight > hoja.clientHeight + 2 || [...hoja.children].some((x) => x.scrollHeight > x.clientHeight + 2 && getComputedStyle(x).overflowY === 'auto');
+    if (Math.abs(d) < 8) { if (era || crece) alta(hoja, !era); return; }
+    const que = alSoltarHoja(d, era);
+    if (que === 'cierra') hoja.querySelector('.hoja-x').click(); else if (que === 'baja') alta(hoja, false); else if (que === 'alta' && crece) alta(hoja, true);
   };
-  raiz.addEventListener('pointerdown', (e) => {
-    const c = VERTICAL.matches && e.target.closest('#panel, .panel-der, #graficoVivo, #ficha, #preguntasCaja');
+  app.raiz.addEventListener('pointerdown', (e) => {
+    const c = VERTICAL.matches && e.isPrimary && e.target.closest(HOJAS);
     if (!c || e.clientY - c.getBoundingClientRect().top > 48 || e.target.closest('button, input, select, a')) return;
-    el = c; y0 = e.clientY; id = e.pointerId;
+    el = c; y0 = e.clientY; id = e.pointerId; d = 0; c.style.transition = 'none';
   });
-  window.addEventListener('pointermove', (e) => { if (el && e.pointerId === id) el.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+  window.addEventListener('pointermove', (e) => { if (el && e.pointerId === id) { d = e.clientY - y0; el.style.transform = `translateY(${Math.max(-6, d)}px)`; } });
   window.addEventListener('pointerup', soltar);
   window.addEventListener('pointercancel', soltar);
+  window.addEventListener('touchmove', (e) => { if (el && e.cancelable) e.preventDefault(); }, { passive: false, capture: true }); // con la cabecera en la mano no se desliza el texto
+}
+
+// El teclado del teléfono tapa la parte de abajo sin avisarle a la página: las hojas suben sobre él, y al cerrarse la página vuelve a su
+// lugar (en el iPhone quedaba corrida hacia arriba)
+function cuidarTeclado(app) {
+  const v = window.visualViewport;
+  if (!v) return;
+  const medir = () => {
+    const tapa = app.compacto() && v.scale < 1.05 ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
+    app.raiz.style.setProperty('--teclado', `${tapa > 90 ? tapa : 0}px`);
+    if (!tapa && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0);
+  };
+  v.addEventListener('resize', medir); v.addEventListener('scroll', medir);
 }

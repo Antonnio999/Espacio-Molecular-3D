@@ -99,14 +99,16 @@ export async function correr(h) {
     await panel('oculto'); await esperar(500); // con la hoja «Leer» abierta, los botones de arriba se guardan
     await js(`(()=>{const m=__em3d.extra.mundoLab; m.limpiar(); __em3d.ficha.ocultar(); m.agregarMolecula('h2o');})()`);
     await esperar(1200);
-    await clic('#arribaCentro button', '¿Qué construí?', { pausa: 900 });
+    await clic('#btnInfo', '', { pausa: 900 }); // en el celular (1.7.0) «¿Qué construí?» es el botón «Info»
     comprobar(await visible('#ficha'), 'laboratorio: se abre la ficha de la molécula');
-    // la ficha es una hoja: con ella abierta queda solo el buscador, y al cerrarla vuelve «Geometría real»
-    comprobar(await js(`(()=>{const e=document.querySelector('.lab-fila input'); if(!e) return false; const r=e.getBoundingClientRect(), a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return r.width>0 && !!a && (a===e || e.contains(a));})()`), 'con la ficha abierta, el buscador se puede tocar');
+    // la ficha y «Átomos» son hojas, de a una: el buscador y «Geometría real» acompañan a «Átomos»
     await sinSolapes('laboratorio con ficha');
     await foto('chico-libre-ficha');
     await clic('#ficha .cerrar', '', { pausa: 700 });
-    comprobar(await js(`(()=>{const e=document.querySelector('.geo-flotante .interr'); if(!e) return false; const r=e.getBoundingClientRect(), a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return r.width>0 && !!a && (a===e || e.contains(a));})()`), 'al cerrar la ficha, «Geometría real» se puede tocar');
+    await clic('#btnAtomos', '', { pausa: 700 });
+    comprobar(await js(`(()=>{const e=document.querySelector('.lab-fila input'); if(!e) return false; const r=e.getBoundingClientRect(), a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return r.width>0 && !!a && (a===e || e.contains(a));})()`), 'con la hoja «Átomos» abierta, el buscador se puede tocar');
+    comprobar(await js(`(()=>{const e=document.querySelector('.geo-flotante .interr'); if(!e) return false; const r=e.getBoundingClientRect(), a=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return r.width>0 && !!a && (a===e || e.contains(a));})()`), 'y «Geometría real» también');
+    await sinSolapes('laboratorio con «Átomos»'); await clic('#hojaAtomos .hoja-x', '', { pausa: 500 });
     // Fase 10A: la pregunta ya no es un cartel que se pliega: vive en el botón «Preguntas». Abierta no pasa del 50 % del alto y no deja cruces
     const caja = () => js(`(()=>{const e=document.querySelector('.preguntas-caja:not([hidden])'); return e ? Math.round(e.getBoundingClientRect().height) : 0;})()`);
     for (const s of ['sustancias-alotropos', 'conservacion-abierto', 'nomenclatura-formacion']) {

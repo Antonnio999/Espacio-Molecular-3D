@@ -25,11 +25,13 @@ export async function correr(h) {
 
   await irA('enlace', 'formacion');
   if (acostado) await panel('abierto');
-  await clic('#panel button, #barra button', 'Vaciar', { pausa: 600 });
+  const BOTON = '#panel button, #barra button, #hojaAtomos button'; // en el celular (1.7.0) están en la hoja «Átomos»
+  if (await js('__em3d.compacto() && !__em3d.atomos.abierta()')) await clic('#btnAtomos', '', { pausa: 400 });
+  await clic(BOTON, 'Vaciar', { pausa: 600 });
   const pos = () => js(`__em3d.camera.position.toArray()`);
   await js(`(()=>{const c=__em3d.camera; c.position.x += 6; c.position.y += 5; })()`); await esperar(500);
   const antes = await pos();
-  await clic('#panel button, #barra button', 'Centrar', { pausa: 1500 });
+  await clic(BOTON, 'Centrar', { pausa: 1500 });
   const luego = await pos();
   comprobar(Math.hypot(...antes.map((v, i) => v - luego[i])) > 1, 'Centrar sin átomos: vuelve a la vista inicial');
   await sinSolapes('Formación');

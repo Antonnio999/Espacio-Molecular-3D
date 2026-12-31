@@ -82,13 +82,13 @@ function geometria(app) {
   // clic o toque sobre una molécula (sin arrastrar): se ve ampliada
   const el = app.renderer.domElement;
   let desde = null;
-  const bajar = (e) => { desde = !app.pizarra.activa && !(app.interrogar && app.interrogar.toma(e)) && (e.button === 0 || e.pointerType !== 'mouse') ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; };
+  const bajar = (e) => { if (app.toque.reenvia) return; desde = !app.pizarra.activa && !(app.interrogar && app.interrogar.toma(e)) && (e.button === 0 || e.pointerType !== 'mouse') ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null; };
   const subir = (e) => {
     const d = desde; desde = null;
-    if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 6) return;
+    if (!d || d.id !== e.pointerId || (e.pointerType === 'touch' ? !app.toque.corto() : Math.hypot(e.clientX - d.x, e.clientY - d.y) >= 6)) return;
     if (est.foco != null || app.interaccion.herr === 'medir') return;
     const i = moleculaBajo(app, e);
-    if (i >= 0) enfocar(app, i);
+    if (i >= 0) { app.toque.usar(); enfocar(app, i); }
   };
   const pasar = (e) => {
     if (e.pointerType !== 'mouse' || e.buttons || est.foco != null || app.interaccion.herr === 'medir') return;

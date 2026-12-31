@@ -44,7 +44,7 @@ PARTES.camara = async (h) => {
   if (cel) await tocarAtomo(await cual(''));
   for (const t of await js(`[...document.querySelectorAll('#ficha summary')].map(s=>s.textContent)`)) { await abrir(t); bien((await vista()) === v0, `desplegar «${t}» no mueve la vista`); }
   await clic('#ficha .cerrar', '', { pausa: 800 }); bien(!(await seVe()) && (await vista()) === v0, 'cerrar la ficha no mueve la vista');
-  await clic('.lab-fila button', '¿Qué construí?', { pausa: 900 }); bien((await seVe()) && (await vista()) === v0, '«¿Qué construí?» tampoco'); await clic('#ficha .cerrar', '', { pausa: 500 });
+  if (cel) await clic('#btnInfo', '', { pausa: 900 }); else await clic('.lab-fila button', '¿Qué construí?', { pausa: 900 }); // en el celular (1.7.0) es el botón «Info» bien((await seVe()) && (await vista()) === v0, '«¿Qué construí?» tampoco'); await clic('#ficha .cerrar', '', { pausa: 500 });
   // con «Leer» abierto: en el celular la ficha lo cierra, y la vista igual se queda
   await panel('abierto'); await esperar(1000); const v1 = await vista(), j = await cual('');
   if (j >= 0 && await tocarAtomo(j)) { bien((await vista()) === v1, 'con «Leer» abierto, tocar un átomo no mueve la vista'); await clic('#ficha .cerrar', '', { pausa: 800 }); bien((await vista()) === v1, 'y al cerrar tampoco'); } else h.log('  (con «Leer» abierto no queda un átomo a la vista)');
@@ -60,16 +60,19 @@ PARTES.camara = async (h) => {
 const FINA = `(()=>{const a=__em3d,c=a.camera,d=a.desfase(); return JSON.stringify([c.position.toArray(),c.quaternion.toArray(),a.controls.target.toArray(),[d.x,d.y],c.view&&c.view.enabled?[c.view.offsetX,c.view.offsetY]:0,c.fov])})()`;
 PARTES.barra = async (h) => {
   const { entrar, bien, js, esperar, cel, c, tocarAtomo, cual, clic } = h, tecla = async (key, code) => { for (const type of ['keyDown', 'keyUp']) await c.enviar('Input.dispatchKeyEvent', { type, key, code, text: type === 'keyDown' ? key : '', windowsVirtualKeyCode: key.toUpperCase().charCodeAt(0) }); };
-  const seVe = () => js(`!document.getElementById('hotbar').hidden`);
+  // en el celular (1.7.0) la barra rápida vive en la hoja «Átomos»: E la abre y la cierra. Acostado va al costado y el modelo se corre: al cerrarla vuelve a su lugar
+  const seVe = () => js(cel ? `!document.getElementById('hojaAtomos').hidden` : `!document.getElementById('hotbar').hidden`), deLado = cel && h.tam[0] > h.tam[1];
+  const lejos = (a, b) => Math.max(...JSON.parse(a).flat().map((v, i) => Math.abs(v - JSON.parse(b).flat()[i])));
   for (const s of cel ? ['libre'] : ['libre', 'enlace-formacion']) {
     if (s === 'libre') await entrar('A("C",-2,0);A("Na",2,0)'); else { await h.ir(s, 1500); }
     await esperar(500); if (!(await seVe())) { await tecla('e', 'KeyE'); await esperar(900); }
+    if (deLado) { await tecla('e', 'KeyE'); await esperar(1200); }
     const v0 = await js(FINA), malos = []; let ve = await seVe(), cambios = 0;
-    for (let i = 0; i < 7; i++) { await tecla('e', 'KeyE'); let peor = ''; for (const ms of [30, 120, 350, 400]) { await esperar(ms); const v = await js(FINA); if (v !== v0) peor = v; } const ya = await seVe(); if (ya !== ve) cambios++; ve = ya; if (peor) malos.push(`${i + 1}.ª: ${peor.slice(0, 120)}`); }
+    for (let i = 0; i < 7; i++) { await tecla('e', 'KeyE'); let peor = ''; for (const ms of deLado ? [1200] : [30, 120, 350, 400]) { await esperar(ms); const v = await js(FINA); if (deLado ? !(await seVe()) && lejos(v, v0) > 0.02 : v !== v0) peor = v; } const ya = await seVe(); if (ya !== ve) cambios++; ve = ya; if (peor) malos.push(`${i + 1}.ª: ${peor.slice(0, 120)}`); }
     bien(cambios === 7, `${s}: E muestra y oculta la barra (${cambios} de 7)`); bien(!malos.length, `${s}: en ninguna de las 7 la cámara cambió, ni en el último decimal${malos.length ? `: ${malos[0]} (antes ${v0.slice(0, 120)})` : ''}`);
     await h.captura(`barra-${ve ? 'visible' : 'oculta'}_${s}_${h.tam.join('x')}`);
     // con la ficha abierta, igual
-    if (s === 'libre' && await tocarAtomo(await cual(''))) { const v1 = await js(FINA); await tecla('e', 'KeyE'); await esperar(700); await tecla('e', 'KeyE'); await esperar(700); bien(await js(FINA) === v1 && v1 === v0, 'con la ficha abierta tampoco'); await clic('#ficha .cerrar', '', { pausa: 500 }); }
+    if (s === 'libre' && await tocarAtomo(await cual(''))) { const v1 = await js(FINA); await tecla('e', 'KeyE'); await esperar(700); await tecla('e', 'KeyE'); await esperar(deLado ? 1300 : 700); const v2 = await js(FINA); bien(deLado ? lejos(v2, v0) < 0.02 : v2 === v1 && v1 === v0, 'con la ficha abierta tampoco'); if (!cel) await clic('#ficha .cerrar', '', { pausa: 500 }); }
     await js(`document.getElementById('btnCentrar').click()`); await esperar(900); if (!(await seVe())) await tecla('e', 'KeyE');
   }
 };

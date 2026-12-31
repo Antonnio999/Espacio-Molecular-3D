@@ -6,6 +6,7 @@ import { paletaElementos, bibliotecaMoleculas, controlesVista, accionesMundo, ag
 import { mostrarFichaLab } from '../ficha_lab.js';
 import { redIonica, redDiamante, redGrafito, redMetal } from '../redes.js';
 import { buscadorArmar, queConstrui } from '../lab_herramientas.js';
+import { ICONOS, NOMBRES } from '../interaccion.js';
 import { vista } from './comun.js';
 import { EL, colorDe, radioCov } from '../quimica.js';
 import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
@@ -97,7 +98,7 @@ let guardado = null;
 let filaCentro = null;
 
 /* ---------- colocar con la barra rápida: vista previa bajo el cursor y clic para soltar ---------- */
-let appL = null, coloc = null, ultimo = null, ultimoEsp = null, alSelL = null;
+let esperaDedo = false, appL = null, coloc = null, ultimo = null, ultimoEsp = null, alSelL = null;
 const rayL = new THREE.Raycaster(), vL = new THREE.Vector2();
 function planoL(e) {
   const r = appL.renderer.domElement.getBoundingClientRect();
@@ -149,13 +150,22 @@ function movL(e) {
   if (p) { coloc.g.position.copy(p); coloc.g.visible = true; } else if (coloc.modo === 'arrastre') coloc.g.visible = false;
 }
 function bajarL(e) {
-  if (!coloc || appL.pizarra.activa || e.button > 0 || !enLienzo(e)) return;
+  esperaDedo = false;
+  if (!coloc || appL.pizarra.activa || appL.toque.reenvia || e.button > 0 || !enLienzo(e)) return;
+  // con el dedo se coloca al levantarlo, y solo si fue un toque: antes de poner el átomo se puede girar o acercar la vista
+  if (e.pointerType === 'touch') { esperaDedo = appL.toque.dedos() === 1; return; }
   const p = planoL(e); if (!p) return;
   e.stopPropagation(); e.preventDefault();
   colocarEn(p);
 }
 // arrastre desde la barra rápida o la tabla: al soltar en el espacio se coloca; en una casilla solo se guarda ahí
 function soltarL(e) {
+  if (esperaDedo && coloc && e.pointerType === 'touch') {
+    esperaDedo = false;
+    const p = appL.toque.corto() && enLienzo(e) ? planoL(e) : null;
+    if (p) { appL.toque.usar(); colocarEn(p); }
+    return;
+  }
   if (!coloc || coloc.modo !== 'arrastre') return;
   const sobre = document.elementFromPoint(e.clientX, e.clientY);
   if (sobre && sobre.closest && sobre.closest('#hotbar')) { terminarColocarLab(); return; }
@@ -233,6 +243,7 @@ export const libre = {
     }
     app.alGuardar = guardarConstruccion; // ⌘S o Ctrl+S
     app.interaccion.activar(mundo, { alSeleccionar: alSel });
+    app.interaccion.cede = () => !!coloc; // con un átomo por colocar, el dedo sobre otro no lo toma
     const irA = app.extra.irA;
     if (irA) { app.extra.irA = null; setTimeout(() => irA(mundo, alSel), 30); }
 
@@ -333,13 +344,19 @@ export const libre = {
     };
     const herramientas = app.interaccion.barraHerramientas(); herramientas.dataset.armado = '';
     app.barra.append(herramientas);
+    // en el celular la escena queda libre: elementos, herramientas y geometría esperan en la hoja «Átomos», y «¿Qué construí?» es «Info»
+    app.atomos.poner({
+      titulo: enDesafio ? 'Átomos y herramientas' : 'Armar moléculas', piezas: [[herramientas, app.barra], [geoCaja, filaCentro]],
+      herramienta: () => (app.interaccion.herr === 'mover' ? null : { nombre: NOMBRES[app.interaccion.herr], html: ICONOS[app.interaccion.herr] }),
+      info: { titulo: '¿Qué construí?', alTocar: () => (document.getElementById('ficha').hidden ? queConstrui(app, mundo) : app.ficha.ocultar()) },
+    });
     ultimoGuardado = JSON.stringify(mundo.serializar()); reloj = 0;
     if (!cargado || vacio) vista(app, new THREE.Vector3(0, 0, 0), 17, new THREE.Vector3(0.15, 0.22, 1));
     else if (!irA) app.encuadrar(mundo.caja(), new THREE.Vector3(0.15, 0.22, 1));
   },
   salir(app) {
-    terminarColocarLab();
-    desactivarHotbar(); app.inmersiva = false; app.ficha.quieta = false;
+    terminarColocarLab(); app.interaccion.cede = null;
+    app.atomos.quitar(); desactivarHotbar(); app.inmersiva = false; app.ficha.quieta = false;
     window.removeEventListener('pointermove', movL, true);
     window.removeEventListener('pointerdown', bajarL, true);
     window.removeEventListener('pointerup', soltarL, true);

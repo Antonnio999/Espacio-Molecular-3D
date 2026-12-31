@@ -113,6 +113,156 @@ PARTE.nitidez = async () => {
   await js(`localStorage.removeItem('em3d-ajustes')`); await nav.abrirPagina();
 };
 
+/* ---------- Bloque 2: hojas bajas y toques ---------- */
+const VERT = () => H > W;
+const camara = () => js(`(()=>{const c=__em3d.camera.position,t=__em3d.controls.target;return [c.x,c.y,c.z,t.x,t.y,t.z].map(v=>+v.toFixed(3))})()`);
+const lejosDe = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+// dónde se ve cada átomo, en puntos de pantalla
+const JS_ATOMOS = `(()=>{const a=__em3d,L=a.renderer.domElement.getBoundingClientRect(),F=a.extra.formacion,l=F&&a.subActual!=='x'&&a.modoId==='enlace'?F.atomos():a.interaccion.mundo?a.interaccion.mundo.atomos:[];return l.map(x=>{const v=x.p.clone().project(a.camera);return {s:x.s,n:x.enl?x.enl.length:0,x:(v.x+1)/2*L.width,y:(1-v.y)/2*L.height}}).filter(p=>document.elementFromPoint(p.x,p.y)===a.renderer.domElement)})()`;
+const atomos = () => js(JS_ATOMOS);
+// con el modelo ya detenido: al cerrar una hoja vuelve a su lugar en medio segundo, y se tocaba donde el átomo estaba antes
+const atomosQuietos = async () => { await quieta(2500, 150); return atomos(); };
+const altoDe = (sel) => js(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(e=>!e.hidden&&e.getClientRects().length);if(!e)return null;const r=e.getBoundingClientRect(),x=e.querySelector('.hoja-x')&&e.querySelector('.hoja-x').getBoundingClientRect();return {pct:Math.round(1000*r.height/innerHeight)/10,area:Math.round(1000*r.width*r.height/innerWidth/innerHeight)/10,top:r.top,bottom:r.bottom,x:r.left+r.width/2,w:r.width,equis:x?[x.width,x.height]:null}})()`);
+const LIBRE = `(()=>{const a=__em3d,D=a.renderer.domElement,Y=[];for(let y=innerHeight*.08;y<innerHeight*.9;y+=9)for(let x=14;x<innerWidth-14;x+=13)if([[0,0],[0,18],[0,-18],[18,0],[-18,0]].every(([i,j])=>{const e=document.elementFromPoint(x+i,y+j);return e===D||!e}))Y.push([x,y]);const P=${JS_ATOMOS};const lejos=p=>Math.min(1e9,...P.map(q=>Math.hypot(q.x-p[0],q.y-p[1])));Y.sort((p,q)=>lejos(q)-lejos(p));return Y[0]||null})()`;
+const punto = () => js(LIBRE); // un lugar vacío de la escena, lo más lejos posible de los átomos
+const metaHoja = 45;
+async function unaHoja(nombre, abrir, sel, { fotoDe = '' } = {}) {
+  await abrir(); await esperar(350);
+  const h = await altoDe(sel);
+  if (!h) { ver(false, `${nombre}: no se abrió`); return; }
+  const mide = VERT() ? h.pct : h.area;
+  if (ETAPA === 'antes') { log(`  ${nombre}: ${h.pct} % del alto, ${h.area} % de la pantalla`); if (fotoDe) await foto(fotoDe); return; }
+  ver(mide <= metaHoja, `${nombre}: ${h.pct} % del alto (${h.area} % de la pantalla)`);
+  ver(h.equis && h.equis[0] >= 44 && h.equis[1] >= 44, `${nombre}: la × mide ${h.equis && h.equis.map(Math.round).join('×')}`);
+  if (fotoDe) await foto(fotoDe);
+  const sol = await js(JS_SOLAPES); ver(!sol.length, `${nombre}: sin solapes${sol.length ? `: ${sol.join(' · ')}` : ''}`);
+  // las tres formas de volver a la escena, sin que se mueva nada de lo que había
+  const antes = [await camara(), await atomos()].map((x) => JSON.stringify(x)), libre = async (como) => ver(!(await altoDe(sel)), `${nombre}: se cierra ${como}`);
+  await apretar(`${sel} .hoja-x`); await libre('con la ×');
+  await abrir(); await esperar(300); const p = await punto(); if (p) { await tocar(...p); await libre('tocando la escena'); } else ver(false, `${nombre}: no queda escena donde tocar`);
+  if (VERT()) { await abrir(); await esperar(300); const q = await altoDe(sel); if (!q) { ver(false, `${nombre}: no volvió a abrirse ${JSON.stringify([await atomos(), await js('[__em3d.toque.corto(),__em3d.toque.dedos(),__em3d.toque.usado,__em3d.viajando]')])}`); return; } await arrastrar([q.x - q.w * 0.2, q.top + 10], [q.x - q.w * 0.2, q.top + 130]); await libre('deslizándola hacia abajo'); }
+  await quieta(2500, 300);
+  const luego = [await camara(), await atomos()].map((x) => JSON.stringify(x));
+  return [antes, luego];
+}
+// lo mismo que mide «hojas», con la interfaz de la 1.6.0: solo para comparar
+PARTE.antes = async () => {
+  await metano(); const m = await js(JS_FRANJA); log(`  metano unido: alto libre ${m.alto} %   área libre ${m.area} %`); await foto('metano-cerrada');
+  const mide = async (n, sel, f) => { await esperar(500); const h = await altoDe(sel); log(h ? `  ${n}: ${h.pct} % del alto` : `  ${n}: no se abrió`); if (f) await foto(f); };
+  await mide('tarjeta fija', '.ficha-enlace'); await js(`document.getElementById('btnVolver').click()`); await mide('Leer', '#panel:not(.oculto)', 'metano-leer');
+  for (const [s, el] of [['libre', 'O'], ['reacciones', 'O']]) { await lista(s); const l = await atomos(), a = l.find((x) => x.s === el && x.n > 0) || l[0]; await tocar(a.x, a.y); await mide(`${s}, tocar un átomo`, '#ficha', `${s}-ficha`); }
+};
+PARTE.hojas = async () => {
+  // Formación de enlaces: el metano de la captura
+  await metano();
+  const m = await js(JS_FRANJA); log(`  metano unido, sin hojas: alto libre ${m.alto} %   área libre ${m.area} %`);
+  await foto('metano-cerrada');
+  if (ETAPA === 'antes') { const f = await altoDe('.ficha-enlace'); if (f) log(`  tarjeta fija: ${f.pct} % del alto`); }
+  const cam0 = await camara(), n0 = (await atomos()).length;
+  if (ETAPA !== 'antes') {
+    await unaHoja('Átomos', () => apretar('#btnAtomos'), '#hojaAtomos', { fotoDe: 'metano-atomos' });
+    await unaHoja('Info', () => apretar('#btnHoja'), '.panel-der:not(.oculto)', { fotoDe: 'metano-info' });
+    await unaHoja('tocar un átomo', async () => { const a = (await atomosQuietos()).find((x) => x.s === 'C'); await tocar(a.x, a.y); }, '.panel-der:not(.oculto)', { fotoDe: 'metano-carbono' });
+  }
+  await unaHoja('Leer', () => apretar('#btnVolver'), '#panel:not(.oculto)', { fotoDe: 'metano-leer' });
+  if (ETAPA !== 'antes') {
+    ver(lejosDe(cam0, await camara()) < 0.05 && (await atomos()).length === n0, 'después de abrir y cerrar todo: los mismos átomos y la misma vista');
+    // la persona giró y acercó la vista: abrir y cerrar cada hoja la deja tal cual
+    const p = await punto(); await arrastrar(p, [p[0] + (p[0] > W / 2 ? -80 : 80), p[1] + 24]); await esperar(1200); await quieta(2500, 400); // el giro termina con un poco de inercia
+    const suya = await camara();
+    for (const [b, sel] of [['#btnAtomos', '#hojaAtomos'], ['#btnHoja', '.panel-der:not(.oculto)'], ['#btnVolver', '#panel:not(.oculto)']]) { await apretar(b); await esperar(300); await apretar(`${sel} .hoja-x`); await esperar(300); }
+    await quieta(2500, 300); ver(lejosDe(suya, await camara()) < 0.05 && lejosDe(cam0, suya) > 0.3, 'con la vista girada por la persona, abrir y cerrar las hojas no la cambia');
+    ver(await js(`__em3d.carrusel.valor==='CH₄' || /CH₄/.test(document.querySelector('.cr-c').textContent)`), 'y sigue puesto el mismo ejemplo');
+    // agrandar para leer más, y achicar
+    if (VERT()) {
+      await apretar('#btnVolver'); await esperar(300); const h1 = await altoDe('#panel');
+      await arrastrar([h1.x - 60, h1.top + 12], [h1.x - 60, h1.top - 90]); const h2 = await altoDe('#panel');
+      ver(h2.pct > h1.pct + 15 && h2.pct < 78, `la hoja crece al subirla: de ${h1.pct} % a ${h2.pct} %`);
+      await foto('metano-leer-alta');
+      await arrastrar([h2.x - 60, h2.top + 12], [h2.x - 60, h2.top + 80]); const h3 = await altoDe('#panel');
+      ver(h3 && Math.abs(h3.pct - h1.pct) < 2, 'y vuelve a su tamaño al bajarla'); await apretar('#panel .hoja-x');
+    }
+    // «Atrás» cierra la hoja y no saca de la sección
+    await apretar('#btnAtomos'); await js('history.back()'); await esperar(500);
+    ver(!(await altoDe('#hojaAtomos')) && (await js(`__em3d.modoId==='enlace' && location.hash==='#enlace-formacion'`)), '«Atrás» cierra la hoja y sigue en la misma sección');
+  }
+  // Laboratorio libre: la ficha de un átomo y «¿Qué construí?»
+  await lista('libre');
+  const toca = async () => { const a = (await atomosQuietos()).find((x) => x.s === 'O' && x.n > 0) || (await atomos())[0]; await tocar(a.x, a.y); };
+  await unaHoja('Laboratorio, tocar un átomo', toca, '#ficha', { fotoDe: 'libre-ficha' });
+  if (ETAPA !== 'antes') { await unaHoja('Laboratorio, Átomos', () => apretar('#btnAtomos'), '#hojaAtomos', { fotoDe: 'libre-atomos' }); await unaHoja('Laboratorio, Info', () => apretar('#btnInfo'), '#ficha'); }
+  await lista('reacciones'); await unaHoja('Reacciones, Leer', () => apretar('#btnVolver'), '#panel:not(.oculto)');
+  await unaHoja('Reacciones, tocar una molécula', async () => { const a = (await atomosQuietos()).find((x) => x.s === 'O'); await tocar(a.x, a.y); }, '#ficha', { fotoDe: 'reacciones-ficha' });
+};
+// abrir y cerrar muchas veces seguidas, con dedos y cerrando de las tres formas: ningún toque se puede perder
+PARTE.insiste = async () => {
+  await metano(); let malas = 0, n = 0;
+  await js(`(()=>{window.__ev=[];for(const t of ['pointerdown','pointerup','pointercancel','click'])window.addEventListener(t,e=>{__ev.push([t,(e.target.id||e.target.className||e.target.tagName).toString().slice(0,24),Math.round(e.clientX),Math.round(e.clientY),Math.round(performance.now())]);if(__ev.length>14)__ev.shift()},true)})()`);
+  for (let i = 0; i < 12; i++) for (const [b, sel] of [['#btnAtomos', '#hojaAtomos'], ['#btnHoja', '.panel-der:not(.oculto)'], ['#btnVolver', '#panel:not(.oculto)']]) {
+    n++; await apretar(b); await esperar(120); const q = await altoDe(sel);
+    if (!q) { malas++; log(`  ${n}: ${b} no abrió · ${JSON.stringify(await js('__ev'))}`); await js('__em3d.cerrarHojas()'); await esperar(300); continue; }
+    if (i % 3 === 0) await apretar(`${sel} .hoja-x`); else if (i % 3 === 1 || !VERT()) { const p = await punto(); await tocar(...p); } else await arrastrar([q.x - q.w * 0.2, q.top + 10], [q.x - q.w * 0.2, q.top + 130]);
+    await esperar(60); if (await altoDe(sel)) { malas++; log(`  ${n}: ${sel} no cerró (forma ${i % 3}) · ${JSON.stringify(await js('__ev'))}`); await js('__em3d.cerrarHojas()'); await esperar(300); }
+  }
+  ver(!malas, `${n} aperturas seguidas: ${malas} toques perdidos`);
+};
+PARTE.insisteAtomos = async () => {
+  for (const [s, el, sel] of [['enlace-formacion', 'C', '.panel-der:not(.oculto)'], ['libre', 'O', '#ficha'], ['reacciones', 'O', '#ficha']]) {
+    if (s === 'enlace-formacion') await metano(); else await lista(s);
+    let malas = 0; const N = 12;
+    for (let i = 0; i < N; i++) {
+      const l = await atomosQuietos(), a = l.find((x) => x.s === el && x.n > 0) || l.find((x) => x.s === el);
+      if (!a) { malas++; log(`  ${i}: no hay un ${el} a la vista`); await js('__em3d.cerrarHojas()'); await esperar(400); continue; }
+      await tocar(a.x, a.y); await esperar(120); const q = await altoDe(sel);
+      if (!q) { malas++; const d = (await atomos()).filter((x) => x.s === el); log(`  ${s} ${i}: tocar ${el} en ${Math.round(a.x)},${Math.round(a.y)} no abrió · ahora en ${d.map((x) => `${Math.round(x.x)},${Math.round(x.y)}`).join(' ')} · ${JSON.stringify(await js('[__em3d.toque.corto(),__em3d.toque.usado,__em3d.viajando]'))}`); await foto(`.falla-${s}-${i}`); await js('__em3d.cerrarHojas()'); await esperar(300); continue; }
+      if (i % 3 === 0) await apretar(`${sel} .hoja-x`); else if (i % 3 === 1 || !VERT()) { const p = await punto(); if (p) await tocar(...p); } else await arrastrar([q.x - q.w * 0.2, q.top + 10], [q.x - q.w * 0.2, q.top + 130]);
+      await esperar(60); if (await altoDe(sel)) { malas++; log(`  ${s} ${i}: no cerró (forma ${i % 3})`); await js('__em3d.cerrarHojas()'); await esperar(300); }
+    }
+    ver(!malas, `${s}: ${N} toques seguidos sobre un átomo, ${malas} perdidos`);
+  }
+};
+PARTE.toques = async () => {
+  const abierta = () => js(`!document.getElementById('ficha').hidden || !!document.querySelector('.panel-der:not(.oculto)')`), cierra = () => js('__em3d.cerrarHojas()');
+  const zoom = () => js('__em3d.camera.position.distanceTo(__em3d.controls.target)');
+  const cual = async (s) => { const l = await atomos(); return l.find((x) => x.s === s && x.n > 0) || l.find((x) => x.s === s); };
+  for (const [sec, s] of [['enlace-formacion', 'C'], ['libre', 'O'], ['reacciones', 'O']]) {
+    if (sec === 'enlace-formacion') await metano(); else await lista(sec);
+    log(`  ${sec}`);
+    const n = (await atomos()).length; let a = await cual(s);
+    const d0 = await zoom(); await pellizcar([a.x, a.y], 26, 90);
+    ver(!(await abierta()), 'un pellizco sobre un átomo no abre su ficha'); ver((await zoom()) < d0 * 0.92, `y sí acerca la vista (${d0.toFixed(1)} → ${(await zoom()).toFixed(1)})`);
+    await js(`document.getElementById('btnCentrar').click()`); await quieta(2500, 400);
+    a = await cual(s); await arrastrar([a.x, a.y], [a.x + 55, a.y - 40]); ver(!(await abierta()), 'arrastrar un átomo no abre su ficha');
+    a = await cual(s); await tocar(a.x, a.y, 900); ver(!(await abierta()), 'dejar el dedo apoyado casi un segundo tampoco');
+    const p = await punto(), c0 = await camara(); await arrastrar(p, [p[0] + (p[0] > W / 2 ? -110 : 110), p[1] + 20]); ver(!(await abierta()) && lejosDe(c0, await camara()) > 0.3, 'arrastrar en el vacío gira la vista y no abre nada');
+    a = await cual(s); const pp = await punto(); await arrastrar([a.x, a.y], [a.x + 50, a.y + 30], 8, 12); void pp;
+    a = await cual(s); await tocar(a.x, a.y); ver(await abierta(), 'un toque corto sí la abre'); await cierra();
+    ver((await atomos()).length <= n && (await js(`(()=>{const F=__em3d.extra.formacion,m=__em3d.interaccion.mundo;return (m?m.atomos:F.atomos()).length})()`)) >= n, 'no se perdió ningún átomo');
+  }
+  // colocar y quitar esperan a que el dedo se levante
+  await metano(); const cuenta = () => js('__em3d.extra.formacion.atomos().length'), c0 = await cuenta();
+  await apretar('#btnAtomos'); await apretar('#hojaAtomos .hb-slot:nth-child(4)'); ver(await altoDe('#hojaAtomos'), 'al elegir un átomo la hoja sigue abierta, para poner varios');
+  let p = await punto(); await arrastrar(p, [p[0] + 70, p[1] + 10]); ver((await cuenta()) === c0, 'con un átomo elegido, girar la vista no lo coloca');
+  p = await punto(); await tocar(...p); ver((await cuenta()) === c0 + 1, 'un toque lo coloca');
+  await js(`[...document.querySelectorAll('#hojaAtomos .segb')].find(b=>b.textContent==='Quitar').click()`); await cierra(); await esperar(300);
+  ver(await js(`!document.querySelector('.pie-senal').hidden && /Quitar/.test(document.getElementById('btnAtomos').getAttribute('aria-label'))`), 'con «Quitar» puesto, el botón «Átomos» lo avisa');
+  let a = await cual('H'); await arrastrar([a.x, a.y], [a.x + 60, a.y + 20]); ver((await cuenta()) === c0 + 1, 'con «Quitar», arrastrar desde un átomo no lo borra');
+  a = await cual('H'); await tocar(a.x, a.y); ver((await cuenta()) === c0, 'un toque sí lo quita');
+  // un dedo que resbala sobre la barra no aprieta nada
+  const b = await medio('#btnVolver'); await arrastrar([b.x, b.y], [b.x + 22, b.y]); ver(!(await altoDe('#panel:not(.oculto)')), 'resbalar sobre «Leer» no lo abre');
+  // y la escena no se mueve bajo la página: ni zoom de la página ni «tirar para recargar»
+  const est = await js(`(()=>{const g=(e,k)=>getComputedStyle(e)[k],c=document.querySelector('#lienzo canvas');return {ta:g(c,'touchAction'),ob:g(document.body,'overscrollBehaviorY'),hoja:g(document.querySelector('.panel-cuerpo'),'overscrollBehaviorY'),us:g(c,'userSelect'),vp:document.querySelector('meta[name=viewport]').content,campo:Math.min(...[...document.querySelectorAll('#app input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),#app select,#app textarea')].map(e=>parseFloat(g(e,'fontSize')))),alto:document.getElementById('app').offsetHeight===innerHeight}})()`);
+  ver(est.ta === 'none' && est.ob === 'none' && est.hoja === 'contain' && est.us === 'none' && /viewport-fit=cover/.test(est.vp) && est.alto, `lienzo sin gestos del navegador, hojas contenidas y pantalla completa (${JSON.stringify(est)})`);
+  await lista('libre'); await apretar('#btnAtomos'); ver((await js(`parseFloat(getComputedStyle(document.querySelector('.lb-campo')).fontSize)`)) >= 16 && est.campo >= 16, 'los campos de texto miden 16 px o más');
+};
+PARTE.fugas = async () => {
+  const cuentas = () => js(`(async()=>{const i=__em3d.renderer.info.memory;return {geo:i.geometries,tex:i.textures,nodos:document.querySelectorAll('*').length}})()`);
+  const vuelta = async () => { for (const s of ['enlace-formacion', 'libre', 'reacciones']) { await ir(s, 250); if (s !== 'reacciones') { await apretar('#btnAtomos'); await cierraTodo(); } await apretar('#btnVolver'); await cierraTodo(); } await ir('entorno-litio', 500); await quieta(1500, 300); };
+  const cierraTodo = async () => { await js('__em3d.cerrarHojas()'); await esperar(120); };
+  await vuelta(); await vuelta(); const a = await cuentas(); for (let i = 0; i < 4; i++) await vuelta(); const b = await cuentas();
+  ver(b.geo <= a.geo + 2 && b.tex <= a.tex + 4 && b.nodos <= a.nodos + 12, `después de 4 vueltas más: formas ${a.geo}→${b.geo}, texturas ${a.tex}→${b.tex}, elementos de la página ${a.nodos}→${b.nodos}`);
+};
+
 for (cual of CUALES) {
   EQ = EQUIPOS[cual]; [W, H] = EQ.t; NOMBRE = `${cual}-${W}x${H}@${EQ.dpr}`;
   log(`\n===== ${NOMBRE} · ${ETAPA} =====`);

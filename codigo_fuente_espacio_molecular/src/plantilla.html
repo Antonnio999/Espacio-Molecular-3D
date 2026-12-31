@@ -2556,10 +2556,10 @@ itr-b[data-n] { cursor: pointer; }
   .dock .cr-mini, .capas-b .capas-f { display: none; }
   .dock .segb { padding-inline: var(--e-2); }
   .dock.solo-n .cr-c { width: 92px; }
-  #app:has(#hotbar:not([hidden])) .dock .cr-c { width: 70px; } /* con la barra rápida al lado, la flecha «siguiente» quedaba bajo «Capas» */
-  #app:has(#hotbar:not([hidden])) .dock .cr-c.vacio { justify-content: center; padding: 0 3px; text-align: center; } /* «18 ejemplos» no cabía: queda solo «Su armado», en dos líneas */
-  #app:has(#hotbar:not([hidden])) .dock .cr-c.vacio .cr-nom { font-size: var(--t-1); white-space: normal; }
-  #app:has(#hotbar:not([hidden])) .dock .cr-c.vacio .cr-cnt { display: none; }
+  #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c { width: 70px; } /* con la barra rápida al lado, la flecha «siguiente» quedaba bajo «Capas» */
+  #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c.vacio { justify-content: center; padding: 0 3px; text-align: center; } /* «18 ejemplos» no cabía: queda solo «Su armado», en dos líneas */
+  #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c.vacio .cr-nom { font-size: var(--t-1); white-space: normal; }
+  #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c.vacio .cr-cnt { display: none; }
   .dock.solo-n .rp-paso { min-width: 38px; padding: 0 2px; } /* último recurso: que quepan todos los pasos */
   .rp-paso { padding: 0 6px; }
   .rp-t { max-width: 110px; }
@@ -2614,6 +2614,95 @@ itr-b[data-n] { cursor: pointer; }
   .at-tabla.base { gap: 2px; }
   .at-tabla.base .at-celda { min-height: 41px; }
   .at-tabla.base .at-cab { line-height: 1.1; }
+}
+/* ================= celular (1.7.0): la escena manda =================
+   Arriba una fila y abajo una sola barra. Lo demás espera en hojas bajas (42 % del alto) que se cierran con la ×, deslizándolas o
+   tocando la escena. Los botones del pie llevan su nombre debajo del dibujo, como en cualquier app del teléfono. */
+#hojaAtomos { display: none; }
+#lienzo canvas, #app :is(#pie, #barra, #hojaAtomos, #arribaIzq, .hoja-x) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app :is(.panel-cuerpo, .pd-cuerpo, .ha-cuerpo, #ficha, .preguntas-caja, .pq-cuerpo, .ventanita, #menu, .dlg-cuerpo, .tablero) { overscroll-behavior: contain; }
+@supports (height: 100dvh) { #app { bottom: auto; height: 100dvh; } } /* sin esto queda el inset de siempre: tampoco pasa por debajo de la barra de direcciones */
+/* con menos de 16 px, el iPhone acerca la página entera al escribir en un campo */
+@media (pointer: coarse) and (max-width: 1366px) { #app:not(.grande, .docente) :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"]), select, textarea) { font-size: 16px !important; } }
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  .pie-ico, .pie-ico svg { display: block; width: 22px; height: 22px; }
+  #hojaAtomos:not([hidden]), #app.arrastrando-el #hojaAtomos { position: absolute; z-index: var(--z-hoja); left: calc(8px + var(--si)); right: calc(8px + var(--sd)); bottom: calc(max(var(--sobre), var(--teclado, 0px)) + 6px); max-height: 42%; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-2); }
+  #app.docente #hojaAtomos { display: none !important; }
+  .ha-cab { flex: none; display: flex; align-items: center; justify-content: space-between; padding-right: 2px; }
+  .ha-cab .hoja-tit { min-height: 44px; padding: 0 var(--e-3); }
+  .ha-cuerpo { display: flex; flex-direction: column; gap: var(--e-2); overflow: auto; padding: 0 var(--e-2) var(--e-2); }
+  .ha-cuerpo > * { flex: none; }
+  #hojaAtomos .hotbar:not([hidden]) { order: -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--toque), 1fr)); gap: 3px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  #hojaAtomos .hb-slot { width: auto; border-width: 1px; }
+  #hojaAtomos .hb-sim { transform: scale(1.12); }
+  #app:not(.arrastrando-el) #hojaAtomos .hb-slot.vacia { display: none; } /* las casillas vacías aparecen al traer un elemento desde la tabla */
+  .ha-mas { min-height: var(--toque); padding: 0; border: 1px dashed var(--borde-control); border-radius: var(--r-2); background: none; color: var(--vivo); font-size: var(--t-1); font-weight: 800; }
+  .ha-cuerpo .seg { display: flex; width: 100%; }
+  .ha-cuerpo .segb { flex: 1 1 auto; min-height: var(--toque); padding-inline: 4px; white-space: nowrap; }
+  .ha-cuerpo .acciones { display: flex; flex-wrap: nowrap; gap: 6px; }
+  .ha-cuerpo .acciones .btn { flex: 1 1 0; min-width: 0; min-height: var(--toque); padding: 0 4px; font-size: var(--t-2); }
+  .ha-cuerpo .herramientas { justify-content: stretch; gap: 2px; padding: 0; }
+  .ha-cuerpo .herr { flex: 1 1 0; flex-direction: column; gap: 1px; height: 50px; min-width: var(--toque); padding: 0; font-size: 12.5px; }
+  .ha-cuerpo .herr-txt { display: block; }
+  .ha-cuerpo .geo-flotante { justify-content: center; min-height: var(--toque); }
+  .pie-senal { position: absolute; top: 2px; left: calc(50% + 5px); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--vivo); color: var(--sobre-vivo); }
+  .pie-senal[hidden] { display: none; }
+  .pie-senal svg { width: 13px !important; height: 13px !important; }
+  /* Laboratorio: el buscador acompaña a la hoja «Átomos», y «¿Qué construí?» es el botón «Info» */
+  #app:not(.con-atomos) .lab-fila, .lab-fila > .btn-centro { display: none; }
+  .pd-info .ficha-enlace, .pd-info .ficha-enlace.tenue { position: static; width: auto; max-height: none; padding: 0; border: 0; box-shadow: none; background: none; opacity: 1; }
+}
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 521px) {
+  #panel, .panel-der, #graficoVivo, #ficha, #desLista, .preguntas-caja { bottom: calc(max(var(--sobre), var(--teclado, 0px)) + 6px); max-height: min(42%, calc(100% - var(--sobre) - 12px - max(52px + var(--st), var(--tb-top, 0px)))); }
+  #app :is(#panel, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #hojaAtomos) { transition: transform var(--m-2), opacity var(--m-2); }
+  #app :is(#panel, .panel-der, #graficoVivo, #ficha, .preguntas-caja, #hojaAtomos).alta { max-height: min(74%, calc(100% - var(--sobre) - 12px - 52px - var(--st))); }
+  #hojaAtomos::before { content: ''; flex: none; align-self: center; width: 40px; height: 4px; margin: 6px auto -4px; border-radius: var(--r-full); background: var(--borde-control); }
+  #panel > .hoja-tit { margin-top: -5px; } /* a la altura de «Escuchar» y de la × */
+  #ficha::before { margin: -6px auto 0; }
+  .ficha-cab { position: sticky; top: calc(-1 * var(--e-3)); z-index: 1; align-items: center; margin: calc(-1 * var(--e-2)) 0 calc(-1 * var(--e-1)); background: var(--panel); } /* la × sigue a mano al deslizar la ficha */
+  /* una sola barra: los controles de la sección y, en su última fila, los botones de siempre */
+  #app:not(.docente) #inferior { gap: 0; padding: 0; }
+  #app:not(.docente) #inferior > :not(#barra, #pie) { margin: 0 calc(8px + var(--sd)) 6px calc(8px + var(--si)); }
+  #app:not(.docente) #fraseCaja:not(:has(> :not([hidden]))) { margin: 0; }
+  #app:not(.docente) #barra { align-self: stretch; box-sizing: border-box; padding: 5px calc(8px + var(--sd)) 0 calc(8px + var(--si)); }
+  #app:not(.docente) :is(#barra:not([hidden]), #barra[hidden] + #pie) { background: var(--panel); border: solid var(--borde); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; box-shadow: 0 -3px 12px color-mix(in srgb, var(--tinta) 9%, transparent); }
+  #app:not(.docente) #barra > :is(.dock, .herramientas, .ecuacion, .franja) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+  #app:not(.docente) #pie:not([hidden]) { align-self: stretch; justify-content: flex-start; gap: 0; padding: 1px calc(8px + var(--sd)) var(--sb) calc(8px + var(--si)); background: var(--panel); }
+  #inferior:has(.capas) #pie:not([hidden]) { padding-right: calc(8px + var(--ancho-pie) + var(--sd)); }
+  #app { --ancho-pie: min(72px, calc((100vw - 16px) / 5)); }
+  #pie .rb, #barra .capas > .capas-b { position: relative; flex: 0 1 var(--ancho-pie); flex-direction: column; justify-content: center; gap: 1px; width: var(--ancho-pie); min-width: var(--toque); height: 50px; min-height: 50px; padding: 0 1px; border: 0; border-radius: var(--r-2); background: none; box-shadow: none; font-size: 12.5px; font-weight: 800; line-height: 1.15; }
+  #pie .rb .rb-t, #barra .capas-t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #pie .rb[aria-expanded="true"], #barra .capas > .capas-b[aria-expanded="true"] { background: var(--vivo-suave); color: var(--vivo); }
+  #pie .rb:disabled { border: 0; background: none; opacity: 0.6; }
+  #pie .preguntas-ico { width: 22px; height: 22px; }
+  #pie .preguntas-txt { display: block; }
+  #pie .preguntas-n { position: absolute; top: 1px; left: calc(50% + 5px); }
+  #app:not(.docente) #barra :is(.dock, .ec-acc) > .capas, #app:not(.docente) .dock > [data-dock] > .capas { right: calc(8px + var(--sd)); bottom: var(--sb); }
+  #app:not(.docente) .capas-i svg { display: block; width: 22px; height: 22px; }
+  /* la frase de guía, en dos líneas: «Ver más» la muestra entera */
+  #anuncio { padding-block: 3px; }
+  #anuncio[data-tipo="guia"]:not(.entera) .fr-txt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  /* reacciones: cada sustancia con su − y su + debajo; así la ecuación cabe en una o dos filas y no en tres o cuatro */
+  .ecuacion .ec-fila { flex-wrap: wrap; align-items: flex-end; gap: 0 3px; }
+  .ecuacion .esp { display: flex; flex-direction: column-reverse; align-items: center; gap: 0; }
+  .ecuacion > .sel { width: 150px !important; }
+  .dock > .dk-sep { display: none; }
+  .ecuacion .coef-ctrl { gap: 0; }
+  .ecuacion .coef { min-width: 18px; text-align: center; }
+  .ecuacion .cb { width: 40px; }
+  .ecuacion .ec-fila > :is(.mas, .flecha-ec) { align-self: flex-start; }
+  #app:not(.docente) .ecuacion .estado-ec { position: absolute; bottom: calc(12px + var(--sb)); right: calc(14px + var(--ancho-pie) + var(--sd)); font-size: 12.5px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* acostado va al costado, como las demás hojas: abajo tapaba el modelo */
+  #hojaAtomos:not([hidden]), #app.arrastrando-el #hojaAtomos { left: auto; top: calc(58px + var(--st)); bottom: auto; width: min(320px, 44%); max-height: calc(100% - var(--piso) - 64px - var(--st)); }
+  #app:has(#hojaAtomos:not([hidden])) #btnFigura { display: none; }
+  .ha-cab .hoja-tit { min-height: 44px; }
+  .ha-cuerpo .segb { font-size: 13px; }
+  .ha-cuerpo .acciones .btn { font-size: 13px; }
+  #pie { gap: 4px; }
+  #pie .rb { position: relative; }
+  .pie-senal { left: 22px; }
 }
 </style>
 

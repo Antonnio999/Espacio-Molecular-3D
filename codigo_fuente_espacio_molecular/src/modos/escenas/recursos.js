@@ -209,7 +209,7 @@ export function escenaRecursos(app, grupo) {
       const m = new THREE.Group(); g.add(m);
       DIBUJOS[id][i](tls, m);
       tls.malla(peana, matPeana, 0, -0.7, 0, g);
-      const dice = alta ? actual.pasos[i].replace(' de ', '\nde ') : actual.pasos[i];
+      const dice = alta ? actual.pasos[i].replace(/ (?=de |puro)/, '\n') : actual.pasos[i];
       rotulo(tls, dice, x, S.pie - (dice.includes('\n') ? 0.24 : 0), { prio: 2 }); // con dos renglones baja, para no tocar el anillo
       const aro = new THREE.Group(); aro.position.set(x, S.y, FRENTE * S.k); tls.raiz.add(aro);
       tls.malla(geoAro, matAro, 0, 0, 0.05 * S.k, aro); tls.malla(geoBorde, matBorde, 0, 0, 0, aro);

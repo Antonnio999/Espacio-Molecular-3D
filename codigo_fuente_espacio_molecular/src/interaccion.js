@@ -8,14 +8,14 @@ import { masCercano } from './letreros_calc.js';
 import { sonido } from './sonido.js';
 import { oirToque, conSonido } from './sonido_app.js';
 
-const ICONOS = {
+export const ICONOS = {
   mover: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
   girar: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>',
   enlazar: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.2"/><circle cx="18" cy="12" r="3.2"/><path d="M9.2 12h5.6"/></svg>',
   medir: '<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>',
   borrar: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
 };
-const NOMBRES = { mover: 'Mover', girar: 'Girar', enlazar: 'Enlazar', medir: 'Medir', borrar: 'Borrar' };
+export const NOMBRES = { mover: 'Mover', girar: 'Girar', enlazar: 'Enlazar', medir: 'Medir', borrar: 'Borrar' };
 const TECLAS = { mover: 'V', girar: 'R', enlazar: 'L', medir: 'M', borrar: 'X' };
 const AYUDAS = {
   mover: 'Arrastre una molécula para moverla. Si acerca un átomo con un electrón sin pareja a otro, se unen. Mayús + arrastrar la gira.',
@@ -88,7 +88,7 @@ export class Interaccion {
   }
   poner(k) {
     if (!this.herrs.includes(k)) return;
-    this.herr = k;
+    this.herr = k; this.app.atomos.marca();
     if (this.botones) Object.entries(this.botones).forEach(([kk, b]) => b.setAttribute('aria-pressed', String(kk === k)));
     if (k !== 'medir') this.limpiarMedida();
     aviso(AYUDAS[k], 'info', 3000);
@@ -147,8 +147,27 @@ export class Interaccion {
     return this.ray.ray.intersectPlane(plano, p) ? p : null;
   }
 
+  // un segundo dedo con un átomo en la mano: era un pellizco. Se suelta sin enlazar nada y los dos dedos quedan para la cámara
+  dejarAlPellizco(e) {
+    const p = this.primero;
+    if (this.arrastreEsc) { this.arrastreEsc = null; const modo = this.app.modoActivo; if (modo && modo.alSoltar) { this.rayo(p); modo.alSoltar(this.app, this.ray, e); } }
+    if (this.estado && this.estado.tipo === 'mover' && this.estado.movio) this.estado.comp.dormido = true;
+    this.estado = this.pendiente = this.porMostrar = this.inicio = null;
+    this.guia.visible = false;
+    this.app.renderer.domElement.style.cursor = '';
+    this.app.toque.aPellizco(p);
+  }
   abajo(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const T = this.app.toque, dedo = e.pointerType === 'touch';
+    if (T.reenvia) return;
+    if (dedo && T.dedos() > 1) {
+      if (this.estado || this.arrastreEsc) this.dejarAlPellizco(e); else this.pendiente = this.porMostrar = this.inicio = null;
+      return;
+    }
+    if (dedo && this.cede && this.cede()) { this.inicio = null; return; }
+    if (dedo) this.primero = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+    this.pendiente = null;
     if (this.app.pizarra && this.app.pizarra.activa) { this.inicio = null; return; } // con la pizarra se raya o se mueve la vista: la escena no se toca
     if (this.app.interrogar && this.app.interrogar.toma(e)) return; // el toque es de una ficha numerada
     const modo = this.app.modoActivo;
@@ -177,6 +196,9 @@ export class Interaccion {
     const tomar = () => { this.app.controls.enabled = false; try { this.app.renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {} };
     const herr = this.herr;
     // la ficha se abre al soltar: si se abriera al tocar, la vista se correría con el átomo en la mano. Midiendo no se abre
+    // con el dedo, medir, borrar y tocar un enlace esperan a que se levante: si se desliza o llega otro dedo, era para mover la vista
+    const fijo = herr === 'medir' || herr === 'borrar' || (t.enlace && herr === 'enlazar') || (t.atomo && herr === 'mover' && m.editable === 'nada');
+    if (dedo && fijo) { this.pendiente = t; return; }
     if (t.atomo && herr !== 'borrar') sonido.tocar('agarrar');
     if (t.atomo) { m.seleccionar(t.atomo); this.porMostrar = herr === 'medir' || herr === 'borrar' ? null : t.atomo; }
     if (herr === 'mover' && t.atomo && this.mundo.editable !== 'nada') {
@@ -188,29 +210,44 @@ export class Interaccion {
       tomar();
     } else if (herr === 'enlazar') {
       if (t.atomo) { this.estado = { tipo: 'enlazar', desde: t.atomo, plano, movio: false }; tomar(); }
-      else if (t.enlace) {
-        const r = m.enlazar(t.enlace.a, t.enlace.b);
-        oirEnlace(r);
-        aviso(r.msg, r.ok ? 'ok' : 'alerta');
-        this.estado = { tipo: 'nada' }; tomar();
-      }
+      else if (t.enlace) { this.aplicar(t); this.estado = { tipo: 'nada' }; tomar(); }
+    } else if (herr === 'borrar') {
+      this.aplicar(t); this.estado = { tipo: 'nada' }; tomar();
+    } else if (herr === 'medir' && t.atomo) {
+      this.aplicar(t); this.estado = { tipo: 'nada' }; tomar();
+    } else if (t.atomo) {
+      this.estado = { tipo: 'nada' }; tomar();
+    }
+  }
+  // lo que hace la herramienta de una sola vez sobre lo tocado: subir un enlace, quitar o medir
+  aplicar(t) {
+    const m = this.mundo, herr = this.herr;
+    if (herr === 'enlazar' && t.enlace) {
+      const r = m.enlazar(t.enlace.a, t.enlace.b);
+      oirEnlace(r);
+      aviso(r.msg, r.ok ? 'ok' : 'alerta');
     } else if (herr === 'borrar') {
       m.guardar();
       sonido.tocar('enlace:romper');
       if (t.atomo) { aviso(`Se quitó un átomo de ${EL[t.atomo.s].n.toLowerCase()}.`, 'info', 2200); m.quitarAtomo(t.atomo); }
       else if (t.enlace) { aviso('Se quitó el enlace.', 'info', 2200); m.quitarEnlace(t.enlace); }
       this.alSeleccionar && this.alSeleccionar(null);
-      this.estado = { tipo: 'nada' }; tomar();
     } else if (herr === 'medir' && t.atomo) {
       if (this.medidos.length >= 3 || this.medidos.includes(t.atomo)) this.limpiarMedida();
       this.medidos.push(t.atomo);
-      this.estado = { tipo: 'nada' }; tomar();
-    } else if (t.atomo) {
-      this.estado = { tipo: 'nada' }; tomar();
     }
+  }
+  // el dedo se levantó y fue un toque: recién ahora se hace lo que quedó esperando
+  cumplir(t) {
+    const m = this.mundo, a = t.atomo;
+    if (!m || (a ? !m.atomos.includes(a) : !m.enlaces.includes(t.enlace))) return;
+    if (a && this.herr !== 'borrar') { sonido.tocar('agarrar'); m.seleccionar(a); }
+    if (this.herr === 'mover') { if (this.alSeleccionar) this.alSeleccionar(a); } else this.aplicar(t);
   }
 
   mover(e) {
+    if (e.pointerType === 'touch' && this.primero && e.pointerId !== this.primero.pointerId) return; // el que tiene el átomo es el primer dedo
+    if (e.pointerType === 'touch' && this.primero) { this.primero.clientX = e.clientX; this.primero.clientY = e.clientY; }
     const st = this.estado;
     const modo = this.app.modoActivo;
     if (!this.mundo && modo) {
@@ -282,28 +319,32 @@ export class Interaccion {
     const st = this.estado;
     const modo = this.app.modoActivo;
     if (this.arrastreEsc) {
-      this.arrastreEsc = null;
+      this.arrastreEsc = null; this.app.toque.usar();
       this.app.controls.enabled = true;
       this.app.renderer.domElement.style.cursor = '';
       if (modo && modo.alSoltar) { this.rayo(e); conSonido(() => modo.alSoltar(this.app, this.ray, e), () => sonido.tocar('agarrar:soltar')); }
       this.inicio = null;
       return;
     }
-    const corto = this.inicio && Math.hypot(e.clientX - this.inicio.x, e.clientY - this.inicio.y) < 5;
+    const dedo = e.pointerType === 'touch', T = this.app.toque;
+    const corto = this.inicio && e.type === 'pointerup' && (dedo ? T.corto() : Math.hypot(e.clientX - this.inicio.x, e.clientY - this.inicio.y) < 5);
+    const espera = this.pendiente; this.pendiente = null;
+    if (espera) { this.inicio = null; if (corto) { T.usar(); this.cumplir(espera); } return; }
     if (!this.mundo && modo && modo.alTocar && corto && e.type === 'pointerup') {
       const encima = e.pointerType === 'mouse' && this.app.renderer.domElement.style.cursor !== ''; // el cursor ya decía que ahí había algo
-      this.rayo(e); conSonido(() => modo.alTocar(this.app, this.ray, e), (r) => { if (r === true || encima) oirToque(); });
+      this.rayo(e); conSonido(() => modo.alTocar(this.app, this.ray, e), (r) => { if (r === true || encima) { oirToque(); T.usar(); } });
     }
     if (!st) {
       if (this.mundo && corto && e.type === 'pointerup') {
         const t = this.tocar(e);
+        if (t) T.usar();
         if (!t) { this.mundo.seleccionar(null); this.alSeleccionar && this.alSeleccionar(null, e); }
       }
       this.inicio = null;
       return;
     }
     const m = this.mundo;
-    if (st.tipo === 'mover' && st.candidato && m) {
+    if (st.tipo === 'mover' && st.candidato && m && e.type !== 'pointercancel') {
       const { x, y } = st.candidato;
       const r = m.enlazar(y, x);
       oirEnlace(r);
@@ -312,7 +353,7 @@ export class Interaccion {
     } else if (st.tipo === 'mover' && st.movio && m) {
       st.comp.dormido = true;
       sonido.tocar('agarrar:soltar');
-    } else if (st.tipo === 'enlazar' && m) {
+    } else if (st.tipo === 'enlazar' && m && e.type !== 'pointercancel') {
       const t = this.tocar(e);
       if (t && t.atomo && t.atomo !== st.desde) {
         const r = m.enlazar(st.desde, t.atomo);
@@ -321,8 +362,10 @@ export class Interaccion {
         this.alSeleccionar && this.alSeleccionar(m.sel);
       }
     }
+    if (corto) T.usar();
+    // con el dedo, la ficha se abre solo si fue un toque: al mover un átomo de un lado a otro no aparece
     const a = this.porMostrar; this.porMostrar = null;
-    if (a && m && m.sel === a && this.alSeleccionar) this.alSeleccionar(a);
+    if (a && (corto || !dedo) && m && m.sel === a && this.alSeleccionar) this.alSeleccionar(a);
     this.guia.visible = false;
     this.estado = null;
     this.inicio = null;

@@ -18,6 +18,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
     return paso;
   };
   const clic = async (selector, texto) => {
+    if (selector.startsWith('.lab-fila') && await js('__em3d.compacto()')) selector = '#btnInfo', texto = ''; // en el celular (1.7.0) «¿Qué construí?» es el botón «Info»
     const paso = await alcanzar(selector, texto);
     const ok = await js(`(()=>{const L=[...document.querySelectorAll(${JSON.stringify(selector)})].filter(e=>e.offsetParent!==null);
       const e=${JSON.stringify(texto || '')}?L.find(x=>x.textContent.trim().includes(${JSON.stringify(texto || '')})):L[0]; if(e){if(e.click)e.click();else e.dispatchEvent(new MouseEvent('click',{bubbles:true}));return true}return false})()`);
@@ -54,6 +55,7 @@ export async function correr({ c, esperar, captura, log, marcar, tam }) {
   /* ---------- laboratorio libre ---------- */
   marcar('libre');
   await ir('libre', null);
+  if (await js('__em3d.compacto()')) await clic('#btnAtomos'); // el buscador acompaña a la hoja «Átomos»
   await escribir('.lb-campo', 'glu');
   log(`buscar “glu” → ${(await texto('.lb-lista')).replace(/\n/g, ' ')}`);
   await captura('libre-buscar');

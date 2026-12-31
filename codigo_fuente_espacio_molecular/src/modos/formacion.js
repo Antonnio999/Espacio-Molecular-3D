@@ -2,7 +2,8 @@
 // Fuerzas con flechas, electrones de valencia siempre visibles (la capa mira a la cámara) y enlaces que se forman y se rompen.
 // En vez de avisos flotantes hay una ficha fija con los datos del par que se está moviendo (precalculados) y un historial corto.
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo, panelALaVista, aviso, carrusel, controlesPantalla } from '../ui.js';
+import { h, seccion, segmentado, interruptor, boton, num, cargaTexto, sub as subTxt, instruccion, escribiendo, panelALaVista, aviso, carrusel, controlesPantalla, panelDerecho, quitarPanelDer, IC } from '../ui.js';
+import { ICONOS } from '../interaccion.js';
 import { EL, esMetal, esNoble, electronesValencia, valencia, tipoEnlace, radioCov, colorDe, tintaSobre, contar, formulaTexto, nombreDe, mcd, infoMol } from '../quimica.js';
 import { GEO, matColor, matElemento, spriteTexto, cambiarTexto, flecha, ponerFlecha, colorPar, alFrente, estiloSimbolo } from '../graficos.js';
 import { lugarLibre, separar } from '../formacion_calc.js';
@@ -418,7 +419,7 @@ function tarjeta() {
     html = `<div class="fe-cab">${chip(solo.s)}<b>${EL[solo.s].n}</b><span class="fe-est e-${est}">${estTxt}</span></div><dl>${fila('Electrones de valencia', E.ve)}${fila('Electronegatividad', E.en != null ? num(E.en) : '—')}${fila('Tiende a', E.tiende)}${c.q ? fila('Carga', solo.s + cargaTexto(c.q)) : ''}</dl>`;
   } else {
     const f = foco && atomos.includes(foco.a) && atomos.includes(foco.b) ? foco : null;
-    if (!f) html = atomos.length ? '<p class="fe-vacio">Acerque dos átomos para ver qué pasa entre ellos.</p>' : '';
+    if (!f) html = atomos.length ? '<p class="fe-vacio">Acerque dos átomos para ver qué pasa entre ellos.</p>' : ui.info ? '<p class="fe-vacio">Todavía no hay átomos. Toque «Átomos» para poner el primero.</p>' : '';
     else {
       const { a, b } = f, P = par(a.s, b.s), [k, txt] = estadoPar(a, b), oculto = !opc.tipo;
       html = `<div class="fe-cab">${chip(a.s)}<span class="fe-linea"></span>${chip(b.s)}<span class="fe-est e-${k}">${txt}</span></div>
@@ -428,14 +429,14 @@ function tarjeta() {
   }
   if (html !== T._html) { T._html = html; T.innerHTML = html; }
   T.hidden = !html;
-  if (html) {
+  if (html && !ui.info) {
     // la ficha no va encima de un átomo: si tapa a uno, se cambia de esquina (abajo a la derecha, arriba a la derecha o, con «Leer» cerrado, arriba a la izquierda). Si no hay dónde, o mientras se
     // arrastra, queda tenue
     const L = app.renderer.domElement.getBoundingClientRect(), ppu = L.height / (2 * Math.tan(THREE.MathUtils.degToRad(app.camera.fov) / 2));
     const P = atomos.map((x) => { const r = (rCore(x.s) * ppu) / Math.max(0.5, app.camera.position.distanceTo(x.p)) + 6, v = x.p.clone().project(app.camera); return { r, x: L.left + (v.x + 1) / 2 * L.width, y: L.top + (1 - v.y) / 2 * L.height }; });
     const tapa = () => { const R = T.getBoundingClientRect(); return P.some((q) => q.x + q.r > R.left && q.x - q.r < R.right && q.y + q.r > R.top && q.y - q.r < R.bottom); };
     let si = tapa();
-    if (si && !arrastre && !colocando && !app.compacto()) {
+    if (si && !arrastre && !colocando) {
       const poner = (c) => { T.classList.toggle('arriba', c === 'arriba'); T.classList.toggle('izq', c === 'izq'); }, antes = T.classList.contains('izq') ? 'izq' : T.classList.contains('arriba') ? 'arriba' : '';
       const otra = ['', 'arriba', 'izq'].filter((c) => c !== antes && !(c === 'izq' && !document.getElementById('panel').classList.contains('oculto'))).find((c) => { poner(c); return !tapa(); });
       if (otra === undefined) poner(antes); else si = false;
@@ -464,7 +465,17 @@ function moleculas() {
   }).join('') : '<p class="ptxt suave">Aún no hay moléculas.</p>';
   ui.cuenta.textContent = atomos.length ? `${atomos.length} ${atomos.length > 1 ? 'átomos' : 'átomo'} · ${enlaces.length} ${enlaces.length === 1 ? 'enlace' : 'enlaces'}` : 'Espacio vacío';
 }
-function refrescar() { tarjeta(); moleculas(); }
+function refrescar() { tarjeta(); moleculas(); app.atomos.marca(); }
+// En el celular nada de esto va fijo sobre el 3D (1.7.0): la ficha se abre con «Info» y las herramientas, con «Átomos»
+function segunPantalla() {
+  const cel = app.compacto();
+  if (cel && !ui.info) {
+    ui.info = panelDerecho(app, 'Qué pasa aquí', { abierto: false, corto: 'Info', icono: IC.info, clase: 'pd-info' });
+    ui.info.cuerpo.append(ui.card);
+  } else if (!cel && ui.info) { app.raiz.append(ui.card); ui.info = null; quitarPanelDer(app); }
+  tarjeta();
+}
+const APARTE = { mol: { nombre: 'Mover molécula', html: ICONOS.enlazar }, quitar: { nombre: 'Quitar', html: ICONOS.borrar } };
 
 /* ---------- puntero ---------- */
 function rayoDesde(e) {
@@ -542,8 +553,18 @@ function dejar(p) {
 }
 function molDe(a) { const vis = new Set([a]), st = [a]; while (st.length) { const x = st.pop(); x.enl.forEach(e => { const y = e.a === x ? e.b : e.a; if (!vis.has(y)) { vis.add(y); st.push(y); } }); } return [...vis]; }
 
+// Con el dedo (1.7.0): mover un átomo parte de inmediato, pero ponerlo, quitarlo o ver su ficha espera a que el dedo se levante y solo
+// ocurre si fue un toque. Si llega un segundo dedo era un pellizco: se suelta el átomo y los dos dedos mueven la vista
+let espera = null;
 function alBajar(e) {
-  if (!app || app.pizarra.activa || e.button > 0 || !sobreLienzo(e)) return;
+  if (!app || app.pizarra.activa || app.toque.reenvia || e.button > 0 || !sobreLienzo(e)) return;
+  if (e.pointerType === 'touch') {
+    espera = null;
+    if (app.toque.dedos() > 1) { if (arrastre) { const p = arrastre.dedo; arrastre = null; refrescar(); app.toque.aPellizco(p); } return; }
+    const a = colocando ? null : atomoBajo(e);
+    if (colocando || !a || opc.herr === 'quitar') { espera = { a }; return; } // la cámara también lo recibe: se puede girar
+    espera = { a };
+  }
   if (colocando) { const p = dondePoner(e, colocando.s); if (p) dejar(p); e.stopPropagation(); e.preventDefault(); return; }
   const a = atomoBajo(e);
   if (!a) return;
@@ -552,12 +573,12 @@ function alBajar(e) {
   if (opc.herr === 'quitar') { guardar(); borrarAtomo(a); anotar(`Se quitó un átomo de ${nombre(a.s)}`); refrescar(); return; }
   app.controls.enabled = false;
   const todo = opc.herr === 'mol' ? molDe(a) : null;
-  arrastre = { a, todo, desde: puntoEnPlano(e, a.p), offs: (todo || [a]).map(x => x.p.clone()), ref: a.p.clone() };
+  arrastre = { a, todo, dedo: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }, desde: puntoEnPlano(e, a.p), offs: (todo || [a]).map(x => x.p.clone()), ref: a.p.clone() };
   hover = null;
   ui.lienzo.style.cursor = 'grabbing';
 }
 function alMover(e) {
-  if (!app) return;
+  if (!app || (e.pointerType === 'touch' && !e.isPrimary)) return;
   ultimoPtr = { clientX: e.clientX, clientY: e.clientY };
   const enEsp = sobreLienzo(e);
   if (enEsp) ptrLienzo = ultimoPtr;
@@ -569,6 +590,7 @@ function alMover(e) {
     return;
   }
   if (arrastre) {
+    arrastre.dedo.clientX = e.clientX; arrastre.dedo.clientY = e.clientY;
     const p = puntoEnPlano(e, arrastre.ref); if (!p || !arrastre.desde) return;
     const van = arrastre.todo || [arrastre.a], i0 = van.indexOf(arrastre.a), unidos = arrastre.a.enl.map((x) => (x.a === arrastre.a ? x.b : x.a));
     const d = acomodar(p.sub(arrastre.desde).add(arrastre.offs[i0]), arrastre.a.s, [...van, ...unidos]).sub(arrastre.offs[i0]);
@@ -578,12 +600,27 @@ function alMover(e) {
     if (cerca) foco = { a: cerca, b: arrastre.a };
     return;
   }
+  if (e.pointerType === 'touch') return; // girando la vista, el dedo pasa por encima de los átomos: no elige ninguno
   const a = enEsp ? atomoBajo(e) : null;
   if (a !== hover) { hover = a; tarjeta(); }
   ui.lienzo.style.cursor = a ? (opc.herr === 'quitar' ? 'not-allowed' : 'grab') : '';
 }
+// un toque corto: pone el átomo que se eligió, quita el que se tocó o abre su ficha
+function alTocar(e, a) {
+  if (colocando) { const p = dondePoner(e, colocando.s); if (p) { app.toque.usar(); dejar(p); } return; }
+  if (!a || !atomos.includes(a)) { if (hover) { hover = null; tarjeta(); } return; }
+  app.toque.usar();
+  if (opc.herr === 'quitar') { sonido.tocar('enlace:romper'); guardar(); if (hover === a) hover = null; borrarAtomo(a); anotar(`Se quitó un átomo de ${nombre(a.s)}`); refrescar(); return; }
+  hover = a; tarjeta();
+  if (ui.info) ui.info.abrir(true);
+}
 function alSoltar(e) {
   if (!app) return;
+  if (e.pointerType === 'touch') {
+    const s = espera; espera = null;
+    if (arrastre && e.pointerId !== arrastre.dedo.pointerId) return;
+    if (s && app.toque.corto()) { if (arrastre) { arrastre = null; app.controls.enabled = true; ui.lienzo.style.cursor = ''; } alTocar(e, s.a); return; }
+  }
   // soltar sobre la barra rápida guarda el elemento en esa casilla (no lo coloca)
   const sobre = document.elementFromPoint(e.clientX, e.clientY);
   if (colocando && sobre && sobre.closest && sobre.closest('#hotbar')) { terminarColocar(); return; }
@@ -596,6 +633,8 @@ function alSoltar(e) {
   }
   if (arrastre) { sonido.tocar('agarrar:soltar'); arrastre = null; app.controls.enabled = true; ui.lienzo.style.cursor = ''; refrescar(); }
 }
+// el sistema se quedó con el gesto: el átomo queda donde estaba el dedo
+function alCortar(e) { espera = null; if (app && arrastre && arrastre.dedo.pointerId === e.pointerId) { arrastre = null; app.controls.enabled = true; refrescar(); } }
 function alTecla(e) {
   if (!app || app.pizarra.activa) return; // al rayar, Ctrl+Z y Supr son de los trazos: aquí se deshacía el modelo
   if (escribiendo(e)) return;
@@ -610,7 +649,7 @@ const AIRE = 1.15, FRENTE = new THREE.Vector3(0, 0.12, 1);
 function cajaTrabajo() {
   const b = new THREE.Box3();
   atomos.forEach((x) => { b.expandByPoint(x.p.clone().addScalar(1.5)); b.expandByPoint(x.p.clone().addScalar(-1.5)); });
-  return cajaMinima(b, 7.4, 3);
+  return cajaMinima(b, app.compacto() && app.raiz.clientWidth < app.raiz.clientHeight ? 4.8 : 7.4, 3); // en un teléfono derecho no sobra ancho
 }
 const verTodo = (dir) => app.encuadrarLibre(cajaTrabajo(), dir, AIRE);
 
@@ -633,6 +672,7 @@ function lugares({ at, pos, f }) {
   // en línea recta el agua se quedaba recta: sus dos H llegan desde abajo y quedan en ángulo
   return at.map((_, i) => { const g = f === 'H₂O' ? Math.PI * (i === 1 ? 1.2 : 1.8) : Math.PI * (n === 3 ? 0.5 : 1) + (i - 1) / n * Math.PI * 2; const d = lejos(at[i]); return i ? [d * Math.cos(g), d * Math.sin(g)] : [0, 0]; });
 }
+let acercar = false; // en el teléfono, un ejemplo ya unido se ve chico con el encuadre de sus átomos sueltos: la vista se acerca una sola vez
 let ejActual = null; // el ejemplo puesto, mientras la persona no agregue ni quite átomos
 function sinEjemplo() { ejActual = null; if (ui.car) ui.car.poner(null); }
 function ejemplo(id) {
@@ -645,6 +685,7 @@ function ejemplo(id) {
   x.at.forEach((s, i) => crearAtomo(s, new THREE.Vector3(...P[i], 0)));
   foco = { a: atomos[0], b: atomos[1] };
   verTodo(new THREE.Vector3(0, 0.1, 1));
+  acercar = app.compacto() && x.f !== 'HCl';
   anotar(`Ejemplo ${x.f}`);
   const pasa = x.sec === 'ionico';
   instruccion(app, `<b>${x.f}${x.nombre ? ` · ${x.nombre}` : ''}.</b> ${x.pista || (x.f === 'HCl' ? 'Acerque un átomo al otro: comparten 1 par de electrones.' : pasa ? 'Se unen solos: mire los electrones que pasan de un átomo al otro.' : 'Se unen solos: mire los electrones que comparten.')}`);
@@ -667,7 +708,7 @@ export const formacion = {
     ui.estado = h('p', { class: 'fe-estado' });
     ui.paleta = paletaElementos((s) => { if (!colocando || colocando.s !== s) empezarColocar(s, 'clic'); });
     ui.paleta.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('.pal-b'); if (b) empezarColocar(b.dataset.s, 'arrastre'); });
-    const herr = ui.herr = segmentado([['uno', 'Mover átomo'], ['mol', 'Mover molécula'], ['quitar', 'Quitar']], 'uno', (v) => { opc.herr = v; });
+    const herr = ui.herr = segmentado([['uno', 'Mover átomo'], ['mol', 'Mover molécula'], ['quitar', 'Quitar']], 'uno', (v) => { opc.herr = v; app.atomos.marca(); if (v === 'quitar' && app.compacto()) aviso('Toque un átomo para quitarlo. Para volver a moverlos, elija «Mover átomo».', 'info', 4000); });
     herr.dataset.vistas = ''; // en el celular vertical ocupa su propia fila, bajo los ejemplos
     ui.car = carrusel(app, { items: EJEMPLOS.map((x) => ({ id: x.f, t: x.f, sub: x.sub, mini: miniAtomos(x.at), grupo: x.grupo })), valor: 'HCl', alCambiar: ejemplo, etiqueta: 'Ejemplos', vacio: 'Su armado', unidad: 'ejemplos', repite: true });
     controlesPantalla(app, ui.car);
@@ -677,7 +718,7 @@ export const formacion = {
       h('p', { class: 'ptxt', html: 'Acerque dos átomos: según cuántos electrones de valencia tengan, los <b>ceden</b>, los <b>comparten</b> o no se unen. La ficha de la escena explica cada caso.' }),
       h('p', { class: 'ptxt suave' }, 'Empiece con un ejemplo de la barra o ponga sus propios átomos: arrástrelos desde la lista de elementos o desde la barra rápida (teclas 1 a 0).'),
       seccion('Elementos', ui.paleta, ui.estado),
-      seccion('Herramienta', herr, h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; sinEjemplo(); anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => verTodo(atomos.length ? app.camera.position.clone().sub(app.controls.target) : FRENTE.clone()), '', 'Muestra todos los átomos; sin átomos, vuelve a la vista inicial'))),
+      (ui.secHerr = seccion('Herramienta', herr, ui.acc = h('div', { class: 'acciones' }, boton('Deshacer', deshacer, '', rotulo('deshacer')), boton('Rehacer', rehacer, '', rotulo('rehacer')), boton('Vaciar', () => { if (!atomos.length) return; guardar(); limpiarTodo(); foco = null; sinEjemplo(); anotar('Se vació el espacio'); refrescar(); }), boton('Centrar', () => verTodo(atomos.length ? app.camera.position.clone().sub(app.controls.target) : FRENTE.clone()), '', 'Muestra todos los átomos; sin átomos, vuelve a la vista inicial')))),
       seccion('Ver', h('div', { class: 'fe-ver' }, interruptor('Tipo de enlace', false, (v) => { opc.tipo = v; tarjeta(); }), interruptor('Flechas de fuerza', true, (v) => { opc.flechas = v; }), interruptor('Electrones', true, (v) => { opc.electrones = v; }))),
       seccion('Moléculas formadas', ui.cuenta, ui.mol),
       seccion('Últimos cambios', ui.log),
@@ -686,6 +727,7 @@ export const formacion = {
     window.addEventListener('pointerdown', alBajar, true);
     window.addEventListener('pointermove', alMover, true);
     window.addEventListener('pointerup', alSoltar, true);
+    window.addEventListener('pointercancel', alCortar, true);
     window.addEventListener('keydown', alTecla, true);
     app.inmersiva = true;
     activarHotbar({
@@ -693,6 +735,8 @@ export const formacion = {
       alArrastrar: (s) => { if (!colocando || colocando.s !== s || colocando.modo !== 'arrastre') empezarColocar(s, 'arrastre'); },
       alCancelar: () => { if (colocando && colocando.modo === 'arrastre') { colocando.modo = 'clic'; ui.estado.textContent = `Toque el espacio para dejar el ${nombre(colocando.s)}.`; } },
     });
+    app.atomos.poner({ titulo: 'Átomos y herramientas', piezas: [[herr, ui.secHerr], [ui.acc, ui.secHerr]], herramienta: () => APARTE[opc.herr] || null });
+    segunPantalla(); app.alCambiarPantalla = segunPantalla;
     // dos átomos de ejemplo ya puestos, lejos para que no se unan solos (no cuentan para “Deshacer”)
     ejActual = EJEMPLOS.find((x) => x.f === 'HCl');
     crearAtomo('H', new THREE.Vector3(-2.3, 0, 0));
@@ -706,9 +750,10 @@ export const formacion = {
     window.removeEventListener('pointerdown', alBajar, true);
     window.removeEventListener('pointermove', alMover, true);
     window.removeEventListener('pointerup', alSoltar, true);
+    window.removeEventListener('pointercancel', alCortar, true);
     window.removeEventListener('keydown', alTecla, true);
-    if (app) { app.controls.enabled = true; app.inmersiva = false; }
-    desactivarHotbar();
+    if (app) { app.controls.enabled = true; app.inmersiva = false; app.alCambiarPantalla = null; app.atomos.quitar(); }
+    espera = null; desactivarHotbar();
     quitarFantasma();
     if (grupo) { limpiarTodo(); app.scene.remove(grupo); }
     if (ui.card) ui.card.remove();
@@ -720,7 +765,12 @@ export const formacion = {
     const f = paso(dt);
     dibujar(f, dt);
     refrescoT += dt;
-    if (refrescoT > 0.25) { refrescoT = 0; tarjeta(); }
+    if (refrescoT > 0.25) {
+      refrescoT = 0; tarjeta();
+      // solo si se unió solo: después de que la persona toma un átomo, la vista no se mueve
+      if (acercar && (arrastre || colocando || !ejActual)) acercar = false;
+      else if (acercar && !vuelosE.length && atomos.every((x) => x.enl.length)) { acercar = false; app.cambiarEncuadre(cajaTrabajo()); }
+    }
   },
   piso: pisoY,
   cajaViva() { return grupo && atomos.length ? cajaTrabajo() : null; },

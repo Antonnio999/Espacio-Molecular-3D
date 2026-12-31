@@ -43,6 +43,7 @@ export function iniciarHotbar(a) {
   });
   raizBar.append(...casillas, h('span', { class: 'hb-ayuda' }));
   document.getElementById('barra').before(raizBar);
+  app.refrescarHotbar = () => mostrar(visible, false, true);
   pintar();
   window.addEventListener('pointerdown', (e) => { ultimoTipo = e.pointerType || 'mouse'; }, true);
 
@@ -65,7 +66,7 @@ export function iniciarHotbar(a) {
     // con el dedo, los paneles se vuelven transparentes mientras se arrastra para poder soltar en el espacio que tapan
     if (arr.tactil) app.raiz.classList.add('arrastrando-el');
     moverChip(x, y);
-    if (activa && !visible) mostrar(true, false); // al arrastrar, la barra aparece para poder soltar en ella
+    if (activa && !visible && !enHoja()) mostrar(true, false); // al arrastrar, la barra aparece para poder soltar en ella
     // el modo muestra la vista previa real del átomo en el espacio; al soltar ahí, lo coloca
     if (activa && activa.alArrastrar) activa.alArrastrar(arr.s);
   };
@@ -142,7 +143,7 @@ export function iniciarHotbar(a) {
     if (!activa || app.ajustes.docente) return; // en el Modo docente la barra está guardada y 1 a 5 son los momentos
     if (escribiendo(e)) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
-    if (accionDe(app, e) === 'barra') { e.preventDefault(); e.stopPropagation(); mostrar(!visible); return; }
+    if (accionDe(app, e) === 'barra') { e.preventDefault(); e.stopPropagation(); if (enHoja()) app.atomos.abrir(!app.atomos.abierta()); else mostrar(!visible); return; }
     const m = /^(Digit|Numpad)(\d)$/.exec(e.code);
     if (m) { e.preventDefault(); e.stopPropagation(); elegir((+m[2] + 9) % 10); }
   }, true);
@@ -157,10 +158,12 @@ function elegir(i) {
 // Mostrarla u ocultarla no mueve la cámara: la zona libre crece o se achica, pero la vista se queda donde está (retenerVista, en main.js).
 // Solo al entrar a la sección cuenta para el encuadre.
 export function mostrar(v, guardarlo = true, alEntrar = false) {
-  const poner = () => { visible = v; if (raizBar) raizBar.hidden = !activa || !visible; app.raiz.classList.toggle('con-hotbar', !!activa && visible); };
+  const poner = () => { visible = v; if (raizBar) raizBar.hidden = !activa || !(visible || enHoja()); app.raiz.classList.toggle('con-hotbar', !!activa && visible && !enHoja()); };
   if (alEntrar || !activa) poner(); else app.retenerVista(poner);
   if (guardarlo) guardar();
 }
+// en el celular la barra rápida vive en la hoja «Átomos» (hoja_atomos.js): ahí siempre está, aunque en el computador se haya escondido
+const enHoja = () => !!raizBar && !!raizBar.closest('#hojaAtomos');
 // los modos que colocan átomos activan la barra; al salir se desactiva
 export function activarHotbar(opc) { activa = opc; marcada = -1; pintar(); mostrar(visible, false, true); }
 export function desactivarHotbar() { activa = null; marcada = -1; if (raizBar) raizBar.hidden = true; if (app) app.raiz.classList.remove('con-hotbar'); }
