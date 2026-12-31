@@ -9,49 +9,51 @@ Esta aplicación y su código son obra de Sebastián Ramírez.
 - No se permite sin permiso escrito del autor: presentarla como propia o quitar los avisos de derechos; copiar, modificar, adaptar o traducir su código, o crear obras derivadas; venderla, cobrar por ella o usarla en un producto o servicio comercial; ni publicar versiones modificadas o con otro nombre.
 El texto completo está en el archivo LICENSE: https://github.com/antonnio999/Espacio-Molecular-3D/blob/main/LICENSE
 
-QUÉ ARCHIVO DESCARGAR (VERSIÓN 1.5.0, LA NUEVA RECOMENDADA)
-Todos los archivos están en https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.5.0
+QUÉ ARCHIVO DESCARGAR (VERSIÓN 1.6.0, LA NUEVA RECOMENDADA)
+Todos los archivos están en https://github.com/antonnio999/Espacio-Molecular-3D/releases/tag/v1.6.0
 Descargue solo el de su computador:
-- Windows 10 u 11 (recomendada):     Espacio-Molecular-3D_1.5.0_Windows_Instalador.exe
-    Pesa unos 2,4 MB, usa el motor web WebView2 que ya trae Windows y no pide permisos de administrador.
+- Windows 10 u 11 (recomendada):     Espacio-Molecular-3D_1.6.0_Windows_Instalador.exe
+    Pesa unos 2,5 MB, usa el motor web WebView2 que ya trae Windows y no pide permisos de administrador.
 - Mac con chip Apple (M1, M2, M3, M4) o con procesador Intel:
-                                     Espacio-Molecular-3D_1.5.0_macOS-Universal_AppleSilicon-e-Intel.dmg
+                                     Espacio-Molecular-3D_1.6.0_macOS-Universal_AppleSilicon-e-Intel.dmg
     Un solo archivo sirve para todos los Mac. Instalar en 2 pasos:
       1. Abrir el .dmg y arrastrar "Espacio Molecular 3D" a Aplicaciones.
       2. La primera vez: clic derecho (o Control + clic) sobre la app > Abrir > Abrir. Después abre normal.
     (Hace falta porque no está firmada con una cuenta de Apple. En macOS 15 o más nuevo, si no aparece "Abrir":
      Ajustes del Sistema > Privacidad y seguridad > al final, "Abrir igualmente".)
-- Linux, casi cualquier distribución: Espacio-Molecular-3D_1.5.0_Linux_x86-64.AppImage
+- Linux, casi cualquier distribución: Espacio-Molecular-3D_1.6.0_Linux_x86-64.AppImage
     Clic derecho > Propiedades > Permisos > "Permitir ejecutar como programa" (o chmod +x) y doble clic.
-- Ubuntu, Debian o Linux Mint:       Espacio-Molecular-3D_1.5.0_Linux_Ubuntu-Debian-Mint_amd64.deb
+- Ubuntu, Debian o Linux Mint:       Espacio-Molecular-3D_1.6.0_Linux_Ubuntu-Debian-Mint_amd64.deb
     Doble clic para instalarlo (o en la terminal: sudo apt install ./ y el nombre del archivo).
-- Sin instalar nada:                 Espacio_Molecular_3D_1.5.0.html (doble clic, se abre en cualquier navegador)
+- Sin instalar nada:                 Espacio_Molecular_3D_1.6.0.html (doble clic, se abre en cualquier navegador)
                                      o la web: https://antonnio999.github.io/Espacio-Molecular-3D/
 - Versión anterior para Windows (Electron 1.0.0 / 1.0.2): "Instalar Espacio Molecular 3D 1.0.0.exe" sigue disponible
   en el enlace de OneDrive y el código QR de siempre, solo como respaldo y para no romper enlaces antiguos.
   Las novedades salen desde la 1.1.0 (edición liviana hecha con Tauri).
 
-NOVEDADES EN LA 1.5.0
-- Buscador de toda la app: con Ctrl + K, la lupa o la tecla "/". Encuentra secciones, ejemplos, moléculas, elementos, palabras del glosario y OA, con o sin tildes, y abre el ejemplo exacto.
-- Interrogar al curso o practicar sin nombres: la tecla I cambia los nombres, las fórmulas y las cifras por números, y se muestran de a uno.
-- Compartir esta vista: la tecla Q muestra un código QR y un enlace que abren la misma escena, con su ejemplo, su paso y su cámara. También se puede imprimir una hoja con un ejemplo distinto para cada grupo. El código se arma sin internet; el celular que lo lee sí la necesita, porque abre la app en la web.
-- Leer a su manera: letra más grande, más espacio entre letras y líneas, regla de lectura y una letra pensada para leer mejor (Atkinson Hyperlegible Next).
-- Escuchar los textos: el botón "Escuchar" lee la explicación, las fichas y el glosario con las voces en español del equipo, sin internet.
-- Colores de los átomos: además de los de siempre, hay unos que se distinguen mejor con daltonismo y otra opción que escribe el símbolo sobre cada átomo.
-- Movimiento a elección: todo, suave o quieto. "Necesito calma" (tecla Pausa) deja la app quieta y en silencio de un toque.
-- Más fácil con el teclado: la vista gira con Alt + flechas, y los atajos de una letra se pueden apagar o usar solo con Alt.
-- Celular y fluidez: los textos de la portada caben en su tarjeta, La Tierra y los seres vivos se lee mejor en pantallas chicas y la red cristalina del cobre exige mucho menos al equipo.
+NOVEDADES EN LA 1.6.0
+- Para docentes (tecla O): 24 fichas de una plana para 12 OA de Física y Química. Cada una trae lo que conviene saber antes, lo que suelen creer los estudiantes, tres preguntas y la clase en cinco pasos (5E), de 45 o 90 minutos. Se copian, se imprimen y admiten sus propias notas.
+- Secuencia de clase: "Dar esta clase" proyecta los cinco pasos con sus minutos. También puede armar la suya con las escenas que quiera, ordenarla, imprimirla y guardarla en un archivo.
+- Preguntas para el curso: 356 preguntas nuevas en el Modo docente, con pista y con la respuesta guardada hasta que se pide. Un editor permite escribir las suyas y llevarlas en un archivo a otro computador.
+- Pizarra sobre el 3D (tecla Y): lápiz, resaltador, flecha, círculo y goma para rayar encima del modelo. Lo dibujado se selecciona, se mueve, se agranda y se gira, y la barra se deja donde acomode.
+- Crear lámina: la escena sale como imagen PNG para una guía, una prueba o una presentación, con fondo blanco, del tema o transparente. Puede llevar los nombres, o números con su pauta aparte.
+- La web, sin internet: basta abrirla una vez con conexión. Avisa cuando está "✓ Lista para usar sin internet", se instala como app en el computador o en el celular, y una versión nueva espera a que usted la acepte.
+- Compartir lo que se arma: en el Laboratorio libre, el código QR y el enlace (tecla Q) llevan la molécula armada, con sus átomos, sus enlaces y su forma.
+- Fuerzas eléctricas: globos nuevos, con las cargas + y − sobre la goma y un movimiento más natural, y el interruptor "Ver campo eléctrico", que dibuja las líneas de + a −.
+- Mapa de Chile: "Más información" cuenta qué pasa hoy en Tarapacá, Antofagasta y O'Higgins con el agua, la minería y el aire, con preguntas para investigar y 19 referencias en formato APA 7.
+- Botón de la casa y Ajustes en 6 pestañas: se vuelve al inicio de un toque sin perder nada, y cada ajuste está en su grupo: Apariencia, Lectura y voz, Movimiento y 3D, Teclado, Clase y La app.
+- Laboratorio libre más cómodo: al tocar un átomo la vista no se mueve y aparece una ficha corta. Lo armado lleva nombre solo si coincide con una sustancia del catálogo; si no, se muestra su fórmula.
+- Correcciones: los símbolos no parpadean al acercarse, los enlaces no se enciman, cada ion del litio lleva un solo símbolo, el celular de la batería se ve mientras se carga, y en Reacciones y ecuaciones la barra ya no parpadea al cambiar los coeficientes.
 Las opciones de lectura, voz, color y movimiento toman en cuenta criterios del Decreto 83 (Ministerio de Educación, 2015) y del Diseño Universal para el Aprendizaje, como ampliar la letra, usar contrastes, escuchar los textos y regular la velocidad de las animaciones. Son un apoyo para la clase: no son una certificación ni reemplazan las adecuaciones que decide cada establecimiento. El decreto rige para educación parvularia y básica.
-Si viene de la 1.4.1, se conservan su avance, lo que construyó, el cuaderno, la clase guardada y los ajustes.
-Si viene de una versión anterior a la 1.4.1, también son nuevos el sonido opcional, el panel "Leer" que se agranda desde su borde, las escenas rediseñadas y el Modo docente 2.0.
+Si viene de la 1.5.0, se conservan su avance, lo que construyó, el cuaderno, la clase guardada y los ajustes. Si viene de una versión anterior a la 1.5.0, también son nuevos el buscador (Ctrl + K), Interrogar al curso (tecla I), el código QR de cada vista (tecla Q), la lectura cómoda, la lectura en voz alta y los colores de los átomos para daltonismo.
 
-CÓMO USARLA EN CADA SISTEMA (VERSIÓN 1.5.0)
+CÓMO USARLA EN CADA SISTEMA (VERSIÓN 1.6.0)
 - Windows: abrir el instalador .exe (ver arriba). Se instala solo para el usuario y se abre como una aplicación.
 - Mac: instalador .dmg desde la página del Release (arrastrar a Aplicaciones; la primera vez, clic derecho > Abrir).
   Si prefiere no instalar nada: abra la web https://antonnio999.github.io/Espacio-Molecular-3D/ en Safari y use
   Archivo > Añadir al Dock (macOS Sonoma 14 o más nuevo) para tener un ícono propio. Con Chrome o Edge: botón "Instalar como app".
   Atajos en Mac: ⌘ en vez de Ctrl, ⌥ en vez de Alt; los rótulos de cada botón se adaptan solos.
-- Navegador, sin instalar y sin conexión: guarde "Espacio_Molecular_3D_1.5.0.html" (se descarga desde el Release) y ábralo con doble clic
+- Navegador, sin instalar y sin conexión: guarde "Espacio_Molecular_3D_1.6.0.html" (se descarga desde el Release) y ábralo con doble clic
   en cualquier navegador moderno; todo va dentro de ese solo archivo. La web instalada como app también funciona sin internet
   después de abrirla una vez con conexión.
 
@@ -82,12 +84,14 @@ TECLAS DE LA APLICACIÓN
 - H: oculta o muestra todos los botones.
 - Ctrl + K, o la tecla "/": busca en toda la app (también con la lupa).
 - I: cambia nombres, fórmulas y cifras por números, para interrogar o practicar. Av Pág o Espacio muestra el siguiente.
-- Q: código QR y enlace de lo que se ve.
+- Q: código QR y enlace de lo que se ve, también de lo armado en el Laboratorio libre.
+- O: "Para docentes", con la ficha de la sección.
+- Y: pizarra para rayar sobre el modelo. Otra vez para quitarla.
 - Pausa: "Necesito calma", todo quieto y en silencio. Otra vez, vuelve como estaba.
 - Alt + flechas: gira la vista de a poco.
 - U: activa o apaga el sonido (parte apagado).
-- Los atajos de una sola letra se pueden apagar, o usar solo con Alt, en Ajustes > Accesibilidad.
-- F8: pantalla de inicio (también con el botón de la casa, arriba a la derecha).
+- Los atajos de una sola letra se pueden apagar, o usar solo con Alt, en Ajustes > Teclado.
+- F8: pantalla de inicio (también con el botón de la casa, junto al menú). En Ajustes > Teclado se le puede dar otra tecla.
 - F11: salir o entrar a pantalla completa.
 - Alt + F4: cerrar. También hay un botón "Cerrar la aplicación" en la pantalla de inicio y en el menú.
 
@@ -97,17 +101,17 @@ LO QUE SE GUARDA
   al salir del desafío (o al volver a abrir la aplicación) vuelve lo que había en el laboratorio.
 - El avance en los desafíos (cuáles están logrados) sí se guarda.
 - En Laboratorio libre > Acciones se puede guardar la construcción en un archivo (.em3d.json) para abrirla en otro computador.
-- El botón de la cámara (arriba a la derecha) guarda una imagen PNG de lo que se ve, con fondo blanco.
-- En Ajustes: calidad gráfica ("Automática" ajusta la nitidez para que todo se mueva con fluidez; "Baja" para equipos lentos), menús grandes para proyectar,
-  entrar directo al último modo usado y borrar lo guardado. En Ajustes > Accesibilidad: cómo se lee el texto, la voz, los colores de los átomos,
-  el movimiento y los atajos. Todo eso también queda guardado, solo en ese equipo.
+- En Más > "Crear lámina" se guarda una imagen PNG de la escena, con el fondo y los letreros que se elijan.
+- En Ajustes hay seis pestañas: Apariencia (colores de la app y de los átomos, letreros), Lectura y voz, Movimiento y 3D (calidad gráfica: "Baja" para equipos lentos),
+  Teclado, Clase y La app (entrar directo al último modo usado y borrar lo guardado). Todo eso también queda guardado, solo en ese equipo.
+- Las preguntas propias, las notas para docentes y la secuencia de clase quedan en ese equipo, y se pueden llevar a otro en un archivo.
 
 MODOS (menú ☰ arriba a la izquierda o pantalla de inicio)
 - Laboratorio libre: espacio vacío para dejar átomos y moléculas, unirlos con reglas de valencia (incluido el octeto expandido de S, P, Cl, Xe…), medir distancias y ángulos, ver electrones de valencia, polaridad, el tipo de cada enlace y redes cristalinas. La biblioteca tiene 119 sustancias (la mayoría inorgánicas: óxidos, ácidos, sales, iones poliatómicos y geometrías especiales) en secciones que se abren al tocarlas, con un buscador y una nota de dónde se encuentran en la vida real. Arriba al centro está el interruptor "Geometría real": encendido, cada molécula toma su forma según la TRPEV (por ejemplo, el SO₂ queda angular); apagado, los átomos quedan donde se dejan, incluso en línea recta.
 - Tema 1 · ¿Qué es la materia?: estados de la materia con dos recipientes: el agua como se ve (cubos de hielo que flotan y se derriten, burbujas al hervir, vapor y termómetro) y sus 48 moléculas; sustancias puras (elementos y compuestos) y mezclas homogéneas y heterogéneas.
-- Paletas de color (Ajustes, o abajo a la izquierda en la pantalla de inicio): laboratorio claro, noche, pizarra, papel, alto contraste y colores seguros para daltonismo.
+- Paletas de color (Ajustes > Apariencia, o abajo a la izquierda en la pantalla de inicio): laboratorio claro, noche, pizarra, papel, alto contraste y colores seguros para daltonismo.
 - La pantalla de inicio se ajusta al tamaño de la ventana. En ventanas chicas y en el celular se desliza hacia abajo, sin achicar la letra.
-- Los controles de cada simulación están abajo, dentro de la pantalla. En Reacciones y ecuaciones, la reacción ocurre sola cuando la ecuación queda balanceada; “Reiniciar” vuelve todos los coeficientes a 1.
+- Los controles de cada simulación están abajo, dentro de la pantalla. En Reacciones y ecuaciones, con la ecuación balanceada se elige “Ver la animación”; “Reiniciar” vuelve todos los coeficientes a 1.
 - Tema 1 · Elementos en el entorno: universo, cuerpo humano, aire, corteza terrestre, C-H-O-N en la naturaleza, biomoléculas y el litio en Chile (piscinas de evaporación del salar de Atacama, reacción para obtener carbonato de litio, batería de ion litio e impactos ambientales).
 - Tema 2 · Modelos atómicos: los cuatro elementos de Empédocles y Aristóteles (comparados con la mirada actual), Demócrito y Leucipo, Dalton, Thomson (rayos catódicos y rayos canales de Goldstein), Rutherford (lámina de oro y el neutrón de Chadwick), Bohr (absorción y emisión de energía) y modelo mecanocuántico (orbitales y números cuánticos).
 - Experimentos (se exploran arrastrando objetos con el mouse): electricidad estática con dos globos, lana, papelitos y un soporte de metal; ensayo a la llama con el asa, el espectroscopio, el esquema de Bohr y fuegos artificiales; transferencia de calor con cucharas, reglas, un clip y un alambre de cobre en una taza con agua caliente, con cámara térmica y lupa de partículas.
@@ -125,7 +129,7 @@ CONTROLES
 - Teclado: mantener apretadas las flechas o WASD recorre el espacio con suavidad (con Shift, más rápido); + y - acercan; C centra; V R L M X cambian de herramienta; Supr quita el átomo tocado; Ctrl+Z deshace. La tecla de cada botón aparece en su esquina superior derecha.
 - En el Laboratorio libre y en Formación de enlaces el movimiento es inmersivo: W avanza hacia donde se mira, S retrocede, A y D van de lado, Espacio sube, Ctrl baja y Shift acelera. El mouse sigue funcionando igual.
 - Barra rápida (abajo, en esas dos secciones): arrastre elementos desde la tabla periódica a sus 10 casillas. Para colocar el elemento de una casilla: apriete su número (1 a 0) o haga clic en la casilla, y la vista previa sigue al cursor hasta que haga clic en el espacio; o arrastre la casilla directo al espacio y suéltela donde quiera. En el laboratorio también se puede arrastrar un elemento de la tabla al espacio. E oculta o muestra la barra (los números siguen funcionando). Clic derecho en una casilla la vacía; arrastrar de una casilla a otra las intercambia.
-- Todas estas teclas se pueden cambiar en Ajustes > Teclas para moverse y barra rápida.
+- Todas estas teclas se pueden cambiar en Ajustes > Teclado > Teclas para moverse y barra rápida.
 
 PARA MODIFICAR LA APLICACIÓN (opcional)
 El código fuente está en "codigo_fuente_espacio_molecular.zip" (se entrega aparte). Requiere Node.js.
@@ -137,7 +141,7 @@ El lanzador .exe está en la carpeta "exe" del código (lanzador.c). Se compila 
 Los datos de los elementos y moléculas se generan con tools/gen_data.py (Python, con las librerías mendeleev y rdkit).
 
 APLICACIÓN DE ESCRITORIO PARA WINDOWS (recomendada)
-- El instalador de la 1.5.0 ("Espacio-Molecular-3D_1.5.0_Windows_Instalador.exe", en la página del Release de GitHub) instala la aplicación propia: se abre en su propia ventana, sin abrir el navegador,
+- El instalador de la 1.6.0 ("Espacio-Molecular-3D_1.6.0_Windows_Instalador.exe", en la página del Release de GitHub) instala la aplicación propia: se abre en su propia ventana, sin abrir el navegador,
   con el motor web que ya trae Windows (WebView2). Usa la tarjeta de video directamente (aunque Chrome o Edge la tengan
   bloqueada) y funciona sin internet.
 - Si a este computador le falta ese motor (es raro en Windows 10 y 11), el instalador lo descarga e instala una sola vez:

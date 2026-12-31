@@ -2,23 +2,26 @@
 
 Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
 
-Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2,4 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
+Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2,5 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
 ### Novedades en v{VERSION}
 
-- **Buscador de toda la app:** con Ctrl + K, la lupa o la tecla «/». Encuentra secciones, ejemplos, moléculas, elementos, palabras del glosario y OA, con o sin tildes, y abre el ejemplo exacto.
-- **Interrogar al curso o practicar sin nombres:** la tecla I cambia los nombres, las fórmulas y las cifras por números, y se muestran de a uno.
-- **Compartir esta vista:** la tecla Q muestra un código QR y un enlace que abren la misma escena, con su ejemplo, su paso y su cámara. También se puede imprimir una hoja con un ejemplo distinto para cada grupo. El código se arma sin internet; el celular que lo lee sí la necesita, porque abre la app en la web.
-- **Leer a su manera:** letra más grande, más espacio entre letras y líneas, regla de lectura y una letra pensada para leer mejor (Atkinson Hyperlegible Next).
-- **Escuchar los textos:** el botón «Escuchar» lee la explicación, las fichas y el glosario con las voces en español del equipo, sin internet.
-- **Colores de los átomos:** además de los de siempre, hay unos que se distinguen mejor con daltonismo y otra opción que escribe el símbolo sobre cada átomo.
-- **Movimiento a elección:** todo, suave o quieto. «Necesito calma» (tecla Pausa) deja la app quieta y en silencio de un toque.
-- **Más fácil con el teclado:** la vista gira con Alt + flechas, y los atajos de una letra se pueden apagar o usar solo con Alt.
-- **Celular y fluidez:** los textos de la portada caben en su tarjeta, *La Tierra y los seres vivos* se lee mejor en pantallas chicas y la red cristalina del cobre exige mucho menos al equipo.
+- **Para docentes (tecla O):** 24 fichas de una plana para 12 OA de Física y Química. Cada una trae lo que conviene saber antes, lo que suelen creer los estudiantes, tres preguntas y la clase en cinco pasos (5E), de 45 o 90 minutos. Se copian, se imprimen y admiten sus propias notas.
+- **Secuencia de clase:** «Dar esta clase» proyecta los cinco pasos con sus minutos. También puede armar la suya con las escenas que quiera, ordenarla, imprimirla y guardarla en un archivo.
+- **Preguntas para el curso:** 356 preguntas nuevas en el Modo docente, con pista y con la respuesta guardada hasta que se pide. Un editor permite escribir las suyas y llevarlas en un archivo a otro computador.
+- **Pizarra sobre el 3D (tecla Y):** lápiz, resaltador, flecha, círculo y goma para rayar encima del modelo. Lo dibujado se selecciona, se mueve, se agranda y se gira, y la barra se deja donde acomode.
+- **Crear lámina:** la escena sale como imagen PNG para una guía, una prueba o una presentación, con fondo blanco, del tema o transparente. Puede llevar los nombres, o números con su pauta aparte.
+- **La web, sin internet:** basta abrirla una vez con conexión. Avisa cuando está «✓ Lista para usar sin internet», se instala como app en el computador o en el celular, y una versión nueva espera a que usted la acepte.
+- **Compartir lo que se arma:** en el *Laboratorio libre*, el código QR y el enlace (tecla Q) llevan la molécula armada, con sus átomos, sus enlaces y su forma.
+- **Fuerzas eléctricas:** globos nuevos, con las cargas + y − sobre la goma y un movimiento más natural, y el interruptor «Ver campo eléctrico», que dibuja las líneas de + a −.
+- **Mapa de Chile:** «Más información» cuenta qué pasa hoy en Tarapacá, Antofagasta y O’Higgins con el agua, la minería y el aire, con preguntas para investigar y 19 referencias en formato APA 7.
+- **Botón de la casa y Ajustes en 6 pestañas:** se vuelve al inicio de un toque sin perder nada, y cada ajuste está en su grupo: Apariencia, Lectura y voz, Movimiento y 3D, Teclado, Clase y La app.
+- **Laboratorio libre más cómodo:** al tocar un átomo la vista no se mueve y aparece una ficha corta. Lo armado lleva nombre solo si coincide con una sustancia del catálogo; si no, se muestra su fórmula.
+- **Correcciones:** los símbolos no parpadean al acercarse, los enlaces no se enciman, cada ion del litio lleva un solo símbolo, el celular de la batería se ve mientras se carga, y en *Reacciones y ecuaciones* la barra ya no parpadea al cambiar los coeficientes.
 
 Las opciones de lectura, voz, color y movimiento toman en cuenta criterios del Decreto 83 (Ministerio de Educación, 2015) y del Diseño Universal para el Aprendizaje, como ampliar la letra, usar contrastes, escuchar los textos y regular la velocidad de las animaciones. Son un apoyo para la clase: no son una certificación ni reemplazan las adecuaciones que decide cada establecimiento. El decreto rige para educación parvularia y básica.
 
-Si viene de la 1.4.1, se conservan su avance, lo que construyó, el cuaderno, la clase guardada y los ajustes. Si viene de una versión anterior a la 1.4.1, también son nuevos el sonido opcional, el panel «Leer» que se agranda desde su borde, las escenas rediseñadas y el **Modo docente 2.0**.
+Si viene de la 1.5.0, se conservan su avance, lo que construyó, el cuaderno, la clase guardada y los ajustes. Si viene de una versión anterior a la 1.5.0, también son nuevos el buscador (Ctrl + K), *Interrogar al curso* (tecla I), el código QR de cada vista (tecla Q), la lectura cómoda, la lectura en voz alta y los colores de los átomos para daltonismo.
 
 El detalle de cada versión está en el [registro de cambios](https://github.com/antonnio999/Espacio-Molecular-3D/blob/v{VERSION}/CHANGELOG.md).
 

@@ -2,6 +2,52 @@
 
 Lo que cambió en cada versión de Espacio Molecular 3D, de la más nueva a la más antigua.
 
+## 1.6.0 · 31 de diciembre de 2026 · la clase completa y la web sin internet
+
+**Para la clase**
+
+- *Para docentes* (tecla O): 24 fichas de una plana para 12 OA de Física y Química. Traen el OA oficial, lo que conviene saber antes, lo que suelen creer los estudiantes con su fuente, tres preguntas, la clase en cinco pasos (5E) de 45 o 90 minutos y cómo apoyar o desafiar. Se copian, se imprimen y admiten notas propias.
+- *Secuencia de clase*: «Dar esta clase», en las 24 fichas, proyecta los cinco pasos con sus minutos. También se arma una propia, que se ordena, se imprime y viaja en el archivo de la clase guardada. El reloj no suena ni avanza solo.
+- *Preguntas para el curso*: 356 preguntas nuevas, cuatro por cada una de 89 secciones, para explorar, comprender, aplicar y desafiar. Se proyecta una a la vez, con pista y con la respuesta guardada hasta que se pide. Un editor permite escribir preguntas propias, y los guiones se guardan en un archivo.
+- *Pizarra sobre el 3D* (tecla Y): lápiz, resaltador, flecha, círculo y goma en tres colores. Lo dibujado se selecciona, se mueve, cambia de tamaño y se gira; Ctrl + Z deshace. La barra se mueve, se achica y se ordena, y la app recuerda cómo quedó. Los trazos no se guardan.
+- *Crear lámina*: la escena sale como imagen PNG, desde el mismo ángulo, con fondo blanco, del tema o transparente. Lleva los letreros que se elijan, o números con su pauta aparte.
+
+**La web, sin internet**
+
+- Al abrirla una vez con conexión queda guardada completa, y avisa cuando está «✓ Lista para usar sin internet». Se puede instalar como app en el computador y en el celular.
+- Una versión nueva se guarda aparte y espera a que la persona la acepte. Si la nueva no abre bien, vuelve la anterior.
+- *Preparar el curso* proyecta un código y los pasos para que cada estudiante deje la app guardada en su celular.
+
+**Laboratorio libre**
+
+- El código QR y el enlace llevan lo que se armó a mano, con sus átomos, sus enlaces, su forma y la cámara. Lo que tenía armado quien lo abre no se pierde.
+- Al tocar un átomo la vista queda quieta y aparece una ficha corta; el resto está en «Ver ficha completa».
+- Lo armado se reconoce por sus átomos y enlaces: lleva nombre solo si coincide con una sustancia del catálogo. Si no, se muestra su fórmula.
+
+**Escenas y modelos**
+
+- *Fuerzas eléctricas*: globos nuevos, con las cargas + y − pegadas a la goma, movimiento más natural y «Ver campo eléctrico», con líneas de + a −. Lo que hay que hacer va fijo arriba, y la cuenta de electrones queda quieta mientras se frota.
+- *Mapa de Chile*: «Más información» de Tarapacá, Antofagasta y O’Higgins, con lo que pasa hoy con el agua, la minería, los humedales y el aire, preguntas para investigar y 19 referencias en formato APA 7, abiertas y leídas una por una. La ventana se puede estirar.
+- *Litio*: cada ion lleva un solo símbolo, con su carga. El celular se ve todo el tiempo mientras se carga y mientras se usa, y los Li⁺ se leen también de lejos.
+- *Reacciones y ecuaciones*: con + y − cambian los números, las moléculas y la balanza en su lugar. La barra ya no parpadea, los clics seguidos se cuentan todos y el teclado no pierde su sitio.
+
+**Interfaz**
+
+- Un botón con una casa, junto al menú, lleva al inicio sin borrar nada. Se le puede dar una tecla.
+- *Ajustes* se ordena en seis pestañas: Apariencia, Lectura y voz, Movimiento y 3D, Teclado, Clase y La app. No se perdió ninguna opción.
+- El recuadro que marca lo elegido con el teclado ya no queda pegado después de un clic.
+
+**Se corrigió**
+
+- Al acercarse al máximo, los símbolos de los átomos ya no parpadean ni cambian de tamaño, y la cámara no entra en las esferas.
+- En *Formación de enlaces*, los símbolos y los enlaces de atrás ya no se ven encima de los de adelante, y dos átomos dejados en el mismo lugar se separan.
+- Un símbolo ya no se ve cortado por su esfera cuando está lejos del centro de la vista.
+- *Interrogar al curso*: al tapar los nombres ya no aparece una frase a medio tapar debajo de la escena.
+
+**Si viene de la 1.5.0**
+
+- Se conservan el avance, lo construido en el Laboratorio, los desafíos, el cuaderno, la clase guardada y los ajustes. Los enlaces y códigos QR de la 1.5.0 siguen sirviendo.
+
 ## 1.5.0 · 28 de diciembre de 2026 · inclusión y uso en el aula
 
 **Encontrar, preguntar y compartir**
