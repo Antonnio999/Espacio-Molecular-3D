@@ -238,11 +238,12 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .esp { display: flex; align-items: center; gap: var(--e-1); }
 .coef-ctrl { display: flex; flex-direction: column; align-items: center; }
 .cb { width: 26px; height: 20px; border: 1px solid var(--borde-control); background: var(--sup); border-radius: var(--r-1); font-weight: 800; line-height: 1; padding: 0; }
-.cb:not(:disabled):hover { border-color: var(--vivo); }
+.cb:not(:disabled, [aria-disabled="true"]):hover { border-color: var(--vivo); }
 .coef { font-size: var(--t-5); font-weight: 900; color: var(--vivo); min-width: 22px; text-align: center; }
 .form { font-size: var(--t-5); font-weight: 900; }
 .mas, .flecha-ec { font-size: var(--t-5); font-weight: 800; color: var(--suave); }
-.estado-ec { font-size: var(--t-1); font-weight: 800; border-radius: var(--r-full); padding: var(--e-1) var(--e-3); margin-left: 6px; }
+/* el mismo ancho con los dos textos: al balancear, la barra no se corre */
+.estado-ec { min-width: 8.9em; text-align: center; white-space: nowrap; font-size: var(--t-1); font-weight: 800; border-radius: var(--r-full); padding: var(--e-1) var(--e-3); margin-left: 6px; }
 .estado-ec.ok { background: var(--ok-suave); color: var(--ok); }
 .estado-ec.no { background: var(--alerta-suave); color: var(--alerta); }
 .ecf { pointer-events: auto; max-width: 100%; padding: var(--e-2) var(--e-4) var(--e-1); text-align: center; background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }

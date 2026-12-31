@@ -831,7 +831,8 @@ app.areaLibre = ({ cartel = true, camara = false } = {}) => {
 // Centra y acerca la cámara para que la caja se vea completa dentro de la zona libre.
 // angosta: desde dónde mirar en un celular vertical (una escena ancha se mira en diagonal: su largo corre hacia el fondo)
 const esAngosta = () => raiz.clientWidth < 500 && raiz.clientWidth < raiz.clientHeight;
-app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = null } = {}) => {
+// dur: cuánto demora el viaje (sin decirlo, lo de siempre)
+app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = null, dur } = {}) => {
   const ancha = dir || new THREE.Vector3(0, 0.08, 1);
   app.libreCfg = { caja: cajaMundo.clone(), dir: angosta && esAngosta() ? angosta : ancha, margen, ancha, angosta };
   // distancia justa para que las 8 esquinas de la caja, miradas desde “dir”, queden dentro de la zona libre
@@ -848,7 +849,7 @@ app.encuadrarLibre = (cajaMundo, dir, margen = 1.06, { suave = false, angosta = 
   const kx = tan * (a.x1 - a.x0) / a.H, ky = tan * (a.y1 - a.y0) / a.H;
   let d = 4;
   for (const v of puntas) { const z = v.dot(n); d = Math.max(d, Math.abs(v.dot(r)) / kx + z, Math.abs(v.dot(u)) / ky + z); }
-  app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir, suave === 'vivo' ? suave : undefined);
+  app.irA(c, THREE.MathUtils.clamp(d * margen, 4, 100), app.libreCfg.dir, suave === 'vivo' ? suave : dur);
   // franja: queda un espacio bajo y ancho, o casi nada (en un celular vertical, con «Leer» abierto)
   const ancho = a.x1 - a.x0, alto = a.y1 - a.y0;
   Object.assign(app.libreCfg, { llegando: true, ancho, alto, franja: a.entera || alto < ancho || ancho < 240 });
