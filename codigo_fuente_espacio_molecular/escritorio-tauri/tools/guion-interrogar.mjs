@@ -162,6 +162,7 @@ PARTES.mostrar = async ({ js, ir, esperar, bien, est, clicEn, c, cabe, cel, acos
   await js(`document.querySelector('.itr-op[data-n="3"]').click()`); await esperar(150); e = await est(); bien(e.fichas.find((x) => x.n === 3).estado === 'visible', 'desde la lista también se muestra');
   for (const [q, nom] of [['nombres', 'Nombres'], ['formulas', 'Fórmulas'], ['numeros', 'Números'], ['todo', 'Todo']]) { await js(`[...document.querySelectorAll('.itr-que .segb')].find((x) => x.textContent === '${nom}').click()`); await esperar(180); e = await est(); bien(e.que === q && e.van === 0, `«${nom}»: ${e.de} fichas`); }
   await js(`document.getElementById('itrVer').click()`); await esperar(120);
+  bien(await js(`document.getElementById('anuncio').hidden || document.getElementById('anuncio').dataset.tipo !== 'aviso'`), 'tapar no cuenta como respuesta de la sección: no sale ningún aviso');
   e = await boton('itrX'); bien(!e.activo && !e.cubiertos && !(await js(`document.querySelectorAll('itr-b, .itr-f').length`)), 'la ✕ devuelve los nombres');
 };
 

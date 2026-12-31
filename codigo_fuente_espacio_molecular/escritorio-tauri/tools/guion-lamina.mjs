@@ -131,8 +131,14 @@ PARTES.simbolos = async ({ js, ir, esperar, bien, quieta }) => {
   let total = 0;
   for (const s of ['sustancias-alotropos', 'sustancias-zoom', 'cotidianas-tipos', 'cotidianas-combustion', 'cotidianas-neutralizacion', 'entorno-bio', 'nomenclatura-nombres']) { // las que los ponen con alFrente()
     await ir(s); await esperar(900); await quieta();
-    const r = await js(`(() => { const a = __em3d, V = a.camera.position.constructor, e = a.camera.matrixWorld.elements, z = new V(e[8], e[9], e[10]), l = []; a.renderer.render(a.scene, a.camera); a.scene.traverseVisible((o) => { if (!o.isSprite || !o.userData.dice || !o.parent.isMesh || o.position.lengthSq() || !Object.hasOwn(o, 'onBeforeRender')) return; const p = new V().setFromMatrixPosition(o.parent.matrixWorld), q = new V().setFromMatrixPosition(o.matrixWorld), R = o.parent.getWorldScale(new V()).x; if (q.distanceTo(p) < R * 0.9) return; const A = p.clone().project(a.camera), B = q.clone().project(a.camera); l.push({ d: q.sub(p).dot(z) / R, corre: Math.hypot(A.x - B.x, A.y - B.y) * innerWidth / 2 }); }); return { n: l.length, min: Math.min(...l.map((x) => x.d)), corre: Math.max(...l.map((x) => x.corre)) }; })()`);
-    total += r.n; if (r.n) bien(r.min >= 1 && r.corre < 0.5, `${s}: ${r.n} símbolos por delante de su esfera (el más justo, a ${r.min.toFixed(3)} radios) y centrados en ella`);
+    // el adelanto dura solo mientras se dibuja (1.6.0): se mide en ese momento, justo después de que cada símbolo se corre
+    const r = await js(`(() => { const a = __em3d, V = a.camera.position.constructor, e = a.camera.matrixWorld.elements, z = new V(e[8], e[9], e[10]), l = [], S = [];
+      a.scene.traverseVisible((o) => { if (o.isSprite && o.userData.dice && o.userData.pegado && o.parent.isMesh && Object.hasOwn(o, 'onBeforeRender')) S.push([o, o.onBeforeRender]); });
+      for (const [o, suya] of S) o.onBeforeRender = (...x) => { suya.apply(o, x); const p = new V().setFromMatrixPosition(o.parent.matrixWorld), q = new V().setFromMatrixPosition(o.matrixWorld), R = o.parent.getWorldScale(new V()).x, A = p.clone().project(a.camera), B = q.clone().project(a.camera); l.push({ d: q.sub(p).dot(z) / R, corre: Math.hypot(A.x - B.x, A.y - B.y) * innerWidth / 2 }); };
+      a.renderer.render(a.scene, a.camera); for (const [o, suya] of S) o.onBeforeRender = suya;
+      const vuelve = S.every(([o]) => new V().setFromMatrixPosition(o.matrixWorld).distanceTo(new V().setFromMatrixPosition(o.parent.matrixWorld)) < 1e-6);
+      return { n: l.length, vuelve, min: Math.min(...l.map((x) => x.d)), corre: Math.max(...l.map((x) => x.corre)) }; })()`);
+    total += r.n; if (r.n) bien(r.min >= 1 && r.corre < 0.5, `${s}: ${r.n} símbolos por delante de su esfera (el más justo, a ${r.min.toFixed(3)} radios) y centrados en ella`), bien(r.vuelve, `${s}: después de dibujar, cada símbolo vuelve a su centro`);
   }
   bien(total >= 10, `${total} símbolos revisados`);
 };

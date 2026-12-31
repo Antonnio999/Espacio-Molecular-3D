@@ -1,6 +1,6 @@
 // Utilidades de interfaz: creación de nodos, avisos, formato y componentes de la v2.0
 import { leer, escribir } from './almacen.js';
-import { textoReal, atrReal, htmlReal } from './tapar_dom.js';
+import { textoReal, atrReal, htmlReal, esDeTapar } from './tapar_dom.js';
 import { MAC, accionMac, esBuscar } from './plataforma.js';
 import { estado as estadoDe, total as totalDe, irPaso, durDe, saltar } from './reproductor_calc.js';
 import { nivelMovimiento } from './accesibilidad.js';
@@ -250,13 +250,14 @@ export function respuestasALaVista(app) {
     if (document.querySelector('#fraseCaja > .relato:not([hidden]) > .fr-extra:not([hidden])')) return;
     const hace = performance.now() - toque, lineas = new Set();
     for (const m of cambios) {
+      if (esDeTapar(m)) continue; // «Interrogar» tapó o destapó la línea: la sección no contestó nada
       const n = m.target.nodeType === 1 ? m.target : m.target.parentElement, l = n && n.closest(LINEA);
       if (l) lineas.add(l);
       for (const a of m.addedNodes) if (a.nodeType === 1 && a.matches('.resultado')) lineas.add(a); // las que se arman de nuevo
     }
     for (const l of lineas) {
       if (!l.isConnected || l.hidden || hace > (l.matches('.resultado') ? 5000 : 1200)) continue; // un resultado puede tardar lo que dura el ensayo
-      const t = l.querySelector('.ne-txt, p') || l, html = t.innerHTML.trim();
+      const t = l.querySelector('.ne-txt, p') || l, html = htmlReal(t).trim(); // el texto de verdad: si está tapado, la frase también se tapa y después vuelve
       if (html) aviso(html, l.dataset.tipo || 'info', undefined, { explica: l.dataset.tipo !== 'alerta' });
     }
   }).observe(document.getElementById('panel'), { childList: true, subtree: true, characterData: true });

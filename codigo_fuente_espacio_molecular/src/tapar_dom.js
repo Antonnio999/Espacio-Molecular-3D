@@ -12,6 +12,7 @@ const SUBS = '₀₁₂₃₄₅₆₇₈₉', SUPS = '⁰¹²³⁴⁵⁶⁷⁸�
 const envueltos = new Map(); // <itr-t> → su nodo de texto de verdad
 const escritos = new Map();  // nodo de texto → { real, puesto }
 const atributos = new Map(); // elemento → { atributo: { real, puesto } }
+const devueltos = new WeakSet(); // textos que alguna vez se taparon y volvieron a su lugar
 
 export function textoReal(el) {
   if (!envueltos.size && !escritos.size) return el.textContent;
@@ -30,6 +31,9 @@ export function atrReal(el, a) {
   return q && q[a] && q[a].puesto === v ? q[a].real : v;
 }
 
+/** ¿Ese cambio de la página es solo tapar o destapar? (la sección no escribió nada nuevo) */
+export const esDeTapar = (m) => m.type === 'childList' && m.addedNodes.length > 0 && [...m.addedNodes].every((n) => n.nodeName === 'ITR-T' || devueltos.has(n));
+
 /** El HTML de verdad de un trozo, para copiarlo en otro lado (el resumen de «Leer») sin llevarse las bandas */
 export function htmlReal(el) {
   const l = envueltos.size ? [...el.querySelectorAll('itr-t')] : [];
@@ -46,7 +50,7 @@ export function htmlReal(el) {
 export function crearTapado(raiz, { fuera, control }) {
   let hallar = null, activo = false;
   const nombre = (n) => (n ? `elemento ${n}, sin nombre` : 'tapado');
-  const vuelve = (w) => { const n = envueltos.get(w); envueltos.delete(w); if (n && w.parentNode) w.replaceWith(n); };
+  const vuelve = (w) => { const n = envueltos.get(w); envueltos.delete(w); if (n && w.parentNode) { devueltos.add(n); w.replaceWith(n); } };
 
   function banda(n) {
     const b = document.createElement('itr-b');

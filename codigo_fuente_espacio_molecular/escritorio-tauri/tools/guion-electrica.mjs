@@ -71,7 +71,8 @@ PARTES.papelitos = async (h) => {
   e = await estados(); bien(vistos.has('cae') && !subio && cuenta(e, 'mesa') === 16, `soltados: caen y en 6 segundos ninguno vuelve a subir (${cuenta(e, 'mesa')} en la mesa)`);
   bien(await js(`${X}.carga()`) === -6 && (await js(`${X}.centro(0)[1]`)) > 1, 'el globo sube y conserva su carga'); await captura(`papelitos-soltados_${m}`);
   bien(await hasta(`!${X}.vive()`, 4000), 'y la escena queda en reposo');
-  await boton('Atraer los papelitos', 3200); bien(cuenta(await estados(), 'pegado') === n0, 'se pueden atraer otra vez, cuando se quiera');
+  await boton('Atraer los papelitos', 1200); await hasta(`${X}.papeles() >= 10 && !${X}.estados().some((x) => x === 'sube' || x === 'cae')`, 6000); e = await estados();
+  bien(cuenta(e, 'pegado') >= 10 && cuenta(e, 'sube') + cuenta(e, 'cae') === 0, `se pueden atraer otra vez, cuando se quiera (antes ${n0}, ahora ${cuenta(e, 'pegado')}: depende de dónde cayó cada uno)`);
   // la carga heredada: al pasar a otro experimento y volver sigue ahí, y el texto lo dice
   await modo('Dos globos'); bien(await js(`${X}.carga()`) === -6, 'al cambiar de experimento conserva la carga'); await modo('Papelitos'); bien(/ya tiene carga −6/.test(await js(`document.getElementById('panel').textContent`)) && cuenta(await estados(), 'mesa') === 16, 'al volver, el globo espera arriba y se dice de dónde viene su carga');
   bien(/Globo: −6 · Lana: \+6\. La suma sigue siendo 0/.test(await js(`document.getElementById('panel').textContent`)), 'la cuenta de la carga está a la vista en «Leer»');

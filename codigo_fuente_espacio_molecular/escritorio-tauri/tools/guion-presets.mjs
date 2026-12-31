@@ -296,7 +296,8 @@ export async function correr(h) {
   comprobar(/vacio/.test(await js(`[...document.querySelectorAll('#preset .pr-error')].map(li => li.dataset.codigo).join()`)) && (await visible('#prTitulo')), 'sin título no se guarda y el editor sigue abierto');
   await js(`(()=>{ const i = document.getElementById('prTitulo'); i.value = 'Hecho en la app'; i.dispatchEvent(new Event('input')); document.getElementById('prConsigna').value = 'Consigna <b>escrita</b>'; document.getElementById('prConsigna').dispatchEvent(new Event('input')); })()`);
   await foto('presets-editor');
-  await clic('#preset .pr-sec', '', {});
+  // con el aviso rojo la ventana quedó abajo: se vuelve arriba, como lo haría la persona, antes de tocar el primer bloque
+  await js(`document.querySelector('#preset .pr-sec > summary').scrollIntoView({ block: 'center' })`); await esperar(150); await clic('#preset .pr-sec > summary');
   await clic('#preset .dlg-pie .btn', 'Guardar y activar');
   const chEd = await chip();
   comprobar(chEd.visible && chEd.texto === 'Hecho en la app', 'un preset creado en el editor queda activo', chEd.texto);
