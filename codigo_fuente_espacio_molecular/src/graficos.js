@@ -101,7 +101,7 @@ export function texTexto(texto, opt = {}) {
   const k = [temaId, texto, color, halo, cara && fondo, peso, tam, padding, fijo, dens].join('|');
   const cache = dens > 1 ? cacheDens : cacheTex;
   if (!suelta && cache.has(k)) { const t = cache.get(k); cache.delete(k); cache.set(k, t); return t; }
-  if (suelta) { /* no ocupa lugar entre los guardados */ } else if (dens > 1) { if (cache.size >= (MOVIL ? 10 : 28)) { const [kk, t] = cache.entries().next().value; t.dispose(); cache.delete(kk); } } else if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
+  if (suelta) { /* no ocupa lugar entre los guardados */ } else if (dens > 1) { if (cache.size >= (MOVIL ? 24 : 28)) { const [kk, t] = cache.entries().next().value; t.dispose(); cache.delete(kk); } } else if (cacheTex.size > (MOVIL ? 140 : 320)) { // se liberan los textos más antiguos (si alguno sigue en uso, se vuelve a cargar solo)
     let i = 0;
     for (const [kk, t] of cacheTex) { if (i++ >= (MOVIL ? 50 : 110)) break; t.dispose(); cacheTex.delete(kk); }
   }

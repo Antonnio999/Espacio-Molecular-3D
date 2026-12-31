@@ -154,9 +154,10 @@ export const JS_ESPACIO = `(()=>{
  * Abre Edge sin ventana con la página de prueba cargada.
  * El ambiente (vapor, corrientes, autos al fondo) parte congelado, para que todo se repita igual; con --ambiente=vivo se deja correr.
  * Con tactil: true, los tamaños de celular se prueban como con el dedo (la página se recarga al pasar de uno a otro).
+ * dpr: cuántos píxeles reales tiene cada punto de la pantalla del celular · agente: { userAgent, platform } para presentarse como otro equipo.
  * Devuelve { c, errores, donde(d), tam([w, h]), ir(seccion), terminar(codigo) }.
  */
-export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo = 'v2', tactil = false }) {
+export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo = 'v2', tactil = false, dpr = 1, agente = null, sinApp = false }) {
   const SUELTO = pagina;
   if (!url && !fs.existsSync(SUELTO)) { console.error('Falta', SUELTO, '→ correr antes: node tools/build.mjs'); process.exit(2); }
   const PERFIL = path.join(aqui, 'verificacion', `.perfil-${prefijo}-${process.pid}`);
@@ -206,10 +207,13 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   c.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'warning' || p.type === 'assert') errores.push(`[${dondeAhora}] console.${p.type}: ${p.args.map(a => a.value ?? a.description).join(' ')}`); });
   c.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') errores.push(`[${dondeAhora}] ${p.entry.text} ${p.entry.url || ''}`); });
 
+  if (agente) await c.enviar('Emulation.setUserAgentOverride', agente);
   let conDedo = false;
-  const tam = async ([w, h]) => {
+  // otro: { dpr, agente } cambia de teléfono sin abrir otro Edge (la página se recarga: la app mira el equipo al partir)
+  const tam = async ([w, h], otro = null) => {
+    if (otro) { dpr = otro.dpr; await c.enviar('Emulation.setUserAgentOverride', otro.agente); conDedo = null; }
     const dedo = tactil && Math.min(w, h) <= 520;
-    await c.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: 1, mobile: dedo });
+    await c.enviar('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: dedo ? dpr : 1, mobile: dedo });
     if (dedo !== conDedo) {
       conDedo = dedo; // la app decide si es táctil al cargar
       await c.enviar('Emulation.setTouchEmulationEnabled', { enabled: dedo, maxTouchPoints: dedo ? 5 : 1 });
@@ -244,7 +248,7 @@ export async function abrirEdge({ aqui, pagina, url = '', puerto = 9336, prefijo
   // Modo docente (1.4.0): entra o sale sin pasar por «Elegir la clase»
   const docente = async (si) => { await c.eval(`__em3d.ponerDocente(${!!si})`); await esperar(80); await quieta(); };
   await tam([1366, 768]);
-  await abrirPagina();
+  if (!sinApp) await abrirPagina(); // sinApp: solo el navegador, para mostrar otra página
 
   return { c, errores, silencio: opciones.includes('--mute-audio'), tam, ir, quieta, docente, terminar, abrirPagina, lista, donde: (d) => { dondeAhora = d; } };
 }

@@ -24,7 +24,8 @@ import { esCasa } from './ajustes_calc.js';
 import { cargarAjustes, aplicarAjustes, abrirAjustes, construirPortada, encajarPortada, capturar, EN_EXE, cerrarApp, aplicarTema } from './extras.js';
 import { iniciarSinInternet, avisarQueAbrio, ES_WEB } from './sin_internet.js';
 import { leer, escribir } from './almacen.js';
-import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU } from './dispositivo.js';
+import { MOVIL, TACTIL, SOFTWARE, LIVIANO, NOMBRE_GPU, IOS, POCA_MEMORIA } from './dispositivo.js';
+import { nitidezPara, conSuavizado, saltaCuadro } from './nitidez_calc.js';
 import { iniciarComoApp } from './comoapp.js';
 import { buscarNovedades } from './novedad.js';
 import { prepararLotes } from './lotes.js';
@@ -59,14 +60,15 @@ const raiz = document.getElementById('app');
 const lienzo = document.getElementById('lienzo');
 
 /* ---------- motor 3D ---------- */
-// en celulares y pantallas de alta densidad el suavizado de bordes cuesta mucho y casi no se nota
-const DPR = window.devicePixelRatio || 1;
-const renderer = new THREE.WebGLRenderer({ antialias: !LIVIANO && DPR < 2, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-// Pantallas de alta densidad: hasta 2 en computador y 1,5 en celular, sin pasar de unos 6,5 millones de píxeles por cuadro (en un 4K a pantalla
-// completa queda en 1,77). Si caen los cuadros por segundo, el detector de calidad (app.calidad) baja la nitidez de a poco (pasa por 1,5)
-const TOPE_DPR = MOVIL ? 1.5 : 2, PIXELES = 6.5e6;
-const topeAuto = () => Math.min(DPR, TOPE_DPR, MAC ? 2 : Math.max(1, Math.sqrt(PIXELES / Math.max(1, innerWidth * innerHeight))));
-renderer.setPixelRatio(SOFTWARE ? 0.75 : topeAuto());
+// Cuántos píxeles y qué suavizado lleva cada equipo está en nitidez_calc.js: en computador, hasta 2 sin pasar de unos 6,5 millones de píxeles por
+// cuadro (en un 4K a pantalla completa queda en 1,77); en celular, hasta 2,5 con los bordes suavizados (2 en iPhone y iPad). Si caen los cuadros
+// por segundo, el detector de calidad (app.calidad) baja la nitidez de a poco
+const EQUIPO = { dpr: window.devicePixelRatio || 1, movil: MOVIL || IOS, ios: IOS, modesto: POCA_MEMORIA, software: SOFTWARE, mac: MAC };
+const calidadGuardada = (leer('ajustes', null) || {}).calidad || 'auto', AHORRO = EQUIPO.movil && calidadGuardada === 'baja';
+const renderer = new THREE.WebGLRenderer({ antialias: conSuavizado(calidadGuardada, EQUIPO), alpha: true, preserveDrawingBuffer: false, powerPreference: AHORRO ? 'low-power' : 'high-performance' });
+let recorte = 0; // tope de nitidez de esta sesión, si el sistema llegó a quitarle la tarjeta de video a la página
+const rango = (modo) => nitidezPara(modo, EQUIPO, innerWidth, innerHeight, recorte);
+renderer.setPixelRatio(rango(calidadGuardada).max);
 if (TACTIL) document.documentElement.classList.add('tactil');
 const SIN_TARJETA = SOFTWARE;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -93,8 +95,15 @@ const scene = new THREE.Scene();
 // Si el sistema le quita la tarjeta de video a la página (tapa cerrada, controlador reiniciado, WKWebView en segundo plano) el lienzo
 // queda en negro. three.js reconstruye lo suyo al volver el contexto; aquí se vuelve a generar el ambiente (vivía en la tarjeta),
 // se preparan los programas otra vez y se redibuja, sin recargar la página.
-renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+// En un teléfono suele pasar por falta de memoria, al volver desde otra app: por el resto de la sesión se dibuja con un poco menos de nitidez.
+let sinDibujo = 0;
+const avisarSinDibujo = () => { sinDibujo = 0; if (!document.hidden) aviso('El teléfono o el navegador detuvo el dibujo 3D. Si no vuelve solo, cierre esta página y ábrala otra vez.', 'alerta', 12000); };
+const esperarDibujo = () => { clearTimeout(sinDibujo); sinDibujo = 0; if (app.sinContexto && !document.hidden) sinDibujo = setTimeout(avisarSinDibujo, 4000); };
+document.addEventListener('visibilitychange', esperarDibujo);
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); app.sinContexto = true; esperarDibujo(); }, false);
 renderer.domElement.addEventListener('webglcontextrestored', () => {
+  app.sinContexto = false; esperarDibujo();
+  if (EQUIPO.movil) { recorte = 1.5; app.calidad.poner(app.calidad.modo); }
   luz.rehacer();
   if (app.piezas) app.piezas.refrescar();
   app.prepararDibujo();
@@ -193,16 +202,17 @@ app.calidad = {
   modo: 'auto', actual: 0, max: 1, min: 1, techo: 1, ints: [], acum: 0, espera: 0, buenos: 0, prev: null, sinMejora: false, fps: 0, objetivo: 60,
   poner(m) {
     this.modo = m;
-    const tope = MOVIL ? 1.5 : 2;
-    this.max = m === 'alta' ? Math.min(DPR, tope) : m === 'media' ? Math.min(DPR, 1.25) : m === 'baja' ? Math.min(DPR, 1) * 0.75 : SOFTWARE ? Math.min(DPR, 1) * 0.85 : topeAuto();
     // en automático nunca baja tanto que se vea borroso (salvo sin tarjeta de video, donde la fluidez manda)
-    this.min = m === 'auto' ? Math.min(this.max, SOFTWARE ? 0.5 : MOVIL ? 0.65 : 0.8) : this.max;
+    Object.assign(this, rango(m)); // max y min
     this.sinMejora = false;
     this.fijar(this.max);
     this.reiniciar();
   },
   // con otro tamaño de ventana cambia el tope de píxeles
-  alMedir() { if (this.modo === 'auto' && !SOFTWARE && this.actual && Math.abs(topeAuto() - this.max) > 0.02) this.poner('auto'); },
+  alMedir() {
+    if (EQUIPO.movil) EQUIPO.dpr = window.devicePixelRatio || 1; // un teléfono plegable tiene dos pantallas distintas
+    if ((this.modo === 'auto' || EQUIPO.movil) && !SOFTWARE && this.actual && Math.abs(rango(this.modo).max - this.max) > 0.02) this.poner(this.modo);
+  },
   fijar(v) { v = Math.round(v * 100) / 100; if (v !== this.actual) { this.actual = v; renderer.setPixelRatio(v); } },
   // en reposo no se dibuja: esos cuadros no sirven para saber qué tan rápido es el equipo
   pausa() { this.ints = []; this.acum = 0; this.prev = null; },
@@ -951,7 +961,7 @@ const reloj = new THREE.Clock();
 let primero = true;
 // Límite de cuadros: en pantallas de 120 o 144 Hz se dibuja un cuadro de cada dos (60 a 72 por segundo, parejos):
 // se ve igual de fluido y la tarjeta de video trabaja y se calienta menos
-let ultRaf = 0, rafInts = [], refresco = 60, tick = 0;
+let ultRaf = 0, rafInts = [], refresco = 60, tick = 0, ultCuadro = 0;
 function cuadro() {
   requestAnimationFrame(cuadro);
   if (document.hidden) { reloj.getDelta(); ultRaf = 0; return; }
@@ -968,7 +978,8 @@ function cuadro() {
   ultRaf = ahora;
   const div = app.ajustes.fps === 'max' ? 1 : Math.max(1, Math.floor(refresco / 60 + 0.15));
   app.calidad.objetivo = refresco / div;
-  if (div > 1 && (++tick % div) !== 0) return;
+  if (saltaCuadro(div, ++tick, ahora - ultCuadro)) return;
+  tick = 0; ultCuadro = ahora;
   const crudo = reloj.getDelta();
   const dt = Math.min(crudo, 0.05), dtE = app.marcha(dt); // dtE: el tiempo de la escena, según el movimiento elegido en Accesibilidad
   app.t += dtE;
@@ -1014,7 +1025,7 @@ function cuadro() {
   app.interrogar.actualizar(crudo); app.pizarra.actualizar();
   app.nitidez.actualizar(crudo);
   luz.seguir();
-  if (!dibujar) return;
+  if (!dibujar || app.sinContexto) return;
   // si nada cambió, no se vuelve a dibujar (la pantalla conserva la imagen anterior)
   if (!app.reposo.hayCambios()) { app.calidad.pausa(); return; }
   app.calidad.medir(crudo);

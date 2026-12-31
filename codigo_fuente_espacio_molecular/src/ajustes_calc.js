@@ -19,7 +19,7 @@ export const GRUPOS_AJUSTES = [
   { id: 'movimiento', t: 'Movimiento y 3D', l: [
     ['movimiento', 'Movimiento', 'Todo, suave o quieto, y «Necesito calma»', 'animaciones, mareo, reducir movimiento, menos movimiento, accesibilidad'],
     ['dedos', 'Dos dedos en el trackpad', 'Girar la vista o acercarla', 'touchpad, panel tactil, magic mouse, orbitar, zoom'],
-    ['calidad', 'Calidad gráfica', 'Nitidez de la imagen y rendimiento', 'lento, anda lento, rendimiento, tarjeta de video, nitidez, resolucion'],
+    ['calidad', 'Calidad gráfica', 'Nitidez de la imagen y rendimiento', 'lento, anda lento, rendimiento, tarjeta de video, nitidez, resolucion, pixelado, borroso, ahorro, bateria, se calienta'],
     ['cuadros', 'Cuadros por segundo', 'Fluidez y gasto de batería', 'fps, bateria, fluidez, hz'],
   ] },
   { id: 'teclado', t: 'Teclado', l: [

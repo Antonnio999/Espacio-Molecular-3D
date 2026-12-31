@@ -1,9 +1,13 @@
 // Qué tipo de equipo abre la aplicación: se usa para ajustar el dibujo 3D y los controles táctiles
+import { esIOS, esModesto } from './nitidez_calc.js';
 const mm = (q) => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
 // pantalla táctil como entrada principal (celulares y tabletas)
 export const TACTIL = mm('(pointer: coarse)') || ((navigator.maxTouchPoints || 0) > 0 && mm('(hover: none)'));
 // celular o tableta: pantalla táctil y no demasiado grande
 export const MOVIL = TACTIL && Math.min(screen.width || 0, screen.height || 0) < 900;
+// iPhone o iPad (un iPad se presenta como un Mac) y teléfono de poca memoria: para no pedirles más nitidez de la que aguantan (nitidez_calc.js)
+export const IOS = esIOS({ ua: navigator.userAgent, plataforma: navigator.platform, toques: navigator.maxTouchPoints });
+export const POCA_MEMORIA = esModesto({ memoria: navigator.deviceMemory, nucleos: navigator.hardwareConcurrency });
 // equipo modesto: pocos núcleos o poca memoria
 export const MODESTO = MOVIL || (navigator.hardwareConcurrency || 8) <= 4 || ((navigator.deviceMemory || 8) <= 4);
 // Qué tarjeta de video usa el navegador: se pregunta con un lienzo de prueba antes de crear el espacio 3D.

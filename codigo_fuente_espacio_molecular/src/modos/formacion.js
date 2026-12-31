@@ -13,7 +13,7 @@ import { activarHotbar, desactivarHotbar, marcar } from '../hotbar.js';
 import { rotulo, esDeshacer, esRehacer } from '../plataforma.js';
 import { sonido } from '../sonido.js';
 
-const MAX_ATOMOS = 24;
+const MAX_ATOMOS = 24, LADOS_ANILLO = 120; // con 72 lados, al acercarse en un teléfono el anillo se veía quebrado
 const T_SEATRAEN = 2.6; // segundos en que se dibuja la atracción entre los iones recién formados
 const C_GANADO = '#E0A200', C_COMP = '#18B4D8', C_ATRAE = '#1F9E4D', C_REPELE = '#D64545';
 const C_ANILLO = { libre: '#8C97AB', falta: '#D08A00', completo: '#1F9E4D', noble: '#5AA6C8', metal: '#C9A227' };
@@ -147,7 +147,7 @@ function crearAtomo(s, p) {
   const nube = new THREE.Mesh(GEO.esfera, new THREE.MeshStandardMaterial({ color: colorDe(s), transparent: true, opacity: 0.09, depthWrite: false }));
   nube.scale.setScalar(rv + 0.22); g.add(nube);
   const capa = new THREE.Group(); g.add(capa);
-  const anillo = new THREE.Mesh(new THREE.TorusGeometry(rv, 0.026, 6, 72), new THREE.MeshBasicMaterial({ color: C_ANILLO.libre, transparent: true, opacity: 0.85 }));
+  const anillo = new THREE.Mesh(new THREE.TorusGeometry(rv, 0.026, 6, LADOS_ANILLO), new THREE.MeshBasicMaterial({ color: C_ANILLO.libre, transparent: true, opacity: 0.85 }));
   capa.add(anillo);
   // el símbolo va pegado a la cara de su bola, como en el resto de la app: si hay otro átomo delante, lo tapa. Antes se dibujaba por encima de
   // todo, y el símbolo del átomo de atrás aparecía escrito sobre el de adelante
@@ -510,7 +510,7 @@ function ponerFantasma(s) {
   quitarFantasma();
   const g = new THREE.Group();
   const m = new THREE.Mesh(GEO.esfera, new THREE.MeshStandardMaterial({ color: colorDe(s), transparent: true, opacity: 0.35, depthWrite: false })); m.scale.setScalar(rCore(s));
-  const an = new THREE.Mesh(new THREE.TorusGeometry(rVal(s), 0.03, 6, 60), new THREE.MeshBasicMaterial({ color: '#2B6FE0', transparent: true, opacity: 0.6 }));
+  const an = new THREE.Mesh(new THREE.TorusGeometry(rVal(s), 0.03, 6, LADOS_ANILLO), new THREE.MeshBasicMaterial({ color: '#2B6FE0', transparent: true, opacity: 0.6 }));
   const t = spriteTexto(`${s} · suelte aquí`, 0.34, { color: '#1E5AA8', fondo: 'rgba(255,255,255,0.9)', borde: '#9DB8E8', tam: 44, peso: 900, padding: 14, depthTest: false, orden: 20 });
   t.position.y = rVal(s) + 0.5;
   g.add(m, an, t); g.visible = false; g.userData.an = an;
