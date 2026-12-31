@@ -20,6 +20,7 @@ const SUST = {
   cuso4: { n: 'Sulfato de cobre(II)', f: 'CuSO₄', enlace: 'iónico', color: '#2E7BE6', solido: true, iones: [['Cu', '2+', 0.3], ['so4', '2−', 0.5]], conduce: true, aguaColor: '#0F72D6',
     calor: 'Pierde el agua de sus cristales y queda blanco, pero no se funde: recién se descompone sobre 500 °C.', tMax: 300, cambio: 'blanquea' },
 };
+const ION = { Na: 'Na⁺', Cl: 'Cl⁻', Cu: 'Cu²⁺', so4: 'SO₄²⁻' };
 const OPT = { color: '#17202E', fondo: 'rgba(255,255,255,0.96)', borde: '#D5DBE5', tam: 46, peso: 800, padding: 18, depthTest: false, orden: 20 };
 const PRUEBAS = [['dis', 'Disuelve'], ['con', 'Conduce'], ['cal', 'Al calentar']];
 
@@ -171,9 +172,11 @@ export function escenaCompuestos(app, grupo) {
       for (let i = 0; i < 16; i++) {
         const [s, q, r] = d.iones[(i + Math.floor(i / 4)) % 2];
         const o = new THREE.Object3D(); if (s === 'so4') cuerpoDe(s, () => miniMolecula('so4', 0.32)); else { cuerpoDe(s, () => bolita(s, 1)); o.scale.setScalar(r); }
-        // la carga va pegada a la cara del ion que se ve (como los símbolos de los átomos): no choca con las de sus vecinos
-        const grande = s === 'so4', sg = alFrente(spriteTexto(q, grande ? 0.42 : q.length > 1 ? 1.15 : 1.35, estiloSimbolo(colorDe(grande ? 'S' : s))), grande ? 0.6 : 1.06);
-        sg.userData.minPx = 13; o.add(sg);
+        // su símbolo con la carga va pegado a la cara del ion que se ve (como en los átomos): no choca con los de sus vecinos, y las señas de
+        // Accesibilidad no escriben otro encima
+        cuerpos[s].malla.userData.conSimbolo = true;
+        const grande = s === 'so4', sg = alFrente(spriteTexto(ION[s], grande ? 0.34 : 1.05, estiloSimbolo(colorDe(grande ? 'S' : s))), grande ? 0.6 : 1.06);
+        sg.userData.minPx = 18; o.add(sg);
         const base = new THREE.Vector3(LX - 1.14 + (i % 4) * 0.76, LY - 1.14 + Math.floor(i / 4) * 0.76, 0);
         o.position.copy(base); lupa.add(o);
         parts.push({ o, tipo: s, base, libre: base.clone().add(new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0)), v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), 0), q: q.includes('+') ? 1 : -1 });

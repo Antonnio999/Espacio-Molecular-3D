@@ -63,7 +63,7 @@ function crearSenas(app) {
   }
   const yaTiene = (o) => o.userData.conSimbolo || (o.userData.atomo && o.userData.atomo.lab && o.userData.atomo.lab.visible) || o.children.some((x) => x.isSprite && x.visible);
   function revisar(o) {
-    if (!o.isMesh || o.userData.derivado || !o.material || Array.isArray(o.material) || van >= TOPE) return;
+    if (!o.isMesh || o.userData.derivado || o.userData.cercana || !o.material || Array.isArray(o.material) || van >= TOPE) return;
     const g = o.geometry, juntos = g.userData.simbolos, s = juntos ? null : o.userData.sena || o.material.userData.elemento;
     if ((!s && !juntos) || o.material.opacity < 0.5 || yaTiene(o)) return;
     if (s && g.type !== 'SphereGeometry') return; // las varillas usan el mismo material

@@ -982,7 +982,7 @@ function crearSignos() {
   const g = new THREE.Group(); grupo.add(g);
   const iones = mundo.atomos.map(a => {
     const s = spriteTexto(esMetal(a.s) ? '+' : '−', 0.95, { color: '#FFFFFF', contorno: '#17202E', tam: 64, peso: 900, orden: 22 });
-    s.userData.prio = true; g.add(s);
+    s.userData.prio = true; g.add(s); a.mesh.userData.conSimbolo = true; // con las señas de Accesibilidad, aquí manda el signo
     return { a, s };
   });
   est.signos = { g, iones, pares: [] };
@@ -1021,7 +1021,7 @@ function actSignos() {
 function quitarSignos() {
   const S = est.signos; if (!S) return;
   if (S.g.parent) S.g.parent.remove(S.g);
-  S.iones.forEach(({ s }) => s.material.dispose());
+  S.iones.forEach(({ a, s }) => { s.material.dispose(); a.mesh.userData.conSimbolo = false; });
   if (S.mat) S.mat.dispose();
   est.signos = null;
 }

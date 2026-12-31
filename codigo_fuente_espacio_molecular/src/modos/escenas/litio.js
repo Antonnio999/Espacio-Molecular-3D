@@ -1,16 +1,16 @@
 // Litio: del salar de Atacama a la batería.
 // 1) Piscinas de evaporación (se recorre con un deslizador de meses), 2) planta química, 3) batería de ion litio.
 import * as THREE from 'three';
-import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock } from '../../ui.js';
-import { GEO, matColor, matElemento, cambiarTexto } from '../../graficos.js';
-import { paletaDistinguible } from '../../quimica.js';
+import { h, seccion, boton, segmentado, aviso, controlesPantalla, sepDock, menosMovimiento } from '../../ui.js';
+import { GEO, matColor, matElemento, cambiarTexto, spriteTexto, estiloSimbolo, alFrente } from '../../graficos.js';
+import { paletaDistinguible, colorDe } from '../../quimica.js';
 import { LIVIANO } from '../../dispositivo.js';
 import { enUna, copias, matAtomos } from './enjambre.js';
 import { texto, lista, letrero, encuadrar, encuadrarVisible, cajaVisible, rnd } from '../comun.js';
 import { suave, miniMolecula, vidrio, conFondo, agua, texturaSuave } from './util.js';
 import { crearPaisaje } from '../../paisaje.js';
 import { maquetaSalar, nivelSuelo, talud, PX, PW, PD, HONDO } from './salar.js';
-import { aparatoPlanta, aparatoBateria, caminoCable } from './litio_aparatos.js';
+import { aparatoPlanta, aparatoBateria, caminoCable, CARGADOR } from './litio_aparatos.js';
 import { sonido } from '../../sonido.js';
 import { crearRitmo } from '../../sonido_app.js';
 
@@ -41,10 +41,18 @@ function colorConc(c, out) {
   return out;
 }
 
+// Un solo símbolo por ion, con su carga, pegado a la cara de la esfera que se ve: crece con ella, otro ion que esté delante lo tapa y nunca se
+// apaga ni se corre como un letrero. Con las señas de Accesibilidad no se escribe otro encima (conSimbolo)
+const IONES = { Li: 'Li⁺', Na: 'Na⁺', Cl: 'Cl⁻', co3: 'CO₃²⁻' };
+function simboloIon(s, r, en = new THREE.Object3D()) {
+  const t = alFrente(spriteTexto(IONES[s], s === 'co3' ? 0.6 : 1.05, estiloSimbolo(colorDe(s === 'co3' ? 'C' : s))));
+  t.userData.minPx = 20; en.scale.setScalar(r); en.add(t); return en;
+}
+
 export function escenaLitio(app, grupo) {
   const amb = app.ambiente; amb.usar();
   let gotasAntes = null;
-  const st = { paso: 'salar', t: 0, mes: 0, play: false, mezcla: 0, mezclando: false, carga: 0.15, dir: 0, pausa: false, vel: 1 };
+  const st = { paso: 'salar', t: 0, mes: 0, play: false, mezcla: 0, mezclando: false, carga: 0.15, dir: 0, enchufado: false, enchufe: 0, pausa: false, vel: 1 };
   const raiz = new THREE.Group(); grupo.add(raiz);
   const K = crearPaisaje(app);
   const des = [];
@@ -82,19 +90,21 @@ export function escenaLitio(app, grupo) {
   const etA = letrero('Salmuera con LiCl', 0.5); etA.position.set(-6, 5.2, 0); gP.add(etA);
   const etB = letrero('Carbonato de sodio', 0.5); etB.position.set(6, 5.2, 0); gP.add(etB);
   const ionesP = [];
-  const ion = (s, q, x, y) => {
-    const o = new THREE.Group(); // lo que se ve va en una malla por sustancia; acá, su lugar y su letrero
-    const sg = letrero(({ Li: 'Li⁺', Na: 'Na⁺', Cl: 'Cl⁻', co3: 'CO₃²⁻' })[s], 0.34, { color: q > 0 ? '#C8323C' : '#1E5BC6', padding: 8 }); o.add(sg); sg.position.set(0, 0, 0.7);
+  const R_ION = { Li: 0.26, Cl: 0.4, Na: 0.3, co3: 0.5 }; // el del carbonato no es una esfera: hasta dónde llegan sus átomos
+  const ion = (s, x, y) => {
+    const o = new THREE.Group(); // lo que se ve va en una malla por sustancia; acá, su lugar y su símbolo
+    o.add(simboloIon(s, R_ION[s]));
     o.position.set(x, y, rnd(-1, 1)); gP.add(o);
     const p = { o, s, v: new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) }; ionesP.push(p); return p;
   };
-  for (let i = 0; i < 8; i++) { ion('Li', 1, rnd(-2.5, -0.3), rnd(-1.5, 1.5)); ion('Cl', -1, rnd(-2.5, -0.3), rnd(-1.5, 1.5)); }
-  for (let i = 0; i < 4; i++) ion('co3', -2, rnd(0.3, 2.5), rnd(-1.5, 1.5));
-  for (let i = 0; i < 8; i++) ion('Na', 1, rnd(0.3, 2.5), rnd(-1.5, 1.5));
+  for (let i = 0; i < 8; i++) { ion('Li', rnd(-2.5, -0.3), rnd(-1.5, 1.5)); ion('Cl', rnd(-2.5, -0.3), rnd(-1.5, 1.5)); }
+  for (let i = 0; i < 4; i++) ion('co3', rnd(0.3, 2.5), rnd(-1.5, 1.5));
+  for (let i = 0; i < 8; i++) ion('Na', rnd(0.3, 2.5), rnd(-1.5, 1.5));
   const guardar = (x) => { des.push(x); return x; };
-  const enjambres = [['Li', 0.26], ['Cl', 0.4], ['Na', 0.3], ['co3', 0]].map(([s, r]) => {
-    const lista = ionesP.filter((p) => p.s === s).map((p) => p.o), geo = r ? new THREE.SphereGeometry(r, LIVIANO ? 16 : 26, LIVIANO ? 12 : 18) : enUna(miniMolecula('co3', 0.42));
+  const enjambres = ['Li', 'Cl', 'Na', 'co3'].map((s) => {
+    const r = s === 'co3' ? 0 : R_ION[s], lista = ionesP.filter((p) => p.s === s).map((p) => p.o), geo = r ? new THREE.SphereGeometry(r, LIVIANO ? 16 : 26, LIVIANO ? 12 : 18) : enUna(miniMolecula('co3', 0.42));
     const cuerpo = copias(guardar, geo, r ? matElemento(s) : matAtomos(guardar), lista.length, gP);
+    cuerpo.malla.userData.conSimbolo = true;
     return { seguir: () => cuerpo.seguir(lista) };
   });
   enjambres.forEach((e) => e.seguir());
@@ -109,7 +119,7 @@ export function escenaLitio(app, grupo) {
   // átomos de oxígeno del óxido metálico
   const oxigenos = new THREE.InstancedMesh(GEO.esferaB, paletaDistinguible() ? matElemento('O') : matColor('#E5484D'), 30); gB.add(oxigenos);
   for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) oxigenos.setMatrixAt(i * 5 + j, new THREE.Matrix4().makeScale(0.09, 0.09, 0.09).setPosition(2.5 + j * 0.4, -1.92 + i * 0.8, 0.9));
-  const sep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 4.6, 2.3), mat({ color: '#FFFFFF', transparent: true, opacity: 0.6 })); des.push(sep.geometry); gB.add(sep);
+  const sep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 4.6, 2.3), mat({ color: '#FFFFFF', transparent: true, opacity: 0.6, depthWrite: false })); des.push(sep.geometry); gB.add(sep);
   const etSep = letrero('Separador', 0.38, { color: '#5B667A' }); etSep.position.set(0, -2.9, 1.3); gB.add(etSep);
   const etA2 = letrero('Grafito (−)', 0.5); etA2.position.set(-3.3, -3.1, 1.3); gB.add(etA2);
   const etC2 = letrero('Óxido metálico (+)', 0.5); etC2.position.set(3.3, -3.1, 1.3); gB.add(etC2);
@@ -129,15 +139,17 @@ export function escenaLitio(app, grupo) {
     texP.needsUpdate = true;
     return on;
   }
-  const etCargador = letrero('Cargador', 0.4); etCargador.position.set(0, 0.75, 0.4); cargador.add(etCargador);
+  const etCargador = letrero('Cargador', 0.4); etCargador.position.set(CARGADOR.x, CARGADOR.y + 0.62, 0.4); cargador.add(etCargador);
   const etNivel = letrero('Carga: 15 %', 0.6); etNivel.position.set(6.8, 1.5, 0); gB.add(etNivel);
-  const litios = [];
+  // entre lámina y lámina, cerca del borde de adelante: más atrás, la lámina de arriba los tapaba con su símbolo
+  const litios = [], BORDE = 2.2; // hasta dónde llegan las láminas, desde el centro
   for (let i = 0; i < 15; i++) {
-    const m = new THREE.Object3D(); m.scale.setScalar(0.22);
-    const capa = i % 5, col = Math.floor(i / 5);
-    litios.push({ m, a: new THREE.Vector3(-4.0 + col * 0.7, -1.6 + capa * 0.8, rnd(-0.5, 0.5)), c: new THREE.Vector3(2.6 + col * 0.7, -1.6 + capa * 0.8, rnd(-0.5, 0.5)), d: i / 15 });
+    const m = simboloIon('Li', 0.25); gB.add(m);
+    const capa = i % 5, col = Math.floor(i / 5), z = 0.62 + 0.1 * ((capa + col) % 2);
+    litios.push({ m, a: new THREE.Vector3(-4.0 + col * 0.7, -1.6 + capa * 0.8, z), c: new THREE.Vector3(2.6 + col * 0.7, -1.6 + capa * 0.8, z), d: i / 15 });
   }
   const iones3 = copias(guardar, new THREE.SphereGeometry(1, LIVIANO ? 16 : 26, LIVIANO ? 12 : 18), matElemento('Li'), litios.length, gB);
+  iones3.malla.userData.conSimbolo = true;
   const elecB = new THREE.InstancedMesh(geoGota, matColor('#2B6FE0', { emissive: new THREE.Color('#2B6FE0'), emissiveIntensity: 0.8 }), 16); elecB.count = 0; gB.add(elecB);
   const largo = []; let acum = 0; camino.forEach((p, i) => { if (i) acum += p.distanceTo(camino[i - 1]); largo.push(acum); });
   const enCamino = (u) => { const d = u * acum; let i = 1; while (i < camino.length - 1 && largo[i] < d) i++; return camino[i - 1].clone().lerp(camino[i], (d - largo[i - 1]) / ((largo[i] - largo[i - 1]) || 1)); };
@@ -168,7 +180,7 @@ export function escenaLitio(app, grupo) {
   const btnVel = boton('1×', () => { st.vel = VELOCIDADES[(VELOCIDADES.indexOf(st.vel) + 1) % 3]; btnVel.textContent = `${String(st.vel).replace('.', ',')}×`; }, 'rp-vel', 'Velocidad de la animación');
   const ctrlSalar = h('span', { style: { display: 'contents' } }, deslizador, etDes);
   const ctrlPlanta = h('span', { style: { display: 'contents' } }, boton('Mezclar', () => { st.pausa = false; if (!st.mezclando && st.mezcla === 0) st.mezclando = true; }), boton('Repetir', () => reiniciarPlanta()));
-  const ctrlBat = h('span', { style: { display: 'contents' } }, boton('⚡ Cargar', () => { st.dir = 1; st.pausa = false; }), boton('Usar el celular', () => { st.pausa = false; if (st.carga <= 0.01) aviso('La batería está descargada: cárguela primero.', 'info'); else st.dir = -1; }), boton('Detener', () => { st.dir = 0; }));
+  const ctrlBat = h('span', { style: { display: 'contents' } }, boton('⚡ Cargar', () => { st.dir = 1; st.pausa = false; }), boton('Usar el celular', () => { st.pausa = false; if (st.carga <= 0.01) aviso('La batería está descargada: cárguela primero.', 'info'); else st.dir = -1; }), boton('Detener', () => { st.dir = 0; st.enchufado = false; }));
   controlesPantalla(app, seg, sepDock(), btnPlay, btnVel, ctrlSalar, ctrlPlanta, ctrlBat);
 
   function ponerCuerpo() {
@@ -312,10 +324,14 @@ export function escenaLitio(app, grupo) {
         litios.forEach(l => {
           const k = suave(THREE.MathUtils.clamp((st.carga * 1.3 - l.d * 0.3), 0, 1));
           l.m.position.lerpVectors(l.c, l.a, k);
-          l.m.position.y += Math.sin(k * Math.PI) * 0.6 * Math.sin(l.d * 20);
+          // suben o bajan solo en el líquido: entre las láminas van derecho, sin atravesarlas
+          const x = l.m.position.x / BORDE; if (Math.abs(x) < 1) l.m.position.y += Math.cos(x * Math.PI / 2) * 0.6 * Math.sin(l.d * 20);
         });
         iones3.seguir(litios.map((l) => l.m));
-        cargador.visible = st.dir > 0; cel.visible = st.dir <= 0; cel.position.set(0, 5.6, 0);
+        // el celular no se va nunca: es su batería la que se carga. El cargador se le enchufa por abajo y sigue puesto al llegar a 100 %, hasta que se usa
+        if (st.dir) st.enchufado = st.dir > 0;
+        st.enchufe = menosMovimiento() ? +st.enchufado : THREE.MathUtils.clamp(st.enchufe + (st.enchufado ? dtReal : -dtReal) / 0.3, 0, 1);
+        cargador.visible = st.enchufe > 0; if (cargador.visible) cargador.scale.setScalar(Math.max(0.01, suave(st.enchufe)));
         cambiarTexto(etNivel, `Carga: ${Math.round(st.carga * 100)} %`, OPT);
         const clave = Math.round(st.carga * 100) * 3 + st.dir + 1;
         if (clave !== ultimaPantalla) { ultimaPantalla = clave; dibujarPantalla(); }

@@ -57,6 +57,7 @@ export function aparatoPlanta(K, g) {
 }
 
 /* ---------- batería en corte y celular ---------- */
+export const CARGADOR = { x: 1.55, y: -0.95 }; // dónde queda, desde el conector del celular: apoyado sobre la batería
 // rectángulo de esquinas redondeadas, hueco si se pide, con canto biselado
 function redondo(w, h, r, hondo, { hueco = null, bisel = 0.04, n = LIVIANO ? 4 : 8 } = {}) {
   const trazo = (s, a, b, q) => { s.moveTo(-a + q, -b); s.lineTo(a - q, -b); s.absarc(a - q, -b + q, q, -Math.PI / 2, 0); s.lineTo(a, b - q); s.absarc(a - q, b - q, q, 0, Math.PI / 2); s.lineTo(-a + q, b); s.absarc(-a + q, b - q, q, Math.PI / 2, Math.PI); s.lineTo(-a, -b + q); s.absarc(-a + q, -b + q, q, Math.PI, Math.PI * 1.5); return s; };
@@ -97,9 +98,13 @@ export function aparatoBateria(K, g, camino) {
     { geo: redondo(0.5, 0.86, 0.14, 0.07, { bisel: 0.02 }), tono: '#667085', en: [0.46, 0.92, -0.13] }, ...[0.72, 1.1].map((y) => ({ geo: new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18), tono: '#17202E', en: [0.46, y, -0.17], giro: [Math.PI / 2, 0, 0] }))]), { brillo: true, padre: cel });
   const cristal = redondo(1.42, 2.66, 0.13, 0.01, { bisel: 0 }), p = cristal.attributes.position, uv = cristal.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 1.42 + 0.5, p.getY(i) / 2.66 + 0.5);
-  // cargador de pared
-  const cargador = new THREE.Group(); cargador.position.set(0, 4.6, 0); g.add(cargador);
-  K.malla(unir([{ geo: bloque(1.4, 0.74, 0.74, 0.1), tono: '#F4F6F9' }, { geo: bloque(1.05, 0.4, 0.03, 0.01), tono: '#DDE3EC', en: [0, 0, 0.375] }, ...[-0.3, 0, 0.3].map((x) => ({ geo: new THREE.CylinderGeometry(0.05, 0.05, 0.4, 10), tono: '#8A93A3', en: [x, 0, -0.55], giro: [Math.PI / 2, 0, 0] }))]), { brillo: true, padre: cargador });
+  // cargador de pared, al lado del celular, con su cable en el conector de abajo. El origen del grupo es ese conector: crece desde ahí al enchufarlo
+  const cargador = new THREE.Group(), { x: cx, y: cy } = CARGADOR; cargador.position.set(0, 4.07, 0); cargador.visible = false; g.add(cargador);
+  K.malla(unir([{ geo: bloque(1.3, 0.7, 0.74, 0.1), tono: '#F4F6F9', en: [cx, cy, 0] }, { geo: bloque(0.95, 0.38, 0.03, 0.01), tono: '#DDE3EC', en: [cx, cy, 0.375] },
+    ...[-0.3, 0, 0.3].map((x) => ({ geo: new THREE.CylinderGeometry(0.05, 0.05, 0.4, 10), tono: '#8A93A3', en: [cx + x, cy, -0.55], giro: [Math.PI / 2, 0, 0] })),
+    { geo: bloque(0.34, 0.22, 0.14, 0.03), tono: '#EDF0F4', en: [0, -0.1, 0] },
+    { geo: tubo([[0, -0.18, 0, 0.055], [0, -0.42, 0, 0.055], [0.12, cy + 0.16, 0, 0.055], [0.4, cy, 0, 0.055], [cx - 0.62, cy, 0, 0.055]], 8, LIVIANO ? 14 : 24), tono: '#4A5568' }]), { brillo: true, padre: cargador });
+  cel.name = 'celular'; cargador.name = 'cargador';
   return { cel, cristal, cargador };
 }
 

@@ -131,7 +131,7 @@ function neutralizar(app, fin) {
       if (s === 'OH') { const o = atomo('O', 0.34), hh = atomo('H', 0.26); hh.position.set(0.42, 0.14, 0); g.add(o, hh); } else g.add(atomo(s, s === 'H' ? 0.33 : 0.38));
       return g;
     };
-    ['H', 'Cl', 'Na', 'OH', 'H2O'].forEach((s) => { cuerpos[s] = copias(tl.guardar, enUna(modeloDe(s), true), matIon, 72, tl.raiz); cuerpos[s].malla.renderOrder = ORDEN_DENTRO; });
+    ['H', 'Cl', 'Na', 'OH', 'H2O'].forEach((s) => { cuerpos[s] = copias(tl.guardar, enUna(modeloDe(s), true), matIon, 72, tl.raiz); cuerpos[s].malla.renderOrder = ORDEN_DENTRO; cuerpos[s].malla.userData.conSimbolo = true; }); // cada ion lleva el suyo (ion)
     // puestos ordenados (dos capas), para que los iones no queden amontonados
     const PUESTOS = Array.from({ length: 48 }, (_, i) => {
       const capa = i < 24 ? 0 : 1, c = i % 6, f = Math.floor(i / 6) % 4;
