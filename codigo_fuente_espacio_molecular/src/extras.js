@@ -303,7 +303,7 @@ export function construirPortada(app, MODOS, GRUPOS) {
   p.innerHTML = '';
   const tarjetas = MODOS.filter(m => m.grupo !== 'oculto' && m.id !== 'libre').map(m => {
     const g = GRUPOS.find(x => x.id === m.grupo);
-    const tema = g ? (g.nombre.match(/^Tema \d/) || [g.id === 'exp' ? 'Experimentos' : 'Práctica'])[0] : '';
+    const tema = g ? (g.nombre.match(/^Tema \d/) || [g.nombre])[0] : '';
     const el = h('button', { class: 'tarjeta', title: m.desc, onclick: () => app.irModo(m.id) },
       h('span', { class: 'tj-ico', html: m.icono }),
       h('span', { class: 'tj-txt' }, h('small', {}, tema, chipsOA(m.id)), h('b', {}, m.nombre), h('span', {}, m.desc), barraAvance(m)));

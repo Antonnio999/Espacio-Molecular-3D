@@ -1,98 +1,16 @@
-// OA 17 · Combustión completa e incompleta: el mechero (con la loza fría que atrapa agua y hollín), el motor de un
+// OA 17 · Combustión completa e incompleta: el quemador de la cocina (quemador.js), el motor de un
 // auto en cuatro tiempos (con y sin convertidor catalítico) y el calefactor en una pieza cerrada o ventilada.
 import * as THREE from 'three';
-import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
+import { h, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, lista } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
-import { enTramo, reordenar, fuego, nube, azar, PASOS_ENLACES, relatoEnlaces } from './reac_comun.js';
+import { enTramo, fuego, nube, azar } from './reac_comun.js';
 import { moleculas } from './enjambre.js';
-import { ecuacion } from './reac_datos.js';
 import { vidrio } from './util.js';
-import { mechero as mecheroKit, humo as humoDe, mesa, torno, juntar, cajita, manga, sombras } from '../../piezas.js';
+import { torno, juntar, cajita, manga, sombras } from '../../piezas.js';
 import { unir } from '../../paisaje.js';
 import { personaQuieta } from '../../personas.js';
-import { fondo } from '../../sonido_app.js';
-
-const AIRE = {
-  mucho: { eq: 'completa', t: 'Combustión completa', color: ['#2458E6', '#4F8CFF', '#A9D4FF'], alto: 1.1, hollin: 0,
-    lugares: { r: [[0.4, 0.2], [0.4, 1.7], [0.4, -1.3]], p: [[5.6, 0.2], [5.6, 1.7], [5.6, -1.3]] },
-    que: 'Llama azul: hay oxígeno de sobra. Se forman CO₂ y agua.' },
-  poco: { eq: 'incompleta', t: 'Combustión incompleta', color: ['#E8641C', '#FFB01F', '#FFE08A'], alto: 1.3, hollin: 0.35,
-    lugares: { r: [[0, 1.2], [0, -0.6], [1.9, 1.7], [1.9, 0.2], [1.9, -1.3]], p: [[4.9, 1.2], [4.9, -0.6], [6.8, 2], [6.8, 0.8], [6.8, -0.4], [6.8, -1.6]] },
-    que: 'Llama amarilla: falta oxígeno. Se forma monóxido de carbono (CO), que es venenoso, y algo de hollín.' },
-  casi: { eq: 'hollin', t: 'Muy incompleta: hollín', color: ['#B83A12', '#E8761C', '#FFB347'], alto: 1.42, hollin: 1,
-    lugares: { r: [[0.4, 0.9], [0.4, -0.9]], p: [[5.6, 1.7], [5.6, 0.2], [5.6, -1.3]] },
-    que: 'Llama naranja que humea: casi no hay oxígeno. Queda carbono sin quemar (hollín).' },
-};
-
-function mechero(app, fin) {
-  return (tl, zona) => {
-    const PISO = -2.8, X = -4.6;
-    mesa(tl, { ancho: 6, fondo: 3.2, alto: 0.28, x: X, y: PISO, apoyos: [[0, 0, 1]] });
-    const metal = tl.mat({ color: '#8A93A3', metalness: 0.7, roughness: 0.3 });
-    const quemador = mecheroKit(tl, { x: X, y: PISO, escala: 0.82, manguera: [[-0.85, 0.48, 0], [-1.35, 0.42, -0.1], [-1.9, 0.12, -0.35], [-2.6, 0.09, -0.7], [-3.4, 0.09, -1.1]] });
-    const llama = fuego(tl, AIRE.mucho.color, X, quemador.boca + 0.06, 0, 1.1);
-    // loza blanca y fría sobre la llama: junta gotas de agua y, si falta aire, hollín
-    const loza = tl.mat({ color: '#F4F6FA', roughness: 0.35 });
-    tl.malla(tl.guardar(torno([[0, 1.67], [0.9, 1.67], [1.4, 1.76], [1.52, 1.84], [1.53, 1.88], [1.48, 1.88], [1.36, 1.82], [0.88, 1.74], [0, 1.74]])), loza, X, 0, 0);
-    tl.malla(tl.guardar(juntar([-0.14, 0.14].map((z) => [manga([[-1.35, 1.8, z * 0.5], [-1.9, 1.86, z], [-3, 1.86, z * 0.6]], 0.055, 8)]))), metal, X, 0, 0); // las pinzas que la sujetan
-    const gotas = nube(tl, 18, tl.mat({ color: '#8FC4EE', roughness: 0.05, transparent: true, opacity: 0.9 }));
-    const negro = tl.mat({ color: '#17181C', roughness: 1, transparent: true, opacity: 0.92 });
-    const tizne = tl.cil(1, 0.03, negro, X, 1.655, 0);
-    // humo con hollín: se abre por los dos lados de la loza
-    const humos = [-1, 1].map((s) => humoDe(tl, { x: X + s * 1.6, y: 1.5, ancho: 0.5, alto: 1.9, r: 0.26, n: 9, semilla: 9 + s }));
-    tl.cartel('Loza fría', 0.42, X, 2.3, 0.8);
-    const aireT = tl.cartel('Entrada de aire abierta', 0.42, X, PISO - 0.66, 0.9);
-    const titulo = tl.cartel(AIRE.mucho.t, 0.54, 3.1, 3.35, 0);
-    const ec = tl.cartel(ecuacion('completa'), 0.54, 3.1, -3.05, 0);
-    let elegido = 'mucho', reac = null, sub = null, t = 0, listo = false;
-    const probadas = new Set();
-    const rep = reproductor({ pasos: PASOS_ENLACES, accion: { texto: 'Reaccionar', icono: IC.play } });
-    const que = h('p', { class: 'ptxt' }), relato = relatoEnlaces(fin);
-    const poner = (id) => {
-      elegido = id;
-      const a = AIRE[id];
-      llama.color(a.color);
-      if (sub) tl.raiz.remove(sub);
-      sub = new THREE.Group(); tl.raiz.add(sub);
-      reac = reordenar(sub, a.eq, a.lugares, 0.72);
-      tl.escribir(titulo, a.t); tl.escribir(ec, ecuacion(a.eq));
-      tl.escribir(aireT, id === 'mucho' ? 'Entrada de aire abierta' : id === 'poco' ? 'Entrada de aire a medias' : 'Entrada de aire cerrada');
-      quemador.aire({ mucho: 1, poco: 0.72, casi: 0 }[id]);
-      ponerTexto(que, a.que);
-      rep.reiniciar(); listo = false;
-      relato.partir(`<b>${a.t}.</b> Apriete <b>Reaccionar</b> y mire qué moléculas se forman.`);
-    };
-    zona.append(
-      texto('Una <b>combustión</b> necesita combustible (aquí metano, el gas natural), <b>oxígeno</b> y calor para partir. Cambie cuánto aire entra.'),
-      seccion('Aire que entra', segmentado([['mucho', 'Mucho'], ['poco', 'Poco'], ['casi', 'Muy poco']], 'mucho', poner)),
-      h('div', { 'data-dock': '' }, rep), que,
-      texto('Se libera energía porque formar los enlaces del CO₂ y del H₂O entrega más de la que cuesta romper los del combustible y del O₂.'),
-      texto('El <b>CO</b> no tiene color ni olor: por eso los artefactos a gas necesitan ventilación y mantención.', 'suave'));
-    zona.querySelectorAll('.psec').forEach((s) => { s.dataset.rotulo = ''; });
-    poner('mucho');
-    app.extra.vida = { parte: 'mechero', aire: () => elegido, color: () => '#' + llama.mats[0].color.getHexString(), t: () => rep.estado().t };
-    return {
-      caja: () => cajaDe(-8, -3.8, 8.1, 3.8, 1.2),
-      actualizar(dt) {
-        dt = Math.min(dt, 1 / 20); t += dt;
-        const e = rep.actualizar(dt);
-        relato.seguir(e);
-        reac.poner(e.total ? e.t / e.total : 0);
-        const a = AIRE[elegido];
-        llama.vivir(t, a.alto); fondo('llama', 0.4);
-        gotas.poner((i) => [X + Math.cos(i * 2.4) * 1.15 * Math.sqrt(azar(i)), 1.65 - 0.04 * azar(i, 2), Math.sin(i * 2.4) * 1.15 * Math.sqrt(azar(i)) + 0.1, 0.06 + 0.06 * azar(i, 3)]);
-        tizne.visible = a.hollin > 0; tizne.scale.x = tizne.scale.z = 0.5 + 0.8 * a.hollin;
-        negro.opacity = 0.45 + 0.5 * a.hollin;
-        humos.forEach((q, i) => q.vivir(t + i, a.hollin));
-        if (e.fin && !listo) {
-          listo = true; probadas.add(elegido);
-          if (probadas.size >= 2) fin.preguntar('completa');
-        }
-      },
-    };
-  };
-}
+import { cocina } from './quemador.js';
 
 const TIEMPOS = [
   { t: 'Admisión', dur: 3, que: 'El pistón baja y entran aire (O₂ y N₂) y gasolina.' },
@@ -323,6 +241,8 @@ export function escenaCombustion(app, grupo) {
     { id: 'co', q: '¿Por qué es tan peligroso el monóxido de carbono?', op: ['No se ve ni se huele: uno no se da cuenta', 'Tiene un olor muy fuerte', 'Solo afecta a las plantas'], ok: 0,
       si: 'Se pega a la sangre en lugar del oxígeno. Por eso hay que ventilar y usar detector.', no: 'Piense en cómo sabría que está en la pieza.' },
   ]);
-  const esc = conPartes(app, grupo, [['mechero', 'El mechero', mechero(app, fin)], ['motor', 'El motor', motor(app, fin)], ['calefactor', 'El calefactor', calefactor(app, fin)]], { titulo: 'Combustión' });
+  const esc = conPartes(app, grupo, [['mechero', 'La cocina', cocina(app, fin)], ['motor', 'El motor', motor(app, fin)], ['calefactor', 'El calefactor', calefactor(app, fin)]], { titulo: 'Combustión' });
+  // los enlaces y QR de la 1.6.0 guardan esta parte como «El mechero»
+  const b = app.panel.querySelector('[data-vistas] [data-v="mechero"]'); if (b) b.dataset.clave = 'El mechero';
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

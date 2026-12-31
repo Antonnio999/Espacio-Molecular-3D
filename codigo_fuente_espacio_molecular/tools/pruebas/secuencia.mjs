@@ -1,6 +1,7 @@
 // «Secuencia de clase» (1.6.0): los pasos de las 24 fichas en 45 y 90 minutos, las plantillas, las cuentas, el reloj, «seguir otro día»
 // y el formato guardado (sus límites, los archivos de versiones anteriores y lo que se descarta).
 //   node --no-warnings tools/pruebas/secuencia.mjs
+import fs from 'node:fs';
 import * as S from '../../src/secuencia_calc.js';
 import * as P from '../../src/preset_calc.js';
 import { FICHAS } from '../../src/fichas_docente/index.js';
@@ -84,5 +85,14 @@ igual(S.mover([1, 2, 3], 0, 1), [2, 1, 3], 'bajar'); igual(S.mover([1, 2, 3], 2,
   const viejo = val({ formato: 'em3d-preset', version: 1, ficha: { titulo: 'Vieja' }, aula: { ruta: [s] } }); ok(viejo.ok && !('paradas' in viejo.preset.aula), 'una clase de la 1.4 o 1.5 se lee igual y no gana campos');
   igual(P.huella(viejo.preset), P.huella(val({ formato: 'em3d-preset', version: 1, ficha: { titulo: 'Vieja' }, aula: { ruta: [s], paradas: [] } }).preset), 'y su huella no cambia');
   const nueva = val(crudo([{ s, min: 5 }, { s: ['atomo', 'armar'], min: 5 }, { s, min: 5 }])).preset; igual(nueva.aula.ruta.map(a), ['enlace/ionico', 'atomo/armar'], 'las versiones anteriores reciben la ruta'); igual(nueva.version, 1, 'el archivo sigue siendo versión 1');
+}
+
+/* ===== la clase que exportó la 1.6.0 publicada (clase-guardada-1.6.0.json) ===== */
+{
+  const crudo16 = JSON.parse(fs.readFileSync(new URL('clase-guardada-1.6.0.json', import.meta.url), 'utf8')), r = val(crudo16), l = r.ok ? r.preset.aula.paradas : [];
+  ok(crudo16.app === '1.6.0' && r.ok && !r.avisos.length, 'la secuencia de la 1.6.0 abre sin avisos', JSON.stringify(r.errores.length ? r.errores : r.avisos));
+  igual(l, crudo16.aula.paradas, 'sus 10 pasos quedan iguales: sección, minutos, momento, vista exacta, notas y herramientas');
+  ok(l.every((p) => p.e || p.m <= MOMENTOS[claveSeccion(...p.s)].m.length), 'cada paso apunta a un momento que todavía existe');
+  igual([S.totalMin(l), S.rutaDe(l).length, S.resumen(l)], [45, 5, '10 pasos · 45 min'], 'suma 45 minutos y pasa por 5 secciones');
 }
 console.log(`secuencia: ${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

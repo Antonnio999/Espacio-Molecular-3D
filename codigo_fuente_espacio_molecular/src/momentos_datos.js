@@ -331,7 +331,7 @@ export const MOMENTOS = {
   },
   'cotidianas-combustion': {
     espera: true,
-    m: [...[['Con mucho aire', 'Mucho'], ['Con poco aire', 'Poco'], ['Con muy poco aire', 'Muy poco']].map(([t, b]) => m(t, ['elige', 'El mechero'], ['elige', b], TODO)), m('El motor', ['elige', 'El motor'], ['pon', 'Convertidor catalítico', true], TODO), m('El calefactor cerrado', ['elige', 'El calefactor'], ['pon', 'Abrir la ventana', false], TODO)],
+    m: [...[['Con mucho aire', 'Mucho'], ['Con poco aire', 'Poco'], ['Con muy poco aire', 'Muy poco']].map(([t, b]) => m(t, ['elige', 'La cocina'], ['elige', b], TODO)), m('El motor', ['elige', 'El motor'], ['pon', 'Convertidor catalítico', true], TODO), m('El calefactor cerrado', ['elige', 'El calefactor'], ['pon', 'Abrir la ventana', false], TODO)],
     p: explicar(2, { de: 'cierre:completa' }),
   },
   'cotidianas-oxidacion': {

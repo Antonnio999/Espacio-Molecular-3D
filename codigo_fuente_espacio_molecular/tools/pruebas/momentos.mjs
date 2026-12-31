@@ -165,6 +165,15 @@ ok('un tramo al revés no retrocede', C.limitesTramo(D, 2, 0).alto === 9);
 igual('al entrar, el tramo queda quieto en su inicio', C.pasosDeEntrada([['elige', 'x'], ['tramo', 1, 2], ['fin']]), [['elige', 'x'], ['paso', 1], ['fin']]);
 igual('el momento de un ejemplo', [C.momentoDeEjemplo(MOMENTOS['nomenclatura-casa'].m, 'CaO'), C.momentoDeEjemplo(MOMENTOS['vida-traza'].m, 'F'), C.momentoDeEjemplo(MOMENTOS['nomenclatura-casa'].m, 'nada')], [2, 2, -1]);
 
+/* ---------- la clase que exportó la 1.6.0 publicada ----------
+   Un paso guardado recuerda el número del momento: si cambia cuántos hay o qué muestra cada uno, la clase del docente abriría otra cosa. */
+{
+  const clase = JSON.parse(fs.readFileSync(new URL('clase-guardada-1.6.0.json', import.meta.url), 'utf8')), pasos = clase.aula.paradas.filter((p) => p.m);
+  ok('la clase de la 1.6.0 apunta a momentos que existen', clase.app === '1.6.0' && pasos.length === 9 && pasos.every((p) => MOMENTOS[C.claveSeccion(...p.s)]?.m[p.m - 1]));
+  const c = MOMENTOS['cotidianas-combustion'].m, sentido = [/mucho aire/i, /^con poco aire/i, /muy poco aire/i, /motor/i, /calefactor/i];
+  igual('combustión: los mismos 5 momentos de la 1.6.0, en el mismo orden', c.map((m, i) => sentido[i] && sentido[i].test(m.n)), [true, true, true, true, true]);
+}
+
 /* ---------- nombres en dos líneas ---------- */
 igual('parte parejo', [C.dosLineas('Se transfiere el electrón'), C.dosLineas('Antes'), C.dosLineas('Se atraen')], [['Se transfiere', 'el electrón'], ['Antes'], ['Se', 'atraen']]);
 ok('partir no cambia ningún nombre', Object.values(MOMENTOS).every((x) => x.m.every((m) => C.dosLineas(m.n).join(' ') === m.n)));

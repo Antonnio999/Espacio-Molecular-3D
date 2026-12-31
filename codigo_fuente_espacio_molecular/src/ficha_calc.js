@@ -6,6 +6,8 @@ import { MOMENTOS } from './momentos_datos.js';
 import { claveSeccion } from './momentos_calc.js';
 import { FICHAS } from './fichas_docente/index.js';
 import { FUENTES } from './fichas_docente/fuentes.js';
+import { tablaDe } from './retos_calc.js';
+import { RETOS_M1 } from './modos/escenas/retos_m1.js';
 
 export const DURACIONES = [45, 90];
 export const ETAPAS = ['Enganchar', 'Explorar', 'Explicar', 'Elaborar', 'Evaluar'];
@@ -42,6 +44,7 @@ export function armarFicha(modo, sub) {
     // sin ficha: otras secciones del mismo OA que sí la tienen
     cerca: f ? [] : [...new Set(ids.flatMap(conFicha))],
     fuentes: f ? [...new Set(f.creen.map((c) => c.f))].map((k) => FUENTES[k].r) : [],
+    tabla: RETOS_M1[clave] ? tablaDe(RETOS_M1[clave].retos) : [], // qué mide cada reto (1.7.0)
   };
 }
 export const minutos = (f, dur) => f.t[DURACIONES.indexOf(dur)];
@@ -66,6 +69,7 @@ export function textoFicha(x, { nombre, nombreDe, dur = 45, nota = '' }) {
     t(`Secuencia 5E, ${dur} minutos`); f.c5.forEach(([s, m], i) => l.push(`- ${ETAPAS[i]} (${minutos(f, dur)[i]} min): ${s}${m ? ` [${x.momentos[m - 1]}]` : ''}`, ...(i === 3 && dur === 90 ? [`  Además: ${f.mas}`] : [])));
     t('Los tres niveles'); f.niveles.forEach((s, i) => l.push(`- ${NIVELES[i]}: ${s}`));
     t('Más apoyo o más desafío'); l.push(`- Más apoyo: ${f.apoyo}`, `- Más desafío: ${f.desafio}`);
+    if (x.tabla.length) { t('Qué mide cada reto'); l.push(...x.tabla.map((r) => `- Nivel ${r.nivel}, ${r.nombre}: ${r.demuestra} Indicador: ${r.indicador} (Mineduc, 2016b, pág. ${r.pagina}). Se responde: ${r.maneras.toLowerCase()}. ${r.variantes} variantes.`)); }
     t('Fuentes'); l.push(...x.fuentes, ...MARCO, AVISO_IDEAS);
   }
   l.push('', AVISO_FICHA, 'Espacio Molecular 3D');

@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FICHAS } from '../../src/fichas_docente/index.js';
+import { RETOS_M1 } from '../../src/modos/escenas/retos_m1.js';
 
 const PARTES = {}, A_PEDIDO = ['papel', 'memoria', 'escenas', 'capturas'];
 const TECLA = { Escape: 27, Enter: 13, Tab: 9 };
@@ -118,7 +119,7 @@ PARTES.cambiar = async ({ js, ir, bien, abre, seccion, esperar, todoAbierto, err
   for (const k of [...CLAVES.slice(1), CLAVES[0]]) {
     await js(`(() => { const s = document.getElementById('fdCual'); s.value = ${Q(k)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await esperar(260); await todoAbierto(); await esperar(40);
     const f = FICHAS[k], v = await js(`(() => { const t = (s) => document.querySelector(s); return { sec: t('.fd-seccion').textContent === __em3d.nombreSeccion(__em3d.modoId, __em3d.subId), cual: t('#fdCual').value, foco: document.activeElement.id, filas: document.querySelectorAll('.fd-tabla tbody tr').length, oa: t('.fd-oa').textContent, dice: t('.fd-tabla td b').textContent, partes: document.querySelectorAll('.fd-parte').length, min: [...document.querySelectorAll('.fd-min')].map((e) => parseInt(e.textContent)), y: t('#fichaDocente .dlg-cuerpo').scrollTop }; })()`);
-    if (await seccion() !== k || !v.sec || v.cual !== k || v.foco !== 'fdCual' || v.filas !== f.creen.length || !v.dice.includes(f.creen[0].dice) || v.partes !== 8 || Q(v.min) !== Q(f.t[0]) || v.y !== 0) mal.push(`${k}: ${Q(v)}`);
+    if (await seccion() !== k || !v.sec || v.cual !== k || v.foco !== 'fdCual' || v.filas !== f.creen.length + (RETOS_M1[k] ? RETOS_M1[k].retos.length : 0) || !v.dice.includes(f.creen[0].dice) || v.partes !== (RETOS_M1[k] ? 9 : 8) || Q(v.min) !== Q(f.t[0]) || v.y !== 0) mal.push(`${k}: ${Q(v)}`);
     const m = await js(JS_CABE), s = await solapes(); if (m.length || s.length) mal.push(`${k}: ${[...m, ...s].join(' · ')}`);
   }
   bien(!mal.length, `en las 24, la ficha cambia con la sección y todo cabe${mal.length ? `: ${mal.join(' || ')}` : ''}`);
@@ -220,13 +221,13 @@ PARTES.papel = async ({ js, c, ir, bien, abre, esperar, tecla }) => {
     await ir(k); await abre(150); await js(`(() => { const e = document.getElementById('fdNota'); e.value = ${Q('Nota del curso. '.repeat(37).slice(0, 590))}; e.dispatchEvent(new Event('change')); })()`);
     for (const i of k === 'enlace-metalico' ? [0] : [0, 1]) {
       await js(`(() => { const s = document.querySelectorAll('.fd-dur .segb')[${i}]; if (s) s.click(); [...document.querySelectorAll('#fichaDocente .dlg-pie .btn')].find((b) => b.textContent === 'Imprimir').click(); })()`); await esperar(120);
-      const alto = await js(`document.querySelector('#hojaImprimir .hf').textContent.length`), p = await pdf(); n++; if (p.hojas !== 1) mal.push(`${k} (${i ? 90 : 45}): ${p.hojas} hojas, ${alto} letras`);
-      if (['enlace-ionico', 'estequiometria-limitante', 'enlace-metalico'].includes(k)) fs.writeFileSync(path.join(carpeta, `${k}-${i ? 90 : 45}.pdf`), p.b);
+      const alto = await js(`document.querySelector('#hojaImprimir .hf').textContent.length`), p = await pdf(); n++; if (p.hojas !== (RETOS_M1[k] ? 2 : 1)) mal.push(`${k} (${i ? 90 : 45}): ${p.hojas} hojas, ${alto} letras`);
+      if (['cotidianas-combustion', 'enlace-ionico', 'estequiometria-limitante', 'enlace-metalico'].includes(k)) fs.writeFileSync(path.join(carpeta, `${k}-${i ? 90 : 45}.pdf`), p.b);
       if (await js(`!!document.getElementById('hojaImprimir')`)) mal.push(`${k}: la hoja quedó en la página`); // Edge avisa que terminó y la hoja se retira sola
     }
     await tecla('Escape');
   }
-  bien(!mal.length, `${n} impresiones de una plana, aun con una nota larga${mal.length ? `: ${mal.join(' · ')}` : ''}`); bien(await js(`window.__pide`) === n, 'cada una pidió imprimir una vez');
+  bien(!mal.length, `${n} impresiones de una plana, aun con una nota larga (con retos, su tabla va en el reverso)${mal.length ? `: ${mal.join(' · ')}` : ''}`); bien(await js(`window.__pide`) === n, 'cada una pidió imprimir una vez');
   await js(`(() => { window.__txt = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__txt = t; } } }); })()`); await ir('enlace-ionico'); await abre(); await js(`[...document.querySelectorAll('#fichaDocente .dlg-pie .btn')].find((b) => b.textContent === 'Copiar texto').click()`); await esperar(200);
   bien((await js(`window.__txt`)).startsWith(`${await js(`__em3d.nombreSeccion('enlace', 'ionico')`)} · Para docentes`) && /copiada/.test(await js(`document.querySelector('.fd-nota').textContent`)), 'se copia como texto y lo dice'); await tecla('Escape');
 };

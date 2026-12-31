@@ -1,0 +1,358 @@
+{
+  "formato": "em3d-preset",
+  "version": 1,
+  "app": "1.6.0",
+  "creado": "2026-12-31T10:00:00",
+  "ficha": {
+    "titulo": "Combustión en casa",
+    "curso": "1.° medio",
+    "consigna": "En parejas, comparen las tres llamas.\nAnoten en el Cuaderno.",
+    "autor": "Docente de prueba",
+    "inicio": [
+      "cotidianas",
+      "combustion"
+    ]
+  },
+  "preguntas": {
+    "ticket": {
+      "1m-17": [
+        {
+          "id": "preset-0",
+          "q": "¿Qué gas falta cuando la llama es amarilla?",
+          "op": [
+            "Oxígeno",
+            "Nitrógeno",
+            "Vapor de agua"
+          ],
+          "ok": 0,
+          "por": "Sin O₂ suficiente la combustión es incompleta."
+        }
+      ],
+      "1m-18": [
+        {
+          "id": "preset-0",
+          "q": "¿Qué se conserva al balancear?",
+          "op": [
+            "Los átomos",
+            "Las moléculas"
+          ],
+          "ok": 0,
+          "por": "Los átomos solo cambian de lugar."
+        }
+      ]
+    },
+    "modoTicket": "agregar",
+    "cierre": {
+      "cotidianas/combustion": [
+        {
+          "id": "preset-0",
+          "q": "¿Qué avisa el hollín?",
+          "op": [
+            "Que falta aire",
+            "Que sobra aire"
+          ],
+          "ok": 0,
+          "por": "El hollín es carbono sin quemar."
+        }
+      ]
+    },
+    "modoCierre": "agregar",
+    "guion": {
+      "nombre": "Primero medio A",
+      "s": {
+        "conservacion-abierto": [
+          {
+            "id": "app"
+          },
+          {
+            "id": "b1"
+          },
+          {
+            "id": "b2"
+          },
+          {
+            "id": "b3"
+          },
+          {
+            "id": "b4"
+          },
+          {
+            "id": "m1",
+            "x": {
+              "t": "abierta",
+              "e": "comprender",
+              "q": "¿Dónde quedó la masa que falta en la balanza?",
+              "r": "En los gases que se fueron al aire."
+            }
+          }
+        ],
+        "cotidianas-combustion": [
+          {
+            "id": "b2"
+          },
+          {
+            "id": "app"
+          },
+          {
+            "id": "b1",
+            "x": {
+              "t": "prediccion",
+              "e": "explorar",
+              "q": "¿Qué color tendrá la llama si entra menos aire?",
+              "r": "Amarilla: la combustión queda incompleta.",
+              "p": "Miren la punta de la llama"
+            }
+          },
+          {
+            "id": "b4",
+            "off": true
+          },
+          {
+            "id": "b3"
+          },
+          {
+            "id": "m1",
+            "x": {
+              "t": "abierta",
+              "e": "explorar",
+              "q": "¿Qué aparatos de su casa queman gas?",
+              "r": "La cocina, el calefón y la estufa."
+            }
+          },
+          {
+            "id": "m2",
+            "x": {
+              "t": "alternativas",
+              "e": "comprender",
+              "q": "¿Qué gas de una mala combustión no se ve ni se huele?",
+              "op": [
+                "El CO",
+                "El CO₂",
+                "El O₂"
+              ],
+              "ok": 0,
+              "r": "Por eso se instala un detector."
+            }
+          },
+          {
+            "id": "m3",
+            "x": {
+              "t": "vf",
+              "e": "comprender",
+              "q": "Con mucho aire se forma más hollín.",
+              "v": false,
+              "r": "Con mucho aire el carbono se quema completo."
+            }
+          },
+          {
+            "id": "m4",
+            "x": {
+              "t": "prediccion",
+              "e": "aplicar",
+              "q": "¿Y si se tapa la mitad de la entrada de aire?",
+              "r": "Faltará O₂ y aparecerá CO."
+            }
+          }
+        ],
+        "estequiometria-mol": [
+          {
+            "id": "app"
+          },
+          {
+            "id": "b1"
+          },
+          {
+            "id": "b2",
+            "off": true
+          },
+          {
+            "id": "b3"
+          },
+          {
+            "id": "b4"
+          }
+        ],
+        "nomenclatura-nombres": [
+          {
+            "id": "app"
+          },
+          {
+            "id": "b4"
+          },
+          {
+            "id": "b1"
+          },
+          {
+            "id": "b2"
+          },
+          {
+            "id": "b3"
+          }
+        ],
+        "reacciones": [
+          {
+            "id": "b1"
+          },
+          {
+            "id": "b3"
+          },
+          {
+            "id": "app",
+            "off": true
+          },
+          {
+            "id": "b2"
+          },
+          {
+            "id": "b4"
+          }
+        ]
+      }
+    }
+  },
+  "aula": {
+    "ruta": [
+      [
+        "cotidianas",
+        "combustion"
+      ],
+      [
+        "reacciones",
+        null
+      ],
+      [
+        "conservacion",
+        "abierto"
+      ],
+      [
+        "nomenclatura",
+        "nombres"
+      ],
+      [
+        "estequiometria",
+        "mol"
+      ]
+    ],
+    "docente": {
+      "activo": true,
+      "respuestasOcultas": true
+    },
+    "contenido": {
+      "libre": [
+        "ch4",
+        "co2",
+        "h2o"
+      ],
+      "nomenclatura": [
+        "CO2",
+        "CO"
+      ]
+    },
+    "paradas": [
+      {
+        "s": [
+          "cotidianas",
+          "combustion"
+        ],
+        "min": 5,
+        "tipo": 1,
+        "t": "Enganchar",
+        "m": 1,
+        "nota": "¿Han visto una llama amarilla?"
+      },
+      {
+        "s": [
+          "cotidianas",
+          "combustion"
+        ],
+        "min": 8,
+        "tipo": 2,
+        "t": "Poco aire",
+        "m": 2
+      },
+      {
+        "s": [
+          "cotidianas",
+          "combustion"
+        ],
+        "min": 6,
+        "tipo": 2,
+        "t": "Muy poco aire",
+        "e": "e1.cotidianas-combustion.dDJ8QQ"
+      },
+      {
+        "s": [
+          "cotidianas",
+          "combustion"
+        ],
+        "min": 6,
+        "tipo": 3,
+        "t": "El motor",
+        "m": 4,
+        "itr": true
+      },
+      {
+        "s": [
+          "cotidianas",
+          "combustion"
+        ],
+        "min": 5,
+        "tipo": 3,
+        "t": "El calefactor",
+        "m": 5
+      },
+      {
+        "s": [
+          "reacciones",
+          null
+        ],
+        "min": 4,
+        "tipo": 4,
+        "t": "Balancear",
+        "m": 1
+      },
+      {
+        "s": [
+          "conservacion",
+          "abierto"
+        ],
+        "min": 4,
+        "tipo": 4,
+        "m": 1
+      },
+      {
+        "s": [
+          "nomenclatura",
+          "nombres"
+        ],
+        "min": 3,
+        "tipo": 4,
+        "m": 1
+      },
+      {
+        "s": [
+          "estequiometria",
+          "mol"
+        ],
+        "min": 2,
+        "tipo": 4,
+        "m": 1,
+        "h": "compartir"
+      },
+      {
+        "s": [
+          "cotidianas",
+          "combustion"
+        ],
+        "min": 2,
+        "tipo": 5,
+        "t": "Salida",
+        "m": 2,
+        "h": "ticket"
+      }
+    ],
+    "notas": {
+      "cotidianas-combustion": "Creen que la llama amarilla calienta más."
+    }
+  }
+}

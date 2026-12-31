@@ -185,6 +185,9 @@ PARTE.hojas = async () => {
     // «Atrás» cierra la hoja y no saca de la sección
     await apretar('#btnAtomos'); await js('history.back()'); await esperar(500);
     ver(!(await altoDe('#hojaAtomos')) && (await js(`__em3d.modoId==='enlace' && location.hash==='#enlace-formacion'`)), '«Atrás» cierra la hoja y sigue en la misma sección');
+    // un enlace pegado con la app abierta no es «Atrás»: abre lo suyo, y «Atrás» sigue sirviendo después
+    for (const k of ['cotidianas-combustion', 'enlace-formacion', 'e1.cotidianas-combustion.iTKGVA', 'enlace-formacion']) { await js(`location.hash='#${k}'`); await esperar(900); ver(await js(`__em3d.modoId + '-' + __em3d.subId`) === k.split('.').slice(-2)[0], `pegar «#${k}» lo abre`); }
+    await apretar('#btnAtomos'); await js('history.back()'); await esperar(500); ver(!(await altoDe('#hojaAtomos')) && await js(`__em3d.modoId==='enlace'`), 'y «Atrás» sigue cerrando la hoja');
   }
   // Laboratorio libre: la ficha de un átomo y «¿Qué construí?»
   await lista('libre');

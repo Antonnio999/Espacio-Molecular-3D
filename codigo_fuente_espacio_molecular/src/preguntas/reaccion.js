@@ -18,6 +18,8 @@ export default {
     al(C, '¿Qué gas peligroso aparece cuando falta oxígeno en una combustión?', ['Monóxido de carbono', 'Nitrógeno', 'Vapor de agua'], 0, 'No tiene color ni olor, y se une a la hemoglobina con más de 200 veces la fuerza del oxígeno.'),
     ab(A, 'La llama de la cocina sale amarilla y deja las ollas negras. ¿Qué indica? ¿Qué harían?', 'Es una combustión incompleta: falta aire. Hay que ventilar, no usarla y pedir la revisión de una persona autorizada.', '¿De qué color es la llama cuando está bien?'),
     vf(D, 'Si no se siente olor, no hay riesgo de intoxicación con monóxido.', false, 'El monóxido no huele. Por eso se ventila siempre, se revisan los calefones y las estufas y conviene tener un detector.', 'El olor del gas de cocina se le agrega a propósito.'),
+    pr('Bajamos el aire de 100 % a 85 %. La olla sigue limpia. ¿Qué marcará la sonda de CO?', 'Ya marca CO: aparece antes que el hollín. Por eso una olla limpia no asegura que todo esté bien.'),
+    al(C, 'Una familia ve amarilla la llama de su cocina. ¿Qué es lo primero que conviene hacer?', ['Apagarla y ventilar la pieza', 'Cerrar las ventanas para que no se apague', 'Subir el gas hasta que se ponga azul'], 0, 'La llama amarilla avisa que falta oxígeno y puede formarse CO. Después la revisa una persona autorizada.'),
   ],
   'cotidianas-oxidacion': [
     pr('Hay tres clavos: en aire seco, en agua hervida con aceite encima y en agua corriente. ¿Cuál se oxidará?', 'El del agua corriente: hacen falta agua y oxígeno juntos. A los otros les falta uno de los dos.'),

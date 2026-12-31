@@ -29,7 +29,8 @@ export const GRUPOS = [
   { id: 't3', nombre: 'Tema 3 · Tabla periódica' },
   { id: 't4', nombre: 'Tema 4 · Enlace químico' },
   { id: 'exp', nombre: 'Experimentos' },
-  { id: 'mas', nombre: 'Puente a 1.° medio y práctica' },
+  { id: 'm1', nombre: '1.° medio' }, // 1.7.0: los 5 módulos de 1.° medio, en el orden de siempre (OA 17, 18, 18, 19 y 20). Ningún id cambió
+  { id: 'mas', nombre: 'Práctica' },
 ];
 
 export const MODOS = [
@@ -74,18 +75,18 @@ export const MODOS = [
   { id: 'generacion', grupo: 'exp', nombre: 'Generar electricidad', desc: 'Pilas, panel solar, generador de las centrales y la matriz de Chile (OA 9 Física)', mod: generacion,
     icono: I('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'),
     subs: [{ id: 'pila', nombre: 'Pilas y baterías' }, { id: 'panel', nombre: 'Panel fotovoltaico' }, { id: 'generador', nombre: 'Generador y centrales' }, { id: 'matriz', nombre: 'La matriz de Chile' }] },
-  { id: 'cotidianas', grupo: 'mas', nombre: 'Reacciones en la vida diaria', desc: 'Fermentación, combustión, oxidación y ácidos (OA 17)', mod: cotidianas,
+  { id: 'cotidianas', grupo: 'm1', nombre: 'Reacciones en la vida diaria', desc: 'Fermentación, combustión, oxidación y ácidos (OA 17)', mod: cotidianas,
     icono: I('<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.4-5 .1 2 1 3 2.1 3C12 12 10 8 12 3z"/><circle cx="10.5" cy="16" r="1"/><circle cx="13.8" cy="15" r="1"/>'),
     subs: [{ id: 'evidencias', nombre: 'Panel de evidencias' }, { id: 'fermentacion', nombre: 'Fermentación' }, { id: 'combustion', nombre: 'Combustión completa e incompleta' }, { id: 'oxidacion', nombre: 'Oxidación: los tres clavos' }, { id: 'rapidez', nombre: 'Rapidez y choques' }, { id: 'tipos', nombre: 'Tipos de reacción' }, { id: 'neutralizacion', nombre: 'Ácidos, bases y neutralización' }, { id: 'atmosfera', nombre: 'Invernadero, lluvia ácida y esmog' }] },
-  { id: 'reacciones', grupo: 'mas', nombre: 'Reacciones y ecuaciones', desc: 'Balancear y ver cómo se reordenan los átomos', mod: reacciones,
+  { id: 'reacciones', grupo: 'm1', nombre: 'Reacciones y ecuaciones', desc: 'Balancear y ver cómo se reordenan los átomos', mod: reacciones,
     icono: I('<path d="M3 12h14M13 8l4 4-4 4"/><circle cx="20" cy="12" r="1.5"/>') },
-  { id: 'conservacion', grupo: 'mas', nombre: 'Conservación de la masa', desc: 'Abierto o cerrado, el asado y datos de laboratorio (OA 18)', mod: conservacion,
+  { id: 'conservacion', grupo: 'm1', nombre: 'Conservación de la masa', desc: 'Abierto o cerrado, el asado y datos de laboratorio (OA 18)', mod: conservacion,
     icono: I('<path d="M10 3h4M11 3v4l-4 7a2 2 0 0 0 1.8 3h6.4a2 2 0 0 0 1.8-3l-4-7V3"/><path d="M4 20h16"/>'),
     subs: [{ id: 'abierto', nombre: 'Abierto o cerrado' }, { id: 'asado', nombre: '¿Adónde fue la masa?' }, { id: 'datos', nombre: 'Datos de laboratorio' }] },
-  { id: 'nomenclatura', grupo: 'mas', nombre: 'Compuestos y nomenclatura', desc: 'Compuestos binarios y ternarios, sus nombres y los de la casa (OA 19)', mod: nomenclatura,
+  { id: 'nomenclatura', grupo: 'm1', nombre: 'Compuestos y nomenclatura', desc: 'Compuestos binarios y ternarios, sus nombres y los de la casa (OA 19)', mod: nomenclatura,
     icono: I('<circle cx="7.5" cy="9" r="4.5"/><circle cx="17" cy="9" r="4.5"/><path d="M7.5 7v4M5.5 9h4M15 9h4M4 18h16M7 21h10"/>'),
     subs: [{ id: 'fabrica', nombre: 'Fábrica de compuestos' }, { id: 'estados', nombre: 'Estados de oxidación' }, { id: 'formacion', nombre: 'Árbol de formación' }, { id: 'clasificar', nombre: '¿Binario o ternario?' }, { id: 'nombres', nombre: 'Practicar nombres' }, { id: 'casa', nombre: 'Compuestos de la casa' }] },
-  { id: 'estequiometria', grupo: 'mas', nombre: 'Estequiometría', desc: 'Mol, masa molar, limitante, rendimiento y fórmula empírica (OA 20)', mod: estequiometria,
+  { id: 'estequiometria', grupo: 'm1', nombre: 'Estequiometría', desc: 'Mol, masa molar, limitante, rendimiento y fórmula empírica (OA 20)', mod: estequiometria,
     icono: I('<path d="M12 4v16M7 20h10M4 7h16"/><path d="M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/>'),
     subs: [{ id: 'mol', nombre: 'El mol: la docena química' }, { id: 'molar', nombre: 'Masa molar' }, { id: 'proporciones', nombre: 'Proporciones en mol y en gramos' }, { id: 'limitante', nombre: 'Reactivo limitante' }, { id: 'rendimiento', nombre: 'Rendimiento' }, { id: 'fotosintesis', nombre: 'Fotosíntesis en gramos' }, { id: 'formula', nombre: 'Fórmula empírica y molecular' }] },
   { id: 'desafios', grupo: 'mas', nombre: 'Desafíos', desc: 'Retos para practicar con el simulador', mod: desafios,

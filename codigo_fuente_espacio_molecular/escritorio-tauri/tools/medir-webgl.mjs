@@ -32,6 +32,8 @@ const ESCENAS = [
   ['redes-nacl', 'enlace', 'redes', 0], ['redes-diamante', 'enlace', 'redes', 1], ['redes-grafito', 'enlace', 'redes', 2], ['redes-cobre', 'enlace', 'redes', 3],
   ['estados', 'materia', 'estados', 0], ['mezclas', 'materia', 'mezclas', 0], ['aire', 'entorno', 'aire', 0],
   ['puentes', 'fuerzas', 'puentes', 0], ['biomoleculas', 'entorno', 'bio', 0],
+  // 1.° medio (1.7.0): la cocina
+  ['combustion', 'cotidianas', 'combustion', 0], ['combustion-poco', 'cotidianas', 'combustion', 0, 'Poco'],
   // dioramas y laboratorio (1.4.1)
   ['salar', 'entorno', 'litio', 0], ['planta', 'entorno', 'litio', 0, '2 · Planta'], ['bateria', 'entorno', 'litio', 0, '3 · Batería'],
   ['atmosfera', 'cotidianas', 'atmosfera', 0], ['lluvia', 'cotidianas', 'atmosfera', 0, 'Lluvia ácida'], ['esmog', 'cotidianas', 'atmosfera', 0, 'Esmog'],

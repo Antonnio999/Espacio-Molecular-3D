@@ -85,6 +85,9 @@ export const HABILIDADES_OA = {
   },
   '1m': {
     c: 'Formular y fundamentar hipótesis comprobables, basándose en conocimiento científico.',
+    d: 'Planificar diversos diseños de investigaciones experimentales que den respuesta a una pregunta y/o problema sobre la base de diversas fuentes de información científica.',
+    f: 'Conducir rigurosamente investigaciones científicas para obtener evidencias precisas y confiables con el apoyo de las TIC.',
+    h: 'Organizar datos cuantitativos y/o cualitativos con precisión, fundamentando su confiabilidad, y presentarlos en tablas, gráficos, modelos u otras representaciones, con la ayuda de las TIC.',
     i: 'Crear, seleccionar, usar y ajustar modelos para describir mecanismos y para predecir y apoyar explicaciones sobre las relaciones entre las partes de un sistema.',
     j: 'Analizar y explicar los resultados de una investigación científica, para plantear inferencias y conclusiones.',
   },

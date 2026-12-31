@@ -114,6 +114,11 @@ export function iniciarFichaDocente(app) {
   const parteNiveles = () => parte('niveles', 'Los tres niveles', false, defs(x.f.niveles.map((t, i) => [NIVELES[i], t])));
   const parteApoyo = () => parte('apoyo', 'Más apoyo o más desafío', false, defs([['Más apoyo', x.f.apoyo], ['Más desafío', x.f.desafio]]),
     h('div', { class: 'fd-botones' }, mini('Crear una lámina de esta escena', () => { salir(); app.lamina.abrir(); })));
+  // tabla de especificaciones: qué indicador del Programa mide cada reto y cómo se responde
+  const COL_T = ['Nivel', 'Qué se demuestra', 'Indicador (Mineduc, 2016b)', 'Cómo se responde'], filasT = () => x.tabla.map((r) => [`${r.nivel} · ${r.nombre}`, r.demuestra, `${r.indicador} (pág. ${r.pagina})`, `${r.maneras}. ${r.variantes} variantes`]);
+  const parteRetos = () => (x.tabla.length ? parte('retos', 'Qué mide cada reto', true,
+    h('table', { class: 'tablita fd-tabla fd-retos', role: 'table', 'aria-label': 'Qué mide cada reto' }, h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, ...COL_T.map((t) => h('th', { scope: 'col', role: 'columnheader' }, t)))), h('tbody', { role: 'rowgroup' }, ...filasT().map((f) => h('tr', { role: 'row' }, ...f.map((t, i) => h('td', { role: 'cell', 'data-t': COL_T[i] }, t)))))),
+    p('Los retos no llevan puntaje ni reloj, y la app no guarda las respuestas.', 'suave')) : null);
   const parteFuentes = () => parte('fuentes', 'Fuentes', true, h('ul', { class: 'plista fd-refs' }, ...[...x.fuentes, ...MARCO].map((t) => h('li', {}, t))), p(AVISO_FICHA, 'suave'));
 
   // sin ficha completa: solo lo que la app ya tiene de la sección. No se inventa nada
@@ -144,7 +149,7 @@ export function iniciarFichaDocente(app) {
     d.el.classList.remove('fd-tapada'); d.pie.hidden = false; decir('');
     for (const b of bPie) b.hidden = casa;
     if (casa) { d.cuerpo.replaceChildren(p('Cada ficha trae el OA, los errores más frecuentes, tres preguntas y la clase en 5E. Elija una sección:'), ...indice()); d.cuerpo.scrollTop = 0; return; }
-    const partes = x.f ? [parteOA(), parteAntes(), parteCreen(), partePreguntas(), parte5E(), parteNiveles(), parteApoyo(), parteFuentes()] : breve();
+    const partes = x.f ? [parteOA(), parteAntes(), parteCreen(), partePreguntas(), parte5E(), parteNiveles(), parteApoyo(), parteRetos(), parteFuentes()] : breve();
     const zona = h('div', { class: 'fd-partes' }, ...partes.filter(Boolean));
     if (COMPACTO.matches) [...zona.children].forEach((e, i) => { e.open = i === 0; });
     d.cuerpo.replaceChildren(h('div', { class: 'fd-cab' }, h('p', { class: 'fd-seccion' }, app.nombreSeccion(app.modoId, app.subId)), elegir()),
@@ -184,9 +189,14 @@ export function iniciarFichaDocente(app) {
         b([h('h2', {}, 'Tres preguntas'), h('ol', {}, ...f.preg.map(([q, r], i) => h('li', {}, h('b', {}, `${TIPOS[i]}. `), q, ' ', h('i', {}, r)))), h('h2', {}, 'Más apoyo o más desafío'), dl([['Apoyo', f.apoyo], ['Desafío', f.desafio]])])),
       lineas(n.nota), pie];
   }
+  function reverso() { // la tabla de los retos, en la otra cara: la ficha sigue siendo una plana
+    return h('article', { class: 'hf hf-reverso' }, h('header', {}, h('h1', {}, 'Qué mide cada reto'), h('p', {}, datos().nombre)),
+      h('section', {}, h('table', {}, h('thead', {}, h('tr', {}, ...COL_T.map((t) => h('th', {}, t)))), h('tbody', {}, ...filasT().map((f) => h('tr', {}, ...f.map((t) => h('td', {}, t))))))),
+      h('div', { class: 'hf-notas' }, h('h2', {}, 'Cómo le fue al curso')), h('footer', {}, 'Los retos no ponen nota ni guardan nombres. Espacio Molecular 3D.'));
+  }
   function imprimir() {
     guardarPendiente();
-    imprimirHoja(h('article', { class: 'hf' }, ...hoja().filter(Boolean)), { clase: 'hoja-ficha', alFallar: () => decir('Aquí no se puede imprimir. Copie el texto y péguelo en un documento.', 'alerta') });
+    imprimirHoja(h('div', {}, h('article', { class: 'hf' }, ...hoja().filter(Boolean)), x.tabla.length ? reverso() : null), { clase: 'hoja-ficha', alFallar: () => decir('Aquí no se puede imprimir. Copie el texto y péguelo en un documento.', 'alerta') });
   }
 
   /* ---------- abrir ---------- */

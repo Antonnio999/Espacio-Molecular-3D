@@ -46,6 +46,7 @@ const LAB = [
   ['conserva', 'conservacion-abierto', []], ['conserva-fin', 'conservacion-abierto', [{ t: 99 }]], ['datos', 'conservacion-datos', []],
   ['llama', 'experimentos-llama', []], ['llama-na', 'experimentos-llama', [{ js: `__em3d.ganchos.enLlama('Na')` }, { ms: 900 }]],
   ['combustion', 'cotidianas-combustion', []], ['combustion-poco', 'cotidianas-combustion', ['Poco', { ms: 500 }]], ['combustion-casi', 'cotidianas-combustion', ['Muy poco', { ms: 500 }]],
+  ['combustion-lleno', 'cotidianas-combustion', [{ js: "const r = document.querySelector('.kp input'); r.value = 130; r.dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Ver todo junto').click(); document.querySelector('.reproductor').fijar(0);" }, { ms: 700 }]], // 1.° medio: la lupa con más moléculas
   ['motor', 'cotidianas-combustion', [{ vista: 1 }, { t: 7.2 }]], ['calefactor', 'cotidianas-combustion', [{ vista: 2 }, { t: 8 }]],
   ['asado', 'conservacion-asado', []], ['asado-medio', 'conservacion-asado', [{ t: 3 }]], ['asado-fin', 'conservacion-asado', [{ t: 99 }]],
   ['evid-papel', 'cotidianas-evidencias', [{ carrusel: 3 }, { t: 3.2 }]], ['evid-hervir', 'cotidianas-evidencias', [{ carrusel: 4 }, { t: 4.5 }]],
@@ -97,6 +98,7 @@ const { c, tam, ir, quieta } = nav;
 const informe = [], medidas = [];
 const log = (s) => { console.log(s); informe.push(s); };
 let fallas = 0;
+const TOPES = { combustion: [34000, 18000] }; // los escenarios del kit de 1.° medio: [PC, celular]
 
 async function paso(p) {
   if (typeof p === 'string') return c.eval(`(()=>{const t=${JSON.stringify(p)}; const b=[...document.querySelectorAll('#panel button, #barra button, #arribaCentro button')].find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t); if(!b) throw new Error('no está '+t); b.click();})()`);
@@ -145,7 +147,8 @@ for (const tema of TEMAS) {
       medidas.push({ nombre, seccion, tam: T, tema, ...m });
       const liviano = TACTIL && cel, mal = [];
       if (!LIMPIA && Math.max(m.ancho, m.alto) < 60) mal.push('ocupa menos de 60 %');
-      if (m.llamadas > (liviano ? 60 : 100)) mal.push('llamadas'); if (m.triangulos > (liviano ? 30000 : 60000)) mal.push('triángulos');
+      const tope = TOPES[nombre.split('-')[0]] || [60000, 30000];
+      if (m.llamadas > (liviano ? 60 : 100)) mal.push('llamadas'); if (m.triangulos > tope[liviano ? 1 : 0]) mal.push('triángulos');
       fallas += mal.length ? 1 : 0;
       log(`${mal.length ? 'FALLA' : 'ok   '} ${nombre.padEnd(16)} ancho ${String(m.ancho).padStart(3)} % · alto ${String(m.alto).padStart(3)} % · llamadas ${String(m.llamadas).padStart(3)} · triángulos ${String(m.triangulos).padStart(6)}${mal.length ? ` · ${mal.join(', ')}` : ''}`);
       if (LIMPIA) await c.eval(`(()=>{document.getElementById('solo3d').remove(); if(document.getElementById('app').classList.contains('sin-ui')) __em3d.verInterfaz(true); __em3d.letreros.poner('todos');})()`);

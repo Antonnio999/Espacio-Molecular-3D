@@ -80,7 +80,7 @@ for (const [k, f] of Object.entries(FICHAS)) {
   const usadas = new Set(claves.flatMap((k) => FICHAS[k].creen.map((c) => c.f)));
   igual('no sobra ninguna fuente', Object.keys(FUENTES).filter((k) => !usadas.has(k)), []);
   ok('cada fuente trae cita corta y referencia', Object.values(FUENTES).every((x) => x.c.length > 2 && x.r.length > 25));
-  ok('la mayoría de las fuentes dice su año', Object.values(FUENTES).filter((x) => /\b(19|20)\d\d\b/.test(x.r)).length >= Object.keys(FUENTES).length - 4);
+  ok('la mayoría de las fuentes dice su año', Object.values(FUENTES).filter((x) => /\b(19|20)\d\d[a-z]?\b/.test(x.r)).length >= Object.keys(FUENTES).length - 4);
 }
 { // redacción: sin etiquetas ni restos, sin repetir y con los signos completos
   const malos = textos.filter(([, t]) => /[<>]\/?[a-z]|&\w+;|undefined|\bTODO\b|XXX|\s{2}|\.\.\.|\s[,.;?!]/.test(t));

@@ -1,0 +1,79 @@
+// El motor único de retos (1.7.0): cada reto está completo, el sorteo no repite, los errores se reconocen y lo guardado aguanta datos dañados.
+//   node --no-warnings tools/pruebas/retos.mjs
+import fs from 'node:fs';
+import './sin-navegador.mjs';
+import * as R from '../../src/retos_calc.js';
+import { RETOS_M1 } from '../../src/modos/escenas/retos_m1.js';
+import { OAS, HABILIDADES_OA } from '../../src/curriculo.js';
+import { estado } from '../../src/modos/escenas/quemador_calc.js';
+import { armarFicha, textoFicha } from '../../src/ficha_calc.js';
+
+let mal = 0, n = 0;
+const ok = (que, v, extra = '') => { n++; if (!v) { mal++; console.log(`MAL  ${que}${extra !== '' ? `  → ${extra}` : ''}`); } };
+const fuente = fs.readFileSync(new URL('../../src/modos/index.js', import.meta.url), 'utf8'), secciones = [];
+for (const [bloque, modo] of fuente.matchAll(/\{ id: '(\w+)', grupo:[\s\S]*?(?=\n {2}\{ id:|\n\];)/g)) { const subs = bloque.match(/subs: \[(.*)\]/); if (!subs) secciones.push(modo); else for (const [, s] of subs[1].matchAll(/\{ id: '(\w+)'/g)) secciones.push(`${modo}-${s}`); }
+const saber = { oas: OAS.map((o) => o.id), habilidades: (oa) => HABILIDADES_OA[(OAS.find((o) => o.id === oa) || {}).curso] || {}, secciones };
+let s = 7; const azar = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
+
+/* ---------- cada reto ---------- */
+const textos = [];
+for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
+  ok(`${k}: la sección existe`, secciones.includes(k)); ok(`${k}: tres niveles en orden`, retos.map((r) => r.nivel).join() === '1,2,3');
+  ok(`${k}: todo indicador declarado tiene su reto`, R.sinReto(indicadores, retos).length === 0);
+  const x = armarFicha(...(k.includes('-') ? [k.slice(0, k.indexOf('-')), k.slice(k.indexOf('-') + 1)] : [k, null]));
+  ok(`${k}: la ficha trae la tabla de especificaciones`, x.tabla.length === 3 && retos.every((r) => textoFicha(x, { nombre: 'X', nombreDe: (q) => q }).includes(r.indicador.t)));
+  for (const r of retos) {
+    const f = R.fallasDe(r, saber); ok(`${r.id}: completo`, !f.length, f.join(' · ')); ok(`${r.id}: su sección es esta`, r.seccion === k);
+    r.variantes.forEach((v, i) => {
+      for (const m of r.modosRespuesta) {
+        const t = r.enunciado(v, m); textos.push(t); ok(`${r.id} ${i + 1}: enunciado de hasta 230 letras`, t.length <= 230, `${t.length}: ${t}`);
+        if (m === 'elegir') {
+          const o = r.opciones(v), l = o.map((q) => q.t.length); ok(`${r.id} ${i + 1}: sin «todas las anteriores» ni repetidas`, new Set(o.map((q) => q.t)).size === o.length && !o.some((q) => /todas las|ninguna de las/i.test(q.t)));
+          ok(`${r.id} ${i + 1}: la correcta no se delata por larga`, o.find((q) => q.id === 'bien').t.length <= Math.max(...l.filter((_, j) => o[j].id !== 'bien')) * 1.6);
+          for (const q of o) ok(`${r.id} ${i + 1}: «${q.t}» se reconoce`, (R.evaluar(r, v, m, q.id).bien) === (q.id === 'bien'));
+        }
+        if (m === 'explicar') ok(`${r.id} ${i + 1}: la pauta mira lo visto, lo medido y las partículas`, /vio/.test(r.pauta(v)[0]) && /mid/.test(r.pauta(v)[1]) && /partículas/.test(r.pauta(v)[2]));
+      }
+      const e = R.evaluar(r, v, r.modosRespuesta[0], r.solucion(v, r.modosRespuesta[0]) && r.modosRespuesta[0] !== 'elegir' ? r.solucion(v) : 'bien'); ok(`${r.id} ${i + 1}: la solución da bien y dice por qué`, e.bien && e.simbolo === '✔' && e.mensaje.length > 20, JSON.stringify(e));
+      ok(`${r.id} ${i + 1}: «Verlo en la escena» lleva a un aire posible`, v.ver >= 40 && v.ver <= 130 && v.ver % 5 === 0, v.ver);
+    });
+    ok(`${r.id}: quienes aparecen no se repiten`, new Set(r.variantes.map((v) => v.quien.split(' ')[0])).size === r.variantes.length);
+  }
+  // 200 respuestas al azar: menos del 15 % puede quedar sin diagnóstico
+  let otro = 0; const cuales = {};
+  for (let i = 0; i < 200; i++) {
+    const r = retos[i % 3], v = r.variantes[Math.floor(azar() * r.variantes.length)], ms = r.modosRespuesta.filter((m) => m !== 'explicar'), m = ms[Math.floor(azar() * ms.length)];
+    const resp = m === 'hacer' ? estado(40 + 5 * Math.floor(azar() * 19)) : m === 'elegir' ? r.opciones(v)[Math.floor(azar() * r.opciones(v).length)].id : [String(Math.floor(azar() * 25)), `${Math.floor(azar() * 9)},5`, 'no sé', 'dos', '-3', ''][Math.floor(azar() * 14) > 8 ? 1 + Math.floor(azar() * 5) : 0];
+    const e = R.evaluar(r, v, m, resp); cuales[e.id] = (cuales[e.id] || 0) + 1; if (e.id === 'otro') otro++;
+    ok(`${r.id}: respuesta «${m === 'hacer' ? resp.aire : resp}» dice algo útil`, e.mensaje && (e.bien || (e.pista && e.simbolo === '▲')), JSON.stringify(e));
+  }
+  ok(`${k}: menos del 15 % sin diagnóstico`, otro < 30, `${otro} de 200`); console.log(`${k}: ${otro} de 200 respuestas al azar sin diagnóstico · ${Object.keys(cuales).length} resultados distintos`);
+}
+ok('N3 del plan: 6 CH₄ con 10 O₂, faltan 2', (() => { const r = RETOS_M1['cotidianas-combustion'].retos[2], v = r.variantes.find((x) => x.n === 6 && x.o === 10); return r.revisar('2', v, 'escribir') === 'bien' && r.revisar('dos', v, 'escribir') === 'bien' && r.revisar('12', v, 'escribir') === 'total'; })());
+ok('enunciados de dos frases y una pregunta como máximo', textos.every((t) => (t.match(/[.?](\s|$)/g) || []).length <= 3 && (t.match(/¿/g) || []).length <= 1), textos.find((t) => (t.match(/[.?](\s|$)/g) || []).length > 3));
+
+/* ---------- a un reto al que le falta algo, la prueba lo dice ---------- */
+const [n1, n2, n3] = RETOS_M1['cotidianas-combustion'].retos;
+for (const [que, r] of [['sin OA', { ...n1, oa: '' }], ['OA inventado', { ...n1, oa: '1m-99' }], ['sin indicador', { ...n1, indicador: null }], ['habilidad que no está', { ...n1, habilidad: 'z' }], ['una sola manera', { ...n1, modosRespuesta: ['elegir'] }], ['N2 solo de elegir', { ...n2, modosRespuesta: ['elegir', 'elegir'] }],
+  ['N3 sin explicar', { ...n3, modosRespuesta: ['escribir'] }], ['5 variantes', { ...n2, variantes: n2.variantes.slice(0, 5) }], ['una trampa', { ...n2, trampas: n2.trampas.slice(0, 1) }], ['trampa sin pista', { ...n2, trampas: n2.trampas.map((t, i) => (i ? t : { ...t, pista: '' })) }],
+  ['dos pistas', { ...n2, pistas: () => ['a', 'b'] }], ['pauta de 2', { ...n3, pauta: () => ['a', 'b'] }], ['lleva a una sección que no existe', { ...n1, lleva: 'nada-nada' }], ['solución que no da bien', { ...n3, solucion: () => '99' }], ['sin porque', { ...n1, porque: '' }]]) ok(`se nota un reto ${que}`, R.fallasDe(r, saber).length > 0);
+
+/* ---------- sorteo ---------- */
+for (const total of [6, 7, 8]) { const L = []; let peor = 0; for (let i = 0; i < 200; i++) { const x = R.sortear(total, L.slice(-4), azar); if (L.slice(-4).includes(x)) peor++; L.push(x); } ok(`${total} variantes: 200 sorteos sin repetir las últimas 4`, peor === 0 && new Set(L).size === total); }
+ok('con dos variantes alterna y con una no se cuelga', R.sortear(2, [0], azar) === 1 && R.sortear(1, [0], azar) === 0);
+{ const o = [{ t: 'a', id: 'bien' }, { t: 'b' }, { t: 'c' }, { t: 'd' }], pos = [0, 0, 0, 0]; for (let i = 1; i <= 400; i++) pos[R.ordenar(o, i).findIndex((x) => x.id === 'bien')]++; ok('la correcta cae en los cuatro lugares por igual', pos.every((x) => x > 60 && x < 140), pos.join()); ok('mismo orden para la misma semilla', JSON.stringify(R.ordenar(o, 9)) === JSON.stringify(R.ordenar(o, 9))); }
+
+/* ---------- lo que se recuerda: solo nivel y últimas 4 ---------- */
+let d = {}; for (let i = 0; i < 9; i++) d = R.anotar(d, 'cotidianas-combustion', 1 + (i % 2), i % 6);
+ok('guarda el nivel y las últimas 4, y nada más', JSON.stringify(d) === '{"cotidianas-combustion":{"n":1,"u":[[2,5],[1,0],[2,1],[1,2]]}}', JSON.stringify(d));
+ok('por nivel', R.recientesDe(d, 'cotidianas-combustion', 1).join() === '0,2' && R.nivelDe(d, 'cotidianas-combustion') === 1 && R.nivelDe(d, 'otra') === 1);
+ok('ida y vuelta', JSON.stringify(R.limpiar(JSON.parse(JSON.stringify(d)))) === JSON.stringify(d));
+for (const x of [null, 5, 'x', [], { 'a b': {} }, { 'cotidianas-combustion': 3 }, { 'cotidianas-combustion': { n: 9, u: 'x' } }, { 'cotidianas-combustion': { n: '2', u: [[1], [4, 1], [1, -2], [1, 1.5], [1, 3]] } }, { constructor: { n: 2 } }]) { let r = null; try { r = R.limpiar(x); } catch (e) { ok('dato dañado', false, e.message); } ok(`dato dañado no rompe: ${JSON.stringify(x)}`, r && Object.values(r).every((q) => [1, 2, 3].includes(q.n) && q.u.length <= 4)); }
+
+/* ---------- los 16 Desafíos de siempre caben en este formato ---------- */
+const { DESAFIOS } = await import('../../src/modos/desafios.js');
+ok('son 16', DESAFIOS.length === 16, DESAFIOS.length);
+for (const q of DESAFIOS) { const r = R.deDesafio({ ...q, check: () => ({ ok: true, msg: 'Muy bien.' }) }), m = R.deDesafio({ ...q, check: () => ({ ok: false, msg: 'Falta algo.' }) }); ok(`${q.id}: conserva id, OA y texto`, r.id === q.id && r.oa === q.oa && r.enunciado() === q.d && r.demuestra === q.t && secciones.some((k) => k === r.lleva || k.startsWith(`${r.lleva}-`)), r.lleva); ok(`${q.id}: se revisa igual`, R.evaluar(r, q, 'hacer', {}).bien && R.evaluar(r, q, 'hacer', {}).mensaje === 'Muy bien.' && !R.evaluar(m, q, 'hacer', {}).bien); }
+
+console.log(mal ? `\n${mal} fallas de ${n}` : `Retos: ${n} comprobaciones\n\nTodo bien`);
+process.exit(mal ? 1 : 0);

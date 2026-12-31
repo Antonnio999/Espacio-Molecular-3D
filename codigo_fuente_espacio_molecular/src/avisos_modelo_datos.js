@@ -135,6 +135,12 @@ export const AVISOS = {
     'Los puntos que se mueven muestran el sentido de los electrones; los reales avanzan muy lento y son muchísimos más.',
     'Los electrones ya están en el cable: la pila los pone en movimiento, no los fabrica ni los gasta la ampolleta.',
   ],
+  'cotidianas/combustion': [
+    'En una llama real los productos salen más mezclados: con poco aire puede haber CO, CO₂, hollín y gas sin quemar al mismo tiempo. Aquí cada carbono sigue un orden fijo.',
+    'La sonda cuenta moléculas de CO por cada 100 de metano. Un detector de verdad mide cuánto CO hay en el aire de la pieza.',
+    'La demora en hervir compara solo la energía que entrega cada reacción; no cuenta el calor que se pierde ni la olla.',
+    'La lupa muestra 6 moléculas de metano y redondea el oxígeno a moléculas enteras.',
+  ],
   'cotidianas/rapidez': [
     'A y B son partículas de ejemplo y son pocas; en un gas real hay muchísimas más y cada una choca miles de millones de veces por segundo.',
     'Aquí solo importa la energía del choque. En la realidad también importa por qué lado chocan.',

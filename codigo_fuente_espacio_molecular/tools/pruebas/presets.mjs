@@ -218,5 +218,20 @@ const val = (o) => P.validarPreset(JSON.parse(JSON.stringify(o)), CAT);
   igual(nucleo(JSON.parse(P.serializarPreset(r.preset))), nucleo(crudo), 'y al volver a exportarla queda igual');
 }
 
+/* ===== 23. y otra que exportó la 1.6.0 publicada: con guion de preguntas, secuencia con minutos, una vista exacta y notas ===== */
+{
+  const texto = fs.readFileSync(new URL('clase-guardada-1.6.0.json', import.meta.url), 'utf8'), crudo = JSON.parse(texto);
+  const src = fs.readFileSync(new URL('../../src/modos/index.js', import.meta.url), 'utf8');
+  const existe = (m, s) => src.includes(`{ id: '${m}', grupo:`) && (s === null || src.includes(`{ id: '${s}', nombre`));
+  const cat = P.catalogoDe({ modos: [], oas: OAS.map((o) => o.id), moleculas: MOLECULAS.map((m) => m.k), compuestos: todos().map((c) => c.formula) });
+  const r = P.leerArchivo(texto, { ...cat, seccionExiste: existe });
+  ok(crudo.app === '1.6.0' && crudo.formato === 'em3d-preset' && crudo.version === 1, 'el archivo es de la 1.6.0, con el mismo formato versión 1');
+  ok(r.ok && !r.avisos.length, 'la clase de la 1.6.0 abre sin errores ni avisos', JSON.stringify(r.errores.length ? r.errores : r.avisos));
+  igual(P.serializarPreset(r.preset), texto, 'y vuelve a dar los mismos bytes: no se pierde nada');
+  igual(P.huella(r.preset), '1e649681', 'con la misma huella que tenía en la 1.6.0');
+  const a = r.preset.aula, g = r.preset.preguntas.guion;
+  igual(JSON.stringify([a.paradas.length, a.paradas.reduce((n, p) => n + p.min, 0), a.ruta.length, Object.keys(g.s).length, !!a.notas['cotidianas-combustion']]), '[10,45,5,5,true]', '10 pasos de 45 minutos, sus 5 secciones, el guion y la nota');
+}
+
 console.log(`${bien} bien · ${mal} mal · total ${bien + mal}`);
 process.exit(mal ? 1 : 0);

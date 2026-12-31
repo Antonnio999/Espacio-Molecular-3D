@@ -1303,9 +1303,10 @@ img, a { -webkit-user-drag: none; }
   body:has(> #hojaImprimir) > :not(#hojaImprimir) { display: none !important; }
   #hojaImprimir { display: block; }
   #hojaImprimir img { display: block; width: 100%; height: auto; }
-  /* la ficha «Para docentes»: una plana, en negro sobre blanco con cualquier tema */
+  /* la ficha «Para docentes»: una plana (y la tabla de retos en el reverso, si tiene), en negro sobre blanco con cualquier tema */
   #hojaImprimir.hoja-ficha { page: ficha; color: #000000; font: 500 8.6pt/1.3 Nunito, 'Segoe UI', Arial, sans-serif; }
   .hf { display: flex; flex-direction: column; gap: 2.2mm; min-height: 262mm; box-sizing: border-box; }
+  .hf-reverso { break-before: page; }
   .hf header { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; border-bottom: 0.5mm solid #000000; }
   .hf h1 { margin: 0; font-size: 14pt; font-weight: 900; } .hf header p { margin: 0; font-weight: 700; }
   .hf h2 { margin: 0 0 0.6mm; font-size: 9.6pt; font-weight: 900; } .hf section > :not(:first-child):is(h2) { margin-top: 1.6mm; }
@@ -2615,6 +2616,62 @@ itr-b[data-n] { cursor: pointer; }
   .at-tabla.base .at-celda { min-height: 41px; }
   .at-tabla.base .at-cab { line-height: 1.1; }
 }
+/* ---------- kit de 1.° medio (1.7.0): medidores, perilla y retos ---------- */
+#arribaCentro > .km-casa { padding: var(--e-2) var(--e-3); font-size: var(--t-2); }
+#arribaCentro > .km-casa:not(:has(*)) { display: none; }
+.km-tabla { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: var(--e-1) var(--e-4); text-align: left; }
+.km { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px var(--e-2); font-size: var(--t-1); font-weight: 700; color: var(--tinta); }
+.km-t { color: var(--suave); }
+.km-v { white-space: nowrap; }
+.km-n { font-size: var(--t-4); font-weight: 900; font-variant-numeric: tabular-nums; }
+.km-v small { font-size: var(--t-1); font-weight: 700; color: var(--suave); }
+.km-b { position: relative; align-self: center; height: 10px; border: 1px solid var(--borde-control); border-radius: var(--r-full); background: var(--sup); }
+.km-b i { position: absolute; left: 0; top: 0; bottom: 0; max-width: 100%; border-radius: inherit; background: var(--ok); }
+.km-b u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tinta); }
+.km-e { min-width: 6.4em; text-align: right; white-space: nowrap; color: var(--ok); }
+.km[data-estado="cuidado"] .km-e { color: var(--aviso); } .km[data-estado="cuidado"] .km-b i { background: var(--aviso); top: -2px; bottom: -2px; }
+.km[data-estado="peligro"] .km-e { color: var(--alerta); } .km[data-estado="peligro"] .km-b i { background: var(--alerta); top: -4px; bottom: -4px; }
+.km-nota { grid-column: 1 / -1; margin: 0; font-size: var(--t-1); font-weight: 600; line-height: 1.3; color: var(--suave); }
+.km-ec { font-weight: 800; }
+.ke { margin: var(--e-2) 0; padding: var(--e-2) var(--e-3); border-left: 4px solid var(--alerta); border-radius: var(--r-2); background: var(--alerta-suave); color: var(--tinta); font-size: var(--t-2); line-height: 1.4; }
+.ke b { color: var(--alerta); } .ke-c { font-weight: 800; }
+.kp { box-sizing: border-box; display: flex; align-items: center; gap: var(--e-2); height: 52px; width: min(520px, 100%); padding: 0 var(--e-3); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); color: var(--tinta); font-size: var(--t-2); font-weight: 800; touch-action: none; }
+.kp input[type="range"] { flex: 1 1 auto; width: 60px; height: 48px; accent-color: var(--vivo); cursor: pointer; }
+.kp .kp-b { flex: none; width: var(--toque); min-width: var(--toque); height: var(--toque); min-height: var(--toque); padding: 0; font-size: 22px; font-weight: 900; line-height: 1; }
+.kp .dk-v { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.kp-lado { position: fixed; z-index: var(--z-aviso); right: calc(8px + var(--sd)); top: calc(62px + var(--st)); bottom: calc(var(--sobre) + 8px); width: 60px; height: auto; flex-direction: column-reverse; justify-content: space-between; gap: 2px; padding: 4px 0; }
+.kp-lado .dk-t { display: none; }
+.kp-lado input[type="range"] { flex: 1 1 0; width: 48px; height: auto; min-height: 40px; writing-mode: vertical-lr; direction: rtl; }
+.kp-lado .dk-v { font-size: 13px; min-width: 0; }
+#app:has(:is(.panel-der:not(.oculto), #hojaAtomos:not([hidden]), #ficha:not([hidden]))) .kp-lado { right: calc(min(320px, 44%) + 16px + var(--sd)); } /* la hoja de la derecha y la perilla, una al lado de la otra */
+#app.docente:not(.doc-controles) .kp { display: none; }
+.kr { display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-2); line-height: 1.4; }
+.kr p { margin: 0; }
+.kr-niv, .kr-modos, .kr-fila, .kr-auto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#app .kr-niv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+#app .kr-niv .segb { height: auto; min-height: var(--toque); min-width: 0; padding: 4px 2px; font-size: var(--t-1); line-height: 1.25; white-space: normal; }
+.kr-niv b { display: block; font-size: var(--t-3); }
+.kr :is(.btn, .segb) { min-height: var(--toque); }
+.kr-dem { padding: var(--e-2) var(--e-3); border-radius: var(--r-2); background: var(--vivo-suave); }
+.kr-q { font-weight: 800; font-size: var(--t-3); }
+.kr-t { font-weight: 700; }
+.kr-ops { display: grid; gap: 8px; }
+.kr-ops .btn { justify-content: flex-start; text-align: left; white-space: normal; padding-block: 8px; }
+.kr-ops .btn[aria-pressed="true"], .kr-auto .btn[aria-pressed="true"] { border-color: var(--vivo); background: var(--vivo-suave); color: var(--vivo); }
+.kr-num { width: 7em; min-height: var(--toque); font-size: var(--t-3); font-weight: 800; text-align: center; }
+.kr-txt { width: 100%; box-sizing: border-box; font: inherit; }
+.kr-punto { display: flex; gap: var(--e-2); align-items: flex-start; padding: 6px 0; }
+.kr-punto input { flex: none; width: 22px; height: 22px; margin: 0; }
+.kr-punto label { flex: 1; min-height: 28px; }
+.kr-res { display: flex; flex-direction: column; gap: var(--e-2); }
+.kr-res[data-estado] { padding: var(--e-2) var(--e-3); border-radius: var(--r-2); border-left: 4px solid var(--ok); background: var(--ok-suave); }
+.kr-res[data-estado="mal"] { border-left-color: var(--alerta); background: var(--alerta-suave); }
+.kr-res[data-estado="bien"] .kr-m b { color: var(--ok); } .kr-res[data-estado="mal"] .kr-m b { color: var(--alerta); }
+.kr-pi { font-weight: 700; } .kr-ayuda { color: var(--suave); font-weight: 700; }
+.kr-pistas:not(:empty) { padding: var(--e-2) var(--e-3); border-radius: var(--r-2); background: var(--aviso-suave); display: grid; gap: 4px; }
+.kr :is(button, input, textarea, .kr-q):focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+@media (max-width: 760px) and (orientation: portrait) { .kp { align-self: stretch; width: auto; height: 50px; } #app.con-perilla #barra .rp-t { display: none; } #app.con-perilla .dock .rp-pasos { order: 5; flex: 0 1 auto; margin: 0 4px; } #app.con-perilla .dock .rp-b.rp-b { order: 6; } }
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { .km-tabla { grid-template-columns: 1fr; gap: var(--e-2); padding: 0 var(--e-2); } .km-b { height: 12px; } }
 /* ================= celular (1.7.0): la escena manda =================
    Arriba una fila y abajo una sola barra. Lo demás espera en hojas bajas (42 % del alto) que se cierran con la ×, deslizándolas o
    tocando la escena. Los botones del pie llevan su nombre debajo del dibujo, como en cualquier app del teléfono. */
@@ -2830,8 +2887,8 @@ itr-b[data-n] { cursor: pointer; }
           <tr><td>Electrizar y riesgos</td><td>El electroscopio: acercar sin tocar, cargar por contacto y por inducción con el dedo a tierra; riesgos (tormenta y pararrayos, auto como jaula de Faraday, chispa en la bencinera) y cómo evitarlos</td><td>Física OA 8</td></tr>
           <tr><td>Generar electricidad</td><td>Pilas (zinc y cobre, limones en serie); panel fotovoltaico durante un día; generador con imán y bobinas en centrales hidroeléctricas, eólicas, térmicas, nucleares y geotérmicas; la matriz eléctrica de Chile en 2025 y cómo evaluar cada fuente</td><td>Física OA 9</td></tr>
           <tr><td>Laboratorio libre</td><td>Construir y comparar moléculas con reglas de valencia</td><td>OA 13 y OA 14</td></tr>
-          <tr><td>Reacciones en la vida diaria</td><td>Panel de evidencias; fermentación (globo y pan); combustión completa e incompleta (mechero, motor y calefactor); oxidación (tres clavos y cómo protegerlos); rapidez y choques; tipos de reacción; ácidos, bases y neutralización con repollo morado; efecto invernadero, lluvia ácida y esmog</td><td>1.° medio, OA 17</td></tr>
-          <tr><td>Reacciones y ecuaciones</td><td>Puente a 1.° medio: conservación de los átomos y balance de ecuaciones</td><td>1.° medio, OA 18</td></tr>
+          <tr><td>Reacciones en la vida diaria</td><td>Panel de evidencias; fermentación (globo y pan); combustión completa e incompleta (quemador de la cocina con retos, motor y calefactor); oxidación (tres clavos y cómo protegerlos); rapidez y choques; tipos de reacción; ácidos, bases y neutralización con repollo morado; efecto invernadero, lluvia ácida y esmog</td><td>1.° medio, OA 17</td></tr>
+          <tr><td>Reacciones y ecuaciones</td><td>Conservación de los átomos y balance de ecuaciones</td><td>1.° medio, OA 18</td></tr>
           <tr><td>Conservación de la masa</td><td>Sistema abierto y cerrado en la balanza (vinagre y bicarbonato, virutilla de acero, precipitado); adónde fue la masa del carbón de un asado; datos de cuatro grupos y sus errores</td><td>1.° medio, OA 18</td></tr>
           <tr><td>Compuestos y nomenclatura</td><td>Formar compuestos con iones hasta que la carga neta sea 0; estados de oxidación; árbol de formación de óxidos, hidróxidos, ácidos y sales; binario o ternario; práctica de nombres tradicional, Stock e IUPAC; compuestos de la casa</td><td>1.° medio, OA 19</td></tr>
           <tr><td>Estequiometría</td><td>El mol; masa molar y composición; proporciones (amoníaco y lluvia ácida); reactivo limitante; rendimiento; fotosíntesis con masas; fórmula empírica y molecular (por porcentajes y por combustión)</td><td>1.° medio, OA 20</td></tr>
