@@ -814,7 +814,7 @@ app.areaLibre = ({ cartel = true, camara = false } = {}) => {
   // en la sala el modelo va al centro: el título cuenta como una franja completa (en un celular acostado el alto vale más)
   const tit = $('docTitulo');
   if (tit && !tit.hidden && tit.offsetWidth && A.height >= 520) { const r = tit.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(tit);
-  for (const el of [$('panel'), $('panelPestana'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) pon(el);
+  for (const el of [$('panel'), $('panelPestana'), $('docSalir'), $('docPregunta'), $('verUI'), $('desafio'), $('desLista'), $('graficoVivo'), raiz.querySelector('.ficha-enlace'), ...app.centro.children]) if (el && el.matches('.consigna') && el.offsetWidth) { const r = el.getBoundingClientRect(); tapas.push({ x0: 0, y0: 0, x1: A.width, y1: r.bottom - A.top }); } else pon(el); // la consigna va sola en su franja: la escena queda debajo, al centro
   if (quitaLugar({ abierta: !fichaEl.hidden, quieta: app.ficha.quieta, camara })) pon(fichaEl); else pon(app.panelDer);
   for (const el of $('inferior').children) if (el.id !== 'fraseCaja') { if (el.matches('[data-reserva-abajo]')) [...el.children].forEach(pon); else pon(el); }
   const sinCartel = [...tapas], ventana = ventanaDe(A.width, A.height, tapas);

@@ -1,7 +1,7 @@
 // Fuerzas eléctricas (1.6.0): la carga se conserva, los papelitos suben y bajan sin repetirse solos, los globos se balancean hasta parar y el campo
 // eléctrico se dibuja con sus flechas de + a −. Con clics reales.
 //
-//   ELE=papelitos,globos,lana,campo,quieto node tools/probar-clics.mjs --guion=electrica --tamanos=1366x768,390x844 --salida=ele
+//   ELE=consigna,papelitos,globos,lana,campo,quieto node tools/probar-clics.mjs --guion=electrica --tamanos=1366x768,390x844 --salida=ele
 //   A pedido: ELE=capturas (los cuatro experimentos, con y sin campo) · ELE=temas (el campo en las 6 paletas)
 const CAPAS = `[...document.querySelectorAll('.capas-caja')].some((e) => e.getClientRects().length > 0)`;
 const PARTES = {}, A_PEDIDO = ['capturas', 'temas'], X = '__em3d.extra.electrica';
@@ -36,6 +36,25 @@ PARTES.capturas = async (h) => {
   await modo('Dos globos'); await esperar(1800); await mouseFuera(); await captura(`${nom}-globos-campo_${m}`); await campo(); await mouseFuera(); await captura(`${nom}-globos-sin-campo_${m}`); await campo();
   await modo('Globo y lana'); await esperar(150); await captura(`${nom}-lana-campo_${m}`); await esperar(2500); await captura(`${nom}-lana-juntos_${m}`);
   await boton('Descargar', 2500); await modo('Dos globos'); await boton('Frotar los dos globos', 1300); await captura(`${nom}-globos-frotando_${m}`); await modo('Globo y lana'); await boton('Descargar', 600); await boton('Frotar', 1200); await captura(`${nom}-lana-frotando_${m}`);
+};
+
+// Qué hay que hacer va fijo arriba; «Globo» acompaña al globo, y la cuenta de electrones no se mueve ni se apaga mientras se frota o se arrastra
+PARTES.consigna = async (h) => {
+  const { entrar, modo, boton, bien, js, esperar, raton, enPantalla } = h;
+  const mira = () => js(`(()=>{ const a = __em3d, c = document.querySelector('#arribaCentro .consigna'), r = c && c.getBoundingClientRect(), S = []; a.scene.updateMatrixWorld();
+    a.scene.traverseVisible((o) => { if (o.isSprite && o.userData.letrero && /Globo|Frotar/.test(o.userData.dice || '')) { const p = o.getWorldPosition(new a.THREE.Vector3()); S.push({ t: o.userData.dice, x: +p.x.toFixed(2), y: +p.y.toFixed(2), o: +o.material.opacity.toFixed(2) }); } });
+    return { texto: c ? c.textContent : '', caja: r ? [r.left, r.top, r.width, r.height].map(Math.round).join() : '', q: S.find((s) => s.t.startsWith('Globo:')), nom: S.find((s) => s.t === 'Globo'), otros: S.filter((s) => /Frotar/.test(s.t)).length, y: ${X}.centro(0)[1], xg: ${X}.centro(0)[0] }; })()`);
+  const revisar = (L, que) => {
+    bien(L.every((e) => e.caja && e.caja === L[0].caja && e.texto === L[0].texto), `${que}: la consigna «${L[0].texto}» no se mueve ni cambia`);
+    bien(L.every((e) => e.q && e.q.x === L[0].q.x && e.q.y === L[0].q.y && e.q.o > 0.9), `${que}: la cuenta queda en su lugar y a la vista (${[...new Set(L.map((e) => e.q ? e.q.t.replace(/\D*(\d+).*/, '$1') + '/' + e.q.o : 'no está'))].join(' ')})`);
+    bien(L.every((e) => e.nom && Math.abs(e.nom.x - e.xg) < 0.02 && e.nom.o > 0.9), `${que}: «Globo» sigue sobre el globo`); bien(L.every((e) => !e.otros), `${que}: la consigna no está además en la escena`);
+  };
+  await entrar(); await esperar(400); bien((await mira()).texto === 'Frotar el globo con la lana', 'consigna de «Frotar»');
+  await boton('Frotar', 50); const A = []; for (let i = 0; i < 14; i++) { A.push(await mira()); await esperar(180); } revisar(A, 'frotando'); bien(new Set(A.map((e) => e.q && e.q.t)).size >= 4, 'la cuenta sube de a uno');
+  await boton('Descargar', 1200); const [x, y] = await enPantalla(0, 1.9, 0); await raton('mouseMoved', x, y); await raton('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 });
+  const B = []; for (let i = 0; i < 16; i++) { await raton('mouseMoved', x + Math.sin(i * 1.2) * 45, y + Math.min(i, 6) * 22, { button: 'left', buttons: 1 }); await esperar(90); B.push(await mira()); } await raton('mouseReleased', x, y, { button: 'left', clickCount: 1 }); revisar(B, 'arrastrando');
+  for (const [n, t] of [['Papelitos', 'Un globo cargado atrae papelitos'], ['Dos globos', 'Dos globos con la misma carga'], ['Globo y lana', 'Globo (−) y lana (+)']]) { await modo(n); bien((await mira()).texto === t, `${n}: su propia consigna`); }
+  await js(`__em3d.irModo('materia','estados')`); await esperar(400); bien(await js(`!document.querySelector('.consigna')`), 'al salir de la sección, la consigna se va');
 };
 
 // La carga pasa de la lana al globo, se conserva al cambiar de experimento, y los papelitos solo se mueven cuando se pide

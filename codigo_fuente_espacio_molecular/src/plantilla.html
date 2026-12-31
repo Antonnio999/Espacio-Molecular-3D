@@ -2241,6 +2241,9 @@ itr-b[data-n] { cursor: pointer; }
 #arribaCentro { position: absolute; z-index: var(--z-aviso); top: calc(8px + max(var(--des-alto), var(--st))); left: var(--centro-izq, 370px); right: var(--centro-der, 12px); display: flex; flex-direction: column; align-items: center; gap: var(--e-2); pointer-events: none; }
 #arribaCentro > * { max-width: 100%; }
 .fila-centro { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e-2); }
+/* qué hay que hacer en la escena: un cartel fijo, que no se mueve con el modelo ni estorba para tomarlo */
+#arribaCentro > .consigna { margin: 0; padding: var(--e-2) var(--e-4); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); color: var(--tinta); font-size: var(--t-4); font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; pointer-events: none; }
+@media (max-height: 520px) and (orientation: landscape) { #arribaCentro > .consigna { padding: 2px var(--e-3); font-size: var(--t-3); } }
 #desafio { position: absolute; z-index: var(--z-aviso); top: calc(8px + var(--st)); left: var(--centro-izq, 370px); right: var(--centro-der, 12px); margin: 0 auto; max-width: 640px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-3); padding: var(--e-3); background: var(--sup); border: 2px solid var(--vivo); border-radius: var(--r-3); box-shadow: var(--s-1); }
 #desafio.logrado { border-color: var(--ok); background: var(--ok-suave); }
 .tablero { position: absolute; z-index: var(--z-escena); left: calc(var(--tb-izq, 356px) + 12px); right: calc(var(--tb-der, 0px) + 12px); top: calc(var(--tb-top, 48px) + 8px); bottom: calc(var(--sobre) + 8px); display: flex; flex-direction: column; gap: var(--e-2); overflow: auto; padding: var(--e-3); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); }

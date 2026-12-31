@@ -175,6 +175,10 @@ export function cambiarTexto(s, texto, opt = {}) {
   s.material.map = t; s.material.needsUpdate = true;
   medidas(s, t, texto, opt);
 }
+// el mismo letrero más alto o más bajo, sin rehacerlo (vuelve a su tamaño propio: el motor de letreros lo agranda después si hace falta)
+export function cambiarAlto(s, alto) {
+  s.userData.alto = alto; medidas(s, s.material.map, s.userData.dice, s.userData.opt);
+}
 // símbolo pintado sobre un átomo: blanco con borde oscuro, y al revés en los átomos muy claros (como el hidrógeno)
 export function estiloSimbolo(color) {
   if (paletaDistinguible()) { const t = tintaAtomo(color); return { color: t, contorno: t === '#FFFFFF' ? 'rgba(20,28,42,0.82)' : 'rgba(255,255,255,0.92)', tam: 72, padding: 10, fijo: true }; }
