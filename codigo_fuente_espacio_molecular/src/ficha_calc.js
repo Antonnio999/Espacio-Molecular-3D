@@ -44,7 +44,7 @@ export function armarFicha(modo, sub) {
     // sin ficha: otras secciones del mismo OA que sí la tienen
     cerca: f ? [] : [...new Set(ids.flatMap(conFicha))],
     fuentes: f ? [...new Set([...f.creen.map((c) => c.f), ...(ADEMAS[clave] || [])])].map((k) => FUENTES[k].r) : [],
-    tabla: RETOS_M1[clave] ? tablaDe(RETOS_M1[clave].retos) : [], // qué mide cada reto (1.7.0)
+    tabla: RETOS_M1[clave] ? tablaDe([...(RETOS_M1[clave].mas || []), ...RETOS_M1[clave].retos]) : [], // qué mide cada reto (1.7.0)
   };
 }
 export const minutos = (f, dur) => f.t[DURACIONES.indexOf(dur)];

@@ -1,18 +1,19 @@
 // OA 20 · Masa molar: se arma sumando los átomos de la fórmula, con las masas de la Tabla periódica. La columna de
-// bloques es a la vez la suma y la composición porcentual.
+// bloques es a la vez la suma y la composición porcentual. La otra vista, «En la balanza», es la de mol_balanza.js con la suma junto a su plato.
 import * as THREE from 'three';
 import { h, seccion, boton, carrusel, aviso, ponerTexto } from '../../ui.js';
 import { texto, miniAtomos, crearClickeables } from '../comun.js';
 import { colorDe } from '../../quimica.js';
 import { ELEMENTOS } from '../../data/elementos.js';
-import { cierre, cajaDe, v3 } from './taller.js';
-import { montar } from './reac_comun.js';
+import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { ficha, liberarFicha, suave } from './util.js';
 import { balanzaDigital, cajita } from '../../piezas.js';
 import { cifra, masaMolar, desglose, leerFormula, txFormula } from './estequio_calc.js';
 import { OBJETIVOS, TABLA_CHICA } from './estequio_datos.js';
 import { rotulo, escribir, COLOR_FUERTE } from './estequio_comun.js';
 import { sonido } from '../../sonido.js';
+import { balanzaDeMol } from './mol_balanza.js';
+import { MOLARES } from './retos_m1.js';
 
 const BASE_Y = -2.2, ALTO_TOTAL = 5, X_COL = 2.0;
 const ELEM = Object.fromEntries(ELEMENTOS.map((e) => [e.s, e]));
@@ -20,8 +21,6 @@ const ELEM = Object.fromEntries(ELEMENTOS.map((e) => [e.s, e]));
 const enParentesis = (f, s) => [...f.matchAll(/\(([^)]*)\)/g)].some((m) => Object.keys(leerFormula(m[1])).includes(s));
 
 export function escenaMolar(app, grupo) {
-  const tl = montar(app, grupo, cajaDe(-7.3, -3.8, 7.3, 3.6), [0, 0.12, 1], 45);
-  const clics = crearClickeables(app);
   const fin = cierre(app, 'estequiometria/molar', [
     { id: 'unidad', q: 'La masa molar del agua es 18,02 g/mol. ¿Qué significa?', op: ['Un mol de agua tiene una masa de 18,02 g', 'Una molécula tiene una masa de 18,02 g', 'Hay 18 átomos'], ok: 0,
       si: 'Es la masa de 6,022 × 10²³ moléculas de agua juntas.', no: 'g/mol se lee “gramos por cada mol”.', alAcertar: () => hechas.add('unidad') },
@@ -31,7 +30,12 @@ export function escenaMolar(app, grupo) {
       si: 'El O aporta el 53,3 % de la masa: hay muchos O y cada uno pesa 16.', no: 'Mire los bloques: lo que importa es la masa, no solo cuántos átomos hay.', alAcertar: () => hechas.add('porcentaje') },
   ]);
   const hechas = new Set();
+  const esc = conPartes(app, grupo, [['suma', 'La suma', laSuma(app, fin, hechas)], ['balanza', 'En la balanza', balanzaDeMol(app, fin, { seccion: 'estequiometria/molar', retos: MOLARES })]], { titulo: 'Masa molar' });
+  return { ...esc, salir() { esc.salir(); fin.quitar(); } };
+}
 
+const laSuma = (app, fin, hechas) => (tl, zona) => {
+  const clics = crearClickeables(app);
   // tabla chica: 9 elementos en 3 columnas, con su masa molar
   const fichas = TABLA_CHICA.map((s, i) => {
     const m = ficha(String(ELEM[s].z), s, cifra(ELEM[s].m, 3), { borde: '#8C9BB8' }, 1.75);
@@ -58,7 +62,7 @@ export function escenaMolar(app, grupo) {
   const tabla = h('tbody');
   const tablaEl = h('div', { 'data-quedar': '' }, h('table', { class: 'tablita compacta' }, h('thead', {}, h('tr', {}, h('th', {}, 'Elemento'), h('th', {}, 'Átomos × masa'), h('th', {}, '% de la masa'))), tabla));
   const estado = h('p', { class: 'nota-estado', role: 'status' });
-  app.panel.append(
+  zona.append(
     texto('La <b>masa molar</b> de un compuesto es la suma de las masas de todos sus átomos. Toque en la tabla chica cada elemento de la fórmula.'),
     h('div', { 'data-dock': '' }, car), pregunta, estado,
     seccion('La suma', tablaEl),
@@ -159,6 +163,7 @@ export function escenaMolar(app, grupo) {
   };
 
   return {
+    dir: v3(0, 0.12, 1),
     actualizar(dt, ahora) {
       dt = Math.min(dt, 1 / 20);
       bloques.forEach((b) => {
@@ -179,10 +184,9 @@ export function escenaMolar(app, grupo) {
     alTocar: (ray) => clics.alTocar(ray),
     caja: () => cajaDe(-7.3, -3.8, 7.3, 3.6),
     salir() {
-      clics.limpiar(); fin.quitar();
+      clics.limpiar(); delete app.ganchos.completa;
       fichas.forEach((m) => liberarFicha(m));
       bloques.forEach(soltar); if (sub) sub.salir();
-      tl.salir();
     },
   };
-}
+};

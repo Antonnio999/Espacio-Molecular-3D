@@ -15,12 +15,15 @@ export const ECS = {
 };
 
 // 1 mol de cada sustancia. d: densidad aproximada en g/cm³; que: cómo se llaman sus partículas
+// La del hierro (7,874 g/cm³) se leyó el 01-01-2027 en NIST, X-Ray Mass Attenuation Coefficients, tabla 1 (Hubbell y Seltzer, 2004;
+// NISTIR 5632, doi.org/10.18434/T4D01F, physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html): 55,845 ÷ 7,874 = 7,09 cm³ por mol
 export const MUESTRAS = [
   { f: 'C', n: 'Carbono (grafito)', d: 2.26, que: 'átomos', color: '#3A3F4A' },
   { f: 'H2O', n: 'Agua', d: 0.997, que: 'moléculas', color: '#5AA9E6' },
   { f: 'NaCl', n: 'Sal de mesa', d: 2.165, que: 'unidades fórmula', color: '#E9EDF3' },
   { f: 'C12H22O11', n: 'Azúcar (sacarosa)', d: 1.587, que: 'moléculas', color: '#FFF6E5' },
   { f: 'Al', n: 'Aluminio', d: 2.7, que: 'átomos', color: '#C3C9D2' },
+  { f: 'Fe', n: 'Hierro', d: 7.874, que: 'átomos', color: '#7B8591' },
   { f: 'Cu', n: 'Cobre', d: 8.96, que: 'átomos', color: '#C8754A' },
 ];
 export const volumenMolar = (m) => masaMolar(m.f) / m.d; // cm³

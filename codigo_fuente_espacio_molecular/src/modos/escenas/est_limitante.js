@@ -1,114 +1,22 @@
-// OA 20 · Reactivo limitante: la receta del sándwich, las moléculas del amoníaco y las mismas cuentas en gramos.
+// OA 20 · Reactivo limitante: la mesa de completos que se vuelve moléculas (completos.js), las moléculas del amoníaco y las mismas cuentas en gramos.
 // Limita el que alcanza para menos veces la receta, no el que tiene menos gramos.
 import * as THREE from 'three';
 import { h, seccion, segmentado, boton, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, liberarGrupo } from '../comun.js';
 import { cierre, conPartes, taller, cajaDe, v3 } from './taller.js';
-import { molecula, reordenar, enTramo } from './reac_comun.js';
+import { molecula, reordenar } from './reac_comun.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { cifra, masaMolar, molDeMasa, limitante, limitanteEnteros, txFormula } from './estequio_calc.js';
 import { ECS } from './estequio_datos.js';
 import { macroLimitante } from '../../macro_limitante.js';
 import { globos } from './est_globo.js';
+import { completos } from './completos.js';
 import { edicionLibre } from '../../edicion_libre.js';
 import { D, cociente } from '../../notacion_vista.js';
 import { rotulo, escribir, deslizador, tablaMasas, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
-import { cajita, copias } from '../../piezas.js';
-import { unir } from '../../paisaje.js';
+import { cajita } from '../../piezas.js';
 
 const AMONIACO = ECS.amoniaco;
-
-/* ---------- A · la receta ---------- */
-// rebanada de pan de molde, de frente: corteza con bisel y, por los dos lados, la miga con sus poros
-function geoRebanada() {
-  const forma = (k) => {
-    const s = new THREE.Shape(), P = (x, y) => [x * k, 0.01 + (y - 0.01) * k];
-    s.moveTo(...P(-0.42, -0.44)); s.lineTo(...P(0.42, -0.44)); s.quadraticCurveTo(...P(0.49, -0.44), ...P(0.49, -0.37)); s.lineTo(...P(0.49, 0.08));
-    s.bezierCurveTo(...P(0.6, 0.17), ...P(0.58, 0.42), ...P(0.36, 0.45)); s.quadraticCurveTo(...P(0, 0.5), ...P(-0.36, 0.45)); s.bezierCurveTo(...P(-0.58, 0.42), ...P(-0.6, 0.17), ...P(-0.49, 0.08));
-    s.lineTo(...P(-0.49, -0.37)); s.quadraticCurveTo(...P(-0.49, -0.44), ...P(-0.42, -0.44));
-    return s;
-  };
-  const corteza = new THREE.ExtrudeGeometry(forma(0.95), { depth: 0.14, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2, curveSegments: 6 }); corteza.translate(0, 0, -0.07);
-  const poros = Array.from({ length: 18 }, (_, i) => { const a = i * 2.39996, r = 0.36 * Math.sqrt((i + 0.5) / 18); return [Math.cos(a) * r, Math.sin(a) * r * 0.95, 0.012 + 0.016 * ((i * 7) % 5) / 4]; });
-  return unir([{ geo: corteza, tono: '#B06F35' }, ...[0, Math.PI].flatMap((giro) => { const s = giro ? -1 : 1; return [
-    { geo: new THREE.ShapeGeometry(forma(0.86), 6), tono: '#F0D3A0', en: [0, 0, s * 0.107], giro: [0, giro, 0] },
-    ...poros.map(([x, y, r]) => ({ geo: new THREE.CircleGeometry(r, 7), tono: '#D8AE72', en: [x, y, s * 0.109], giro: [0, giro, 0] })),
-  ]; })]);
-}
-function receta(app, fin) {
-  return (tl, zona) => {
-    let panes = 8, laminas = 2, sub = null, tls = null, piezas = [], rebanadas = null, quesos = null, listo = false, lPan = null, lQueso = null, lRes = null;
-    const PANES = panes;
-    const rep = reproductor({ pasos: [{ t: 'Armar', dur: 2.5 }], accion: { texto: 'Armar', icono: IC.play } });
-    const estado = h('p', { class: 'nota-estado', role: 'status' });
-    zona.append(
-      texto('Receta: <b>2 panes + 1 lámina de queso → 1 sándwich</b>.'),
-      h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Panes'), segmentado([['2', '2'], ['4', '4'], ['6', '6'], ['8', '8']], String(PANES), (v) => { panes = +v; armar(); })),
-      h('div', { 'data-dock': '' }, h('span', { class: 'dk-t' }, 'Queso'), segmentado([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], '2', (v) => { laminas = +v; armar(); })),
-      h('div', { 'data-dock': '' }, rep), estado,
-      texto('En una reacción pasa lo mismo: uno de los reactivos se acaba primero y <b>limita</b> cuánto producto sale.', 'suave'));
-
-    const hechos = () => Math.min(panes / 2, laminas);
-    const Y = [1.5, 0.35, -0.8, -1.95];
-
-    function armar() {
-      if (sub) { liberarGrupo(app, sub); tls.salir(); }
-      sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
-      const n = hechos();
-      piezas = [];
-      // cada rebanada parte en su columna; si le toca, viaja a su sándwich y se acuesta
-      for (let i = 0; i < panes; i++) {
-        const k = Math.floor(i / 2), arriba = i % 2;
-        piezas.push({ m: new THREE.Object3D(), ini: v3(-5.2 + (i % 2) * 1.3, Y[k], 0), fin: k < n ? v3(3.1, Y[k] + (arriba ? 0.24 : -0.24), 0) : null, turno: k, crece: 0.5 });
-      }
-      for (let i = 0; i < laminas; i++) piezas.push({ m: new THREE.Object3D(), ini: v3(-1.6, Y[i], 0), fin: i < n ? v3(3.1, Y[i], 0) : null, turno: i, crece: 0.68 });
-      rebanadas = copias(tls.guardar, geoRebanada(), tls.mat({ vertexColors: true, roughness: 0.9 }), panes, tls.raiz);
-      quesos = copias(tls.guardar, cajita(1.06, 0.88, 0.1, 0.03), tls.mat({ color: '#F6C32E', roughness: 0.55 }), laminas, tls.raiz);
-      const limita = panes / 2 < laminas ? 'panes' : panes / 2 > laminas ? 'queso' : 'nada';
-      lPan = rotulo(tls, `Alcanza para ${panes / 2}`, -4.55, 2.45, { prio: 2, extra: limita === 'panes' ? COLOR_ROJO : {} });
-      lQueso = rotulo(tls, `Alcanza para ${laminas}`, -1.55, 2.45, { prio: 2, extra: limita === 'queso' ? COLOR_ROJO : {} });
-      rotulo(tls, '2 panes + 1 queso → 1 sándwich', 0.4, 3.3, { prio: 2, extra: COLOR_FUERTE });
-      lRes = rotulo(tls, ' ', 2.2, -3, { prio: 2 });
-      rep.configurar([{ t: 'Armar', dur: Math.max(2.5, 1.2 * n) }], { texto: 'Armar', icono: IC.play });
-      listo = false;
-      fin.decir('Apriete <b>Armar</b>. ¿Qué ingrediente se acaba primero?');
-    }
-    armar();
-    app.extra.vida = {
-      parte: 'receta', entrada: () => ({ panes, laminas }), estado: () => (panes / 2 === laminas ? 'exacta' : 'sobra'),
-      limita: () => (panes / 2 < laminas ? ['panes'] : panes / 2 > laminas ? ['queso'] : []),
-      forma: () => hechos(), sobra: () => ({ panes: panes - 2 * hechos(), laminas: laminas - hechos() }), t: () => rep.estado().t,
-    };
-    return {
-      dir: v3(0, 0.12, 1),
-      caja: () => cajaDe(-6, -3.3, 5, 3.4),
-      actualizar(dt) {
-        const e = rep.actualizar(Math.min(dt, 1 / 20));
-        const n = hechos();
-        const turnoT = e.total / n;
-        let listos = 0;
-        piezas.forEach((p) => {
-          if (!p.fin) return;
-          const k = enTramo(e.t, p.turno * turnoT, (p.turno + 0.85) * turnoT);
-          p.m.position.lerpVectors(p.ini, p.fin, k);
-          p.m.position.z = Math.sin(Math.PI * k) * 0.8;
-          p.m.rotation.x = -k * Math.PI / 2; p.m.scale.setScalar(1 + p.crece * k);
-        });
-        piezas.forEach((p) => { if (!p.fin) p.m.position.copy(p.ini); });
-        rebanadas.seguir(piezas.slice(0, panes).map((p) => p.m)); quesos.seguir(piezas.slice(panes).map((p) => p.m));
-        for (let i = 0; i < n; i++) if (e.t >= (i + 0.85) * turnoT) listos++;
-        const sp = panes - 2 * n, sq = laminas - n;
-        const sobra = sp ? `sobran ${sp} panes` : sq ? `sobra ${sq} ${sq === 1 ? 'lámina' : 'láminas'} de queso` : 'no sobra nada';
-        escribir(tls, lRes, e.fin ? `${n} ${n === 1 ? 'sándwich' : 'sándwiches'} · ${sobra}` : `Sándwiches: ${listos}`);
-        ponerTexto(estado, e.fin ? `Se arman ${n} y ${sobra}.` : e.nuevo ? 'Cuente para cuántos alcanza cada ingrediente.' : 'Armando…');
-        estado.hidden = false;
-        if (e.fin && !listo) { listo = true; fin.preguntar('receta'); }
-        if (!e.fin) listo = false;
-      },
-      salir() { if (sub) { liberarGrupo(app, sub); tls.salir(); sub = null; } },
-    };
-  };
-}
 
 /* ---------- B · moléculas ---------- */
 function moleculas(app, fin) {
@@ -286,13 +194,15 @@ function enGramos(app, fin) {
 export function escenaLimitante(app, grupo) {
   app.limitarGiro(v3(0, 0.12, 1), 45);
   const fin = cierre(app, 'estequiometria/limitante', [
-    { id: 'receta', q: 'Con 8 panes y 2 láminas de queso, ¿qué limita?', op: ['El queso: alcanza para menos sándwiches', 'Los panes, porque hay más', 'Ninguno'], ok: 0,
-      si: 'Con 2 láminas solo salen 2 sándwiches; los panes alcanzaban para 4.', no: 'Cuente para cuántos sándwiches alcanza cada ingrediente.' },
+    { id: 'receta', q: 'Con 4 panes y 6 vienesas, ¿qué limita?', op: ['Las vienesas: alcanzan para menos veces', 'Los panes, porque hay menos', 'Ninguno'], ok: 0,
+      si: '6 vienesas alcanzan para 2 veces; los panes alcanzaban para 4.', no: 'Cuente para cuántas veces alcanza cada ingrediente.' },
     { id: 'sobra', q: '¿Qué pasa con el reactivo que sobra?', op: ['Queda sin reaccionar, mezclado con el producto', 'Desaparece', 'Se transforma en más producto'], ok: 0,
       si: 'Se queda como estaba: la masa total no cambia.', no: 'Mire las moléculas que dicen “Sobra”: ¿cambiaron?' },
     { id: 'masa', q: 'Con 10 g de N₂ y 10 g de H₂, ¿cuál limita?', op: ['El N₂: alcanza para menos veces la reacción', 'Ninguno, hay la misma masa', 'El H₂, porque es más liviano'], ok: 0,
       si: '10 g de N₂ son 0,357 mol (0,357 veces); 10 g de H₂ son 4,96 mol (1,65 veces).', no: 'Pase los gramos a mol y divida por el coeficiente.' },
+    { id: 'analogia', libre: true, q: '¿En qué falla la comparación entre los completos y las moléculas?', op: ['El pan sigue siendo pan; el N₂ y el H₂ dejan de existir', 'En los completos no sobra nada', 'Las moléculas se pegan sin cambiar'], ok: 0,
+      si: 'En la reacción se rompen los enlaces de N₂ y H₂ y se forman otros: aparece una sustancia nueva, el NH₃.', no: 'Mire los enlaces en la lupa: ¿siguen siendo los mismos?' },
   ]);
-  const esc = conPartes(app, grupo, [['receta', 'Receta', receta(app, fin)], ['moleculas', 'Moléculas', moleculas(app, fin)], ['gramos', 'En gramos', enGramos(app, fin)], ['valla', 'Valla<span class="cel-no"> de hierro</span>', macroLimitante(app, fin)], ['globos', 'Globos', globos(app, fin)]], { titulo: 'Reactivo limitante' });
+  const esc = conPartes(app, grupo, [['receta', 'Receta', completos(app, fin)], ['moleculas', 'Moléculas', moleculas(app, fin)], ['gramos', 'En gramos', enGramos(app, fin)], ['valla', 'Valla<span class="cel-no"> de hierro</span>', macroLimitante(app, fin)], ['globos', 'Globos', globos(app, fin)]], { titulo: 'Reactivo limitante' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

@@ -39,7 +39,7 @@ export function lugaresEn(n) {
   return { lugares: [], espacio: 0.1 };
 }
 // aro y rótulo de una partícula marcada: [fondo, letra]. Contrastan con el fondo de la lupa en los seis temas
-const MARCA = { claro: ['#A8480A', '#FFFFFF'], noche: ['#FFC247', '#1A1300'], pizarra: ['#FFD76A', '#1A1300'], papel: ['#8F3F06', '#FFFFFF'], contraste: ['#FFFF00', '#000000'], daltonismo: ['#A8480A', '#FFFFFF'] };
+export const MARCA = { claro: ['#A8480A', '#FFFFFF'], noche: ['#FFC247', '#1A1300'], pizarra: ['#FFD76A', '#1A1300'], papel: ['#8F3F06', '#FFFFFF'], contraste: ['#FFFF00', '#000000'], daltonismo: ['#A8480A', '#FFFFFF'] };
 const ANCHOS = new Map();
 /** Lo que ocupa una molécula a lo ancho, con el radio de sus átomos: [a la izquierda, a la derecha] de su centro */
 export const anchoDe = (k) => {
@@ -93,7 +93,7 @@ export const enSuLugar = (lados, r, esc, turnos = 0) => ({ esc, turnos, fila: 0.
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 /** lupa(tl, { receta, r }) → { g, receta(R), poner(k), sobran, moleculas }. k de 0 (antes) a 1 (después) */
-export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOPE_MOLECULAS, desde = null, caras = null, padre = tl.raiz } = {}) {
+export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOPE_MOLECULAS, desde = null, caras = null, cerca = 0, padre = tl.raiz } = {}) {
   const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
   const [fondo, orilla] = fondoDe();
   tl.malla(tl.guardar(new THREE.CircleGeometry(r, LIVIANO ? 40 : 56)), tl.basico({ color: fondo, toneMapped: false }), 0, 0, -0.62, g);
@@ -119,7 +119,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       l = { mt: tl.guardar(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })), gl: tl.guardar(new THREE.PlaneGeometry(2 * tex.userData.aspecto, 2)) };
     }
     l = { ...l, n: cupo, c: copias(tl.guardar, s === 'H' ? geoChica : geoBola, matElemento(s), cupo, g), t: copias(tl.guardar, l.gl, l.mt, cupo, g) };
-    l.t.malla.renderOrder = 3; l.c.malla.userData.conSimbolo = true; lotes.set(s, l); return l;
+    l.t.malla.renderOrder = 3; l.c.malla.userData.conSimbolo = true; if (cerca) Object.assign(l.c.malla.userData.cerca, { caras: cerca }); /* caras que puede sumar cada elemento en una pantalla grande */ lotes.set(s, l); return l;
   };
   const obj = () => { const o = new THREE.Object3D(); o.visible = false; return o; };
 

@@ -202,11 +202,11 @@ export async function correr(h) {
     await abrir('limitante');
     await revisar('lim-receta-inicio');
     await rapido(); await jugar(900);
-    await dice('2 sándwiches · sobran 4 panes');
-    await responder('El queso');
+    await dice('4 completos · sobran 2 panes');
+    await responder('Las vienesas: alcanzan para menos veces');
     await revisar('lim-receta');
-    await clic('#barra .segb', '4', { n: 1, pausa: 500 }); // 4 láminas: ya no sobra nada
-    await jugar(700); await dice('4 sándwiches · no sobra nada'); await foto('lim-receta-exacta');
+    await js('__em3d.extra.vida.poner({ pan: 4, vienesa: 12 })'); // ya no sobra nada
+    await jugar(700); await dice('8 completos · no sobra nada'); await foto('lim-receta-exacta');
 
     await parte('Moléculas');
     await revisar('lim-mol-inicio');

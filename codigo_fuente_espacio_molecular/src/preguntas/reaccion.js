@@ -70,12 +70,16 @@ export default {
     al(C, '¿Qué tienen igual 1 mol de agua y 1 mol de hierro?', ['El número de partículas', 'La masa', 'El volumen'], 0, 'Los dos tienen 6,022 × 10²³ partículas. El agua pesa 18 g y el hierro, 55,8 g.'),
     ab(A, 'Un vaso tiene 180 g de agua. ¿Cuántos moles son? ¿Cuántas moléculas?', '10 mol: 180 ÷ 18. Son 6,022 × 10²⁴ moléculas.', '¿Cuánto pesa un mol de agua?'),
     ab(D, '¿Por qué en química se cuenta pesando, si se podría contar de a uno?', 'Nadie puede contar tantos átomos. Contando un millón por segundo, un mol tomaría cerca de 19 mil millones de años, más que la edad del universo.', '¿Cómo cuentan las monedas en un banco?'),
+    pr('En un plato hay 1 mol de hierro y en el otro, 1 mol de azúcar. ¿Qué plato baja?', 'El del azúcar: 342,3 g contra 55,8 g. Hay el mismo número de partículas, pero cada una de azúcar pesa unas 6 veces más.'),
+    ab(A, '¿Cuántas moléculas hay en un vaso con 250 mL de agua?', 'Cerca de 8,4 × 10²⁴. Son 250 g, o sea 13,9 mol, y cada mol tiene 6,022 × 10²³.', '¿Cuántos gramos pesa cada mL?'),
   ],
   'estequiometria-molar': [
     pr('Sin calcular: ¿qué pesa más, un mol de O₂ o un mol de CO₂?', 'El CO₂: 44 g contra 32 g. Tiene los mismos dos oxígenos y además un carbono.'),
     al(C, '¿Cómo se calcula la masa molar del agua?', ['2 × 1 + 16 = 18 g/mol', '2 × 16 + 1 = 33 g/mol', '1 + 16 = 17 g/mol'], 0, 'H₂O tiene 2 hidrógenos y 1 oxígeno: el subíndice se aplica al átomo que tiene al lado.'),
     ab(A, '¿Qué porcentaje de la masa del CO₂ es carbono?', 'Cerca de 27 %: 12 ÷ 44. El resto, 73 %, es oxígeno.', 'Comparen la parte con el total.'),
     vf(D, 'En el agua hay dos hidrógenos por cada oxígeno, así que la mayor parte de su masa es hidrógeno.', false, 'El oxígeno pesa 16 veces más: es el 89 % de la masa. Contar átomos y pesar dan respuestas distintas.', '¿Cuánto pesa cada átomo?'),
+    al(C, 'La balanza marca 36 g de agua. ¿Cuántos mol hay?', ['2 mol', '0,5 mol', '36 mol'], 0, '36 ÷ 18 = 2. Para pasar de gramos a mol se divide por la masa molar.'),
+    vf(D, 'Hay 36 g de agua en un plato y 36 g de sal en el otro: tienen el mismo número de partículas.', false, 'En el agua hay 2 mol y en la sal, 0,62 mol. Cada partícula de agua pesa menos.', '¿Cuántos mol son en cada plato?'),
   ],
   'estequiometria-proporciones': [
     pr('Para N₂ + 3 H₂ → 2 NH₃, si ponemos 2 mol de N₂, ¿cuánto H₂ hará falta?', '6 mol: por cada N₂ hacen falta 3 H₂. Se forman 4 mol de amoníaco.'),
@@ -92,6 +96,8 @@ export default {
     ab(D, 'En una industria, ¿por qué se pone a propósito un reactivo de más?', 'Para que se aproveche entero el más caro o el más difícil de separar. El que sobra suele ser barato y a veces se vuelve a usar.', '¿Cuál prefieren que se acabe?'),
     pr('En la misma cantidad de vinagre ponemos 1, 2, 3, 4 y 5 g de bicarbonato. ¿Cómo quedarán los cinco globos?', 'Cada vez más grandes hasta cerca de 3,5 g. Desde ahí quedan iguales, porque se acabó el ácido.'),
     al(C, 'El globo de 4 g y el de 5 g quedaron iguales. ¿Qué hay que agregar para que el segundo crezca más?', ['Más vinagre', 'Más bicarbonato', 'Más agua'], 0, 'El ácido se acabó primero: es el limitante. Bicarbonato ya sobra.'),
+    ab(D, '¿En qué se parece armar completos a formar amoníaco? ¿En qué no?', 'En los dos casos hay una receta y algo se acaba primero. Pero el pan sigue siendo pan, y el N₂ y el H₂ rompen sus enlaces y dejan de existir.', '¿Qué se rompe en cada caso?'),
+    vf(C, 'Dentro de una molécula de NH₃ hay una de N₂ y otra de H₂, como en un completo hay pan y vienesa.', false, 'Hay 1 átomo de N y 3 de H. Las moléculas de N₂ y H₂ se rompieron para formarla.', 'Cuenten los átomos de un NH₃.'),
   ],
   'estequiometria-rendimiento': [
     pr('Calculamos que se formarán 10 g de cobre. ¿Creen que en la balanza habrá más, menos o justo 10 g?', 'Casi siempre algo menos: queda en el filtro, en el vaso o sin reaccionar.'),

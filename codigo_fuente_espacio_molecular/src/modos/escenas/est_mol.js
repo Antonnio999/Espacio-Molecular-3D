@@ -1,21 +1,21 @@
-// OA 20 · El mol, la docena química: una docena, una resma y un mol (con 6 muestras a escala entre sí), y el
-// camino gramos ↔ mol ↔ partículas.
+// OA 20 · El mol, la docena química: una docena, una resma y un mol (con 7 muestras a escala entre sí), la balanza de 1 mol (mol_balanza.js) y
+// el camino gramos ↔ mol ↔ partículas.
 import * as THREE from 'three';
 import { h, seccion, reproductor, carrusel, interruptor, ponerTexto, IC } from '../../ui.js';
 import { bloqueCalculo, ponerCalculo, D, cociente, producto } from '../../notacion_vista.js';
 import { texto, miniAtomos, crearClickeables } from '../comun.js';
-import { cierre, conPartes, cajaDe, v3 } from './taller.js';
+import { cierre, conPartes, cajaDe, esAlta, v3 } from './taller.js';
 import { nube, azar, vaso, enTramo } from './reac_comun.js';
 import { cifra, cientifica, masaMolar, leerFormula, contarAtomos, masaDeMol, particulasDeMol, atomosDeMol, txFormula } from './estequio_calc.js';
 import { MUESTRAS, volumenMolar } from './estequio_datos.js';
 import { rotulo, escribir, estacion, flecha, deslizador, corto, COLOR_FUERTE } from './estequio_comun.js';
 import { edicionLibre } from '../../edicion_libre.js';
 import { cajita, copias, juntar, torno, mesa } from '../../piezas.js';
-import { acabado, vidrio, conFondo } from '../../arte3d.js';
+import { cubo, CORTOS, balanzaDeMol } from './mol_balanza.js';
+import { BALANZA } from './retos_m1.js';
 
-const ESCALA = 0.62;       // lado en la escena = lado real en cm × 0,62 (para comparar los 6 cubos)
+const ESCALA = 0.56;       // lado en la escena = lado real en cm × 0,56 (para comparar los 7 cubos)
 const ESCALA_BALANZA = 0.3; // en “Convertir” el cubo llega a 3 mol: se dibuja más chico
-const CORTOS = { C: 'Carbono', H2O: 'Agua', NaCl: 'Sal', C12H22O11: 'Azúcar', Al: 'Aluminio', Cu: 'Cobre' };
 const mayus = (t) => t[0].toUpperCase() + t.slice(1);
 // los mol con los decimales que tienen: lo del deslizador (de 0,1 en 0,1) como siempre y, si se escribieron en «Editar datos», hasta 3
 const molTxt = (x) => (Math.abs(x * 10 - Math.round(x * 10)) < 1e-9 ? x.toFixed(1) : String(+x.toFixed(3))).replace('.', ',');
@@ -23,16 +23,6 @@ const molCorto = (x) => molTxt(x).replace(/,0$/, '');
 const atomosTexto = (f, n) => Object.entries(leerFormula(f)).map(([s, c]) => `${molCorto(c * n)} de ${s}`);
 const unir = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l.at(-1)}`);
 
-// cubo de una muestra, con las aristas rebajadas: lado en unidades de la escena. El agua va dentro de una caja de vidrio
-const METAL = ['Cu', 'Al'], CRISTALINO = ['NaCl', 'C12H22O11'];
-function cubo(tl, m, padre) {
-  const g = new THREE.Group(); padre.add(g);
-  const agua = m.f === 'H2O';
-  const mat = tl.mat(agua ? { color: '#4C9BE0', roughness: 0.06, transparent: true, opacity: 0.4, depthWrite: false } : METAL.includes(m.f) ? acabado('metal', m.color) : CRISTALINO.includes(m.f) ? acabado('cristal', m.color) : { color: m.color, roughness: 0.8 });
-  tl.malla(tl.guardar(cajita(1, 1, 1, 0.045)), mat, 0, agua ? 0.55 : 0.5, 0, g).renderOrder = agua ? 2 : 0;
-  if (agua) conFondo(tl.malla(tl.guardar(cajita(1.12, 1.16, 1.12, 0.05)), tl.guardar(vidrio()), 0, 0.58, 0, g)).renderOrder = 3;
-  return g;
-}
 // bandeja de huevos: cartón con un hueco para cada uno
 const HUECOS = Array.from({ length: 12 }, (_, i) => [-1.4 + (i % 6) * 0.56, i < 6 ? -0.32 : 0.32]);
 const geoBandeja = () => juntar([[cajita(3.56, 0.1, 1.42, 0.04), [0, -0.2, 0]], ...HUECOS.map(([x, z]) => [torno([[0, 0], [0.16, 0], [0.24, 0.1], [0.275, 0.2], [0.255, 0.2], [0.2, 0.08], [0, 0.03]], 16), [x, -0.16, z]])]);
@@ -52,9 +42,9 @@ function docena(app, fin) {
     const lHojas = rotulo(tl, '500 hojas', 4.9, 3.35, { prio: 2 });
     const lMol = rotulo(tl, '6,022 × 10²³ partículas en cada una', 0, 2.15, { prio: 2, extra: COLOR_FUERTE });
 
-    // un mol: las 6 muestras, con volúmenes a escala entre sí
+    // un mol: las 7 muestras, con volúmenes a escala entre sí
     const lados = MUESTRAS.map((m) => Math.cbrt(volumenMolar(m)) * ESCALA);
-    const hueco = 0.72;
+    const hueco = 0.56;
     let x = -(lados.reduce((a, l) => a + l, 0) + hueco * (lados.length - 1)) / 2;
     let elegida = null;
     const PISO = -2.5;
@@ -74,7 +64,7 @@ function docena(app, fin) {
       h('div', { 'data-dock': '' }, rep), estado,
       texto('Contando mil millones de partículas por segundo, un mol tomaría unos <b>19 millones de años</b>.'),
       texto('Los cubos tienen volúmenes aproximados a temperatura ambiente. Toque uno.', 'suave'));
-    fin.decir('Apriete <b>Contar</b>. Después toque un cubo para ver su masa y su volumen.');
+    if (esAlta(app)) app.anuncio.quitarGuia(); /* de pie repetía el botón y le quitaba 60 px a la escena */ else fin.decir('Apriete <b>Contar</b>. Después toque un cubo para ver su masa y su volumen.');
     let listo = false;
     app.extra.vida = { parte: 'docena', t: () => rep.estado().t, elegida: () => elegida, mol: () => 1, gramos: () => (elegida ? masaMolar(elegida) : null), particulas: () => particulasDeMol(1) };
 
@@ -209,6 +199,6 @@ export function escenaMol(app, grupo) {
     { id: 'atomos', q: 'En 1 mol de agua, ¿cuántos mol de átomos de H hay?', op: ['2 mol', '1 mol', '18 mol'], ok: 0,
       si: 'Cada molécula H₂O tiene 2 átomos de H.', no: 'Mire la fórmula H₂O: el número pequeño dice cuántos átomos de H hay en cada molécula.' },
   ]);
-  const esc = conPartes(app, grupo, [['docena', 'Docena química', docena(app, fin)], ['convertir', 'Convertir', convertir(app, fin)]], { titulo: 'El mol' });
+  const esc = conPartes(app, grupo, [['docena', 'Docena química', docena(app, fin)], ['balanza', 'En la balanza', balanzaDeMol(app, fin, { seccion: 'estequiometria/mol', retos: BALANZA })], ['convertir', 'Convertir', convertir(app, fin)]], { titulo: 'El mol' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

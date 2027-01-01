@@ -1,4 +1,4 @@
-// «Para docentes» (1.6.0): las 28 fichas contra el resto de la app (OA, secciones, momentos), sus fuentes, los tiempos y las notas propias.
+// «Para docentes» (1.6.0): las 29 fichas contra el resto de la app (OA, secciones, momentos), sus fuentes, los tiempos y las notas propias.
 //   node --no-warnings tools/pruebas/fichas.mjs
 import fs from 'node:fs';
 import { FICHAS } from '../../src/fichas_docente/index.js';
@@ -20,11 +20,11 @@ const suma = (l) => l.reduce((a, b) => a + b, 0);
 
 /* ---------- cobertura ---------- */
 const claves = Object.keys(FICHAS);
-igual('28 secciones con ficha', claves.length, 28);
+igual('29 secciones con ficha', claves.length, 29);
 const archivos = fs.readdirSync(new URL('../../src/fichas_docente/', import.meta.url)).filter((f) => !['index.js', 'fuentes.js'].includes(f));
 { // un archivo por módulo, y ninguno pisa a otro
   const lista = (await Promise.all(archivos.map((f) => import(`../../src/fichas_docente/${f}`)))).flatMap((x, i) => Object.keys(x.default).map((k) => [k, archivos[i]]));
-  igual('ninguna clave repetida entre archivos', [lista.length, new Set(lista.map(([k]) => k)).size], [28, 28]);
+  igual('ninguna clave repetida entre archivos', [lista.length, new Set(lista.map(([k]) => k)).size], [29, 29]);
   igual('cada ficha está en el archivo de su módulo', lista.filter(([k, f]) => `${k.split('-')[0]}.js` !== f), []);
 }
 const conOficial = OAS.filter((o) => textoOficial(o));

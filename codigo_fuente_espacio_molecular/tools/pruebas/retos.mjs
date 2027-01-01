@@ -7,6 +7,8 @@ import { PIGMENTOS, ANIOS } from '../../src/modos/escenas/pigmentos_calc.js';
 import { LUGARES, MUESTRAS } from '../../src/modos/escenas/corrosion_calc.js';
 import { QUE, TROZOS, TEMP } from '../../src/modos/escenas/espuma_calc.js';
 import { DATOS } from '../../src/modos/escenas/evidencias_calc.js';
+import { muestra, gramosDe, MAX_MOL } from '../../src/modos/escenas/mol_balanza_calc.js';
+import { TOPE } from '../../src/modos/escenas/completos_calc.js';
 import fs from 'node:fs';
 import './sin-navegador.mjs';
 import * as R from '../../src/retos_calc.js';
@@ -24,7 +26,11 @@ const saber = { oas: OAS.map((o) => o.id), habilidades: (oa) => HABILIDADES_OA[(
 // lo propio de cada escenario: adónde puede llevar «Verlo en la escena» y qué puede haber en la mesa cuando se responde haciendo
 const en = (x, [a, b, p]) => x >= a && x <= b && Math.abs((x - a) / p - Math.round((x - a) / p)) < 1e-9;
 const prueba = (c) => !c || (!!QUE[c.que] && !!TROZOS[c.trozos] && en(c.temp, TEMP)), una = (l) => l[Math.floor(azar() * l.length)], alguna = () => ({ que: una(Object.keys(QUE)), temp: 5 + 5 * Math.floor(azar() * 8), trozos: una(Object.keys(TROZOS)) });
+const SIETE = ['H2O', 'NaCl', 'C', 'Al', 'Fe', 'Cu', 'C12H22O11'], plato = { ver: (x) => x.f.length === 2 && x.f.every((f) => SIETE.includes(f) && !!muestra(f)) && x.f[0] !== x.f[1] && (x.mol ? [0.5, 1, 1.5, 2].includes(x.mol) : x.g.every((g, i) => g > 0 && g <= gramosDe(x.f[i], MAX_MOL) + 0.1)),
+  hacer: (v) => { const f = azar() < 0.8 ? [...v.ver.f] : [una(SIETE), una(SIETE)], bien = v.ver.g || f.map((q) => gramosDe(q, v.ver.mol)); return { f, g: f.map((q, i) => (azar() < 0.6 ? bien[i] : gramosDe(q, una([0.5, 1, 2])))), fin: azar() < 0.8 }; } };
 const PROPIO = {
+  'estequiometria-mol': plato, 'estequiometria-molar': plato,
+  'estequiometria-limitante#mas': { ver: (x) => en(x.pan, [1, TOPE.pan, 1]) && en(x.vienesa, [1, TOPE.vienesa, 1]), hacer: (v) => ({ pan: azar() < 0.7 ? v.ver.pan : 1 + Math.floor(azar() * 4), vienesa: azar() < 0.7 ? v.ver.vienesa : 1 + Math.floor(azar() * 12), mol: azar() < 0.8 ? !!v.ver.mol : azar() < 0.5, fin: azar() < 0.8 }) },
   'cotidianas-oxidacion': { ver: (x) => en(x.h, [0, 10, 1]) && en(x.s, [0, 10, 1]) && MUESTRAS.includes(x.muestra), hacer: () => ({ lugar: una(Object.keys(LUGARES)), muestra: azar() < 0.7 ? 'placa' : una(MUESTRAS), fin: azar() < 0.8 }) },
   'cotidianas-rapidez': { ver: (x) => !!x.ahora && prueba(x.ahora) && prueba(x.antes), hacer: (v) => ({ antes: azar() < 0.8 ? { ...(v.ver.antes || alguna()) } : null, ahora: azar() < 0.5 ? v.ver.ahora : alguna(), fin: azar() < 0.8 }) },
   'cotidianas-evidencias': { ver: (x) => !!DATOS[x.caso], hacer: () => ({ caso: una(Object.keys(DATOS)), fin: azar() < 0.8 }) },
@@ -40,11 +46,12 @@ let s = 7; const azar = () => { s = (s * 48271) % 2147483647; return s / 2147483
 
 /* ---------- cada reto ---------- */
 const textos = [];
-for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
+// una sección puede traer dos juegos: el de su escena y «mas», el de otra de sus vistas
+for (const [k, { retos, indicadores }, propio = k] of Object.entries(RETOS_M1).flatMap(([q, x]) => [[q, x], ...(x.mas ? [[q, { retos: x.mas, indicadores: [] }, `${q}#mas`]] : [])])) {
   ok(`${k}: la sección existe`, secciones.includes(k)); ok(`${k}: tres niveles en orden`, retos.map((r) => r.nivel).join() === '1,2,3');
   ok(`${k}: todo indicador declarado tiene su reto`, R.sinReto(indicadores, retos).length === 0);
   const x = armarFicha(...(k.includes('-') ? [k.slice(0, k.indexOf('-')), k.slice(k.indexOf('-') + 1)] : [k, null]));
-  ok(`${k}: la ficha trae la tabla de especificaciones`, x.tabla.length === 3 && retos.every((r) => textoFicha(x, { nombre: 'X', nombreDe: (q) => q }).includes(r.indicador.t)));
+  ok(`${k}: la ficha trae la tabla de especificaciones`, x.tabla.length === 3 * (RETOS_M1[k].mas ? 2 : 1) && retos.every((r) => textoFicha(x, { nombre: 'X', nombreDe: (q) => q }).includes(r.indicador.t)));
   for (const r of retos) {
     const f = R.fallasDe(r, saber); ok(`${r.id}: completo`, !f.length, f.join(' · ')); ok(`${r.id}: su sección es esta`, r.seccion === k);
     r.variantes.forEach((v, i) => {
@@ -58,7 +65,7 @@ for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
         if (m === 'explicar') ok(`${r.id} ${i + 1}: la pauta mira lo visto, lo medido y las partículas`, /vio/.test(r.pauta(v)[0]) && /mid/.test(r.pauta(v)[1]) && /partículas/.test(r.pauta(v)[2]));
       }
       const e = R.evaluar(r, v, r.modosRespuesta[0], r.solucion(v, r.modosRespuesta[0]) && r.modosRespuesta[0] !== 'elegir' ? r.solucion(v, r.modosRespuesta[0]) : 'bien'); ok(`${r.id} ${i + 1}: la solución da bien y dice por qué`, e.bien && e.simbolo === '✔' && e.mensaje.length > 20, JSON.stringify(e));
-      ok(`${r.id} ${i + 1}: «Verlo en la escena» lleva a algo posible`, PROPIO[k].ver(v.ver), JSON.stringify(v.ver));
+      ok(`${r.id} ${i + 1}: «Verlo en la escena» lleva a algo posible`, PROPIO[propio].ver(v.ver), JSON.stringify(v.ver));
     });
     ok(`${r.id}: quienes aparecen no se repiten`, new Set(r.variantes.map((v) => v.quien.split(' ')[0])).size === r.variantes.length);
   }
@@ -66,15 +73,18 @@ for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
   let otro = 0; const cuales = {};
   for (let i = 0; i < 200; i++) {
     const r = retos[i % 3], v = r.variantes[Math.floor(azar() * r.variantes.length)], ms = r.modosRespuesta.filter((m) => m !== 'explicar'), m = ms[Math.floor(azar() * ms.length)];
-    const resp = m === 'hacer' ? PROPIO[k].hacer(v) : m === 'elegir' ? r.opciones(v)[Math.floor(azar() * r.opciones(v).length)].id : [String(Math.floor(azar() * 25)), `${Math.floor(azar() * 9)},5`, 'no sé', 'dos', '-3', ''][Math.floor(azar() * 14) > 8 ? 1 + Math.floor(azar() * 5) : 0];
+    const resp = m === 'hacer' ? PROPIO[propio].hacer(v) : m === 'elegir' ? r.opciones(v)[Math.floor(azar() * r.opciones(v).length)].id : [String(Math.floor(azar() * 25)), `${Math.floor(azar() * 9)},5`, 'no sé', 'dos', '-3', ''][Math.floor(azar() * 14) > 8 ? 1 + Math.floor(azar() * 5) : 0];
     const e = R.evaluar(r, v, m, resp); cuales[e.id] = (cuales[e.id] || 0) + 1; if (e.id === 'otro') otro++;
     ok(`${r.id}: respuesta «${m === 'hacer' ? 'hecho en la mesa' : resp}» dice algo útil`, e.mensaje && (e.bien || (e.pista && e.simbolo === '▲')), JSON.stringify(e));
   }
-  ok(`${k}: menos del 15 % sin diagnóstico`, otro < 30, `${otro} de 200`); console.log(`${k}: ${otro} de 200 respuestas al azar sin diagnóstico · ${Object.keys(cuales).length} resultados distintos`);
+  ok(`${propio}: menos del 15 % sin diagnóstico`, otro < 30, `${otro} de 200`); console.log(`${propio}: ${otro} de 200 respuestas al azar sin diagnóstico · ${Object.keys(cuales).length} resultados distintos`);
 }
 ok('N3 del plan: 6 CH₄ con 10 O₂, faltan 2', (() => { const r = RETOS_M1['cotidianas-combustion'].retos[2], v = r.variantes.find((x) => x.n === 6 && x.o === 10); return r.revisar('2', v, 'escribir') === 'bien' && r.revisar('dos', v, 'escribir') === 'bien' && r.revisar('12', v, 'escribir') === 'total'; })());
 ok('B1 N3 del plan: con 5,0 g y vinagre de sobra baja 2,6 g', (() => { const r = RETOS_M1['conservacion-abierto'].retos[2], v = r.variantes.find((x) => x.b === 5); return ['2,6', '2,62', '2,6 g'].every((x) => r.revisar(x, v, 'escribir') === 'bien') && r.revisar('5', v, 'escribir') === 'todo' && r.revisar('3', v, 'escribir') === 'de-mas'; })());
 ok('D2 N3 del plan: 4,2 g con 2,4 g, limita el ácido y se forman 1,76 g', (() => { const r = RETOS_M1['estequiometria-limitante'].retos[2], v = r.variantes.find((x) => x.b === 4.2 && x.a === 2.4); return v.acido && r.opciones(v).find((o) => o.id === 'bien').t === 'El ácido acético' && r.revisar('1,76', v, 'escribir') === 'bien' && r.revisar('2,2', v, 'escribir') === 'del-que-sobra' && Math.abs(botella(4.2, 2.4).co2 - 1.76) < 0.005; })());
+ok('D1 N2 del plan: los gramos de hierro y de cobre con el mismo número de átomos', (() => { const r = RETOS_M1['estequiometria-mol'].retos[1], v = r.variantes[0]; return v.g === 27.9 && v.c === 31.8 && r.revisar('31,8', v, 'escribir') === 'bien' && r.revisar('27,9', v, 'escribir') === 'igual-masa'; })());
+ok('D1 N3 del plan: en 250 mL de agua hay unas 8,4 × 10²⁴ moléculas', (() => { const r = RETOS_M1['estequiometria-mol'].retos[2], v = r.variantes.find((x) => x.ml === 250); return v.c === 8.4 && ['8,4', '8,36', '8.4'].every((q) => r.revisar(q, v, 'escribir') === 'bien') && r.revisar('13,9', v, 'escribir') === 'en-mol' && r.revisar('83,6', v, 'escribir') === 'la-potencia'; })());
+ok('D5 N1 del plan: con 4 panes y 6 vienesas salen 4 completos', (() => { const r = RETOS_M1['estequiometria-limitante'].mas[0], v = r.variantes[0]; return v.c === 4 && r.revisar('4', v, 'escribir') === 'bien' && r.revisar('8', v, 'escribir') === 'por-el-que-sobra' && r.revisar('2', v, 'escribir') === 'por-vez'; })());
 ok('enunciados de dos frases y una pregunta como máximo', textos.every((t) => (t.match(/[.?](\s|$)/g) || []).length <= 3 && (t.match(/¿/g) || []).length <= 1), textos.find((t) => (t.match(/[.?](\s|$)/g) || []).length > 3));
 
 /* ---------- a un reto al que le falta algo, la prueba lo dice ---------- */

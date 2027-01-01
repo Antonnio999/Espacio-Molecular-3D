@@ -367,12 +367,12 @@ export const MOMENTOS = {
   /* ---------- estequiometría ---------- */
   'estequiometria-mol': {
     espera: true,
-    m: [...['Una docena', 'Una resma', 'Un mol'].map((t, i) => m(t, ['elige', 'Docena química'], ['tramo', i])), m('Pesar un mol', ['elige', 'Convertir'])],
+    m: [...['Una docena', 'Una resma', 'Un mol'].map((t, i) => m(t, ['elige', 'Docena química'], ['tramo', i])), m('Pesar un mol', ['elige', 'Convertir']), m('Un mol en cada plato', ['elige', 'En la balanza'], TODO)],
     p: predecir(3, { de: 'cierre:misma' }),
   },
   'estequiometria-molar': {
     ejemplo: true, sonEjemplos: true, espera: true,
-    m: [['Agua', 'H2O'], ['Dióxido de carbono', 'CO2'], ['Sal de mesa', 'NaCl'], ['Glucosa', 'C6H12O6']].map(([t, f]) => m(t, ['gancho', 'completa', f])),
+    m: [...[['Agua', 'H2O'], ['Dióxido de carbono', 'CO2'], ['Sal de mesa', 'NaCl'], ['Glucosa', 'C6H12O6']].map(([t, f]) => m(t, ['elige', 'La suma'], ['gancho', 'completa', f])), m('Dos masas en la balanza', ['elige', 'En la balanza'], TODO)],
     p: predecir(4, { de: 'cierre:porcentaje' }),
   },
   'estequiometria-proporciones': {
@@ -381,7 +381,7 @@ export const MOMENTOS = {
   },
   'estequiometria-limitante': {
     espera: true,
-    m: [m('Panes y queso', ['elige', 'Receta'], TODO), m('Con moléculas', ['elige', 'Moléculas'], TODO), m('En gramos', ['elige', 'En gramos'], TODO), m('La valla de hierro', ['elige', 'Valla de hierro'], TODO), m('El globo que deja de crecer', ['elige', 'Globos'], ['toca', 'Volcar las cinco'])],
+    m: [m('Panes y vienesas', ['elige', 'Receta'], TODO), m('Con moléculas', ['elige', 'Moléculas'], TODO), m('En gramos', ['elige', 'En gramos'], TODO), m('La valla de hierro', ['elige', 'Valla de hierro'], TODO), m('El globo que deja de crecer', ['elige', 'Globos'], ['toca', 'Volcar las cinco'])],
     p: predecir(1, { de: 'cierre:receta' }),
   },
   'estequiometria-rendimiento': {

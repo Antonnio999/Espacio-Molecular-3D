@@ -2703,6 +2703,13 @@ itr-b[data-n] { cursor: pointer; }
 .kp-costado :is(.dk-t, input[type="range"]) { display: none; } .kp-costado .dk-v { order: 1; min-width: 0; font-size: 13px; } .kp-costado .kp-b + input + .kp-b { order: 2; }
 #app:has(:is(.panel-der:not(.oculto), #hojaAtomos:not([hidden]), #ficha:not([hidden]))) .kp-costado { right: calc(min(320px, 44%) + 16px + var(--sd)); }
 .nom-bandejas h3.nom-rot { font-size: var(--t-2); color: var(--tinta); } .nom-bandejas h3.nom-rot ~ h3.nom-rot { margin-top: var(--e-3); } .nom-bandejas .nom-rejilla + .nom-rejilla { margin-top: var(--e-2); } .nom-prueba .nom-resp { width: 8em; min-height: var(--toque); }
+#app:has(.cp-antes) :is(.kp-fija, .kp-costado) .kp-b { width: 48px; min-width: 48px; height: 48px; } .cp-antes { display: none; }
+/* de pie, D5 tiene los contadores y tres filas: van juntos para que la mesa no pierda alto */
+@media (max-width: 760px) and (orientation: portrait) { #app:not(.docente):has(.cp-antes) #inferior > .kp-fija:not(#barra, #pie) { margin: 0; } #app:has(.cp-antes) .kp-fija .kp-par { gap: 0; } #app:has(.cp-antes) .kp-fija .kp { height: 48px; border: 0; border-radius: 0; box-shadow: none; } #app:not(.docente):has(.cp-antes) #inferior > #barra { padding-top: 2px; border-top: 0; border-radius: 0; box-shadow: none; } #app:has(.cp-antes) #barra .dock { row-gap: 1px; } }
+@media (max-width: 380px) { #app:has(.cp-antes) #barra .dk-t { font-size: 13px; } }
+ /* los controles del sándwich (1.6.0): solo para los enlaces y QR de entonces */
+.kp-casa:has(.mb-par) { width: min(1260px, 100%); } .kp-par.mb-par .kp { flex-basis: 296px; min-width: 296px; } .mb-par .kp input { width: 44px; } .mb-par .dk-v { flex: none; white-space: nowrap; } .mb-que { flex: 0 1 auto; font-weight: 800; } .mb-que .sel { min-width: 0; min-height: var(--toque); }
+#hojaAtomos .mb-que .sel { flex: 1 1 0; }
 /* La caja de pigmentos: cada color lleva su trama */
 .pig-m { flex: none; display: inline-block; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--borde-control); background: var(--c); --t: rgba(0, 0, 0, .55); }
 .pig-m[data-trama="rayas"] { background-image: repeating-linear-gradient(45deg, var(--t) 0 2px, transparent 2px 7px); }

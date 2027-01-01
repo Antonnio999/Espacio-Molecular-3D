@@ -3,7 +3,7 @@
 // Indicadores: Programa de Estudio Ciencias Naturales 1° medio, Mineduc 2016, Unidad 1 de Química, copiados de la fuente con su página.
 import { escenario, numero, cifras } from '../../retos_calc.js';
 import { estado } from './quemador_calc.js';
-import { cifra, txFormula, masaDeMol } from './estequio_calc.js';
+import { cifra, txFormula, masaDeMol, desglose } from './estequio_calc.js';
 import { matrazCon, botella, QUIEBRE } from './globo_calc.js';
 import { mesa as mesaDe, proporcion, leerEscrita, bajar } from './mesa_calc.js';
 import { ionCation, ionAnion, revisarNombre } from './nomenclatura_calc.js';
@@ -13,6 +13,8 @@ import { FABRICA, fabricar, ecuacionDe } from './reactor_calc.js';
 import { LUGARES, POR_GRAMO, estado as placaDe } from './corrosion_calc.js';
 import { altura, cambios, describir, QUE as AGREGA } from './espuma_calc.js';
 import { DATOS } from './evidencias_calc.js';
+import { pesar } from './mol_balanza_calc.js';
+import { mesa as mesaC, loQueSobra as sobraC } from './completos_calc.js';
 
 const S = 'cotidianas-combustion', A1 = escenario(S, '1m-17');
 const IND = {
@@ -695,4 +697,178 @@ const V3 = EV('evidencias-3', 3, IND.ecuacion, 'j', 'ex', 'Que se decide con evi
 });
 export const EVIDENCIAS = [V1, V2, V3];
 
-export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG), [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP), [SR]: de(ECUACIONES, [IND.ecuacion, IB[0], IB[1]]), [SX]: de(REACTOR, IG), [SH]: de(HIERRO, [IND.cambios, IND.balance]), [SE]: de(ESPUMA, [IND.cambios, IND.balance]), [SV]: de(EVIDENCIAS, [IND.cambios, IND.ecuacion]) };
+/* ---------- D1 · Balanza de 1 mol, lado a lado (OA 20, página 396): la sección «El mol» y la de «Masa molar» ---------- */
+const SL = 'estequiometria-mol', D1 = escenario(SL, '1m-20'), ELLA = { C: 'carbono', H2O: 'agua', NaCl: 'sal', C12H22O11: 'azúcar', Al: 'aluminio', Fe: 'hierro', Cu: 'cobre' }, elD = (f) => `${f === 'NaCl' ? 'la' : 'el'} ${ELLA[f]}`, delD = (f) => `de ${elD(f)}`.replace('de el ', 'del ');
+const gr1 = (f, n) => +masaDeMol(n, f).toFixed(1), c1 = (x) => cifra(x, 1), molT = (n) => String(n).replace('.', ','), parD = (r, v) => r && r.f[0] === v.f[0] && r.f[1] === v.f[1], casi = (a, b, t = 0.005) => Math.abs(a - b) <= t * b + 0.05;
+const OTRA_PAREJA = ['otra-pareja', 'Son otras sustancias', (v) => `Tiene que haber ${ELLA[v.f[0]]} a la izquierda y ${ELLA[v.f[1]]} a la derecha.`, 'Cámbielas en las dos listas.'];
+const L1 = D1('mol-1', 1, IG[1], 'c', 'eh', 'Que 1 mol de dos sustancias tiene el mismo número de partículas, pero no la misma masa.', {
+  gente: 2, filas: [['Fe', 'C12H22O11', 1], ['Al', 'Cu', 1], ['C', 'Fe', 1], ['Cu', 'H2O', 1], ['NaCl', 'Fe', 1], ['H2O', 'Al', 1], ['C12H22O11', 'C', 0.5]],
+  de(a, b, n) { const e = pesar({ f: [a, b], g: [a, b].map((q) => masaDeMol(n, q)) }); return { f: [a, b], n, e, baja: [a, b][e.baja], sube: [a, b][1 - e.baja], tam: e.grande !== e.baja, ver: { f: [a, b], mol: n }, error: 'pesa-igual' }; },
+  enunciado: (v, modo) => `${v.quien}, pone ${molT(v.n)} mol de ${ELLA[v.f[0]]} en un plato y ${molT(v.n)} mol de ${ELLA[v.f[1]]} en el otro. ${modo === 'elegir' ? '¿Qué plato baja?' : 'Compruébelo en la balanza.'}`,
+  tarea: (v) => `Ponga ${ELLA[v.f[0]]} a la izquierda y ${ELLA[v.f[1]]} a la derecha, elija «${v.n === 1 ? '1 mol' : '½ mol'}» y apriete Poner.`,
+  opciones: (v) => [`El ${delD(v.baja).replace('de la', 'de la')}`, [`El ${delD(v.sube)}`, v.tam ? 'por-tamano' : 'el-otro'], ['Ninguno: hay los mismos mol', 'pesa-igual']],
+  solucion: (v) => ({ f: v.f, g: v.f.map((q) => masaDeMol(v.n, q)), fin: true }),
+  revisar: (r, v) => (!parD(r, v) ? 'otra-pareja' : !v.f.every((q, i) => casi(r.g[i], masaDeMol(v.n, q))) ? 'otra-cantidad' : r.fin ? 'bien' : 'sin-poner'),
+  trampas: [
+    ['pesa-igual', 'Un mol no es una masa', 'El mismo número de mol es el mismo número de partículas, pero cada una pesa distinto.', 'Compare las masas molares.', 'estequiometria-molar'],
+    ['por-tamano', 'El tamaño no es la masa', (v) => `El cubo ${delD(v.sube)} es más grande, pero tiene menos gramos.`, 'Mire los gramos de cada plato.'],
+    ['el-otro', 'Baja el otro', (v) => `Cada partícula ${delD(v.sube)} pesa menos.`, 'Compare las masas molares.', 'estequiometria-molar'],
+    OTRA_PAREJA, ['otra-cantidad', 'Cambió la cantidad', (v) => `Cada plato lleva ${molT(v.n)} mol.`, 'Elija la cantidad en el selector.'], ['sin-poner', 'Falta ponerlas', 'Las muestras siguen en el aire.', 'Apriete Poner.'],
+  ],
+  pistas: (v) => ['Hay el mismo número de partículas en los dos platos.', 'Baja el plato que tiene más gramos.', `Son ${c1(v.e.lados[0].g)} g de ${ELLA[v.f[0]]} y ${c1(v.e.lados[1].g)} g de ${ELLA[v.f[1]]}.`],
+  porque: (v) => `Hay el mismo número de partículas, y ${elD(v.baja)} junta ${c1(masaDeMol(v.n, v.baja))} g contra ${c1(masaDeMol(v.n, v.sube))} g.`,
+});
+const L2 = D1('mol-2', 2, IG[1], 'f', 'hs', 'Que para contar partículas se pesa: cada sustancia necesita sus propios gramos.', {
+  unidad: 'g', gente: 9, filas: [['Fe', 'Cu', 0.5], ['Cu', 'Fe', 1.5], ['Al', 'Cu', 0.5], ['C', 'Fe', 0.5], ['Fe', 'Al', 1.5], ['H2O', 'C12H22O11', 0.5], ['Al', 'NaCl', 1.5]],
+  de(a, b, n) { const g = gr1(a, n), c = gr1(b, n); return { f: [a, b], n, g, c, ver: { f: [a, b], g: [g, c] }, error: 'igual-masa' }; },
+  enunciado: (v) => `${v.quien}, tiene ${c1(v.g)} g de ${ELLA[v.f[0]]}. ¿Cuántos gramos de ${ELLA[v.f[1]]} tienen el mismo número de partículas?`,
+  tarea: (v) => `Deje ${c1(v.g)} g de ${ELLA[v.f[0]]} a la izquierda y ajuste ${elD(v.f[1])} a la derecha.`,
+  solucion: (v, modo) => (modo === 'hacer' ? { f: v.f, g: [v.g, v.c], fin: true } : String(v.c).replace('.', ',')),
+  revisar(r, v, modo) {
+    if (modo === 'hacer') { if (!parD(r, v)) return 'otra-pareja'; const [a, b] = r.g; return !casi(a, v.g) ? 'otra-cantidad' : casi(b, v.c, 0.01) ? 'bien' : casi(b, v.g) ? 'igual-masa' : b < v.c ? 'faltan' : 'de-mas'; }
+    return numero(r, v.c, [{ valor: v.g, id: 'igual-masa' }, { valor: gr1(v.f[1], 1), id: 'un-mol' }, { valor: v.n, id: 'en-mol' }, { valor: (v.g * v.g) / v.c, id: 'al-reves' }], 0.5);
+  },
+  trampas: [
+    ['igual-masa', 'Eso iguala los gramos', 'Con la misma masa, la lupa muestra dos grupos distintos.', 'Cuente mol: divida los gramos por la masa molar.'],
+    ['un-mol', 'Eso es 1 mol', (v) => `Aquí hay ${molT(v.n)} mol, no 1.`, 'Calcule primero cuántos mol hay en el otro plato.'],
+    ['en-mol', 'Eso son mol', 'Encontró cuántos mol son. Falta pasarlos a gramos.', 'Multiplique por la masa molar.', 'estequiometria-molar'],
+    ['al-reves', 'La razón está al revés', 'Dividió por la masa molar que tenía que multiplicar.', 'Gramos ÷ masa molar = mol, y mol × masa molar = gramos.', 'estequiometria-molar'],
+    OTRA_PAREJA, ['otra-cantidad', 'Cambió lo que ya había', (v) => `A la izquierda van ${c1(v.g)} g.`, 'Vuelva a esa masa y mueva solo el otro plato.'],
+    ...cifras('31,8', 'Con esos gramos hay menos partículas.', 'Con esos gramos hay más partículas.', 'Mire la lupa: los dos grupos tienen que ser iguales.'),
+  ],
+  pistas: (v) => [`La masa molar ${delD(v.f[0])} es ${cifra(masaDeMol(1, v.f[0]))} g/mol.`, `En ${c1(v.g)} g hay ${molT(v.n)} mol.`, `Multiplique ${molT(v.n)} por ${cifra(masaDeMol(1, v.f[1]))}.`],
+  porque: (v) => `${c1(v.g)} g son ${molT(v.n)} mol, y ${molT(v.n)} mol ${delD(v.f[1])} pesan ${c1(v.c)} g.`,
+});
+const L3 = D1('mol-3', 3, IG[1], 'j', 'sx', 'Que se puede saber cuántas moléculas hay en un vaso sin contarlas: se pesa.', {
+  unidad: '× 10²⁴', gente: 16, filas: [250, 200, 150, 100, 180, 300, 50],
+  de(ml) { const mol = ml / masaDeMol(1, 'H2O'); return { ml, mol, c: +(mol * 0.602214).toFixed(1), ver: { f: ['H2O', 'C12H22O11'], mol: 1 }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, sirve ${v.ml} mL (${v.ml} g) de agua en un vaso. ${modo === 'explicar' ? '¿Cómo se sabe cuántas moléculas hay sin contarlas?' : '¿Qué número falta? En el vaso hay ___ × 10²⁴ moléculas.'}`,
+  explica: 'Explique cómo se pasa de los mL a las moléculas.',
+  pauta: (v) => ['18,0 g de agua son 1 mol, y en cada plato hay el mismo número.', `${v.ml} mL pesan ${v.ml} g, que son ${c1(v.mol)} mol.`, `cada mol tiene 6,022 × 10²³ partículas: son ${c1(v.c)} × 10²⁴ moléculas.`],
+  solucion: (v) => c1(v.c),
+  revisar: (r, v) => numero(r, v.c, [{ valor: v.mol, id: 'en-mol' }, { valor: v.ml, id: 'los-gramos' }, { valor: 10 * v.c, id: 'la-potencia' }, { valor: v.c / 10, id: 'la-potencia' }, { valor: v.ml * 0.602214, id: 'sin-dividir' }, { valor: 6.022, id: 'solo-un-mol' }], 0.11),
+  trampas: [
+    ['en-mol', 'Eso son mol', (v) => `En el vaso hay ${c1(v.mol)} mol. Falta pasarlos a moléculas.`, 'Multiplique por 6,022 × 10²³.'],
+    ['los-gramos', 'Eso son gramos', 'Ese número es la masa del agua.', 'Divida primero por la masa molar.'],
+    ['la-potencia', 'Revise la potencia', 'Las cifras están bien, pero la coma quedó corrida.', '10 × 10²³ es lo mismo que 1 × 10²⁴.'],
+    ['sin-dividir', 'Faltó pasar a mol', 'Multiplicó los gramos por el número de Avogadro.', 'Divida primero los gramos por 18,0 g/mol.', 'estequiometria-molar'],
+    ['solo-un-mol', 'Eso es 1 mol', 'En el vaso hay más de 1 mol de agua.', 'Calcule cuántos mol son.'],
+    ...cifras('3,3', 'En el vaso hay más.', 'En el vaso hay menos.', 'De mL a gramos, de gramos a mol y de mol a moléculas.'),
+  ],
+  pistas: (v) => [`${v.ml} mL de agua pesan ${v.ml} g.`, `1 mol de agua pesa 18,0 g: son ${c1(v.mol)} mol.`, `Calcule ${c1(v.mol)} × 6,022 × 10²³ y escríbalo con 10²⁴.`],
+  porque: (v) => `${v.ml} g ÷ 18,0 g/mol = ${c1(v.mol)} mol, y cada mol tiene 6,022 × 10²³ moléculas: son ${c1(v.c)} × 10²⁴.`,
+});
+export const BALANZA = [L1, L2, L3];
+
+const SM = 'estequiometria-molar', DM = escenario(SM, '1m-20'), NOMBRE_E = { H: 'hidrógeno', O: 'oxígeno', C: 'carbono', Na: 'sodio', Cl: 'cloro' }, ZETA = { H: 1, C: 6, O: 8, Na: 11, Al: 13, Cl: 17, Fe: 26, Cu: 29 }, sumaM = (f) => desglose(f).map((d) => `${d.n > 1 ? `${d.n} × ` : ''}${cifra(d.m, 2)}`).join(' + ');
+const sinRep = (L, c) => { const van = new Set([c1(c)]); return L.filter(([x]) => !van.has(c1(x)) && van.add(c1(x))).slice(0, 3).map(([x, id]) => [`${c1(x)} g`, id]); };
+const MM1 = DM('molar-1', 1, IG[1], 'c', 'eh', 'Que la masa molar sale de sumar las masas de todos los átomos de la fórmula.', {
+  gente: 5, filas: [['H2O', 1], ['NaCl', 1], ['C12H22O11', 1], ['H2O', 2], ['NaCl', 0.5], ['C12H22O11', 0.5]],
+  de(f, n) { const D = desglose(f), una = D.reduce((s, d) => s + d.m, 0) * n, z = D.reduce((s, d) => s + d.n * ZETA[d.s], 0) * n; return { f, n, c: masaDeMol(n, f), una, z, uno: masaDeMol(1, f), ver: { f: [f, 'Fe'], mol: n }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, pone ${molT(v.n)} mol ${delD(v.f)} (${txFormula(v.f)}) en la balanza. ${modo === 'elegir' ? '¿Cuánto marca?' : 'Compruebe cuánto marca.'}`,
+  tarea: (v) => `Deje ${ELLA[v.f]} en el plato izquierdo, elija «${v.n === 0.5 ? '½' : v.n} mol» y apriete Poner.`,
+  opciones: (v) => [`${c1(v.c)} g`, ...sinRep([[v.una, 'sin-contar'], [v.z, 'protones'], [v.uno, 'un-mol'], [v.c * 2, 'un-mol']], v.c)],
+  solucion: (v) => ({ f: [v.f, 'Fe'], g: [v.c, 56], fin: true }),
+  revisar: (r, v) => (!r || r.f[0] !== v.f ? 'otra-sustancia' : !casi(r.g[0], v.c) ? 'un-mol' : r.fin ? 'bien' : 'sin-poner'),
+  trampas: [
+    ['sin-contar', 'Faltan átomos', 'Sumó un átomo de cada elemento, sin los números pequeños.', (v) => `En ${txFormula(v.f)} cada número pequeño dice cuántos hay.`],
+    ['protones', 'Esos son protones', 'Sumó los números atómicos, no las masas atómicas.', 'En la tabla periódica la masa atómica lleva decimales.'],
+    ['un-mol', 'Es otra cantidad', (v) => `Se pide la masa de ${molT(v.n)} mol.`, 'Multiplique la masa molar por los mol.'],
+    ['otra-sustancia', 'Es otra sustancia', (v) => `El plato izquierdo lleva ${ELLA[v.f]}.`, 'Elíjala en la primera lista.'], ['sin-poner', 'Falta ponerla', 'La muestra sigue en el aire.', 'Apriete Poner.'],
+  ],
+  pistas: (v) => [`Cuente los átomos de ${txFormula(v.f)}.`, `La suma es ${sumaM(v.f)}.`, `1 mol pesa ${c1(v.uno)} g, y hay ${molT(v.n)} mol.`],
+  porque: (v) => `${sumaM(v.f)} = ${c1(v.uno)} g por cada mol${v.n === 1 ? '' : `, y ${molT(v.n)} mol pesan ${c1(v.c)} g`}.`,
+});
+const MM2 = DM('molar-2', 2, IG[1], 'h', 'sh', 'Que los gramos y los mol cuentan lo mismo: se pasa de uno a otro con la masa molar.', {
+  unidad: 'mol', gente: 12, filas: [['NaCl', 0.5], ['H2O', 1.5], ['C12H22O11', 0.5], ['Cu', 1.5], ['Al', 2], ['C', 0.5], ['Fe', 1.5]],
+  de(f, c) { const g = gr1(f, c), M = masaDeMol(1, f); const par = f === 'H2O' ? ['Fe', 56] : ['H2O', 18]; return { f, c, g, M, par, ver: { f: [f, par[0]], g: [g, par[1]] }, error: null }; },
+  enunciado: (v) => `${v.quien}, pesa ${c1(v.g)} g de ${ELLA[v.f]} (${txFormula(v.f)}). ¿Cuántos mol son?`,
+  tarea: (v) => `Ponga ${c1(v.g)} g de ${ELLA[v.f]} en el plato izquierdo y lea los mol.`,
+  solucion: (v, modo) => (modo === 'hacer' ? { ...v.ver, fin: true } : molT(v.c)),
+  revisar(r, v, modo) {
+    if (modo === 'hacer') return !r || r.f[0] !== v.f ? 'otra-sustancia' : casi(r.g[0], v.g) ? 'bien' : r.g[0] < v.g ? 'faltan-g' : 'sobran-g';
+    return numero(r, v.c, [{ valor: 1 / v.c, id: 'al-reves' }, { valor: v.g * v.M, id: 'multiplico' }, { valor: v.g, id: 'los-gramos' }, { valor: v.M, id: 'la-molar' }], 0.02);
+  },
+  trampas: [
+    ['al-reves', 'Dividió al revés', 'Dividió la masa molar por los gramos.', 'Gramos ÷ masa molar = mol.'], ['multiplico', 'No se multiplica', 'Multiplicar sirve para pasar de mol a gramos.', 'Aquí hay que dividir.'],
+    ['los-gramos', 'Eso son gramos', 'Ese es el número que marca la balanza.', 'Divídalo por la masa molar.'], ['la-molar', 'Esa es la masa molar', 'Son los gramos de 1 mol, no los mol que hay.', 'Vea cuántas veces cabe en lo que se pesó.'],
+    ['otra-sustancia', 'Es otra sustancia', (v) => `El plato izquierdo lleva ${ELLA[v.f]}.`, 'Elíjala en la primera lista.'], ['faltan-g', 'Falta masa', (v) => `Tiene que marcar ${c1(v.g)} g.`, 'Agregue con el botón +.'], ['sobran-g', 'Hay masa de más', (v) => `Tiene que marcar ${c1(v.g)} g.`, 'Quite con el botón −.'],
+    ...cifras('0,5', 'Son más mol.', 'Son menos mol.', 'Gramos ÷ masa molar = mol.'),
+  ],
+  pistas: (v) => [`La masa molar ${delD(v.f)} es ${cifra(v.M)} g/mol.`, 'Divida los gramos por la masa molar.', `Calcule ${c1(v.g)} ÷ ${cifra(v.M)}.`],
+  porque: (v) => `${c1(v.g)} g ÷ ${cifra(v.M)} g/mol = ${molT(v.c)} mol.`,
+});
+const MM3 = DM('molar-3', 3, IG[1], 'j', 'sx', 'Que la suma dice además cuánta masa aporta cada elemento.', {
+  unidad: 'g', gente: 19, filas: [['C12H22O11', 'O', 1], ['H2O', 'O', 2], ['NaCl', 'Na', 1], ['C12H22O11', 'C', 0.5], ['H2O', 'H', 2], ['NaCl', 'Cl', 2], ['C12H22O11', 'H', 2]],
+  de(f, s, n) { const D = desglose(f), d = D.find((q) => q.s === s), todo = masaDeMol(n, f), c = +(d.total * n).toFixed(1); return { f, s, n, d, todo, c, k: D.length, ver: { f: [f, 'Fe'], mol: n }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, pesa ${c1(v.todo)} g ${delD(v.f)} (${txFormula(v.f)}), que son ${molT(v.n)} mol. ${modo === 'explicar' ? `¿Qué parte de esa masa aporta el ${NOMBRE_E[v.s]}?` : `¿Cuántos gramos son de ${NOMBRE_E[v.s]}?`}`,
+  explica: 'Explique cómo la suma de la masa molar dice cuánto aporta cada elemento.',
+  pauta: (v) => [`la balanza marca ${c1(v.todo)} g y al lado está la suma.`, `el ${NOMBRE_E[v.s]} aporta ${v.d.n} × ${cifra(v.d.m, 2)} g por cada mol: aquí son ${c1(v.c)} g.`, `en cada partícula hay ${v.d.n} ${v.d.n === 1 ? 'átomo' : 'átomos'} de ${NOMBRE_E[v.s]}.`],
+  solucion: (v) => c1(v.c),
+  revisar: (r, v) => numero(r, v.c, [{ valor: v.d.m * v.n, id: 'un-atomo' }, { valor: v.d.total, id: 'para-uno' }, { valor: v.todo / v.k, id: 'parejo' }, { valor: v.todo - v.c, id: 'el-resto' }, { valor: v.todo, id: 'todo' }, { valor: v.d.pct, id: 'por-ciento' }], 0.3),
+  trampas: [
+    ['un-atomo', 'Faltan átomos', (v) => `Contó un solo átomo de ${NOMBRE_E[v.s]}.`, 'Multiplique por el número pequeño de la fórmula.'], ['para-uno', 'Eso es para 1 mol', (v) => `Aquí hay ${molT(v.n)} mol.`, 'Multiplique por los mol.'],
+    ['parejo', 'No se reparte parejo', 'Cada elemento aporta según cuántos átomos hay y cuánto pesa cada uno.', 'Use la suma que está junto al plato.'], ['el-resto', 'Ese es el resto', 'Encontró la masa de los otros elementos.', 'Réstela de la masa total.'],
+    ['todo', 'Esa es la masa total', 'Ahí van todos los elementos juntos.', 'Busque su línea en la suma.'], ['por-ciento', 'Eso es el porcentaje', 'Se piden los gramos.', 'Aplique ese porcentaje a la masa total.'],
+    ...cifras('16,5', 'Aporta más masa.', 'Aporta menos masa.', 'Átomos × masa atómica × mol.'),
+  ],
+  pistas: (v) => [`En ${txFormula(v.f)} hay ${v.d.n} ${v.d.n === 1 ? 'átomo' : 'átomos'} de ${v.s}.`, `En 1 mol, eso son ${v.d.n} × ${cifra(v.d.m, 2)} g.`, `Multiplíquelo por ${molT(v.n)}.`],
+  porque: (v) => `${v.d.n} × ${cifra(v.d.m, 2)} g × ${molT(v.n)} mol = ${c1(v.c)} g de ${NOMBRE_E[v.s]}, de un total de ${c1(v.todo)} g.`,
+});
+export const MOLARES = [MM1, MM2, MM3];
+
+/* ---------- D5 · Del completo a las moléculas (OA 20, página 396): segundo juego de «Reactivo limitante» ---------- */
+const DC = escenario(SG, '1m-20'), panT = (n) => `${n} ${n === 1 ? 'pan' : 'panes'}`, vieT = (n) => `${n} ${n === 1 ? 'vienesa' : 'vienesas'}`, comT = (n) => `${n} ${n === 1 ? 'completo' : 'completos'}`, RECETA3 = 'Cada vez se usan 1 pan y 3 vienesas, y salen 2 completos.';
+const CC1 = DC('completos-1', 1, IG[0], 'c', 'es', 'Que limita el ingrediente que alcanza para menos veces.', {
+  unidad: 'completos', gente: 4, filas: [[4, 6], [3, 10], [2, 9], [4, 9], [3, 4], [1, 8], [4, 11]],
+  de(pan, vienesa) { const m = mesaC(pan, vienesa); return { pan, vienesa, m, c: m.completos, otro: 2 * Math.max(m.alcanza.pan, m.alcanza.vienesa), ver: { pan, vienesa }, error: m.enganoso ? 'hay-menos' : null }; },
+  enunciado: (v) => `${v.quien}, tiene ${panT(v.pan)} y ${vieT(v.vienesa)}. Con 1 pan y 3 vienesas salen 2 completos. ¿Cuántos completos alcanza a armar?`,
+  opciones: (v) => [comT(v.c), [comT(v.otro), 'por-el-que-sobra'], [comT(v.m.veces), 'por-vez'], [comT(v.pan + v.vienesa), 'sumo']].filter((o, i, L) => L.findIndex((q) => String(q).split(',')[0] === String(o).split(',')[0]) === i),
+  solucion: (v) => String(v.c),
+  revisar: (r, v) => numero(r, v.c, [{ valor: v.otro, id: 'por-el-que-sobra' }, { valor: v.m.veces, id: 'por-vez' }, { valor: v.pan + v.vienesa, id: 'sumo' }]),
+  trampas: [
+    ['por-el-que-sobra', 'Ese no manda', 'Calculó con el ingrediente que sobra.', 'Calcule para cuántas veces alcanza cada uno y quédese con el menor.'], ['por-vez', 'Salen dos cada vez', 'Contó las veces que se repite la receta.', 'De cada pan largo salen 2 completos.'],
+    ['sumo', 'No se suman', 'Sumó panes y vienesas.', 'Arme la receta de a una vez.'], ...cifras(4, 'Alcanza para más.', 'No alcanza para tantos.', 'Compare las barras: la más corta manda.'),
+  ],
+  pistas: (v) => [RECETA3, `Los panes alcanzan para ${v.m.alcanza.pan} y las vienesas, para ${v.m.alcanza.vienesa}.`, `Se repite ${v.m.veces} ${v.m.veces === 1 ? 'vez' : 'veces'}, y cada vez salen 2.`],
+  porque: (v) => `La receta se repite ${v.m.veces} ${v.m.veces === 1 ? 'vez' : 'veces'}: salen ${comT(v.c)} y ${sobraC(v.m)}.`,
+});
+const CC2 = DC('completos-2', 2, IG[2], 'i', 'eh', 'Que la receta y la ecuación cuentan igual: 1, 3 y 2.', {
+  gente: 11, filas: [[4, 6], [3, 6], [2, 9], [1, 6], [4, 9], [3, 3], [2, 7]],
+  de(pan, vienesa) { const m = mesaC(pan, vienesa); return { pan, vienesa, m, c: m.completos, ver: { pan, vienesa, mol: true }, error: m.enganoso ? 'hay-menos' : 'se-pegan' }; },
+  enunciado: (v, modo) => `${v.quien}, armó ${comT(v.c)} con ${panT(v.pan)} y ${vieT(v.vienesa)}: ${sobraC(v.m)}. ${modo === 'elegir' ? `¿Qué pasa con ${v.pan} N₂ y ${v.vienesa} H₂?` : 'Repítalo con moléculas.'}`,
+  tarea: (v) => `Elija «Con moléculas», deje ${v.pan} N₂ y ${v.vienesa} H₂, y apriete Reaccionar.`,
+  opciones: (v) => [`Se forman ${v.c} NH₃ y ${sobraC(v.m, true)}`, [`Se forman ${v.pan + v.vienesa} NH₃ y no sobra nada`, 'se-pegan'], [`Se forman ${v.m.veces} NH₃ y ${sobraC(v.m, true)}`, 'por-vez']],
+  solucion: (v) => ({ pan: v.pan, vienesa: v.vienesa, mol: true, fin: true }),
+  revisar: (r, v) => (!r || r.pan !== v.pan || r.vienesa !== v.vienesa ? 'otra-mesa' : !r.mol ? 'con-comida' : r.fin ? 'bien' : 'sin-armar'),
+  trampas: [
+    ['se-pegan', 'Las moléculas no se pegan', 'Sumó las moléculas, como si cada una quedara dentro del producto.', 'Use los números de la ecuación: N₂ + 3 H₂ → 2 NH₃.'], ['por-vez', 'Salen dos cada vez', 'Cada vez que reaccionan se forman 2 NH₃.', 'Mire el número que va delante del NH₃.'],
+    ['otra-mesa', 'Es otra cantidad', (v) => `Tienen que entrar ${v.pan} N₂ y ${v.vienesa} H₂.`, 'Ajústelas con − y +.'], ['con-comida', 'Falta pasar a moléculas', 'Las cantidades están bien, pero la mesa sigue con completos.', 'Elija «Con moléculas».'], ['sin-armar', 'Falta que reaccionen', 'Está todo listo para empezar.', 'Apriete Reaccionar.'],
+  ],
+  pistas: ['El pan es N₂, las vienesas son H₂ y los completos, NH₃.', 'La receta 1 : 3 : 2 son los números de la ecuación.', 'Cambie cada palabra por su fórmula: las cantidades no cambian.'],
+  porque: (v) => `La receta y la ecuación usan los mismos números: se forman ${v.c} NH₃ y ${sobraC(v.m, true)}.`,
+});
+const CC3 = DC('completos-3', 3, IG[1], 'j', 'hsx', 'Que para que no sobre nada hay que respetar la proporción de la receta.', {
+  gente: 18, filas: [[false, 6], [true, 4], [false, 8], [true, 6], [false, 4], [true, 8]],
+  de(mol, sale) { const pan = sale / 2; return { mol, sale, pan, c: 3 * pan, que: mol ? `${sale} moléculas de NH₃` : comT(sale), a: mol ? 'N₂' : 'panes', b: mol ? 'H₂' : 'vienesas', ver: { pan, vienesa: 3 * pan, mol }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, quiere ${v.que} sin que sobre nada. ${modo === 'explicar' ? '¿Cómo lo calcula?' : modo === 'hacer' ? 'Deje justo lo necesario.' : `¿${v.mol ? 'Cuántas moléculas de H₂' : 'Cuántas vienesas'} necesita?`}`,
+  tarea: (v) => `Elija «Con ${v.mol ? 'moléculas' : 'completos'}», ajuste las dos cantidades y apriete el botón azul.`,
+  explica: 'Explique cómo lo calcula y en qué se diferencia un completo de una molécula.',
+  pauta: (v) => [`se acaban los dos a la vez y salen ${v.que}.`, `hacen falta ${v.pan} ${v.a} y ${v.c} ${v.b}: siempre el triple.`, 'el pan sigue siendo pan, pero el N₂ y el H₂ se rompen y forman otra sustancia.'],
+  solucion: (v, modo) => (modo === 'hacer' ? { ...v.ver, fin: true } : String(v.c)),
+  revisar(r, v, modo) {
+    if (modo !== 'hacer') return numero(r, v.c, [{ valor: v.pan, id: 'uno-a-uno' }, { valor: 3 * v.sale, id: 'por-tres' }, { valor: v.sale, id: 'uno-a-uno' }].filter((x) => x.valor !== v.c));
+    if (!r || r.mol !== v.mol) return 'otra-vista'; const m = mesaC(r.pan, r.vienesa); return m.completos !== v.sale ? (m.completos < v.sale ? 'faltan' : 'de-mas') : m.limita || m.sobra.vienesa ? 'sobra-algo' : r.fin ? 'bien' : 'sin-armar';
+  },
+  trampas: [
+    ['uno-a-uno', 'No es uno a uno', 'Cada vez se usan 3 por cada 1 del otro.', 'Mire la receta: 1 : 3 : 2.'], ['por-tres', 'Son tres por vez', 'Multiplicó por 3 lo que sale, pero cada vez salen 2.', 'Calcule primero cuántas veces se repite.'],
+    ['sobra-algo', 'Sale, pero sobra', 'Se obtiene lo pedido y queda algo sin usar.', 'Quite de lo que lleva aro.'], ['otra-vista', 'Es la otra mesa', (v) => `Esta pide ${v.mol ? 'moléculas' : 'completos'}.`, 'Cámbiela en la barra.'], ['sin-armar', 'Falta empezar', 'Las cantidades están bien.', 'Apriete el botón azul.'],
+    ...cifras(6, 'Con eso sale menos.', 'Con eso sale más, o sobra.', 'Divida lo que quiere por 2 y multiplique por 3.'),
+  ],
+  pistas: (v) => ['Cada vez salen 2.', `Para ${v.sale} hay que repetir ${v.pan} veces.`, `Son ${v.pan} ${v.a} y 3 × ${v.pan} ${v.b}.`],
+  porque: (v) => `Se repite ${v.pan} veces: ${v.pan} ${v.a} y ${v.c} ${v.b}. Se acaban juntos.`,
+});
+export const COMPLETOS = [CC1, CC2, CC3];
+
+// mas: otro juego de la misma sección, el de su vista anterior. La tabla de la ficha los muestra en ese orden
+export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SL]: de(BALANZA, [IG[1]]), [SM]: de(MOLARES, [IG[1]]), [SG]: { ...de(GLOBOS, IG), mas: COMPLETOS }, [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP), [SR]: de(ECUACIONES, [IND.ecuacion, IB[0], IB[1]]), [SX]: de(REACTOR, IG), [SH]: de(HIERRO, [IND.cambios, IND.balance]), [SE]: de(ESPUMA, [IND.cambios, IND.balance]), [SV]: de(EVIDENCIAS, [IND.cambios, IND.ecuacion]) };

@@ -1,4 +1,4 @@
-// «Secuencia de clase» (1.6.0): los pasos de las 28 fichas en 45 y 90 minutos, las plantillas, las cuentas, el reloj, «seguir otro día»
+// «Secuencia de clase» (1.6.0): los pasos de las 29 fichas en 45 y 90 minutos, las plantillas, las cuentas, el reloj, «seguir otro día»
 // y el formato guardado (sus límites, los archivos de versiones anteriores y lo que se descarta).
 //   node --no-warnings tools/pruebas/secuencia.mjs
 import fs from 'node:fs';
@@ -16,8 +16,8 @@ const CAT = { seccionExiste: (m, s) => !!(MOMENTOS[claveSeccion(m, s)] || FICHAS
 const crudo = (paradas, aula = {}) => ({ formato: 'em3d-preset', version: 1, ficha: { titulo: 'Mi clase' }, aula: { ...aula, paradas } });
 const val = (o) => P.validarPreset(JSON.parse(JSON.stringify(o)), CAT);
 
-/* ===== las 28 fichas, en 45 y 90 minutos ===== */
-const claves = Object.keys(FICHAS); igual(claves.length, 28, 'hay 28 fichas');
+/* ===== las 29 fichas, en 45 y 90 minutos ===== */
+const claves = Object.keys(FICHAS); igual(claves.length, 29, 'hay 29 fichas');
 for (const k of claves) for (const dur of [45, 90]) {
   const l = S.deFicha(k, dur), f = FICHAS[k], M = MOMENTOS[k], n = `${k} (${dur})`;
   igual(l.map((p) => p.t), ETAPAS, `${n}: las cinco etapas en orden`);

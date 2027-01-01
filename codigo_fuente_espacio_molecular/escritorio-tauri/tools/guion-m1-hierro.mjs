@@ -3,30 +3,15 @@
 //   M1=a2,a4,evidencias node tools/probar-clics.mjs --guion=m1 --tamanos=1366x768,844x390,390x844 --salida=m1e
 import { DATOS } from '../../src/modos/escenas/evidencias_calc.js';
 import { PLACA_G } from '../../src/modos/escenas/corrosion_calc.js';
-import { abrirSec, enMedir, alFin, entrada, capas, calma, retos, convive, lamina, capturas, memoria, momentos, abreCodigo, est, nota, limpio } from './guion-m1-globo.mjs';
+import { abrirSec, enMedir, alFin, entrada, capas, calma, retos, convive, lamina, capturas, memoria, momentos, abreCodigo, est, nota, limpio, hacerReto, teclas, reposo, frase } from './guion-m1-globo.mjs';
 export const A2 = {}, A4 = {}, EV = {};
 const V = '__em3d.extra.vida', KO = 'cotidianas-oxidacion', KX = 'cotidianas-rapidez', KE = 'cotidianas-evidencias';
 const ATOMOS = (h) => h.js(`(()=>{ let n = 0; ${V}.lupa.g.traverse((o) => { if (o.isInstancedMesh && o.userData.conSimbolo) n += o.count; }); return n; })()`); // los que se ven, sin creerle al código
-const frase = (h) => h.js(`((document.getElementById('anuncio') || {}).innerText || '').replace(/\\s+/g, ' ')`);
 const seg = (h, t, pausa = 400) => enMedir(h, () => h.boton('.segb', t, pausa)), muestra = (h, v) => enMedir(h, () => h.js(`(()=>{ const s = document.querySelector('.sel[aria-label="Muestra"]'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`));
 const numeros = (h) => h.js(`[...document.querySelectorAll('.km-n')].map((x) => x.textContent.trim())`), lee = (t) => +String(t).replace('−', '-').replace(/[^\d,-]/g, '').replace(',', '.');
 const tramo = (h, ms) => h.js(`(async()=>{ for (let t = 0; t < ${ms} && document.querySelector('.reproductor').estado().andando; t += 100) await new Promise((s) => setTimeout(s, 100)); })()`);
-/* un reto «en la escena»: primero mal y después bien */
-async function hacerReto(h, que, mal) {
-  const { bien, js, clic, conGuardado, reto, krTexto } = h; await conGuardado(); await abrirSec(h, que); const abrir = async () => { const hacer = `[...document.querySelectorAll('.pd-retos .btn')].some((e) => e.textContent.trim() === 'Hacer un reto' && e.checkVisibility({ visibilityProperty: true }))`; if (await js(`[...document.querySelectorAll('.kr')].some((e) => e.checkVisibility({ visibilityProperty: true }))`)) return; if (!(await js(hacer))) await clic('button', 'Retos', { pausa: 700 }); if (await js(hacer)) await clic('.pd-retos .btn', 'Hacer un reto', { pausa: 700 }); };
-  await abrir(); await clic('.kr-modos button', 'Hacerlo en la escena', { pausa: 300 }); const v = (await reto()).v; await js(`${V}.montar(${mal(v)})`); await h.esperar(300); await abrir(); await clic('.kr button', 'Comprobar', { pausa: 300 }); let x = await krTexto(); bien(x.e === 'mal' && x.t.length > 50, `hacerlo en la escena, mal: ${x.t.slice(0, 90)}`);
-  await js(`${V}.montar(${JSON.stringify(v.ver)})`); await h.esperar(300); await abrir(); await clic('.kr button', 'Comprobar', { pausa: 300 }); x = await krTexto(); bien(x.e === 'bien', `y bien: ${v.tarea} → ${x.t.slice(0, 80)}`); await conGuardado();
-}
-/* una perilla de la página: llega con Tab, el foco se ve y responde a las flechas */
-async function teclas(h, que, nombre, clave, [paso, min, max]) {
-  const { bien, js, tecla, conGuardado } = h; await conGuardado(); await abrirSec(h, que); const i = `[...document.querySelectorAll('.kp input')].find((x) => x.closest('.kp').innerText.includes('${nombre}') || (x.getAttribute('aria-label') || '').includes('${nombre}'))`, va = () => js(`${V}.foto().${clave}`);
-  if (h.cel && h.H > h.W) await h.clic('#btnAtomos', '', { pausa: 500 }); await js(`[...${i}.closest('.kp').querySelectorAll('button')][0].focus()`); await tecla('Tab'); bien(await js(`document.activeElement === ${i}`), `Tab llega a «${nombre}»`); bien(await js(`(()=>{ const e = document.activeElement, s = getComputedStyle(e); return e.matches(':focus-visible') && (parseFloat(s.outlineWidth) >= 2 && s.outlineStyle !== 'none' || s.boxShadow !== 'none'); })()`), 'y el foco se ve');
-  const a = await js(`+${i}.value`); await tecla('ArrowRight', { pausa: 250 }); const b = await js(`+${i}.value`); bien(b === a + paso, `la flecha sube de a ${paso} (${a} → ${b})`); await tecla('Home', { pausa: 250 }); bien((await js(`+${i}.value`)) === min, `Inicio lleva a ${min}`); await tecla('End', { pausa: 250 }); bien((await js(`+${i}.value`)) === max && await js(`document.activeElement === ${i}`), `Fin, a ${max}, y el foco sigue ahí`); void va;
-}
 const rapidez = (h, nombre) => h.js(`(async()=>{ const L = [], b = [...document.querySelectorAll('.kp')].find((k) => k.getAttribute('aria-label').startsWith('${nombre}')).querySelectorAll('button')[1], a = __em3d; for (let i = 0; i < 6; i++) { const t = performance.now(), f = a.renderer.info.render.frame; b.click(); while (a.renderer.info.render.frame === f && performance.now() - t < 2000) await new Promise(requestAnimationFrame); L.push(Math.round(performance.now() - t)); await new Promise((ok) => setTimeout(ok, 60)); } return L; })()`);
 const ENTRAR_Y_MEDIR = (lista, montar) => `(async()=>{ const L = []; for (const x of ${lista}) { ${V}.montar(${montar}); await new Promise((s) => setTimeout(s, 320)); const i = __em3d.renderer.info.render; L.push([JSON.stringify(x), i.triangles, i.calls]); } return L; })()`;
-// en reposo no se dibuja nada: dos segundos quieta, cero cuadros
-const reposo = async (h, donde) => { await h.mouseFuera(); await h.esperar(2600); const n = await h.js(`(async()=>{ const a = __em3d.renderer.info.render.frame; await new Promise((s) => setTimeout(s, 2000)); return __em3d.renderer.info.render.frame - a; })()`); h.bien(n === 0, `${donde}: en reposo dibuja ${n} cuadros`); };
 
 /* ================= A2 ================= */
 A2.entrada = async (h) => { await entrada(h, 'a2'); await reposo(h, 'al entrar'); };

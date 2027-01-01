@@ -179,10 +179,10 @@ const CONCEPTOS = [
 
   /* ---------- OA 20: relaciones cuantitativas ---------- */
   ['mol', 'Mol', '1m-20', ['estequiometria/mol'], 'Unidad de cantidad de sustancia: agrupa 6,022 × 10²³ partículas, así como una docena agrupa doce.', { ver: ['avogadro', 'masa-molar'] }],
-  ['avogadro', 'Número de Avogadro', '1m-20', ['estequiometria/mol'], 'Cantidad de partículas que hay en un mol: 6,022 × 10²³.', { ver: ['mol'] }],
+  ['avogadro', 'Número de Avogadro', '1m-20', ['estequiometria/mol'], 'Cantidad de partículas que hay en un mol: 6,022 × 10²³. Desde 2019 es un número exacto.', { ver: ['mol'] }],
   ['masa-molar', 'Masa molar', '1m-20', ['estequiometria/molar'], 'Masa de un mol de una sustancia, en gramos por mol; se suma a partir de las masas atómicas de la fórmula.', { ver: ['mol', 'masa-atomica'] }],
   ['estequiometria', 'Estequiometría', '1m-20', ['estequiometria/proporciones'], 'Parte de la química que calcula las cantidades de reactantes y productos usando los coeficientes de la ecuación.', { ver: ['coeficiente', 'reactivo-limitante'] }],
-  ['reactivo-limitante', 'Reactivo limitante', '1m-20', ['estequiometria/limitante'], 'El que se acaba primero y por eso decide cuánto producto se puede formar.', { ver: ['exceso', 'rendimiento'], claves: 'globos botellas bicarbonato' }],
+  ['reactivo-limitante', 'Reactivo limitante', '1m-20', ['estequiometria/limitante'], 'El que se acaba primero y por eso decide cuánto producto se puede formar.', { ver: ['exceso', 'rendimiento'], claves: 'globos botellas bicarbonato completos' }],
   ['exceso', 'Reactivo en exceso', '1m-20', ['estequiometria/limitante'], 'El que sobra cuando el limitante ya se gastó.', { ver: ['reactivo-limitante'], claves: 'sobra sobrante' }],
   ['rendimiento', 'Rendimiento', '1m-20', ['estequiometria/rendimiento'], 'Porcentaje que se obtiene de verdad respecto de lo que se calculó como máximo (rendimiento teórico).', { ver: ['reactivo-limitante'], claves: 'teorico real porcentual' }],
   ['composicion', 'Composición porcentual', '1m-20', ['estequiometria/molar', 'estequiometria/formula'], 'Porcentaje de la masa de un compuesto que aporta cada elemento.', { ver: ['formula-empirica', 'masa-molar'] }],

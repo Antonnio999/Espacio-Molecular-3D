@@ -48,7 +48,8 @@ export function taller(grupo) {
 // unaVez: la pregunta ya acertada no vuelve a salir, aunque la escena pase por el final otra vez
 export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
   (app.cierresAqui = app.cierresAqui || []).push(...preguntas); // de ahí las toma la pregunta del Modo docente
-  definirHitos(clave, preguntas.length); // siempre las de la app: el «2 de 4» de la sección no cambia con un preset (D18)
+  definirHitos(clave, preguntas.filter((p) => !p.libre).length); // libre: se pregunta, pero no cambia la cuenta de avance que la persona ya tenía
+  // siempre las de la app: el «2 de 4» de la sección no cambia con un preset (D18)
   // Preset de clase (capa no destructiva): sus preguntas se agregan a las de la sección o las reemplazan, pero nunca
   // marcan hitos. app.presetCierre(clave) → { preguntas: [{ id, q, op, ok, si, no, preset: true }], modo } o null.
   const pre = app.presetCierre ? app.presetCierre(clave) : null;
@@ -61,7 +62,7 @@ export function cierre(app, clave, preguntas, { unaVez = false } = {}) {
   const hechas = new Set();
   let actual = null, elegida = null, revelada = false, abrirAlPintar = false;
   if (app.anuncio.habilitarPreguntas) app.anuncio.habilitarPreguntas(); // botón «Preguntas» a la vista desde que entra la sección
-  const acertar = (p) => { hechas.add(p.id); if (!p.preset) hito(clave, p.id); };
+  const acertar = (p) => { hechas.add(p.id); if (!p.preset && !p.libre) hito(clave, p.id); };
   function pintar() {
     const p = todas.find(x => x.id === actual);
     // modo docente: tocar solo marca la alternativa; el ✓ o ✗ sale con “Mostrar respuesta”

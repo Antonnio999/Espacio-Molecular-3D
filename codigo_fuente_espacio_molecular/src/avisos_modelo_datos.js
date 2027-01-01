@@ -4,7 +4,13 @@
 // tools/pruebas/avisos_modelo.mjs comprueba que cada clave existe en MODOS, el largo de las frases y que no haya HTML.
 export const TITULO_LIMITES = 'Límites del modelo';
 
+const BALANZA = [
+  'Los cubos están a escala entre sí: cada uno ocupa lo que le corresponde a esa masa, a temperatura ambiente.',
+  'En la lupa se ve una parte muy pequeña de cada muestra y todas las partículas se dibujan del mismo tamaño. De verdad unas son más grandes que otras.',
+  'La sal no está hecha de moléculas: en ella cada partícula dibujada es un par de iones, Na⁺ y Cl⁻.',
+];
 export const AVISOS = {
+  'estequiometria/mol#balanza': BALANZA, 'estequiometria/molar#balanza': BALANZA,
   'enlace/formacion': [
     'Los átomos son esferas de colores y los enlaces se dibujan como varillas: es una maqueta. En la realidad los átomos no tienen bordes ni color.',
     'Aquí los átomos se unen al acercarlos; en la naturaleza el enlace depende de la energía y de los electrones, no de “encajar” piezas.',
@@ -45,7 +51,11 @@ export const AVISOS = {
   ],
   'estequiometria/limitante': [
     'Se supone que la reacción es completa: el reactivo limitante se gasta del todo y nada se pierde ni se ensucia.',
-    'El sándwich y las moléculas están simplificados: una reacción real depende de la temperatura, de la mezcla y del tiempo.',
+    'Las mezclas están simplificadas: una reacción real depende de la temperatura, de cómo se mezcla y del tiempo.',
+  ],
+  'estequiometria/limitante#completos': [
+    'Los completos y las moléculas solo se parecen en las cuentas: el pan sigue siendo pan, pero el N₂ y el H₂ se rompen y se forma otra sustancia.',
+    'Se supone que reacciona todo lo que puede, y por turnos para poder contarlo. De verdad el amoníaco necesita presión, calor y un catalizador.',
   ],
   'estequiometria/limitante#globos': [
     'Las cuentas son a 25 °C y 1 atm y suponen que todo el CO₂ llega al globo. En la realidad una parte queda disuelta y los globos salen algo más chicos.',
@@ -200,6 +210,9 @@ export const AVISOS = {
 export const NOMBRE_PARTE = {
   'materia/mezclas#agua': 'Sal o azúcar con agua',
   'estequiometria/limitante#globos': 'Globos con vinagre y bicarbonato',
+  'estequiometria/limitante#completos': 'Completos y moléculas',
+  'estequiometria/mol#balanza': 'Balanza de 1 mol',
+  'estequiometria/molar#balanza': 'Balanza de 1 mol',
   'estequiometria/proporciones#reactor': 'Reactor de agua y amoníaco',
   'estequiometria/limitante#valla': 'Valla de hierro y O₂',
   'cotidianas/oxidacion#costa': 'Hierro en la costa y en la altura',

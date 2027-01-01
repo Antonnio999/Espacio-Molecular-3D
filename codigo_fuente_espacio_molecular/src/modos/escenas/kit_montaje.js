@@ -31,7 +31,7 @@ const LUGAR = (q) => (q ? { g: [0, -3.9], lupa: [0, 4.1, 0.95] } : { g: [-5, -1.
  *  un reto · panel: cómo se llama lo que va sobre los retos · retos, estadoReto · piezas: lo que en el celular va a «Medir» · alojar: dónde queda la perilla · arriba: lo que va sobre los retos */
 export function montaje(app, tl, op) {
   const g = new THREE.Group(); tl.raiz.add(g); if (op.aviso) ponerAvisoModelo(app, op.aviso[0]);
-  const L = lupa(tl, { r: 3, desde: [0, 0, 0], caras: op.caras || (LIVIANO ? [9, 6, 7, 5] : [14, 9, 10, 7]) }), dir = v3(0, 0.12, 1), pista = { lupa: false, ec: false }, lugar = op.lugar || LUGAR;
+  const L = lupa(tl, { r: 3, desde: [0, 0, 0], caras: op.caras || (LIVIANO ? [9, 6, 7, 5] : [14, 9, 10, 7]), cerca: op.cerca || 0 }), dir = v3(0, 0.12, 1), pista = { lupa: false, ec: false }, lugar = op.lugar || LUGAR;
   const tLupa = tl.cartel(op.titulo, 0.46, 0, 0, 0), tCuenta = tl.cartel('Hay', 0.46, 0, 0, 0), tEc = tl.cartel(' ', 0.5, 0, 0, 0), ecH = h('p', { class: 'ptxt km-ec' });
   const letras = (...l) => l.forEach((s) => { s.userData.minPx = 22.6 * (s.userData.lineas || 1); s.userData.agranda = 2.6; }); letras(tLupa, tCuenta, tEc); // letra de 13 px o más en todos los tamaños
   let alta = null, baja = false, solo = false, retos = null, num = null;
@@ -72,7 +72,7 @@ export function montaje(app, tl, op) {
     tocar(ray) { const q = L.quien(ray); if (!q || !q.k) { app.ficha.ocultar(); return false; } app.ficha.mostrar({ titulo: formula(q.k), html: `<p>${(op.dice && op.dice[q.k]) || especie(q.k).n}</p>` }); return true; },
     /** Con los controles ya armados: medidores, panel de retos y hojas del celular */
     listo({ medidores, nota: pie, numero, arriba = null, piezas = [], despues = [], alojar = () => {} }) {
-      tab = tablero(medidores, pie); if (medidores.length === 2 || (medidores.length > 2 && app.compacto())) tab.classList.add('dos'); casaM.append(tab); app.centro.append(casaM); num = grande(app, numero);
+      tab = tablero(medidores, pie); if (medidores.length === 2 || (medidores.length > 2 && app.compacto())) tab.classList.add('dos'); casaM.append(tab); app.centro.append(casaM); num = numero ? grande(app, numero) : null;
       const movil = app.compacto(), pd = panelDerecho(app, arriba && !movil ? `${op.panel || 'Gráfico'} y retos` : 'Retos', { corto: 'Retos', clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && app.compacto()) app.anuncio.quitarAviso(); if (si && app.compacto() && !retos) abrirRetos(); } });
       if (arriba) pd.cuerpo.append(arriba); pd.cuerpo.append(casaR); casaR.append(boton('Hacer un reto', () => { abrirRetos(); const q = casaR.querySelector('.kr-q'); if (q) q.focus(); }, 'primario'));
       const verLupa = (si) => { solo = si; if (si) capas.avanzar(2); if (alta === null) colocar(); app.encuadrarLibre(caja(), dir, 1.04, { suave: true }); };

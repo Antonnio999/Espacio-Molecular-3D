@@ -98,7 +98,8 @@ const LAB = [
   ['thomson-placas', 'modelos-thomson', ['Encender placas con carga', { ms: 1800 }]], ['thomson-canales', 'modelos-thomson', ['Rayos canales de Goldstein', { ms: 1200 }]], ['thomson-modelo', 'modelos-thomson', ['Modelo']],
   ['millikan-flota', 'modelos-millikan', [{ js: '__em3d.ganchos.momento(2)' }]], ['millikan-notas', 'modelos-millikan', [{ js: '__em3d.ganchos.momento(3)' }]],
   ['chadwick-anda', 'modelos-chadwick', [{ t: 6 }]], ['chadwick-placas', 'modelos-chadwick', ['Placas cargadas', { t: 6 }]], ['chadwick-sin', 'modelos-chadwick', ['Bloque de parafina', { t: 6 }]],
-  ['pan-molde', 'estequiometria-limitante', []], ['sandwich', 'estequiometria-limitante', [{ t: 99 }]], ['limitante-g', 'estequiometria-limitante', [{ vista: 2 }, { t: 3 }]],
+  ['completos', 'estequiometria-limitante', []], ['completos-fin', 'estequiometria-limitante', [{ t: 99 }]], ['completos-mol', 'estequiometria-limitante', [{ js: "__em3d.extra.vida.montar({ pan: 4, vienesa: 12, mol: true })" }]],
+  ['platos', 'estequiometria-mol', ['En la balanza']], ['platos-dos', 'estequiometria-mol', ['En la balanza', { js: "__em3d.extra.vida.montar({ f: ['H2O', 'C12H22O11'], mol: 2 })" }]], ['platos-molar', 'estequiometria-molar', ['En la balanza', { js: "__em3d.extra.vida.montar({ f: ['H2O', 'NaCl'], mol: 1 })" }]], ['limitante-g', 'estequiometria-limitante', [{ vista: 2 }, { t: 3 }]],
 ];
 // las 50 secciones que no se rehicieron en las Oleadas 2 a 4, tal como se ven al entrar: para mirarlas de una vez (--lista=catalogo)
 const CATALOGO = `circuitos-casa circuitos-circuito cargas-riesgos cargas-electroscopio generacion-matriz experimentos-electrica cotidianas-rapidez materia-mezclas sustancias-zoom modelos-cuatro tabla-historia estequiometria-formula estequiometria-proporciones
@@ -113,7 +114,7 @@ const { c, tam, ir, quieta } = nav;
 const informe = [], medidas = [];
 const log = (s) => { console.log(s); informe.push(s); };
 let fallas = 0;
-const TOPES = { combustion: [34000, 18000], matraz: [30000, 16000], globos: [36000, 18000], mesa: [32000, 17000], pigmentos: [30000, 16000], campana: [40000, 20000], balanceo: [40000, 20000], reactor: [40000, 20000], costa: [28000, 14000], espuma: [32000, 16000], caso: [34000, 18000] }; // los escenarios del kit de 1.° medio: [PC, celular]
+const TOPES = { combustion: [34000, 18000], matraz: [30000, 16000], globos: [36000, 18000], mesa: [32000, 17000], pigmentos: [30000, 16000], campana: [40000, 20000], balanceo: [40000, 20000], reactor: [40000, 20000], costa: [28000, 14000], espuma: [32000, 16000], caso: [34000, 18000], platos: [30000, 16000], completos: [28000, 15000] }; // los escenarios del kit de 1.° medio: [PC, celular]
 
 async function paso(p) {
   if (typeof p === 'string') return c.eval(`(()=>{const t=${JSON.stringify(p)}; const b=[...document.querySelectorAll('#panel button, #barra button, #arribaCentro button')].find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t); if(!b) throw new Error('no está '+t); b.click();})()`);

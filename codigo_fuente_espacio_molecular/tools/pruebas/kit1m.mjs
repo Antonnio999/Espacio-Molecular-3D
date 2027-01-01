@@ -12,6 +12,8 @@ import { ERRORES as ERR_B1 } from '../../src/modos/escenas/cons_balanza.js';
 import { ERRORES as ERR_D2 } from '../../src/modos/escenas/est_globo.js';
 import { ERRORES as ERR_B3 } from '../../src/modos/reacciones.js';
 import { ERRORES as ERR_D4 } from '../../src/modos/escenas/reactor.js';
+import { ERRORES as ERR_D1 } from '../../src/modos/escenas/mol_balanza.js';
+import { ERRORES as ERR_D5 } from '../../src/modos/escenas/completos.js';
 import { CIERRES, CLASICO, VINAGRE, BICARB, BOTELLAS, TRAMO, botella, matrazCon } from '../../src/modos/escenas/globo_calc.js';
 import { taller } from '../../src/modos/escenas/taller.js';
 import { crearSesion } from '../../src/sesion.js';
@@ -116,6 +118,7 @@ ok('se nota un error sin efecto o sin explicación', fallasDeErrores({ a: { ...E
 }
 ok('B3 declara 2 errores completos', Object.keys(ERR_B3).length === 2 && !fallasDeErrores(ERR_B3).length, fallasDeErrores(ERR_B3).join()); // lo que dejan en la escena lo cuentan pistas.mjs y guion-m1-balance.mjs
 ok('D4 declara 2 errores completos', Object.keys(ERR_D4).length === 2 && !fallasDeErrores(ERR_D4).length, fallasDeErrores(ERR_D4).join()); // y sus efectos, reactor.mjs
+ok('D1 declara 3 errores completos', Object.keys(ERR_D1).length === 3 && !fallasDeErrores(ERR_D1).length, fallasDeErrores(ERR_D1).join()); ok('D5 declara 2', Object.keys(ERR_D5).length === 2 && !fallasDeErrores(ERR_D5).length, fallasDeErrores(ERR_D5).join()); // sus efectos, mol_balanza.mjs y completos.mjs
 // la lupa de los dos, con todo lo que se puede poner en la mesa: nada encimado, todos los átomos y dentro del tope
 {
   const casos = new Map(), anota = (que, p) => casos.set(JSON.stringify(p), [que, p]);
@@ -131,16 +134,16 @@ ok('D4 declara 2 errores completos', Object.keys(ERR_D4).length === 2 && !fallas
 }
 
 /* ---------- cada escenario trae sus cinco partes ---------- */
-const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante', 'mesa_cargas.js': 'nomenclatura-fabrica', 'nom_pigmentos.js': 'nomenclatura-pigmentos', 'campana.js': 'reacciones', 'reactor.js': 'estequiometria-proporciones', 'hierro.js': 'cotidianas-oxidacion', 'espuma.js': 'cotidianas-rapidez', 'evidencias.js': 'cotidianas-evidencias' }; // uno por ficha: se agrega aquí al construirlo
-const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js', 'mesa_cargas.js': 'mesa_calc.js', 'nom_pigmentos.js': 'pigmentos_calc.js', 'campana.js': 'pistas_calc.js', 'hierro.js': 'corrosion_calc.js' }, MAS = { 'campana.js': '../reacciones.js', 'hierro.js': 'kit_montaje.js', 'espuma.js': 'kit_montaje.js', 'evidencias.js': 'kit_montaje.js' }; // B1 y D2 comparten la misma reacción; B3 va en dos archivos: el fenómeno y la ecuación; los de la Tanda 5 comparten el armazón
+const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante', 'mesa_cargas.js': 'nomenclatura-fabrica', 'nom_pigmentos.js': 'nomenclatura-pigmentos', 'campana.js': 'reacciones', 'reactor.js': 'estequiometria-proporciones', 'hierro.js': 'cotidianas-oxidacion', 'espuma.js': 'cotidianas-rapidez', 'evidencias.js': 'cotidianas-evidencias', 'mol_balanza.js': 'estequiometria-mol', 'completos.js': 'estequiometria-limitante' }; // uno por ficha: se agrega aquí al construirlo
+const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js', 'mesa_cargas.js': 'mesa_calc.js', 'nom_pigmentos.js': 'pigmentos_calc.js', 'campana.js': 'pistas_calc.js', 'hierro.js': 'corrosion_calc.js' }, MAS = { 'campana.js': '../reacciones.js', 'hierro.js': 'kit_montaje.js', 'espuma.js': 'kit_montaje.js', 'evidencias.js': 'kit_montaje.js', 'mol_balanza.js': 'kit_montaje.js', 'completos.js': 'kit_montaje.js' }; // B1 y D2 comparten la misma reacción; B3 va en dos archivos: el fenómeno y la ecuación; los de la Tanda 5 comparten el armazón
 {
-  const PARTES = { fenomeno: /\b(diorama|mesa)\(tl/, lupa: /\blupa\(tl/, medidores: /\btablero\(medidores/, errores: /\bconsecuencia\(esc/, retos: /\btableroRetos\(app/ }, faltan = (t) => Object.keys(PARTES).filter((k) => !PARTES[k].test(t));
+  const PARTES = { fenomeno: /\b(diorama|mesa|tabla)\(tl/, lupa: /\blupa\(tl/, medidores: /\btablero\(medidores/, errores: /\bconsecuencia\(esc/, retos: /\btableroRetos\(app/ }, faltan = (t) => Object.keys(PARTES).filter((k) => !PARTES[k].test(t));
   for (const [a, k] of Object.entries(ESCENARIOS)) {
     const t = [a, MAS[a]].filter(Boolean).map((x) => fs.readFileSync(new URL(`../../src/modos/escenas/${x}`, import.meta.url), 'utf8')).join('\n');
     ok(`${a}: fenómeno, lupa, medidores, errores y retos`, !faltan(t).length, faltan(t).join()); ok(`${a}: tiene retos en la ficha del docente`, !!RETOS_M1[k]); ok(`${a}: sus cuentas están aparte, sin gráficos`, !/three|document\./.test(fs.readFileSync(new URL(`../../src/modos/escenas/${CUENTAS[a] || a.replace('.js', '_calc.js')}`, import.meta.url), 'utf8')));
     ok(`${a}: si falta una, esta prueba lo dice`, faltan(t.replace(PARTES.lupa, 'nada(')).join() === 'lupa');
   }
-  ok('todo escenario con retos está en esta lista', Object.keys(RETOS_M1).every((k) => Object.values(ESCENARIOS).includes(k)));
+  ok('todo escenario con retos está en esta lista', Object.keys(RETOS_M1).every((k) => Object.values(ESCENARIOS).includes(k) || k === 'estequiometria-molar')); // «Masa molar» usa la misma balanza de «El mol»
 }
 
 /* ---------- memoria: todo lo creado se suelta ---------- */
