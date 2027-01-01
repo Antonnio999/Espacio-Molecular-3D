@@ -38,6 +38,11 @@ export const AVISOS = {
     'La reacción se muestra con pocas moléculas y se supone que todo reacciona por completo, sin pérdidas.',
     'Los coeficientes de la ecuación cuentan moléculas o mol, no gramos: para pasar a gramos hay que usar la masa molar.',
   ],
+  'estequiometria/proporciones#reactor': [
+    'Es un modelo ideal: reacciona todo lo que puede. En la industria la mezcla no se convierte entera, y el amoníaco necesita presión, calor y un catalizador.',
+    'Las moléculas reaccionan por turnos para poder contarlas. De verdad lo hacen muchísimas a la vez y en desorden.',
+    'El producto se dibuja líquido porque se enfría al salir. Los colores de los cilindros y de las barras son solo para distinguirlos.',
+  ],
   'estequiometria/limitante': [
     'Se supone que la reacción es completa: el reactivo limitante se gasta del todo y nada se pierde ni se ensucia.',
     'El sándwich y las moléculas están simplificados: una reacción real depende de la temperatura, de la mezcla y del tiempo.',
@@ -165,6 +170,7 @@ export const AVISOS = {
     'Separar todos los átomos es una forma de contarlos: en la reacción real no quedan todos sueltos a la vez.',
     'Los colores distinguen elementos; los átomos no cambian de tipo durante la reacción.',
     'La animación no muestra la energía: romper enlaces la absorbe y formar enlaces la libera.',
+    'La ecuación es un modelo: dice qué sustancias y en qué proporción, pero no cuán rápido reaccionan ni en qué orden.',
   ],
   'entorno/chon': [
     'Las varillas muestran cuántos enlaces suele formar cada átomo. En la realidad no hay varillas, sino pares de electrones compartidos.',
@@ -180,5 +186,6 @@ export const AVISOS = {
 export const NOMBRE_PARTE = {
   'materia/mezclas#agua': 'Sal o azúcar con agua',
   'estequiometria/limitante#globos': 'Globos con vinagre y bicarbonato',
+  'estequiometria/proporciones#reactor': 'Reactor de agua y amoníaco',
   'estequiometria/limitante#valla': 'Valla de hierro y O₂',
 };

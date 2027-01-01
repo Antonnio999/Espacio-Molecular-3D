@@ -156,9 +156,9 @@ svg text { stroke: none; }
 .btn { border: 1px solid var(--borde-control); background: var(--sup); border-radius: var(--r-2); padding: var(--e-2) var(--e-3); font-weight: 700; font-size: var(--t-2); }
 .btn:hover { border-color: var(--vivo); }
 .btn.primario { background: var(--vivo); border-color: var(--vivo); color: var(--sobre-vivo); }
-.btn.destacado { animation: destacar 1.3s ease-in-out infinite; }
+:is(.btn, .segb).destacado { animation: destacar 1.3s ease-in-out infinite; }
 @keyframes destacar { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--foco) 65%, transparent); } 60% { box-shadow: 0 0 0 9px transparent; } }
-:root:is([data-mov="0"], [data-mov="1"]) .btn.destacado { animation: none; box-shadow: var(--halo); }
+:root:is([data-mov="0"], [data-mov="1"]) :is(.btn, .segb).destacado { animation: none; box-shadow: var(--halo); }
 .btn.peligro { color: var(--alerta); }
 .btn.activo { background: var(--vivo); color: var(--sobre-vivo); border-color: var(--vivo); }
 .acciones { display: flex; flex-wrap: wrap; gap: var(--e-2); }
@@ -240,7 +240,14 @@ select.sel { border: 1px solid var(--borde-control); border-radius: var(--r-2); 
 .cb { width: 26px; height: 20px; border: 1px solid var(--borde-control); background: var(--sup); border-radius: var(--r-1); font-weight: 800; line-height: 1; padding: 0; }
 .cb:not(:disabled, [aria-disabled="true"]):hover { border-color: var(--vivo); }
 .coef { font-size: var(--t-5); font-weight: 900; color: var(--vivo); min-width: 22px; text-align: center; }
-.form { font-size: var(--t-5); font-weight: 900; }
+.form { position: relative; padding: 0 2px; border: 0; border-radius: var(--r-1); background: none; color: inherit; font-size: var(--t-5); font-weight: 900; cursor: pointer; }
+.form::after { content: ''; position: absolute; inset: -9px -2px; } /* se toca más fácil sin ocupar más barra */
+.form:hover { background: var(--vivo-suave); } .esp.foco .form { background: var(--aviso-suave, var(--vivo-suave)); box-shadow: 0 0 0 2px var(--aviso); }
+.seg.sg-tres .segb { gap: 0; } .sg-tres i { font-style: normal; white-space: pre; }
+.ec-sel { display: contents; }
+.eb { display: inline-block; box-sizing: border-box; width: calc(4px + var(--n) * 0.44); height: 13px; margin-right: 6px; border: 1px solid var(--borde-control); border-radius: 3px; background-color: var(--c); vertical-align: -2px; }
+.tablita td small { display: block; font-size: var(--t-1); font-weight: 700; } .tablita tr.foco td { background: var(--aviso-suave, var(--vivo-suave)); }
+:root[data-tema="daltonismo"] .eb { background-image: repeating-linear-gradient(var(--g, 0deg), rgba(0, 0, 0, .6) 0 2px, transparent 2px 6px); } :root[data-tema="daltonismo"] .eb[data-t="0"] { background-image: none; } .eb[data-t="2"] { --g: 45deg; } .eb[data-t="4"] { --g: 90deg; } .eb[data-t="6"] { --g: -45deg; } :root[data-tema="daltonismo"] .eb:is([data-t="3"], [data-t="5"]) { background-image: radial-gradient(circle, rgba(0, 0, 0, .7) 1.5px, transparent 2px); background-size: 6px 6px; }
 .mas, .flecha-ec { font-size: var(--t-5); font-weight: 800; color: var(--suave); }
 /* el mismo ancho con los dos textos: al balancear, la barra no se corre */
 .estado-ec { min-width: 8.9em; text-align: center; white-space: nowrap; font-size: var(--t-1); font-weight: 800; border-radius: var(--r-full); padding: var(--e-1) var(--e-3); margin-left: 6px; }
@@ -2162,13 +2169,13 @@ itr-b[data-n] { cursor: pointer; }
 .dock .cnt-b { width: 32px; height: 32px; font-size: var(--t-3); }
 .dock .cnt-v { min-width: 24px; font-size: var(--t-3); }
 .dock select.sel, .ecuacion select.sel { width: auto; height: var(--ctl); padding: 0 var(--e-2); font-size: var(--t-2); }
-.ecuacion select.sel { max-width: 220px; }
+.ecuacion select.sel { max-width: 164px; } .ecuacion .ec-pista { min-width: 8.9em; }
 .dock .dk-t { white-space: nowrap; }
 .dock .dk-sep, .ecuacion .dk-sep { width: 1px; height: 24px; background: var(--borde); }
 .dock .dk-t { font-size: var(--t-1); font-weight: 800; color: var(--suave); }
 .dock .dk-v { font-size: var(--t-2); font-weight: 800; min-width: 2.2em; text-align: center; }
 .dock > [data-dock] { display: flex; align-items: center; gap: var(--e-3); }
-.ecuacion { display: flex; flex-flow: row wrap; align-items: center; justify-content: center; gap: var(--e-1) var(--e-4); max-width: 100%; padding: var(--e-1) 0; }
+.ecuacion { display: flex; flex-flow: row wrap; align-items: center; justify-content: center; gap: var(--e-1) var(--e-3); max-width: 100%; padding: var(--e-1) 0; }
 .ecuacion > * { flex: none; }
 .ecuacion .ec-acc { border-top: 0; padding-top: 0; align-self: center; }
 .ecuacion .coef-ctrl { flex-direction: row-reverse; gap: 2px; }
@@ -2500,7 +2507,8 @@ itr-b[data-n] { cursor: pointer; }
   .ecuacion .ec-fila { order: -1; flex: 1 1 100%; justify-content: center; }
   .ecuacion.mide .ec-fila { position: absolute; }
   .ecuacion > .dk-sep { display: none; }
-  .ecuacion > .sel { flex: 1 1 150px; min-width: 150px; }
+  #hojaAtomos .sel { width: 100% !important; height: var(--toque); }
+  .ecuacion .ec-acc { flex: 1 1 100%; justify-content: flex-start; padding-right: 98px; } /* a la derecha va «Sin balancear» */
   /* partículas: tres columnas, cada una con su nombre, su montón y su cuenta */
   .dock > :has(> .bandeja) { display: contents; }
   .dock .bandeja { flex: 1 1 100px; flex-direction: column; gap: 0; padding: var(--e-1) 0; background: none; }
@@ -2573,7 +2581,7 @@ itr-b[data-n] { cursor: pointer; }
   #barra > .dock > :has(> .capas:only-child) { display: contents; }
   #barra > .dock .capas { position: sticky; right: 0; z-index: 3; margin-left: auto; }
   #barra > .dock.mide .capas { position: relative; }
-  #barra > .ecuacion { overflow: visible; }
+  #barra > .ecuacion { overflow: visible; } .ecuacion .ec-acc .primario { display: none; } .ecuacion .ec-pista { min-width: 0; } /* arriba está «2 · Ver la animación»: aquí el lugar es para la ecuación y las pistas */
   #barra > .ecuacion > .ec-fila { flex: 1 1 0; min-width: 0; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x; }
   .ecuacion .ec-fila::-webkit-scrollbar { display: none; }
   .ecuacion .ec-fila > * { flex: none; }
@@ -2622,7 +2630,7 @@ itr-b[data-n] { cursor: pointer; }
 /* ---------- kit de 1.° medio (1.7.0): medidores, perilla y retos ---------- */
 #arribaCentro > .km-casa { padding: var(--e-2) var(--e-3); font-size: var(--t-2); }
 #arribaCentro > .km-casa:not(:has(*)) { display: none; }
-.km-tabla { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: var(--e-1) var(--e-4); text-align: left; }
+.km-tabla { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: var(--e-1) var(--e-4); text-align: left; } .km-tabla.dos { grid-template-columns: repeat(2, minmax(190px, 1fr)); }
 .km { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px var(--e-2); font-size: var(--t-1); font-weight: 700; color: var(--tinta); }
 .km-t { color: var(--suave); }
 .km-v { white-space: nowrap; }
@@ -2651,6 +2659,7 @@ itr-b[data-n] { cursor: pointer; }
 .kp-casa { box-sizing: border-box; width: min(1120px, 100%); } .kp-casa:not(:has(*)), .kp[hidden] { display: none; }
 .kp-par { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); } .kp-par .kp { flex: 1 1 320px; min-width: 300px; max-width: 460px; width: auto; }
 .kp-sel { box-sizing: border-box; display: flex; align-items: center; gap: var(--e-2); height: 52px; padding: 0 6px 0 var(--e-2); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); } .kp-sel .seg { flex-wrap: nowrap; } .kp-sel .segb { padding: 0 var(--e-3); white-space: nowrap; }
+.kp-par.rx-par .kp { flex-basis: 250px; min-width: 250px; } .rx-par .dk-v { flex: none; white-space: nowrap; } .rx-par .kp input { width: 44px; }
 #hojaAtomos .kp-par { flex-flow: column nowrap; gap: 2px; } #hojaAtomos .kp-sel { height: auto; border: 0; box-shadow: none; padding: 0 var(--e-2); justify-content: center; } #hojaAtomos .kp-sel .segb { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-2); } #hojaAtomos .kp { flex: none; min-width: 0; width: 100%; height: 50px; border: 0; box-shadow: none; padding: 0 var(--e-2); }
 #hojaAtomos .kp .dk-t { flex: none; min-width: 5.6em; } #hojaAtomos .interr { min-height: var(--toque); }
 #arribaCentro > .km-grande { display: none; }
@@ -2710,7 +2719,7 @@ itr-b[data-n] { cursor: pointer; }
   #hojaAtomos .kp-sel.pig-op { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .pig-op .interr { flex-direction: column; gap: 2px; min-height: var(--toque); padding: 2px 0; font-size: 12px; } }
 @media (max-width: 760px) and (orientation: portrait) { .pig-dos { position: fixed; left: calc(8px + var(--si)); right: calc(8px + var(--sd)); bottom: calc(var(--sobre) + 8px); } #app:has(:is(.panel-der:not(.oculto), #hojaAtomos:not([hidden]), #ficha:not([hidden]), #panel:not(.oculto))) .pig-dos { visibility: hidden; } }
 @media (max-height: 520px) and (orientation: landscape) { #arribaCentro > .pig-aviso { max-width: 270px; } .pig-dos { position: fixed; left: calc(8px + var(--si)); top: calc(62px + var(--st)); width: 236px; } .centro-abajo #arribaCentro:has(.pig-aviso) { align-items: flex-start; } .centro-abajo .pig-dos { position: static; } .kp:has(~ .pig-op) .dk-v { white-space: nowrap; } }
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { .km-tabla { grid-template-columns: 1fr; gap: var(--e-2); padding: 0 var(--e-2); } .km-b { height: 12px; } #arribaCentro > .km-grande { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 var(--e-2); padding: 2px var(--e-3); font-size: var(--t-2); } .km-grande b { font-size: 26px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; } }
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { .km-tabla { grid-template-columns: 1fr; gap: var(--e-2); padding: 0 var(--e-2); } .km-tabla.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-1) var(--e-3); } .km-tabla.dos:not(:has(> .km ~ .km ~ .km)) { grid-template-columns: 1fr; } .km-tabla.dos .km-e { min-width: 0; } .km-b { height: 12px; } #arribaCentro > .km-grande { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 var(--e-2); padding: 2px var(--e-3); font-size: var(--t-2); } .km-grande b { font-size: 26px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; } }
 /* ================= celular (1.7.0): la escena manda =================
    Arriba una fila y abajo una sola barra. Lo demás espera en hojas bajas (42 % del alto) que se cierran con la ×, deslizándolas o
    tocando la escena. Los botones del pie llevan su nombre debajo del dibujo, como en cualquier app del teléfono. */
@@ -2782,18 +2791,19 @@ itr-b[data-n] { cursor: pointer; }
   /* reacciones: cada sustancia con su − y su + debajo; así la ecuación cabe en una o dos filas y no en tres o cuatro */
   .ecuacion .ec-fila { flex-wrap: wrap; align-items: flex-end; gap: 0 3px; }
   .ecuacion .esp { display: flex; flex-direction: column-reverse; align-items: center; gap: 0; }
-  .ecuacion > .sel { width: 150px !important; }
+  .sg-tres i { display: none; } .ecuacion .ec-pista { min-width: 0; }
   .dock > .dk-sep { display: none; }
   .ecuacion .coef-ctrl { gap: 0; }
   .ecuacion .coef { min-width: 18px; text-align: center; }
   .ecuacion .cb { width: 40px; }
   .ecuacion .ec-fila > :is(.mas, .flecha-ec) { align-self: flex-start; }
-  #app:not(.docente) .ecuacion .estado-ec { position: absolute; bottom: calc(12px + var(--sb)); right: calc(14px + var(--ancho-pie) + var(--sd)); font-size: 12.5px; }
+  #app:not(.docente) .ecuacion .estado-ec { position: absolute; bottom: calc(60px + var(--sb)); right: calc(8px + var(--sd)); min-width: 0; margin: 0; padding: 3px 7px; font-size: 12px; } .ecuacion .ec-acc .btn { padding: 0 8px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   /* acostado va al costado, como las demás hojas: abajo tapaba el modelo */
   #hojaAtomos:not([hidden]), #app.arrastrando-el #hojaAtomos { left: auto; top: calc(58px + var(--st)); bottom: auto; width: min(320px, 44%); max-height: calc(100% - var(--piso) - 64px - var(--st)); }
   #app:has(#hojaAtomos:not([hidden])) #btnFigura { display: none; }
+  .sg-tres i { display: none; } #app:has(#hojaAtomos:not([hidden])) #arribaCentro:has(.sg-tres, .km-grande) { display: none; } /* con la hoja de medidas abierta no caben los dos: el número ya está en ella y el selector vuelve al cerrarla */
   .ha-cab .hoja-tit { min-height: 44px; }
   .ha-cuerpo .segb { font-size: 13px; }
   .ha-cuerpo .acciones .btn { font-size: 13px; }

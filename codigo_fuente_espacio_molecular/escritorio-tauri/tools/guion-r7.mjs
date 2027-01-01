@@ -306,7 +306,7 @@ export async function correr(h) {
   /* ---------- Reacciones ---------- */
   async function reacciones() {
     log('\n== Reacciones ==');
-    await ir('reacciones', 2500); await panel('abierto');
+    await ir('reacciones', 2500); await clic('#arribaCentro .segb', '1 · Armar', { pausa: 900 }); await panel('abierto');
     await esperar(1500); // Fase 10A: al abrirse el panel el motor de letreros reacomoda y el desvanecido tarda unos instantes
     const fant = await letreros(`t.startsWith('1 H₂O') || t==='Agua'`);
     comprobar(fant.length === 2 && fant.every((x) => x.op <= 0.76 && x.op >= 0.5), `letreros del producto que se formará con opacidad 0,75 (${fant.map((x) => x.op).join(', ')})`);

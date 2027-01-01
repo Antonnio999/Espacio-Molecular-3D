@@ -59,13 +59,13 @@ export async function correr({ c, esperar, captura, log, marcar }) {
 
   /* ---------- reacciones: armar la ecuación, balanza, estados y animación por pasos ---------- */
   marcar('reacciones');
-  await ir('reacciones');
+  await ir('reacciones'); await clic('#arribaCentro .segb', 'Armar la ecuación', 900); // desde la 1.7.0 abre en «Qué pasa»
   log(`reacciones, al entrar → ${await texto('.ec-fila')} · balanza: ${await js('__em3d.extra && 1') ? '' : ''}${await texto('.tabla-env + p')}`);
   await captura('reacciones-1-armar-sin-balancear');
   await clic('#arribaCentro .segb', 'Ver la animación', 600);
-  log(`sin balancear, “2 · Ver la animación” → sigue en: ${await texto('#arribaCentro .segb[aria-pressed="true"]')}`);
-  await clic('.ec-acc .btn', 'Solución', 500);
-  await clic('.ec-acc .btn', 'Ver la animación', 1800); // la solución solo pone los coeficientes: a la animación pasa quien mira
+  log(`sin balancear, “2 · Ver la animación” → pasa a: ${await texto('#arribaCentro .segb[aria-pressed="true"]')}`); // desde la 1.7.0 también se puede reaccionar sin balancear
+  await clic('#arribaCentro .segb', 'Armar la ecuación', 900); await js('__em3d.ganchos.resolver()'); await esperar(500);
+  await clic('.ec-acc .btn', 'Ver la animación', 1800); // desde la 1.7.0 la solución espera a las tres pistas: aquí se pide directo. Solo pone los coeficientes: a la animación pasa quien mira
   log(`Solución → fase: ${await texto('#arribaCentro .segb[aria-pressed="true"]')} · ecuación: ${await texto('.ecuacion-fija .ecf-fila')}`);
   await clic('.reproductor .rp-b[title="Volver al principio"]', '', 300);
   await clic('.reproductor .rp-paso[data-paso="2"]', '', 500);
@@ -78,8 +78,8 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   log(`volver al principio → etapas marcadas: ${await js(`document.querySelectorAll('.etapa.ok').length`)}`);
   await clic('#arribaCentro .segb', 'Armar la ecuación', 900);
   await js(`(()=>{const s=document.querySelector('.ecuacion select.sel'); s.value='fotosintesis'; s.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-  await esperar(400); // la barra se acomoda: con una ecuación larga, «Solución» pasa a «Capas»
-  await clic('.ec-acc .btn', 'Solución', 500);
+  await esperar(400); // la barra se acomoda: con una ecuación larga, parte pasa a «Capas»
+  await js('__em3d.ganchos.resolver()'); await esperar(500);
   await clic('.ec-acc .btn', 'Ver la animación', 7500);
   log(`fotosíntesis → ${await texto('.ecuacion-fija .ecf-fila')}`);
   await captura('reacciones-fotosintesis');
@@ -91,7 +91,7 @@ export async function correr({ c, esperar, captura, log, marcar }) {
   await captura('desafios-por-oa');
   await clic('#panelCuerpo .des', 'combustión del metano', 1500);
   log(`desafío del metano → modo ${await js('__em3d.modoId')} · ${await texto('.ecuacion select')}`.slice(0, 120));
-  await clic('.ec-acc .btn', 'Solución', 500);
+  await js('__em3d.ganchos.resolver()'); await esperar(500);
   await clic('.ec-acc .btn', 'Ver la animación', 7500);
   await clic('#desafio .btn', 'Comprobar', 900);
   log(`Comprobar → ${await texto('#desafio .des-msg')}`);

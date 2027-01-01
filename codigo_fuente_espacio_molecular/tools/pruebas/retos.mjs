@@ -1,5 +1,7 @@
 // El motor único de retos (1.7.0): cada reto está completo, el sorteo no repite, los errores se reconocen y lo guardado aguanta datos dañados.
 //   node --no-warnings tools/pruebas/retos.mjs
+import { REACCIONES, reaccionDe } from '../../src/modos/escenas/pistas_calc.js';
+import { FABRICA, VECES_MAX } from '../../src/modos/escenas/reactor_calc.js';
 import { mesa, OFRECE } from '../../src/modos/escenas/mesa_calc.js';
 import { PIGMENTOS, ANIOS } from '../../src/modos/escenas/pigmentos_calc.js';
 import fs from 'node:fs';
@@ -23,6 +25,8 @@ const PROPIO = {
   'conservacion-abierto': { ver: (x) => CIERRES.includes(x.cierre) && en(x.vinagre, VINAGRE) && en(x.bicarbonato, BICARB), hacer: (v) => { const m = { ...v.ver, apretado: false, cierre: CIERRES[Math.floor(azar() * 4)], bicarbonato: azar() < 0.6 ? v.ver.bicarbonato : 1 }; return { reaccion: 'bicarbonato', ...m, hecho: azar() < 0.8, e: matrazCon(m) }; } },
   'estequiometria-limitante': { ver: (x) => x.gramos.length > 0 && x.gramos.length <= 5 && x.gramos.every((g) => en(g, TRAMO)), hacer: (v) => ({ activa: Math.floor(azar() * 5), botellas: [1, 2, 3, 4, 5].map((g, i) => ({ g: azar() < 0.5 && v.ver.gramos[i] ? v.ver.gramos[i] : g, hecha: azar() < 0.7, predijo: [null, 'acido', 'justo'][Math.floor(azar() * 3)] })) }) },
   'nomenclatura-fabrica': { ver: (x) => OFRECE.cat.includes(x.cat) && OFRECE.an.includes(x.an) && mesa(x.cat, x.an, x.nC, x.nA).lista, hacer: (v) => ({ cat: azar() < 0.8 ? v.cat : OFRECE.cat[Math.floor(azar() * OFRECE.cat.length)], an: azar() < 0.8 ? v.an : OFRECE.an[Math.floor(azar() * OFRECE.an.length)], nC: Math.floor(azar() * 5), nA: Math.floor(azar() * 5) }) },
+  'reacciones': { ver: (x) => REACCIONES.some((r) => r.id === x.id), hacer: (v) => { const id = azar() < 0.8 ? v.id : REACCIONES[Math.floor(azar() * REACCIONES.length)].id, r = reaccionDe(id), coef = [...r.r, ...r.p].map(() => 1 + Math.floor(azar() * 4)); return { fase: ['mirar', 'armar', 'ver'][Math.floor(azar() * 3)], id, coef }; } },
+  'estequiometria-proporciones': { ver: (x) => { const f = FABRICA[x.id]; return !!f && [x.a, x.b].every((n, i) => n % f.c[i] === 0 && n / f.c[i] >= 1 && n / f.c[i] <= VECES_MAX); }, hacer: (v) => { const id = azar() < 0.8 ? v.id : 'agua', { c } = FABRICA[id], n = () => 1 + Math.floor(azar() * 6); return { id, a: azar() < 0.5 && v.ver.id === id ? v.ver.a : c[0] * n(), b: azar() < 0.5 && v.ver.id === id ? v.ver.b : c[1] * n() }; } },
   'nomenclatura-pigmentos': { ver: (x) => PIGMENTOS.some((p) => p.id === x.pig) && (x.anios === undefined || ANIOS.includes(x.anios)), hacer: () => ({ pig: PIGMENTOS[Math.floor(azar() * 5)].id, pintado: azar() < 0.7 }) },
 };
 let s = 7; const azar = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };

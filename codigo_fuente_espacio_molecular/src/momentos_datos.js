@@ -360,7 +360,7 @@ export const MOMENTOS = {
   },
   reacciones: {
     ejemplo: true, ver: ['ecuacion'],
-    m: [m('Ecuación sin balancear', ['elige', '1 · Armar la ecuación'], ['toca', '↺ Reiniciar']), m('Balanceada', ['elige', '1 · Armar la ecuación'], ['toca', 'Solución']), ...['Se rompen los enlaces', 'Los átomos se reordenan', 'Se forman enlaces nuevos'].map((t, i) => m(t, ['elige', '1 · Armar la ecuación'], ['toca', 'Solución'], ['elige', '2 · Ver la animación'], ['tramo', i]))],
+    m: [m('Ecuación sin balancear', ['elige', '1 · Armar la ecuación'], ['toca', '↺ Reiniciar']), m('Balanceada', ['elige', '1 · Armar la ecuación'], ['gancho', 'resolver']), ...['Se rompen los enlaces', 'Los átomos se reordenan', 'Se forman enlaces nuevos'].map((t, i) => m(t, ['elige', '1 · Armar la ecuación'], ['gancho', 'resolver'], ['elige', '2 · Ver la animación'], ['tramo', i]))],
     p: predecir(2, { q: 'Después de reaccionar, ¿habrá más átomos, menos o los mismos?', r: 'Los mismos: solo se unen de otra manera.' }),
   },
 
@@ -376,7 +376,7 @@ export const MOMENTOS = {
     p: predecir(4, { de: 'cierre:porcentaje' }),
   },
   'estequiometria-proporciones': {
-    m: [m('La receta una vez', ['elige', 'En mol'], ['toca', '1', '.seg'], ['inicio']), m('Reaccionan', ['elige', 'En mol'], ['toca', '1', '.seg'], TODO), m('La receta dos veces', ['elige', 'En mol'], ['toca', '2', '.seg'], ['inicio']), m('En gramos', ['elige', 'En gramos'], TODO)],
+    m: [m('La receta una vez', ['elige', 'En mol'], ['toca', '1', '.seg'], ['inicio']), m('Reaccionan', ['elige', 'En mol'], ['toca', '1', '.seg'], TODO), m('La receta dos veces', ['elige', 'En mol'], ['toca', '2', '.seg'], ['inicio']), m('En gramos', ['elige', 'En gramos'], TODO), m('El reactor', ['elige', 'Reactor'], TODO)],
     p: predecir(3, { de: 'cierre:recta' }),
   },
   'estequiometria-limitante': {

@@ -24,7 +24,7 @@ igual('93 secciones', secciones.length, 93);
 const faltas = C.revisarMomentos(MOMENTOS, SIN_MOMENTOS, secciones);
 ok('cada sección tiene sus momentos o un motivo', faltas.length === 0, faltas.join(' · '));
 igual('90 con momentos y 3 sin', [Object.keys(MOMENTOS).length, Object.keys(SIN_MOMENTOS).sort().join()], [90, 'desafios,inicio-mapa,inicio-tarjetas']);
-igual('352 momentos', Object.values(MOMENTOS).reduce((a, x) => a + x.m.length, 0), 352);
+igual('353 momentos', Object.values(MOMENTOS).reduce((a, x) => a + x.m.length, 0), 353);
 ok('las 90 tienen una pregunta', Object.values(MOMENTOS).every((x) => x.p));
 const tipos = Object.values(MOMENTOS).reduce((a, x) => ({ ...a, [x.p.tipo]: (a[x.p.tipo] || 0) + 1 }), {});
 igual('por tipo', [tipos.predecir, tipos.observar, tipos.explicar, tipos.repasar], [36, 6, 47, 1]);

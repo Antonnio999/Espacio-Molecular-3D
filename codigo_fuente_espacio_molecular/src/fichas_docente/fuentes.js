@@ -43,8 +43,11 @@ export const FUENTES = {
   pouyet15: { c: 'Pouyet y otros, 2015', r: 'Pouyet, E. y otros (2015). Degradation of cadmium yellow pigment in paintings of Henri Matisse. Applied Physics A, 121(3), 967-980.' },
   physworld15: { c: 'Physics World, 2015', r: 'Physics World (8 de julio de 2015). X-ray analysis sheds light on fading Modernist paintings (physicsworld.com).' },
   mindat: { c: 'Mineral Data Publishing, s. f.', r: 'Mineral Data Publishing (s. f.). Handbook of Mineralogy: cuprite (handbookofmineralogy.org).' },
+  shi: { c: 'Science History Institute, s. f.', r: 'Science History Institute (s. f.). Antoine-Laurent Lavoisier (sciencehistory.org).' },
+  nobel18: { c: 'Nobel Prize Outreach, s. f.', r: 'Nobel Prize Outreach (s. f.). Fritz Haber: Facts. The Nobel Prize in Chemistry 1918 (nobelprize.org).' },
+  redimin26: { c: 'Revista Digital Minera, 2026', r: 'Revista Digital Minera (25 de octubre de 2026). El fertilizante sintético que puso a las salitreras chilenas frente a un rival mundial (redimin.cl).' },
   gauchon07: { c: 'Gauchon y Méheut, 2007', r: 'Gauchon, L. y Méheut, M. (2007). Chemistry Education Research and Practice, 8(4), 362-375.' },
 };
 
 // las que respaldan la secuencia, los datos o los indicadores de una ficha, además de las de sus ideas erróneas
-export const ADEMAS = { 'conservacion-abierto': ['mineduc16b', 'ciaaw'], 'estequiometria-limitante': ['wood06', 'mineduc16b', 'ciaaw'], 'nomenclatura-fabrica': ['connelly05', 'hartshorn15', 'mineduc16b'], 'nomenclatura-pigmentos': ['atsdr', 'pouyet15', 'physworld15', 'mindat', 'hartshorn15', 'mineduc16b'] };
+export const ADEMAS = { 'reacciones': ['shi', 'mineduc16b'], 'estequiometria-proporciones': ['nobel18', 'redimin26', 'mineduc16b', 'ciaaw'], 'conservacion-abierto': ['mineduc16b', 'ciaaw'], 'estequiometria-limitante': ['wood06', 'mineduc16b', 'ciaaw'], 'nomenclatura-fabrica': ['connelly05', 'hartshorn15', 'mineduc16b'], 'nomenclatura-pigmentos': ['atsdr', 'pouyet15', 'physworld15', 'mindat', 'hartshorn15', 'mineduc16b'] };

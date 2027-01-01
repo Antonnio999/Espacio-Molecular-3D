@@ -3,7 +3,7 @@
 // recuerda el control (marca._de) para devolverlo cuando haya espacio. Nunca se guardan el ejemplo ni la acción principal.
 import { h, ventanita, cerrarVentanitas, ACOSTADO, VERTICAL, IC } from './ui.js';
 
-const FIJOS = '.capas, .carrusel, .ventanita, .baccion, .rp-pasos, .ec-fila, .bandeja', EJEMPLO = '.carrusel, .baccion, .ec-fila, .bandeja';
+const FIJOS = '.capas, .carrusel, .ventanita, .baccion, .rp-pasos, .ec-fila, .ec-pista, .bandeja', EJEMPLO = '.carrusel, .baccion, .ec-fila, .bandeja';
 const PIEZAS = '.interr, .btn, .seg, .chips, .contador, select, input[type="range"], .rp-b';
 const seVe = (e) => e.getClientRects().length > 0;
 
@@ -133,7 +133,7 @@ export function barraEnUnaFila(app) {
     const tomar = (sel) => piezas(d).filter((e) => e !== primera && e !== fijo && e.matches(sel)).reverse().map((e) => () => guardar(d, e));
     // en el celular la velocidad siempre va en «Capas»
     if (app.compacto()) tomar('.rp-vel').forEach((f) => f());
-    const cola = [...tomar('.rp-vel'), ...tomar('.interr'), () => d.classList.add('corta'), ...tomar('.btn:not(.primario)'), ...tomar('.contador, .chips, select, input, .term-barra, [data-dock]:not([data-junto])'), ...tomar('.seg'), ...tomar('.rp-b:not(.rp-vel)'), () => d.classList.add('solo-n'), ...(fijo ? [] : tomar('[data-junto]'))];
+    const cola = [...tomar('.rp-vel'), ...tomar('.interr'), () => d.classList.add('corta'), ...tomar('.btn:not(.primario)'), ...tomar('.contador, .chips, select, input, .term-barra, [data-dock]:not([data-junto])'), ...tomar('.seg'), ...tomar('.rp-b:not(.rp-vel)'), () => d.classList.add('solo-n'), ...(fijo ? [] : tomar('[data-junto]')), ...tomar('.ec-ver')];
     for (const f of cola) { if (cabe(d)) break; f(); }
   }
   // sin separadores al principio, al final ni dos seguidos

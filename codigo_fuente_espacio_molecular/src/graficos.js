@@ -15,6 +15,9 @@ export const GEO = {
   cil: new THREE.CylinderGeometry(1, 1, 1, MOVIL ? 14 : 24, 1),
   cono: new THREE.ConeGeometry(1, 1, MOVIL ? 20 : 32),
   toro: new THREE.TorusGeometry(1, 0.012, 8, 128),
+  // para escenas con decenas de moléculas chicas (Reacciones): pocas caras mientras se ven pequeñas; de cerca, las de siempre
+  esferaL: new THREE.SphereGeometry(1, MOVIL ? 10 : 16, MOVIL ? 7 : 10),
+  cilL: new THREE.CylinderGeometry(1, 1, 1, MOVIL ? 7 : 10, 1),
 };
 
 // Las mismas formas con más caras, para lo que se ve grande de cerca (se hacen la primera vez que hacen falta).
@@ -25,6 +28,8 @@ const FINAS = [
   [GEO.esferaB, MOVIL ? [[24, casquete(32, 22)], [90, casquete(64, 44)]] : [[28, casquete(40, 28)], [120, casquete(80, 56)]]],
   [GEO.cil, [[40, tubo(MOVIL ? 40 : 64)]]],
   [GEO.cono, [[60, punta(MOVIL ? 48 : 80)]]],
+  [GEO.esferaL, MOVIL ? [[28, casquete(22, 16)], [40, casquete(48, 34)], [170, casquete(80, 56)]] : [[24, casquete(34, 24)], [80, casquete(68, 48)], [300, casquete(128, 90)]]],
+  [GEO.cilL, [[8, tubo(MOVIL ? 14 : 24)], [40, tubo(MOVIL ? 40 : 64)]]],
 ].map(([base, pasos]) => ({ base, pasos: pasos.map(([desde, hacer]) => ({ desde, hacer, geo: null })) }));
 const familias = new Map(FINAS.map((f) => [f.base, f])); // forma (normal o fina) → su familia
 export const familiaDe = (geo) => familias.get(geo);

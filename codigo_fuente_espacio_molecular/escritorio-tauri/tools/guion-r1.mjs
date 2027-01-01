@@ -158,7 +158,7 @@ export async function correr(h) {
   await panel('oculto');
   await clic('#arribaCentro .segb', '2 · Ver la animación', { pausa: 800 });
   a = await cartel();
-  comprobar(a.visible && /no puede ocurrir/.test(a.texto), `Reacciones sin balancear muestra el motivo: “${(a.texto || '').slice(0, 70)}…”`);
+  comprobar(a.visible && /sin balancear/.test(a.texto), `Reacciones sin balancear muestra el motivo: “${(a.texto || '').slice(0, 70)}…”`);
   comprobar(!(await solapes()).length, `Reacciones: ${(await solapes()).join(' | ') || '0 solapes'}`);
   await captura('5-reacciones');
   await ir('circuitos-casa', 2500);

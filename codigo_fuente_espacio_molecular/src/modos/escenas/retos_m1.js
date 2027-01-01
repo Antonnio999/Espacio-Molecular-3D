@@ -3,11 +3,13 @@
 // Indicadores: Programa de Estudio Ciencias Naturales 1° medio, Mineduc 2016, Unidad 1 de Química, copiados de la fuente con su página.
 import { escenario, numero, cifras } from '../../retos_calc.js';
 import { estado } from './quemador_calc.js';
-import { cifra, txFormula } from './estequio_calc.js';
+import { cifra, txFormula, masaDeMol } from './estequio_calc.js';
 import { matrazCon, botella, QUIEBRE } from './globo_calc.js';
 import { mesa as mesaDe, proporcion, leerEscrita, bajar } from './mesa_calc.js';
 import { ionCation, ionAnion, revisarNombre } from './nomenclatura_calc.js';
 import { PIGMENTOS, pigmento, eoDe, textoEO, cuentaEO } from './pigmentos_calc.js';
+import { reaccionDe, solucion, balanceada, veces, atomosEn, ELEMENTO, tx } from './pistas_calc.js';
+import { FABRICA, fabricar, ecuacionDe } from './reactor_calc.js';
 
 const S = 'cotidianas-combustion', A1 = escenario(S, '1m-17');
 const IND = {
@@ -374,4 +376,126 @@ export const PIGMENTO = [P1, P2, P3];
 
 /** Por sección: los tres retos de cada escenario. Sus indicadores son los que esos retos miden */
 const de = (retos, declara) => ({ retos, indicadores: declara.map(([t, p]) => ({ t, p })) });
-export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG), [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP) };
+/* ---------- B3 · Balanceo vivo (OA 17, página 346, y OA 18, página 366) ---------- */
+const SR = 'reacciones', R17 = escenario(SR, '1m-17'), R18 = escenario(SR, '1m-18');
+const escrita = (r, c) => ['r', 'p'].map((l) => r[l].map(([k], i) => `${c[l][i] > 1 ? `${c[l][i]} ` : ''}${tx(k)}`).join(' + ')).join(' → ');
+const reac = (id) => { const r = reaccionDe(id), s = solucion(r); return { id, r, s, n: r.n.charAt(0).toLowerCase() + r.n.slice(1), bien: escrita(r, s), unos: escrita(r, { r: r.r.map(() => 1), p: r.p.map(() => 1) }), ver: { id } }; };
+// lo que está armado en la barra: ¿es esa reacción, está balanceada y con los números más chicos?
+const enLaBarra = (q, v) => { if (!q || q.id !== v.id) return 'otra-reaccion'; const n = v.r.r.length, c = { r: q.coef.slice(0, n), p: q.coef.slice(n) }; return !balanceada(v.r, c) ? (q.coef.every((x) => x === 1) ? 'sin-igualar' : 'a-medias') : veces(c) > 1 ? 'al-doble' : 'bien'; };
+const DE_LA_BARRA = [
+  ['otra-reaccion', 'Es otra reacción', (v) => `Aquí se pide la ${v.n}.`, 'Elija la reacción en la lista y abra «1 · Armar la ecuación».'],
+  ['sin-igualar', 'Falta contar átomos', 'Con un 1 en cada sustancia, algún elemento no queda igual a los dos lados.', 'Mire las barras: la parte roja es lo que falta.'],
+  ['a-medias', 'Queda uno sin igualar', 'Un elemento ya calza, pero otro no.', 'Después de cambiar un número, vuelva a contar los demás elementos.'],
+  ['al-doble', 'Se puede con menos', 'Está balanceada, pero con todos los números multiplicados.', 'Divida todos los números por el mismo valor.'],
+];
+const E1 = R17('ecuacion-1', 1, IND.ecuacion, 'i', 'he', 'Que balancear es igualar átomos sin cambiar las sustancias.', {
+  gente: 3, filas: [['agua', 'H₂ + O₂ → H₂O₂', '2 H₂ + O₂ → H₂O'], ['hcl', 'H₂ + Cl₂ → H₂Cl₂', 'H₂ + 2 Cl₂ → 2 HCl'], ['nacl', 'Na + Cl₂ → NaCl₂', 'Na + Cl₂ → 2 NaCl'], ['peroxido', 'H₂O₂ → H₂ + O₂', '2 H₂O₂ → H₂O + O₂'], ['metano', 'CH₄ + O₂ → CO₂ + H₄', 'CH₄ + 2 O₂ → CO₂ + H₂O'], ['amoniaco', 'N₂ + H₂ → N₂H₂', 'N₂ + 3 H₂ → NH₃']],
+  de: (id, otra, medias) => ({ ...reac(id), otra, medias, error: 'subindice' }),
+  enunciado: (v, modo) => `${v.quien}, escribe la ${v.n}. ${modo === 'elegir' ? '¿Cuál ecuación la representa bien?' : '¿Qué números hacen falta?'}`,
+  tarea: (v) => `Elija «${v.r.n}» y cambie los números con + y − hasta balancearla.`,
+  opciones: (v) => [v.bien, [v.unos, 'sin-igualar'], [v.otra, 'subindice'], [v.medias, 'a-medias']],
+  solucion: (v) => ({ id: v.id, coef: [...v.s.r, ...v.s.p] }), revisar: enLaBarra,
+  trampas: [...DE_LA_BARRA, ['subindice', 'Cambió la sustancia', 'Ahí cambió una fórmula. Con otro número abajo es otra sustancia, aunque la cuenta calce.', 'Toque una fórmula en la barra y mire en qué se transforma.', 'nomenclatura-casa']],
+  senal: 'Señal: el número de adelante dice cuántas moléculas hay; el de abajo, cuántos átomos tiene cada una.',
+  pistas: (v) => ['Cuente cada elemento a los dos lados de la flecha.', 'Cambie solo los números de adelante.', `Queda ${v.bien}.`],
+  porque: (v) => `En ${v.bien} hay los mismos átomos a los dos lados, y las sustancias siguen siendo las mismas.`,
+});
+const E2 = R18('ecuacion-2', 2, IB[0], 'h', 'sh', 'Que para igualar un elemento a veces hay que cambiar números a los dos lados.', {
+  gente: 9, filas: [['hierro', 'r', 1], ['hierro', 'r', 0], ['amoniaco', 'r', 1], ['propano', 'r', 1], ['propano', 'p', 1], ['metano', 'r', 1], ['fotosintesis', 'r', 0]],
+  de(id, lado, i) { const q = reac(id), k = q.r[lado][i][0]; return { ...q, k, f: tx(k), c: q.s[lado][i], otros: [...q.s.r, ...q.s.p], error: 'sin-balancear' }; },
+  enunciado: (v, modo) => `${v.quien}, balancea ${v.unos}. ${modo === 'hacer' ? '¿Qué números faltan?' : `¿Qué número entero va delante de ${v.f}?`}`,
+  tarea: (v) => `Elija «${v.r.n}» y balancéela con los números más chicos.`, unidad: '',
+  solucion: (v, modo) => (modo === 'escribir' ? String(v.c) : { id: v.id, coef: v.otros }),
+  revisar: (r, v, modo) => (modo === 'hacer' ? enLaBarra(r, v) : numero(r, v.c, [{ valor: 1, id: 'sin-igualar' }, ...v.otros.map((n) => ({ valor: n, id: 'otro-numero' })), { valor: 2 * v.c, id: 'al-doble' }].filter((x) => x.valor !== v.c))),
+  trampas: [...DE_LA_BARRA, ['otro-numero', 'Ese va en otra', (v) => `Ese número va delante de otra sustancia, no de ${v.f}.`, 'Escriba la ecuación completa y cuente de nuevo.'], ...cifras(2, 'Con ese número faltan átomos a ese lado.', 'Con ese número sobran átomos a ese lado.', 'Cuente cada elemento en «Conteo de átomos».')],
+  pistas: (v) => ['Empiece por el elemento que está en una sola sustancia a cada lado.', 'Deje para el final la sustancia hecha de un solo elemento, como el O₂.', `La ecuación queda ${v.bien}.`],
+  porque: (v) => `Con ${v.bien} cada elemento tiene los mismos átomos a los dos lados, y por eso la masa no cambia.`,
+});
+const E3 = R18('ecuacion-3', 3, IB[1], 'j', 'sx', 'Que la ecuación sirve para cualquier cantidad, y que medio O₂ se evita duplicando.', {
+  unidad: 'moléculas', gente: 15, filas: [['butano', 2], ['propano', 2], ['butano', 4], ['propano', 3], ['butano', 6], ['propano', 4], ['butano', 8]],
+  de(id, m) { const q = reac(id), a = atomosEn(q.r.r[0][0]), o = a.C + a.H / 4; return { ...q, m, f: tx(q.r.r[0][0]), C: a.C, H: a.H, o, c: o * m, error: 'sin-balancear' }; },
+  enunciado: (v) => `${v.quien}, calcula el aire de un calefón. Se queman por completo ${v.m} moléculas de ${v.n.split('del ')[1]} (${v.f}). ¿Cuántas moléculas de O₂ hacen falta?`,
+  explica: 'Explique cómo contó el oxígeno y cómo evitó escribir media molécula.',
+  pauta: (v) => [`con el oxígeno justo no queda ${v.f} ni O₂ sin usar.`, `salen ${v.C * v.m} de CO₂ y ${(v.H / 2) * v.m} de H₂O: ${2 * v.c} átomos de oxígeno, igual que en ${v.c} O₂.`, `cada ${v.f} necesita ${cifra(v.o, v.o % 1 ? 1 : 0)} O₂.${v.o % 1 ? ' Como no hay media molécula, se duplica: 2 con 13.' : ' Los átomos solo cambian de compañero.'}`],
+  solucion: (v) => String(v.c),
+  revisar: (r, v) => numero(r, v.c, [{ valor: v.s.r[1], id: 'la-receta' }, { valor: v.o, id: 'por-una' }, { valor: 2 * v.c, id: 'cuenta-atomos' }, { valor: v.C * v.m, id: 'sin-agua' }, { valor: v.m, id: 'uno-a-uno' }].filter((x) => x.valor !== v.c)),
+  trampas: [
+    ['la-receta', 'Es para otra cantidad', (v) => `Ese es el número de la ecuación, que es para ${v.s.r[0]} de ${v.f}.`, 'Multiplique la ecuación completa.', 'estequiometria-proporciones'],
+    ['por-una', 'Eso es para una sola', (v) => `Eso necesita una molécula de ${v.f}.`, 'Multiplique por las que se queman.', 'estequiometria-proporciones'],
+    ['cuenta-atomos', 'Contó átomos', 'Esos son los átomos de oxígeno. Cada O₂ lleva dos.', 'Divida por 2.'],
+    ['sin-agua', 'Falta el oxígeno del agua', 'Contó solo el oxígeno que se va en el CO₂.', 'Sume también un átomo por cada H₂O.'],
+    ['uno-a-uno', 'No es una con una', 'Cada molécula de gas necesita varias de O₂.', 'Mire el número que va delante del O₂.'],
+    ...cifras(10, 'Con esas faltaría oxígeno.', 'Con esas sobraría oxígeno.', 'Cuente el oxígeno del CO₂ y el del agua.'),
+  ],
+  pistas: (v) => [`Primero los carbonos: cada ${v.f} da ${v.C} CO₂. Después los hidrógenos: da ${v.H / 2} H₂O.`, `Por cada ${v.f} salen ${2 * v.o} átomos de oxígeno: son ${cifra(v.o, v.o % 1 ? 1 : 0)} moléculas de O₂.`, `Multiplique por ${v.m}.`],
+  porque: (v) => `Cada ${v.f} usa ${cifra(v.o, v.o % 1 ? 1 : 0)} O₂, y ${v.m} usan ${v.c}. La ecuación ${v.bien} dice lo mismo con números enteros.`,
+});
+export const ECUACIONES = [E1, E2, E3];
+
+/* ---------- D4 · Fábrica de agua y amoníaco (OA 20, página 396) ---------- */
+const SX = 'estequiometria-proporciones', D4 = escenario(SX, '1m-20'), fX = (id, i) => txFormula(FABRICA[id].f[i]), GASES = { N2: 'nitrógeno', H2: 'hidrógeno', O2: 'oxígeno' }, gasX = (id, i) => GASES[FABRICA[id].f[i]], QUE_X = { amoniaco: 'amoníaco', agua: 'agua' };
+const X1 = D4('reactor-1', 1, IG[2], 'c', 'eh', 'Que los coeficientes dicen cuánto poner de cada uno para que no sobre nada.', {
+  gente: 21, filas: [['amoniaco', 0, 2], ['amoniaco', 1, 3], ['agua', 1, 3], ['agua', 0, 4], ['amoniaco', 0, 5], ['agua', 1, 5], ['amoniaco', 1, 4]],
+  de(id, i, n) { const { c } = FABRICA[id], ver = { id, a: c[0] * n, b: c[1] * n }; return { id, i, n, hay: c[i] * n, c: c[1 - i] * n, uno: c[1 - i], f: fX(id, i), g: fX(id, 1 - i), ver, error: 'mitad-y-mitad' }; },
+  enunciado: (v) => `${v.quien}, fabrica ${QUE_X[v.id]} y ya puso ${v.hay} moléculas de ${v.f}. ¿Cuántas de ${v.g} faltan para que no sobre nada?`,
+  tarea: (v) => `Elija «${FABRICA[v.id].n}», deje ${v.hay} ${v.f} y ajuste el otro gas.`,
+  opciones: (v) => [[`${v.c} ${v.g}`, 'bien'], [`${v.hay} ${v.g}`, 'mitad-y-mitad'], [`${v.uno} ${v.g}`, 'la-receta']],
+  solucion: (v) => v.ver,
+  revisar(r, v) { if (!r || r.id !== v.id) return 'otra-fabrica'; const q = [r.a, r.b]; return q[v.i] !== v.hay ? 'otra-cantidad' : q[1 - v.i] === v.c ? 'bien' : q[1 - v.i] === v.hay ? 'mitad-y-mitad' : q[1 - v.i] < v.c ? 'falta' : 'pasa'; },
+  trampas: [
+    ['mitad-y-mitad', 'Mitad y mitad no es la receta', 'Puso lo mismo de cada uno, pero no reaccionan una con una.', 'Mire los números de la ecuación.'],
+    ['la-receta', 'Eso es para una sola vez', (v) => `La ecuación usa ${v.uno} ${v.g}, pero aquí la reacción ocurre ${v.n} veces.`, 'Multiplique toda la ecuación.'],
+    ['falta', 'Todavía falta', (v) => `Con eso sobra ${v.f}.`, 'Agregue del otro gas de a una receta.'],
+    ['pasa', 'Se pasó', (v) => `Con eso sobra ${v.g}.`, 'Quite de ese gas hasta que no sobre.'],
+    ['otra-fabrica', 'Es la otra fábrica', (v) => `Aquí se fabrica ${QUE_X[v.id]}.`, 'Cámbiela en «Fabricar».'],
+    ['otra-cantidad', 'Cambió lo que ya estaba', (v) => `Tienen que entrar ${v.hay} ${v.f}.`, 'Vuelva a esa cantidad y mueva solo el otro gas.'],
+  ],
+  pistas: (v) => ['El número delante de cada fórmula dice cuántas reaccionan cada vez.', `La ecuación es ${ecuacionDe(v.id)}.`, `Con ${v.hay} ${v.f}, la reacción ocurre ${v.n} veces.`],
+  porque: (v) => `La reacción ocurre ${v.n} veces y cada vez usa ${v.uno} ${v.g}: ${v.n} × ${v.uno} = ${v.c}.`,
+});
+const X2 = D4('reactor-2', 2, IG[0], 'h', 'es', 'Que sobra el gas que no encuentra con quién reaccionar.', {
+  gente: 28, filas: [['amoniaco', 5, 9], ['agua', 10, 3], ['amoniaco', 2, 9], ['agua', 6, 5], ['amoniaco', 6, 12], ['agua', 12, 2], ['amoniaco', 2, 15]],
+  de(id, a, b) { const e = fabricar(id, a, b), s = 1 - e.limita; return { id, a, b, e, s, c: e.sobra[s], f: fX(id, s), g: fX(id, e.limita), de: [a, b], ver: { id, a, b }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, carga el reactor con ${v.a} moléculas de ${fX(v.id, 0)} y ${v.b} de ${fX(v.id, 1)} para fabricar ${QUE_X[v.id]}. ${modo === 'elegir' ? '¿Qué sobra al final?' : '¿Cuántas moléculas quedan sin reaccionar?'}`,
+  opciones: (v) => [0, 1].map((i) => [`Sobra ${gasX(v.id, i)}`, i === v.s ? 'bien' : 'el-que-se-acaba']).concat([['No sobra nada', 'los-dos']]),
+  solucion: (v, modo) => (modo === 'elegir' ? 'bien' : String(v.c)),
+  revisar: (r, v) => numero(r, v.c, [{ valor: Math.abs(v.a - v.b), id: 'resta' }, { valor: v.e.final[2], id: 'producto' }, { valor: v.de[v.s], id: 'no-uso' }, { valor: 0, id: 'los-dos' }].filter((x) => x.valor !== v.c)),
+  trampas: [
+    ['el-que-se-acaba', 'Ese se acaba', (v) => `El ${v.g} alcanza para ${v.e.max} veces y el ${v.f}, para más.`, 'Vea para cuántas veces alcanza cada uno.'],
+    ['los-dos', 'Uno sobra', 'Las cantidades no siguen la proporción de la ecuación.', 'Divida cada cantidad por su coeficiente.'],
+    ['resta', 'No es una resta', 'Restó las dos cantidades, como si reaccionaran una con una.', 'Cuente primero cuántas veces ocurre la reacción.'],
+    ['producto', 'Eso se formó', (v) => `Contó las moléculas de ${fX(v.id, 2)} que salen.`, 'Busque las que quedaron con aro.'],
+    ['no-uso', 'Una parte sí reaccionó', (v) => `Había ${v.de[v.s]} ${v.f} al empezar, y varias se usaron.`, 'Descuente las que reaccionaron.'],
+    ...cifras(2, 'Sobran más que esas.', 'Sobran menos que esas.', 'Arme esas cantidades en el reactor y cuente las que tienen aro.'),
+  ],
+  pistas: (v) => [`La ecuación es ${ecuacionDe(v.id)}.`, `El ${v.g} se acaba después de ${v.e.max} veces.`, `En ${v.e.max} veces se usan ${v.de[v.s] - v.c} ${v.f} de las ${v.de[v.s]}.`],
+  porque: (v) => `El ${v.g} alcanza para ${v.e.max} veces. Se usan ${v.de[v.s] - v.c} ${v.f} y había ${v.de[v.s]}: sobran ${v.c}.`,
+});
+const gX = (n, f) => Math.round(masaDeMol(n, f)), MOLES = 'Divida cada masa por su masa molar y después por su coeficiente.';
+const X3 = D4('reactor-3', 3, IG[1], 'j', 'sex', 'Que para saber cuál limita se pasa de gramos a mol, y la masa total no cambia.', {
+  unidad: 'g', gente: 35, filas: [['amoniaco', 0.5, 3], ['agua', 3, 1], ['amoniaco', 2, 3], ['agua', 2, 2], ['amoniaco', 1, 6], ['agua', 1, 2], ['amoniaco', 1.5, 3]],
+  de(id, m, n) {
+    const { f, c } = FABRICA[id], x = [m / c[0], n / c[1]], L0 = x[0] < x[1] ? 0 : 1, van = x[L0], k = m % 1 || (id === 'agua' && m % 2) ? 2 : 1, gr = [gX(m, f[0]), gX(n, f[1])], sobran = [m, n][1 - L0] - van * c[1 - L0];
+    return { id, m, n, gr, x, L0, c: gX(van * c[2], f[2]), mol: van * c[2], otro: gX(x[1 - L0] * c[2], f[2]), limita: gasX(id, L0), sobra: gasX(id, 1 - L0), gs: gX(sobran, f[1 - L0]), P: QUE_X[id], ver: { id, a: m * k, b: n * k }, error: null };
+  },
+  enunciado: (v, modo) => `${v.quien}, mezcla ${v.gr[0]} g de ${gasX(v.id, 0)} con ${v.gr[1]} g de ${gasX(v.id, 1)}. ${modo === 'elegir' ? '¿Cuál se acaba primero?' : `¿Cuántos gramos de ${v.P} se forman como máximo?`}`,
+  opciones: (v) => [0, 1].map((i) => [`El ${gasX(v.id, i)}`, i === v.L0 ? 'bien' : 'por-gramos']).concat([['Se acaban los dos', 'los-dos']]),
+  explica: 'Explique cuál limita, cuánto sobra y cómo revisó que la masa no cambia.',
+  pauta: (v) => [`en la lupa se acaba el ${v.limita} y el ${v.sobra} queda con aro.`, `se forman ${v.c} g de ${v.P} y sobran ${v.gs} g de ${v.sobra}: ${v.c + v.gs} g, lo mismo que al empezar.`, `los mol, y no los gramos, dicen cuántas veces ocurre la reacción.`],
+  solucion: (v, modo) => (modo === 'elegir' ? 'bien' : String(v.c)),
+  revisar: (r, v) => numero(r, v.c, [{ valor: v.gr[0] + v.gr[1], id: 'suma' }, { valor: v.otro, id: 'del-que-sobra' }, { valor: v.mol, id: 'en-mol' }, { valor: v.gs, id: 'el-sobrante' }].filter((x) => x.valor !== v.c), 0.5),
+  trampas: [
+    ['por-gramos', 'Compare mol', 'Los gramos engañan: una molécula de H₂ pesa mucho menos que las otras.', MOLES, 'estequiometria-molar'],
+    ['los-dos', 'Uno sobra', 'Al pasar a mol, las cantidades no siguen la proporción de la ecuación.', MOLES],
+    ['suma', 'Falta lo que sobra', 'Sumó todo lo que entró, pero una parte no reaccionó.', 'Descuente los gramos del que sobra.'],
+    ['del-que-sobra', 'Usó el que sobra', 'Calculó con el gas que no llega a reaccionar entero.', 'Calcule con el que alcanza para menos veces.'],
+    ['en-mol', 'Eso son mol', (v) => `Encontró los mol de ${v.P}. Falta pasarlos a gramos.`, 'Multiplique por su masa molar.', 'estequiometria-molar'],
+    ['el-sobrante', 'Eso es lo que sobra', (v) => `Esos gramos son del ${v.sobra} que no reaccionó.`, 'Réstelos de la masa total.'],
+    ...cifras(17, 'Con esas masas se forma más.', 'Con esas masas se forma menos.', 'Parta por los mol del gas que se acaba primero.'),
+  ],
+  pistas: (v) => ['Primero pase los gramos a mol con las masas molares.', `Son ${cifra(v.m, v.m % 1 ? 1 : 0)} mol de ${fX(v.id, 0)} y ${v.n} mol de ${fX(v.id, 1)}, y la ecuación es ${ecuacionDe(v.id)}.`, `Se acaba el ${v.limita}. Se forman ${cifra(v.mol, v.mol % 1 ? 1 : 0)} mol de ${v.P}.`],
+  porque: (v) => `Limita el ${v.limita}: se forman ${v.c} g de ${v.P} y sobran ${v.gs} g de ${v.sobra}. Suman ${v.c + v.gs} g, igual que al empezar.`,
+});
+export const REACTOR = [X1, X2, X3];
+
+export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG), [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP), [SR]: de(ECUACIONES, [IND.ecuacion, IB[0], IB[1]]), [SX]: de(REACTOR, IG) };

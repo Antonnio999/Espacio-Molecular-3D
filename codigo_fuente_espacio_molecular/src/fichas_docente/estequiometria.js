@@ -24,6 +24,31 @@ export default {
     apoyo: 'Parta con docenas de huevos en una tabla (docenas, huevos, masa) y cambie después la palabra docena por mol.',
     desafio: 'Calculen cuántos átomos de hidrógeno hay en 18,02 g de agua (1,204 × 10²⁴).',
   },
+  'estequiometria-proporciones': {
+    oa: '1m-20', hab: 'j',
+    antes: [['Los números delante de una fórmula cuentan moléculas.', 'reacciones'], ['Un mol de cada sustancia tiene su propia masa.', 'estequiometria-molar']],
+    creen: [
+      { dice: 'Si entran 1 molécula de N₂ y 3 de H₂, salen 4 moléculas.', porque: 'Una reacción se imagina como una suma: lo que entra queda pegado.', muestra: 'En «Reactor» ponga 1 N₂ y 3 H₂. Entran 4 moléculas y salen 2, pero la masa total sigue en 34 g.', m: 5, q: 'Si hay menos moléculas, ¿se perdió materia?', r: 'No: son los mismos 2 N y 6 H, unidos de otra manera. Por eso la masa no cambia.', f: 'benzvi87' },
+      { dice: 'Si los dos reactivos son gases, se gastan los dos enteros.', porque: 'Los gases se mezclan por completo y no se ve nada en el fondo.', muestra: 'Ponga 6 N₂ y 6 H₂ y mueva «Avance» hasta el final: frena cuando se acaba el H₂ y quedan 4 N₂ con aro.', m: 5, q: 'Con 6 N₂ y 6 H₂, ¿qué queda en el reactor?', r: '4 NH₃ y 4 N₂: el H₂ alcanza para 2 veces y cada vez usa 1 N₂.', f: 'gauchon07' },
+    ],
+    preg: [
+      ['¿Cuántos H₂ hay que poner con 2 N₂ para que no sobre nada?', '6: cada N₂ reacciona con 3 H₂.'],
+      ['¿Por qué los gramos no siguen los números de la ecuación?', 'Porque cada molécula pesa distinto: 28 g de N₂ se combinan con 6 g de H₂, no con 84 g.'],
+      ['¿En qué se diferencia este reactor de uno de verdad?', 'En que aquí reacciona todo lo que puede. En la industria una parte no reacciona y se vuelve a usar.'],
+    ],
+    c5: [
+      ['Las plantas necesitan nitrógeno y el aire está lleno de N₂. ¿Cómo se fabrica un abono con aire?', 5],
+      ['En «Reactor», predigan qué sobra con 4 N₂ y 9 H₂. Muevan «Avance» hacia los dos lados y anoten cada barra.', 5],
+      ['Concepto clave: los coeficientes dan la proporción en moléculas y en mol. Lo que se conserva son los átomos y la masa.', 2],
+      ['Pasen la misma receta a gramos y comprueben que 28 g + 6 g dan 34 g.', 4],
+      ['Un reto por nivel: armen cantidades sin sobrante y expliquen cómo lo supieron.', 5, 'ticket'],
+    ],
+    t: [[4, 14, 9, 12, 6], [6, 22, 14, 38, 10]],
+    mas: 'Fritz Haber recibió el Nobel de Química de 1918 por sintetizar amoníaco. Con él se hacen abonos y también explosivos, y compitió con el salitre chileno. ¿Quién decide para qué se usa un descubrimiento?',
+    niveles: ['Dos gases entran a un reactor y se junta un líquido.', 'Un N₂ y tres H₂ se reagrupan en dos NH₃.', '28 g de N₂ + 6 g de H₂ → 34 g de NH₃'],
+    apoyo: 'Parta con el agua y cantidades chicas: 2 H₂ y 1 O₂. Después agregue un O₂ y pregunte qué le falta para reaccionar. Conviene haber visto antes los globos de Reactivo limitante.',
+    desafio: 'Con 14 g de N₂ y 6 g de H₂, calculen cuánto NH₃ se forma y qué sobra (17 g y 3 g de H₂).',
+  },
   'estequiometria-limitante': {
     oa: '1m-20', hab: 'j',
     antes: [['Los coeficientes dicen en qué proporción se combinan las partículas.', 'reacciones'], ['Con la masa molar se pasa de gramos a mol.', 'estequiometria-molar']],

@@ -10,6 +10,8 @@ import { ERRORES } from '../../src/modos/escenas/quemador.js';
 import { estado } from '../../src/modos/escenas/quemador_calc.js';
 import { ERRORES as ERR_B1 } from '../../src/modos/escenas/cons_balanza.js';
 import { ERRORES as ERR_D2 } from '../../src/modos/escenas/est_globo.js';
+import { ERRORES as ERR_B3 } from '../../src/modos/reacciones.js';
+import { ERRORES as ERR_D4 } from '../../src/modos/escenas/reactor.js';
 import { CIERRES, CLASICO, VINAGRE, BICARB, BOTELLAS, TRAMO, botella, matrazCon } from '../../src/modos/escenas/globo_calc.js';
 import { taller } from '../../src/modos/escenas/taller.js';
 import { crearSesion } from '../../src/sesion.js';
@@ -112,6 +114,8 @@ ok('se nota un error sin efecto o sin explicación', fallasDeErrores({ a: { ...E
   consecuencia(esc, 'mas-es-mas'); const g = p.gramos.map((x) => botella(x)); ok('D2 más no es más: el 5.º globo queda igual que el 4.º y sobra polvo', p.activa === 4 && g[4].diametro === g[3].diametro && g[4].sobra.g > g[3].sobra.g && g[4].estado === 'bicarbonato' && g[3].diametro > g[2].diametro, JSON.stringify(g.map((x) => x.diametro)));
   consecuencia(esc, 'se-acabaron'); ok('D2 no se acaban los dos: toca una partícula que sobró', tocada && botella(p.gramos[p.activa]).sobran.n > 0);
 }
+ok('B3 declara 2 errores completos', Object.keys(ERR_B3).length === 2 && !fallasDeErrores(ERR_B3).length, fallasDeErrores(ERR_B3).join()); // lo que dejan en la escena lo cuentan pistas.mjs y guion-m1-balance.mjs
+ok('D4 declara 2 errores completos', Object.keys(ERR_D4).length === 2 && !fallasDeErrores(ERR_D4).length, fallasDeErrores(ERR_D4).join()); // y sus efectos, reactor.mjs
 // la lupa de los dos, con todo lo que se puede poner en la mesa: nada encimado, todos los átomos y dentro del tope
 {
   const casos = new Map(), anota = (que, p) => casos.set(JSON.stringify(p), [que, p]);
@@ -127,12 +131,12 @@ ok('se nota un error sin efecto o sin explicación', fallasDeErrores({ a: { ...E
 }
 
 /* ---------- cada escenario trae sus cinco partes ---------- */
-const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante', 'mesa_cargas.js': 'nomenclatura-fabrica', 'nom_pigmentos.js': 'nomenclatura-pigmentos' }; // uno por ficha: se agrega aquí al construirlo
-const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js', 'mesa_cargas.js': 'mesa_calc.js', 'nom_pigmentos.js': 'pigmentos_calc.js' }; // B1 y D2 comparten la misma reacción
+const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante', 'mesa_cargas.js': 'nomenclatura-fabrica', 'nom_pigmentos.js': 'nomenclatura-pigmentos', 'campana.js': 'reacciones', 'reactor.js': 'estequiometria-proporciones' }; // uno por ficha: se agrega aquí al construirlo
+const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js', 'mesa_cargas.js': 'mesa_calc.js', 'nom_pigmentos.js': 'pigmentos_calc.js', 'campana.js': 'pistas_calc.js' }, MAS = { 'campana.js': '../reacciones.js' }; // B1 y D2 comparten la misma reacción; B3 va en dos archivos: el fenómeno y la ecuación
 {
   const PARTES = { fenomeno: /\bdiorama\(tl/, lupa: /\blupa\(tl/, medidores: /\btablero\(medidores/, errores: /\bconsecuencia\(esc/, retos: /\btableroRetos\(app/ }, faltan = (t) => Object.keys(PARTES).filter((k) => !PARTES[k].test(t));
   for (const [a, k] of Object.entries(ESCENARIOS)) {
-    const t = fs.readFileSync(new URL(`../../src/modos/escenas/${a}`, import.meta.url), 'utf8');
+    const t = [a, MAS[a]].filter(Boolean).map((x) => fs.readFileSync(new URL(`../../src/modos/escenas/${x}`, import.meta.url), 'utf8')).join('\n');
     ok(`${a}: fenómeno, lupa, medidores, errores y retos`, !faltan(t).length, faltan(t).join()); ok(`${a}: tiene retos en la ficha del docente`, !!RETOS_M1[k]); ok(`${a}: sus cuentas están aparte, sin gráficos`, !/three|document\./.test(fs.readFileSync(new URL(`../../src/modos/escenas/${CUENTAS[a] || a.replace('.js', '_calc.js')}`, import.meta.url), 'utf8')));
     ok(`${a}: si falta una, esta prueba lo dice`, faltan(t.replace(PARTES.lupa, 'nada(')).join() === 'lupa');
   }

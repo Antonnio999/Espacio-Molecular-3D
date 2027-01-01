@@ -67,18 +67,19 @@ export function escala(tl, { nombre, unidad = '', min = 0, max = 1, d = 0, limit
 }
 
 /** La perilla: un deslizador ancho con − y + y su valor. Va siempre a la vista, sobre la barra; en el celular de pie ocupa todo el ancho y,
- *  acostado, va de arriba abajo al costado derecho. alojar(app) la pone donde toca. No gira la cámara: está fuera del lienzo */
-export function perilla({ etiqueta, nombre = etiqueta, min, max, paso, valor, texto, menos = 'Menos', mas = 'Más', alCambiar }) {
+ *  acostado, va de arriba abajo al costado derecho. salto: cuánto mueven − y +, si no es un paso. alojar(app) la pone donde toca. No gira la cámara: está fuera del lienzo */
+export function perilla({ etiqueta, nombre = etiqueta, min, max, paso, salto = paso, valor, texto, menos = 'Menos', mas = 'Más', alCambiar }) {
   const r = h('input', { type: 'range', min: String(min), max: String(max), step: String(paso), value: String(valor), 'aria-label': nombre, 'aria-valuetext': texto(valor) }), n = h('span', { class: 'dk-v', 'aria-hidden': 'true' }, texto(valor));
-  const pintar = () => { const t = texto(+r.value); ponerTexto(n, t); r.setAttribute('aria-valuetext', t); bm.disabled = +r.value <= min; bp.disabled = +r.value >= max; };
+  const pintar = () => { const t = texto(+r.value); ponerTexto(n, t); r.setAttribute('aria-valuetext', t); bm.disabled = +r.value <= min; bp.disabled = +r.value >= +r.max; };
   const dar = (d) => { r.value = String(+r.value + d); for (const e of ['input', 'change']) r.dispatchEvent(new Event(e, { bubbles: true })); };
-  const bm = h('button', { class: 'btn kp-b', 'aria-label': menos, title: menos, onclick: () => dar(-paso) }, '−'), bp = h('button', { class: 'btn kp-b', 'aria-label': mas, title: mas, onclick: () => dar(paso) }, '+');
+  const bm = h('button', { class: 'btn kp-b', 'aria-label': menos, title: menos, onclick: () => dar(-salto) }, '−'), bp = h('button', { class: 'btn kp-b', 'aria-label': mas, title: mas, onclick: () => dar(salto) }, '+');
   r.addEventListener('input', () => { pintar(); alCambiar(+r.value); });
   const el = h('div', { class: 'kp', role: 'group', 'aria-label': nombre }, h('span', { class: 'dk-t' }, etiqueta), bm, r, bp, n);
   pintar();
   return {
     el, valor: () => +r.value,
     poner(v) { r.value = String(v); pintar(); },
+    /** otro máximo, cuando depende de las cantidades */ tope(m) { r.max = String(m); pintar(); },
     alojar(app) {
       const lado = app.compacto() && app.raiz.clientWidth > app.raiz.clientHeight;
       el.classList.toggle('kp-lado', lado); app.raiz.classList.add('con-perilla');

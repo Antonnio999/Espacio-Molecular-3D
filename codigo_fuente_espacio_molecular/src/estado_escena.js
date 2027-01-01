@@ -42,6 +42,9 @@ export function iniciarEstado(app, MODOS) {
     const mira = app.controls.target, d = app.camera.position.clone().sub(mira), e = new THREE.Spherical().setFromVector3(d);
     return { mira: mira.toArray(), giro: e.theta, alto: e.phi, lejos: e.radius, razon: e.radius / (casa || v.lejos), forma: v.w / v.h };
   }
+  // data-viaja (1.7.0): el botón de la vista con que ahora parte una sección que antes partía en otra. Va en todo enlace nuevo que diga algo más: así uno
+  // antiguo se reconoce porque no lo trae, y abre donde abría
+  const deViaje = (l) => l.find((c) => c.el.dataset.viaja !== undefined), lleno = (e) => (e.controles || []).length > 0 || Object.keys(e).some((k) => k !== 'controles');
   /** Lo que cambió desde que se entró a la sección */
   function leer() {
     const e = { controles: [] };
@@ -65,6 +68,7 @@ export function iniciarEstado(app, MODOS) {
     if (app.interrogar.activo) e.sinNombres = app.interrogar.estado().que;
     if (armado) e.armado = armado;
     const c = camara(armado ? lab.lejos() : 0); if (c) e.camara = c;
+    const v = deViaje(l); if (v && encendido(v.el) && lleno(e) && !e.controles.some(([, k]) => k === v.k)) e.controles.unshift(['b', v.k, true]);
     return e;
   }
 
@@ -77,6 +81,7 @@ export function iniciarEstado(app, MODOS) {
       await cuadro(); await cuadro();
       if (!sigue()) return;
       if (!base) fotoBase();
+      if (app.ganchos.alAbrirEnlace && lleno(e)) { const v = deViaje(controles()); app.ganchos.alAbrirEnlace(!!v && (e.controles || []).some(([, k]) => k === v.k)); await cuadro(); }
       if (e.ejemplo !== undefined && app.carrusel && app.carrusel.items) { const it = app.carrusel.items.find((x) => huella(String(x.id)) === e.ejemplo); if (it && String(it.id) !== String(app.carrusel.valor())) { app.carrusel.elegir(it.id); await cuadro(); await cuadro(); } }
       // dos vueltas: hay controles que recién aparecen, o que cambian, al encender otro
       for (let vuelta = 0; vuelta < 2; vuelta++) for (const [que, k, v] of e.controles || []) {

@@ -60,7 +60,7 @@ const JS_FRANJA = JS_MEDIR().replace(/const por=[\s\S]*$/, `let mejor=[0,0],ini=
 })()`);
 const foto = async (n) => { await c.captura(path.join(SALIDA, `${ETAPA}-${n}-${NOMBRE}.png`)); };
 // la sección abierta, con la cámara en su lugar y los textos ya afinados
-const lista = async (s, ms = 350) => { await ir(s, ms); await quieta(2500, 450); };
+const lista = async (s, ms = 350) => { await ir(s, ms); if (s === 'reacciones') { await apretar('#arribaCentro .segb:nth-of-type(2)'); await esperar(500); } /* desde la 1.7.0 abre en «Qué pasa», sin moléculas sueltas */ await quieta(2500, 450); };
 
 const PARTE = {
   async capturas() { for (const s of SECS) { await lista(s); await foto(s); } },

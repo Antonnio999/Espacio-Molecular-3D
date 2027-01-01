@@ -56,6 +56,8 @@ export default {
     al(C, 'Para balancear una ecuación, ¿qué se puede cambiar?', ['Los números delante de las fórmulas', 'Los números pequeños dentro de las fórmulas', 'Los símbolos'], 0, 'Cambiar un subíndice cambia la sustancia: H₂O₂ es agua oxigenada, no más agua.'),
     ab(A, 'Balanceen la combustión del metano: CH₄ + O₂ → CO₂ + H₂O.', 'CH₄ + 2 O₂ → CO₂ + 2 H₂O. A cada lado hay 1 carbono, 4 hidrógenos y 4 oxígenos.', 'Dejen el oxígeno para el final.'),
     vf(D, 'Al romper enlaces se libera energía.', false, 'Romper un enlace siempre necesita energía; se libera al formar los nuevos. Una combustión entrega calor porque lo que se libera es más de lo que se gastó.', '¿Hay que hacer fuerza para separar dos imanes pegados?'),
+    al(D, 'Alguien «balanceó» el agua así: H₂ + O₂ → H₂O₂. ¿Cuál es el error?', ['Cambió la sustancia: eso es agua oxigenada', 'Le falta un átomo de hidrógeno', 'Ninguno: todos los átomos calzan'], 0, 'Los átomos calzan, pero ya no se forma agua. Solo se cambian los números de adelante: 2 H₂ + O₂ → 2 H₂O.'),
+    ab(A, 'Revisen esta ecuación ajena: C₃H₈ + 3 O₂ → 3 CO₂ + 4 H₂O. ¿Qué oxígeno quedó sin contar?', 'El del agua. Son 6 átomos en el CO₂ y 4 en el agua: 10 en total, o sea 5 O₂.', 'Cuenten los oxígenos del lado derecho.'),
   ],
   'estequiometria-mol': [
     pr('¿Qué pesará más: un mol de plumas o un mol de hierro? Pista: es una pregunta con trampa.', 'Depende de la masa de cada pluma y de cada átomo. Un mol es la misma cantidad de cosas, y una pluma pesa muchísimo más que un átomo de hierro.', '¿Un mol dice cuánto pesa o cuántos hay?'),
@@ -74,6 +76,8 @@ export default {
     al(C, 'Los números delante de las fórmulas dicen la proporción en…', ['Moles', 'Gramos', 'Litros de cualquier sustancia'], 0, 'Para pasar a gramos hay que usar la masa molar de cada una.'),
     ab(A, 'Según CH₄ + 2 O₂ → CO₂ + 2 H₂O, ¿cuánta agua se forma al quemar 16 g de metano?', '36 g. 16 g son 1 mol de metano, que forma 2 mol de agua, y 2 × 18 g = 36 g.', 'Gramos → moles → moles → gramos.'),
     vf(D, 'Como 1 N₂ y 3 H₂ dan 2 NH₃, se pierden 2 moles y también masa.', false, 'Cambia el número de moléculas, no el de átomos: 2 N y 6 H a cada lado. Se parte con 28 + 6 g y se termina con 34 g.', 'Cuenten átomos, no moléculas.'),
+    al(D, 'Entran 2 H₂ y 1 O₂: son 3 moléculas. ¿Cuántas salen si se forma agua?', ['2, porque los átomos se reagrupan', '3, porque las moléculas no se pierden', '6, una por cada átomo'], 0, 'Salen 2 H₂O, con 4 H y 2 O: los mismos que entraron. Se conservan los átomos, no las moléculas.'),
+    ab(A, 'Al reactor entran 5 N₂ y 9 H₂. ¿Qué hay adentro cuando la reacción se detiene?', '6 NH₃ y 2 N₂. El H₂ alcanza para 3 veces y cada vez gasta 1 N₂.', '¿Para cuántas veces alcanza el H₂?'),
   ],
   'estequiometria-limitante': [
     pr('Hay 10 panes y 4 láminas de queso. Cada sándwich lleva 2 panes y 1 queso. ¿Cuántos salen?', 'Cuatro: se acaba el queso y sobran 2 panes. El queso es el limitante, aunque el pan también se gaste.'),

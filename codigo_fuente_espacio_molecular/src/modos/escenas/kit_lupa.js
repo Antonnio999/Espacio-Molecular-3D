@@ -3,6 +3,8 @@
 // Hasta 60 moléculas (30 en el celular). Lo que no cabe se dice en el contador: nunca se borra en silencio.
 // Lo que sale igual que entró viaja entero. La receta puede llevar marcas: { antes, despues } con [[clave, cuántas, 'sobra'], …] (aro y rótulo) y
 // velo: true, que apaga lo que ya reaccionó y deja adelante lo marcado.
+// Por turnos (1.7.0, reactor.js): receta.plan = { esc, fila, grupos, turnos } trae los lugares ya repartidos y cada molécula dice en qué turno reacciona
+// (turno: 0, 1, …; null si se queda igual). Así k recorre la reacción de a una receta por vez, hacia adelante y hacia atrás.
 import * as THREE from 'three';
 import { matElemento, matColor, texTexto, estiloSimbolo, temaActual } from '../../graficos.js';
 import { colorDe } from '../../quimica.js';
@@ -40,7 +42,7 @@ export function lugaresEn(n) {
 const MARCA = { claro: ['#A8480A', '#FFFFFF'], noche: ['#FFC247', '#1A1300'], pizarra: ['#FFD76A', '#1A1300'], papel: ['#8F3F06', '#FFFFFF'], contraste: ['#FFFF00', '#000000'], daltonismo: ['#A8480A', '#FFFFFF'] };
 const ANCHOS = new Map();
 /** Lo que ocupa una molécula a lo ancho, con el radio de sus átomos: [a la izquierda, a la derecha] de su centro */
-const anchoDe = (k) => {
+export const anchoDe = (k) => {
   if (!ANCHOS.has(k)) { const at = especie(k).at, c = at.reduce((s, a) => s + a[1], 0) / at.length; ANCHOS.set(k, [Math.max(...at.map((a) => c - a[1] + radioDe(a[0]))), Math.max(...at.map((a) => a[1] - c + radioDe(a[0])))]); }
   return ANCHOS.get(k);
 };
@@ -110,7 +112,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
   };
   const obj = () => { const o = new THREE.Object3D(); o.visible = false; return o; };
 
-  let A = null, B = null, destino = [], sep = [], esc = 0.2, k0 = -1, R = null, sobran = 0, total = 0, marcas = [], conVelo = false, zVelo = 0.5, fila = 1;
+  let A = null, B = null, turnos = 0, destino = [], sep = [], esc = 0.2, k0 = -1, R = null, sobran = 0, total = 0, marcas = [], conVelo = false, zVelo = 0.5, fila = 1;
   const cuerpos = [], M = { aro: null, rot: new Map(), velo: null };
   // aros y rótulos: una malla para todos los aros y una por palabra
   function armarMarcas() {
@@ -132,13 +134,14 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
     M.ob.forEach((o, i) => { o.visible = i < L.length; if (o.visible) { o.position.set(..._m(L[i], k), z); o.scale.set(Math.max(L[i].mol.w, fila * 0.42) + 0.03 * r, fila * 0.48, 1); } }); M.aro.seguir(M.ob);
     for (const [t, c] of M.rot) { const Q = L.filter((q) => q.t === t); c.poner((i) => { if (i >= Q.length) return null; const [x, y] = _m(Q[i], k); return [x, y - fila * 0.47, z + 0.02, Math.min(0.125 * r, 0.33 * fila)]; }); }
   }
-  function poner(k) {
-    if (!A || Math.abs(k - k0) < 1e-5) return;
-    k0 = k;
+  const suyo = (q, k) => (turnos && q.turno !== null ? Math.min(1, Math.max(0, k * turnos - q.turno)) : k); // por turnos, cada una va en su propio instante
+  function poner(k0_) {
+    if (!A || Math.abs(k0_ - k0) < 1e-5) return;
+    k0 = k0_;
     const u = {};
     A.at.forEach((a, i) => {
-      const o = cuerpos[i], b = B.at[destino[i]], q = a.fija ? a.fija.i : i, s = k <= 0.3 ? enTramo(k, 0, 0.3) : enTramo(k, 0.3, 0.95), de = k <= 0.3 ? a : sep[i], hasta = k <= 0.3 ? sep[i] : b;
-      o.position.set(de.x + (hasta.x - de.x) * s, de.y + (hasta.y - de.y) * s, de.z + (hasta.z - de.z) * s + (k > 0.3 ? Math.sin(Math.PI * s) * (0.12 + (q % 3) * 0.07) * r : 0) + (a.fija && a.fija.marca && conVelo ? zVelo * 2.2 * enTramo(k, 0.8, 1) : 0));
+      const k = suyo(a, k0), o = cuerpos[i], b = B.at[destino[i]], q = a.fija ? a.fija.i : i, s = k <= 0.3 ? enTramo(k, 0, 0.3) : enTramo(k, 0.3, 0.95), de = k <= 0.3 ? a : sep[i], hasta = k <= 0.3 ? sep[i] : b;
+      o.position.set(de.x + (hasta.x - de.x) * s, de.y + (hasta.y - de.y) * s, de.z + (hasta.z - de.z) * s + (k > 0.3 && !(turnos && a.fija) ? Math.sin(Math.PI * s) * (0.12 + (q % 3) * 0.07) * r : 0) + (a.fija && a.fija.marca && conVelo ? zVelo * 2.2 * enTramo(k, 0.8, 1) : 0));
       o.scale.setScalar(radioDe(a.s) * esc); o.visible = true; (u[a.s] = u[a.s] || []).push(o);
     });
     for (const [s, l] of lotes) {
@@ -146,7 +149,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       // la lupa entera mira a la cámara (mirar): la letra solo va adelantada, pegada a su átomo
       l.t.poner((i) => (i < L.length ? [L[i].position.x, L[i].position.y, L[i].position.z + L[i].scale.x * 1.02, L[i].scale.x * (s.length > 1 ? 0.62 : 0.78)] : null));
     }
-    const E = k < 0.16 ? A.en.map(([i, j, o]) => [cuerpos[i], cuerpos[j], o]) : k > 0.86 ? B.en.map(([i, j, o]) => [cuerpos[quien[i]], cuerpos[quien[j]], o]) : A.en.filter(([i]) => A.at[i].fija).map(([i, j, o]) => [cuerpos[i], cuerpos[j], o]);
+    const E = [...A.en.filter(([i]) => A.at[i].fija || suyo(A.at[i], k0) < 0.16).map(([i, j, o]) => [cuerpos[i], cuerpos[j], o]), ...B.en.filter(([i]) => !B.at[i].ya && suyo(B.at[i], k0) > 0.86).map(([i, j, o]) => [cuerpos[quien[i]], cuerpos[quien[j]], o])];
     let n = 0;
     for (const [a, b, orden] of E) for (let c = 0; c < orden; c++) {
       const o = palos.lista[n++]; _p.copy(a.position); _q.copy(b.position); _u.subVectors(_q, _p); const largo = _u.length();
@@ -155,7 +158,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
     }
     for (let i = n; i < palos.lista.length; i++) palos.lista[i].visible = false;
     if (palos.c) palos.c.seguir(palos.lista);
-    ponerMarcas(k);
+    ponerMarcas(turnos ? Math.min(1, Math.max(0, k0 * turnos - turnos + 1)) : k0);
   }
   let quien = [], movida = true;
   const L = {
@@ -171,15 +174,15 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       const clave = JSON.stringify(nueva); if (clave === R) return; R = clave;
       const a = queCabe(nueva.antes, tope), recorta = a.sobran > 0, b = recorta ? { lista: a.lista.map((x) => [...x]) } : { lista: nueva.despues };
       sobran = a.sobran; const nA = a.lista.reduce((s, [, n]) => s + n, 0), nB = b.lista.reduce((s, [, n]) => s + n, 0); total = Math.max(nA, nB);
-      const R0 = acomodar([a.lista, b.lista], r, nueva.suelta); esc = R0.esc; fila = R0.fila; [A, B] = R0.grupos;
+      const R0 = nueva.plan || acomodar([a.lista, b.lista], r, nueva.suelta); turnos = nueva.plan ? nueva.plan.turnos : 0; esc = R0.esc; fila = R0.fila; [A, B] = R0.grupos;
       // lo que está igual en los dos lados viaja entero, cada molécula a su lugar más cercano
       const puestas = new Set();
       B.mol.forEach((m) => { let v = -1, d = Infinity; A.mol.forEach((q, i) => { if (q.k !== m.k || puestas.has(i)) return; const e = (q.cx - m.cx) ** 2 + (q.cy - m.cy) ** 2; if (e < d) { d = e; v = i; } }); if (v < 0) return; puestas.add(v); m.va = A.mol[v]; const f = { i: v, marca: false }; m.fija = f; for (let j = 0; j < m.n; j++) { A.at[A.mol[v].base + j].fija = f; A.at[A.mol[v].base + j].a = m.base + j; B.at[m.base + j].ya = true; } });
       const Q = nueva.marcas || {}; conVelo = !!nueva.velo && !recorta; marcas = [];
       if (!recorta) for (const lado of ['antes', 'despues']) for (const [k, n, t] of Q[lado] || []) (lado === 'antes' ? A : B).mol.filter((m) => m.k === k).sort((x, y) => !!y.fija - !!x.fija).slice(0, n).forEach((m) => { if (m.fija) m.fija.marca = true; marcas.push({ lado, t, mol: m, va: m.va }); });
       zVelo = Math.max(...B.at.map((q) => q.z + radioDe(q.s) * esc)) * 1.06; armarMarcas();
-      const libres = B.at.map((q, i) => ({ s: q.s, i, x: q.x, y: q.y, ya: q.ya })).filter((q) => !q.ya);
-      destino = A.at.map((q) => { if (q.fija) return q.a; let m = -1, d = Infinity; libres.forEach((l, j) => { if (l.s !== q.s) return; const e = (l.x - q.x) ** 2 + (l.y - q.y) ** 2; if (e < d) { d = e; m = j; } }); return m < 0 ? 0 : libres.splice(m, 1)[0].i; });
+      const libres = B.at.map((q, i) => ({ s: q.s, i, x: q.x, y: q.y, ya: q.ya, turno: q.turno })).filter((q) => !q.ya);
+      destino = A.at.map((q) => { if (q.fija) return q.a; let m = -1, d = Infinity; libres.forEach((l, j) => { if (l.s !== q.s || l.turno !== q.turno) return; const e = (l.x - q.x) ** 2 + (l.y - q.y) ** 2; if (e < d) { d = e; m = j; } }); return m < 0 ? 0 : libres.splice(m, 1)[0].i; });
       quien = []; destino.forEach((d, i) => { quien[d] = i; });
       sep = A.at.map((q) => { if (q.fija) return q; const dx = q.x - q.cx, dy = q.y - q.cy, l = Math.hypot(dx, dy) || 1; return { x: q.x + (dx / l) * 0.45 * esc, y: q.y + ((l === 1 && !dx && !dy ? 1 : dy) / l) * 0.45 * esc, z: q.z }; });
       while (cuerpos.length < A.at.length) cuerpos.push(obj());
@@ -196,7 +199,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       if (!g.visible || !A) return null;
       const o = g.worldToLocal(_p.copy(ray.ray.origin)), d = _q.copy(ray.ray.origin).add(ray.ray.direction); g.worldToLocal(d); d.sub(o);
       const f = (zVelo - o.z) / d.z, x = o.x + d.x * f, y = o.y + d.y * f; if (!(f > 0) || Math.hypot(x, y) > r) return null;
-      const m = (k0 > 0.6 ? B : A).mol.find((q) => Math.abs(q.cx - x) < q.w + 0.05 * r && Math.abs(q.cy - y) < fila * 0.5); if (!m) return { k: null, marca: null };
+      const m = (turnos ? [...A.mol.filter((q) => q.turno === null || suyo(q, k0) < 0.6), ...B.mol.filter((q) => q.turno !== null && suyo(q, k0) >= 0.6)] : (k0 > 0.6 ? B : A).mol).find((q) => Math.abs(q.cx - x) < q.w + 0.05 * r && Math.abs(q.cy - y) < fila * 0.5); if (!m) return { k: null, marca: null };
       const c = marcas.find((q) => q.mol === m || q.va === m); return { k: m.k, marca: c ? c.t : null };
     },
   };

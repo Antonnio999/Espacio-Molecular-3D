@@ -81,6 +81,7 @@ export class Mundo {
     this.atomos = []; this.enlaces = []; this.comps = [];
     this.sig = 1;
     this.rep = opt.rep || 'kit';
+    this.formas = opt.ligero ? [GEO.esferaL, GEO.cilL] : [GEO.esfera, GEO.cil]; // ligero: muchas moléculas chicas a la vez
     this.ver = { simbolos: true, nombres: false, polaridad: false, electrones: false, auto: true, rotulos: false, fuerza: false, ...(opt.ver || {}) };
     // Enlace covalente e iónico, donde se cuentan los electrones: un rótulo por tipo de enlace, y los pares libres y los electrones
     // sin pareja repartidos alrededor de su átomo en el plano que se mira de frente (`frente`), para que se vean todos
@@ -110,7 +111,7 @@ export class Mundo {
       id: this.sig++, s, p: p.clone(), f: new THREE.Vector3(), qx: opt.qx || 0, enl: [], dom: null,
       fijo: !!opt.fijo, mesh: null, lab: null, dots: new THREE.Group(), q: 0, qp: 0,
     };
-    a.mesh = new THREE.Mesh(GEO.esfera, matElemento(s));
+    a.mesh = new THREE.Mesh(this.formas[0], matElemento(s));
     a.mesh.castShadow = true;
     a.mesh.userData.atomo = a;
     if (this.lotes) molde(a.mesh);
@@ -619,7 +620,7 @@ export class Mundo {
     for (let k = 0; k < n; k++) {
       for (const x of [e.a, e.b]) {
         const mat = this.rep === 'lewis' ? MAT.ionico : (x.s === 'H' ? MAT.enlaceH : matElemento(x.s));
-        const m = new THREE.Mesh(GEO.cil, mat);
+        const m = new THREE.Mesh(this.formas[1], mat);
         m.userData.enlace = e; m.userData.palito = true;
         if (this.lotes) molde(m);
         e.g.add(m);

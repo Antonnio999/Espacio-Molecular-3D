@@ -8,6 +8,7 @@ import { graficoVivo } from './grafico_vivo.js';
 import { cifra, masaDeMol, molDeMasa, molAMol, masaAMasa, txFormula, txEcuacion, leerFormula } from './estequio_calc.js';
 import { ECS, EJERCICIOS } from './estequio_datos.js';
 import { rotulo, escribir, estacion, flecha, deslizador, tablaMasas, campoRespuesta, COLOR_FUERTE } from './estequio_comun.js';
+import { reactor } from './reactor.js';
 
 // r: columnas en x de cada molécula de reactante, p: de cada molécula de producto · cuenta: x de cada letrero de abajo
 export const REACCIONES = [
@@ -202,6 +203,6 @@ export function escenaProporciones(app, grupo) {
       si: 'La proporción no cambia: por eso el gráfico es una recta que parte en 0.', no: 'Cambie el deslizador y compare las dos líneas del gráfico.' },
   ]);
   const st = { id: 'amoniaco' };
-  const esc = conPartes(app, grupo, [['mol', 'En mol', enMol(app, fin, st)], ['gramos', 'En gramos', enGramosParte(app, fin, st)]], { titulo: 'Proporciones' });
+  const esc = conPartes(app, grupo, [['mol', 'En mol', enMol(app, fin, st)], ['gramos', 'En gramos', enGramosParte(app, fin, st)], ['reactor', 'Reactor', reactor(app, fin, st)]], { titulo: 'Proporciones' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

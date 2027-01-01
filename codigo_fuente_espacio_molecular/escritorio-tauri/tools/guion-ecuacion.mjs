@@ -10,7 +10,7 @@ export async function correr(h) {
     if (pedidas.length ? !pedidas.includes(n) : A_PEDIDO.includes(n)) continue;
     h.log(`— ${n}`); h.donde(`ecuacion:${n}`); const antes = h.errores.length;
     await f({ ...h, m, bien: (v, t) => h.comprobar(v, `${m}: ${t}`),
-      entrar: async () => { await js(`__em3d.irModo('materia','estados')`); await h.esperar(300); await h.ir('reacciones', 1200); await h.panel('oculto'); await h.esperar(400); },
+      entrar: async () => { await js(`__em3d.irModo('materia','estados')`); await h.esperar(300); await h.ir('reacciones', 1200); await h.clic('#arribaCentro .segb', '1 · Armar', { pausa: 600 }); await h.panel('oculto'); await h.esperar(1100); /* los letreros terminan de aparecer */ },
       coef: () => js(`[...document.querySelectorAll('.ecuacion .coef')].map((b) => +b.textContent)`), dice: () => js(`document.querySelector('.estado-ec').textContent`),
       apretar: async (que, n, veces, cada = 45) => { const p = await js(`(()=>{ const b = document.querySelectorAll('.cb[aria-label="${que} coeficiente"]')[${n}]; b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
         for (let i = 0; i < veces; i++) { for (const type of ['mousePressed', 'mouseReleased']) await h.c.enviar('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', clickCount: 1 }); await h.esperar(cada); } },
@@ -23,14 +23,14 @@ const VIGILAR = `(()=>{ const ec = document.querySelector('.ecuacion'), r0 = ec.
   const nodos = [...ec.querySelectorAll('*')]; new MutationObserver((L) => { for (const m of L) if (m.type === 'childList' && [...m.removedNodes, ...m.addedNodes].some((x) => x.nodeType === 1)) V.cambios++; }).observe(document.getElementById('barra'), { childList: true, subtree: true });
   V.mismos = () => nodos.every((x) => x.isConnected);
   const mirar = () => { if (!V.sigue) return; V.n++; const e = document.querySelector('.ecuacion'), r = e && e.getBoundingClientRect(); if (e !== ec) V.otra++; if (!r || r.height < 20 || getComputedStyle(e).visibility === 'hidden' || +getComputedStyle(e).opacity < 1) V.chica++; else if (Math.abs(r.top - r0.top) > 1 || Math.abs(r.left - r0.left) > 1 || Math.abs(r.width - r0.width) > 1) V.corrida++;
-    const E = ${EST}; if (!E.etq.children.length || !E.fant.children.length) V.vacio++; E.etq.children.forEach((s) => { if (s.isSprite && s.userData.prio) V.apagado = Math.min(V.apagado, s.material.opacity); }); requestAnimationFrame(mirar); };
+    const E = ${EST}; if (!E.etq.children.length || !E.fant.children.length) V.vacio++; E.etq.children.forEach((s) => { if (s.isSprite && s.userData.prio && s.material.opacity < V.apagado) { V.apagado = s.material.opacity; V.cual = \`\${s.userData.dice.replace('\\n', ' ')}, cuadro \${V.n}, \${[...document.querySelectorAll('.ecuacion .coef')].map((b) => b.textContent).join(' ')}\`; } }); requestAnimationFrame(mirar); };
   requestAnimationFrame(mirar); })()`;
 const FIN = `(()=>{ const V = window.__vigia; V.sigue = false; return { ...V, mismos: V.mismos() }; })()`;
 // acostado y con 9 filas de moléculas, un rótulo que no cabe queda tenue: es lo que hace siempre el motor de letreros
 const revisar = (bien, v, que, acostado = false) => {
   bien(v.n > 5 && !v.otra && v.mismos, `${que}: es la misma barra, con los mismos controles (${v.n} cuadros mirados)`);
   bien(!v.chica && !v.corrida, `${que}: en ningún cuadro desaparece ni se corre${v.chica || v.corrida ? ` (${v.chica} sin barra, ${v.corrida} corrida)` : ''}`);
-  bien(v.apagado > (acostado ? 0.15 : 0.6) && !v.vacio, `${que}: los letreros de la escena no se apagan (mínimo ${v.apagado.toFixed(2)})`);
+  bien(v.apagado > (acostado ? 0.15 : 0.6) && !v.vacio, `${que}: los letreros de la escena no se apagan (mínimo ${v.apagado.toFixed(2)}${v.cual ? `: ${v.cual}` : ''})`);
 };
 // lo que hay en la escena, para comparar dos caminos que llegan a los mismos coeficientes
 const HUELLA = `(()=>{ const E = ${EST}, f = (v) => v.toFixed(2), m = __em3d.interaccion.mundo || null, at = []; const L = []; __em3d.scene.traverse((o) => { if (o.isMesh && o.userData.atomo) at.push(o.userData.atomo.s + [o.userData.atomo.p.x, o.userData.atomo.p.y].map(f).join()); });
@@ -64,11 +64,11 @@ PARTES.moleculas = async ({ js, entrar, apretar, coef, bien, esperar }) => {
 };
 PARTES.botones = async ({ js, entrar, coef, dice, bien, esperar, clic, apretar }) => {
   await entrar(); await js(VIGILAR); const boton = async (t) => { if (!await js(`[...document.querySelectorAll('.ec-acc .btn')].some((b) => b.textContent.includes('${t}') && b.getClientRects().length)`)) await clic('.capas-b', '', { pausa: 250 }); await clic('.ec-acc .btn, .capas-caja .btn', t, { pausa: 400 }); };
-  await boton('Solución'); bien((await coef()).join() === '2,1,2' && (await dice()) === 'Balanceada', 'Solución: 2, 1 y 2');
-  const v = await js(FIN); bien(!v.otra && v.mismos && !v.chica, 'Solución no rehace la barra');
-  await boton('Ver la animación'); await esperar(900); bien(await js(`${EST}.fase === 'ver' && !document.querySelector('.ecuacion')`), 'pasa a la animación'); await clic('#arribaCentro .segb', '1 · Armar', { pausa: 900 });
+  for (const t of ['Pista 1 de 3', 'Pista 2 de 3', 'Pista 3 de 3', 'Ver una solución']) await boton(t); bien((await coef()).join() === '2,1,2' && (await dice()) === 'Balanceada', 'tres pistas y «Ver una solución»: 2, 1 y 2');
+  const v = await js(FIN); bien(!v.otra && v.mismos && !v.chica, 'las pistas y la solución no rehacen la barra');
+  if (await js(`!!document.querySelector('.ec-acc .primario').getClientRects().length`)) await boton('Ver la animación'); else await clic('#arribaCentro .segb', '2 · Ver', { pausa: 400 }); /* acostado, arriba está el paso 2 */ await esperar(900); bien(await js(`${EST}.fase === 'ver' && !document.querySelector('.ecuacion')`), 'pasa a la animación'); await clic('#arribaCentro .segb', '1 · Armar', { pausa: 900 });
   bien((await coef()).join() === '2,1,2' && await js(`(()=>{ const E = ${EST}; return [...E.mol.r, ...E.mol.p].map((l) => l.length).join() === '2,1,2'; })()`), 'al volver sigue la ecuación armada'); await apretar('Subir', 0, 1); bien((await coef()).join() === '3,1,2' && (await dice()) === 'Sin balancear', 'y se puede seguir cambiando');
-  if (await js(`!document.querySelector('.ecuacion .sel').getClientRects().length`)) return; // acostado, la lista vive en «Capas»
+  if (await js(`!document.querySelector('.ecuacion .sel')?.getClientRects().length`)) return; // en el celular, la lista vive en una hoja
   await js(`(()=>{ const s = document.querySelector('.ecuacion .sel'); s.focus(); s.value = 'hcl'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await esperar(700); bien((await coef()).join() === '1,1,1' && await js(`document.activeElement === document.querySelector('.ecuacion .sel')`), 'al elegir otra reacción, el teclado sigue en la lista');
 };
 PARTES.capturas = async ({ entrar, apretar, captura, esperar, m, mouseFuera }) => {

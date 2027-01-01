@@ -39,6 +39,9 @@ const ESCENAS = [
   ['globos', 'estequiometria', 'limitante', 0, `=document.querySelector('.segb[data-v="globos"]').click(); __paso(3); __em3d.extra.vida.errar('mas-es-mas');`],
   // y la Tanda 3: la mesa de cargas y la caja de pigmentos
   ['mesa-sal', 'nomenclatura', 'fabrica', 0], ...[['mesa-caoh2', `cat: 'Ca2', an: 'OH', nC: 1, nA: 2`], ['mesa-al2so43', `cat: 'Al3', an: 'SO4', nC: 2, nA: 3`]].map(([n, x]) => [n, 'nomenclatura', 'fabrica', 0, `=__em3d.extra.vida.mesa.esc.montar({ ${x} }); __paso(240);`]),
+  // y la Tanda 4: la campana de «Reacciones» y el reactor
+  ['campana', 'reacciones', null, 0], ['campana-fin', 'reacciones', null, 0, `=__em3d.extra.vida.campana().rep.fijar(1e6); __paso(200);`], ['balanceo-butano', 'reacciones', null, 0, `=__em3d.modoActivo.elegirPorId(__em3d, 'butano'); __em3d.ganchos.resolver(); __paso(200);`],
+  ['reactor', 'estequiometria', 'proporciones', 0, 'Reactor'], ['reactor-lleno', 'estequiometria', 'proporciones', 0, `=[...document.querySelectorAll('.segb')].find((b) => b.textContent.trim() === 'Reactor').click(); __paso(60); __em3d.extra.vida.montar({ id: 'amoniaco', a: 6, b: 18 }); __paso(240);`],
   ['pigmentos', 'nomenclatura', 'pigmentos', 0], ['pigmentos-moler', 'nomenclatura', 'pigmentos', 0, 'Preparar pintura'], ['pigmentos-cien', 'nomenclatura', 'pigmentos', 0, `=__em3d.extra.vida.montar({ pig: 'cds', anios: 100, todos: true }); __paso(200);`],
   // dioramas y laboratorio (1.4.1)
   ['salar', 'entorno', 'litio', 0], ['planta', 'entorno', 'litio', 0, '2 · Planta'], ['bateria', 'entorno', 'litio', 0, '3 · Batería'],
