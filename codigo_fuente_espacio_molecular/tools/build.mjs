@@ -42,7 +42,15 @@ const letra = (familia, archivo, pesos) => pesos.map((w) => {
 const fuentes = ['/* Nunito y Atkinson Hyperlegible Next: SIL Open Font License 1.1, openfontlicense.org */',
   ...letra('Nunito', 'nunito', [600, 700, 800, 900]), ...letra('Atkinson Hyperlegible Next', 'atkinson-hyperlegible-next', [400, 700])].join('\n');
 
-const plantilla = fs.readFileSync(path.join(raiz, 'src/plantilla.html'), 'utf8');
+// El CSS de src/plantilla.html se queda legible: al compilar se le quitan los comentarios y los espacios que sobran (cerca de 50 KB).
+// Lo hace esbuild, que entiende las comillas, los espacios de calc() y los de los selectores. Va solo `minifyWhitespace`: el `minify`
+// completo además junta y reescribe reglas, y eso sí podría cambiar cómo se ve algo.
+const conCss = fs.readFileSync(path.join(raiz, 'src/plantilla.html'), 'utf8');
+const estilo = /(<style>\r?\n\/\*FUENTES\*\/)([\s\S]*?)(<\/style>)/.exec(conCss);
+if (!estilo) throw new Error('No se encontró el CSS de src/plantilla.html: tiene que partir con <style> y /*FUENTES*/');
+const css = await esbuild.transform(estilo[2], { loader: 'css', minifyWhitespace: true, legalComments: 'none' });
+if (css.warnings.length) throw new Error(`CSS de src/plantilla.html: ${css.warnings.map((w) => `${w.text} (${w.location?.lineText || ''})`).join(' · ')}`);
+const plantilla = conCss.replace(estilo[0], () => `${estilo[1]}\n${css.code.trim()}\n${estilo[3]}`);
 // versión: fecha y hora de esta compilación (la app de escritorio la compara para saber si hay una más nueva)
 const VERSION = new Date().toISOString().slice(0, 19).replace('T', ' ');
 const pagina = plantilla.replace('/*FUENTES*/', () => fuentes).replace('/*APP*/', () => js)
