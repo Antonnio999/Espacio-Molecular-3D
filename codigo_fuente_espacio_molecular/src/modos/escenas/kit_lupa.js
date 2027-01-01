@@ -127,7 +127,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
   const cuerpos = [], M = { aro: null, rot: new Map(), velo: null };
   // aros y rótulos: una malla para todos los aros y una por palabra
   function armarMarcas() {
-    if (conVelo && !M.velo) { M.velo = tl.malla(tl.guardar(new THREE.CircleGeometry(r * 0.985, LIVIANO ? 40 : 56)), tl.basico({ color: fondo, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), 0, 0, 0, g); M.velo.renderOrder = 4; M.velo.raycast = () => {}; }
+    if (conVelo && !M.velo) { M.velo = tl.malla(tl.guardar(new THREE.CircleGeometry(r * 0.985, LIVIANO ? 40 : 56)), tl.basico({ color: fondo, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), 0, 0, 0, g); M.velo.renderOrder = 4; M.velo.raycast = () => {}; aro.material.transparent = true; aro.renderOrder = 4.5; /* el marco se dibuja después del velo: si no, mirado de costado le desteñía un lado */ }
     if (!marcas.length) return;
     const [tono, letra] = MARCA[temaActual()] || MARCA.claro;
     if (!M.aro) { M.aro = copias(tl.guardar, new THREE.RingGeometry(0.91, 1, LIVIANO ? 28 : 40), tl.basico({ color: tono, toneMapped: false }), 40, g); M.aro.malla.renderOrder = 5; M.ob = Array.from({ length: 40 }, obj); }

@@ -172,9 +172,9 @@ export function firmar(lienzo) {
   for (let i = 0; i < px.length; i += 4) luz += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
   const oscuro = luz / (px.length / 4) < 128;
   cx.lineJoin = 'round'; cx.lineWidth = Math.max(2, t * 0.24);
-  cx.strokeStyle = oscuro ? 'rgba(12, 18, 28, 0.6)' : 'rgba(255, 255, 255, 0.7)';
+  cx.strokeStyle = oscuro ? '#0C121C99' : '#FFFFFFB3';
   cx.strokeText(AUTORIA, lienzo.width - t, lienzo.height - t * 0.8);
-  cx.fillStyle = oscuro ? 'rgba(255, 255, 255, 0.86)' : 'rgba(23, 32, 46, 0.78)';
+  cx.fillStyle = oscuro ? '#FFFFFF' : 'rgba(23, 32, 46, 0.78)';
   cx.fillText(AUTORIA, lienzo.width - t, lienzo.height - t * 0.8);
   return lienzo;
 }

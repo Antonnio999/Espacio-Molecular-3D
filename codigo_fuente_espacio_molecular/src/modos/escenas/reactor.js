@@ -185,7 +185,7 @@ export function reactor(app, fin, st) {
         const parte = e.van - e.hechas, sig = fabricar(id, a, b, e.hechas + 1).hay, va = enTramo(parte, 0.3, 1), hay = e.hay.map((n, i) => n + (sig[i] - n) * va); // entre una vez y la otra, las barras se deslizan
         L.poner(e.van / e.max); L.mirar(app.camera);
         const W = [a, b, e.final[2]].map((n, i) => medir(id, i, n, unidad)), tope = Math.max(...W), quien = e.fin && e.limita !== null ? 1 - e.limita : -1;
-        barras.forEach((m, i) => { const y = Math.max(0.01, (ALTO * medir(id, i, 1, unidad) * hay[i]) / tope); m.scale.y = y; lN[i].position.y = y + 0.5; tl.escribir(lN[i], `${medir(id, i, e.hay[i], unidad)}${unidad === 'gramos' ? ' g' : ''}${i !== quien || app.compacto() ? '' /* en el celular lo dicen el aro, la lupa y el título */ : e.sobra[i] === 1 ? ' sobra' : ' sobran'}`); });
+        barras.forEach((m, i) => { const y = Math.max(0.01, (ALTO * medir(id, i, 1, unidad) * hay[i]) / tope); m.scale.y = y; lN[i].position.y = y + 0.5; tl.escribir(lN[i], `${medir(id, i, e.hay[i], unidad)}${unidad === 'gramos' ? ' g' : ''}`); }); // solo el número, que cabe en la barra: que sobra lo dicen el aro, la lupa y la frase
         anillo.visible = quien >= 0; if (quien >= 0) anillo.position.x = BARRAS[quien];
         charco.scale.y = Math.max(0.01, (1.5 * hay[2]) / (2 * VECES_MAX)); charco.visible = hay[2] > 0.05;
         gas.vivir(s.andando ? dt : 0, (hay[0] + hay[1]) / (VECES_MAX * (c[0] + c[1])));
