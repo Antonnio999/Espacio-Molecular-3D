@@ -106,7 +106,7 @@ export function iniciarDesafio(app, d) {
   app.extra.labDesafio = d.modo === 'libre';
   if (d.modo === 'libre') app.extra.labDesafioNuevo = true;
   app.irModo(d.modo, d.sub);
-  if (d.prep) setTimeout(() => d.prep(app), 60);
+  if (d.prep) setTimeout(() => { if (activo === d && app.modoId === d.modo) d.prep(app); }, 60); // si alcanzó a irse a otra parte, no hay nada que preparar
   d.base = null;
   const b = banner();
   const msg = h('p', { class: 'des-msg' });

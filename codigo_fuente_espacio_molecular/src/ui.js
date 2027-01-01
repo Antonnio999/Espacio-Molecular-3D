@@ -942,6 +942,7 @@ export function crearAnuncios(app) {
       return r.width ? { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height } : null;
     },
     quitarAviso() { avisos.vaciar(); pintar(); }, // cuando lo que decía ya no es lo que se ve
+    despejar() { avisos.despejar(); pintar(); }, // en el celular, al abrir una hoja: si el aviso se borra después, la hoja baja justo cuando se está leyendo o tocando
     quitarGuia() { cola.guia = null; pintar(); }, // al volver al principio de una animación contada por pasos
     ocultar(html) { if (cola.guia && cola.guia.html === html) cerrar(cola.guia); },
     quitar() { avisos.vaciar(); cola.guia = null; ultimo = null; habilitada = false; anuncios.quitarPregunta(); pintar(); },

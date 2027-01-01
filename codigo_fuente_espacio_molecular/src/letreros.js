@@ -61,7 +61,12 @@ function crearGuias(scene) {
   const lineas = armar(THREE.LineSegments, new THREE.LineBasicMaterial(comun), 2);
   const puntos = armar(THREE.Points, new THREE.PointsMaterial({ ...comun, size: 9, sizeAttenuation: false }), 1);
   lineas.renderOrder = 13; puntos.renderOrder = 14; // después de los modelos y antes de los letreros
-  let n = 0, tema = null;
+  let n = 0, tema = null, cambio = false;
+  // solo lo que cambió: una línea reescrita igual en cada cuadro no dejaba descansar a la escena (reposo.js) y gastaba batería
+  const fijar = (at, i, x, y, z, w) => {
+    const A = at.array, k = i * at.itemSize, v = [x, y, z, w];
+    for (let j = 0; j < at.itemSize; j++) { const f = Math.fround(v[j]); if (A[k + j] !== f) { A[k + j] = f; cambio = true; } }
+  };
   // la punta se dibuja con la letra y el halo de la paleta
   function pintar() {
     tema = tema3D();
@@ -78,16 +83,17 @@ function crearGuias(scene) {
     poner(a, b, op) {
       if (n >= MAX) return;
       const { position: pl, color: cl } = lineas.geometry.attributes, { position: pp, color: cp } = puntos.geometry.attributes;
-      pl.setXYZ(n * 2, a.x, a.y, a.z); pl.setXYZ(n * 2 + 1, b.x, b.y, b.z);
-      cl.setXYZW(n * 2, 1, 1, 1, op * 0.7); cl.setXYZW(n * 2 + 1, 1, 1, 1, op * 0.7);
-      pp.setXYZ(n, a.x, a.y, a.z); cp.setXYZW(n, 1, 1, 1, op);
+      fijar(pl, n * 2, a.x, a.y, a.z); fijar(pl, n * 2 + 1, b.x, b.y, b.z);
+      fijar(cl, n * 2, 1, 1, 1, op * 0.7); fijar(cl, n * 2 + 1, 1, 1, 1, op * 0.7);
+      fijar(pp, n, a.x, a.y, a.z); fijar(cp, n, 1, 1, 1, op);
       n++;
     },
     terminar() {
       for (const [o, k] of [[lineas, 2], [puntos, 1]]) {
         o.visible = n > 0; o.geometry.setDrawRange(0, n * k);
-        if (n) { o.geometry.attributes.position.needsUpdate = true; o.geometry.attributes.color.needsUpdate = true; }
+        if (cambio) { o.geometry.attributes.position.needsUpdate = true; o.geometry.attributes.color.needsUpdate = true; }
       }
+      cambio = false;
     },
     get cuantas() { return n; },
   };

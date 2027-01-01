@@ -245,7 +245,7 @@ export const libre = {
     app.interaccion.activar(mundo, { alSeleccionar: alSel });
     app.interaccion.cede = () => !!coloc; // con un átomo por colocar, el dedo sobre otro no lo toma
     const irA = app.extra.irA;
-    if (irA) { app.extra.irA = null; setTimeout(() => irA(mundo, alSel), 30); }
+    if (irA) { app.extra.irA = null; setTimeout(() => { if (mundo) irA(mundo, alSel); }, 30); } // si alcanzó a salir del laboratorio, no hay dónde ponerla
 
     const redes = [
       ['Cloruro de sodio', () => { mundo.guardar(); const i0 = mundo.atomos.length; redIonica(mundo, lugarLibre(app, mundo, 4, 4), 'Na', 'Cl', 1, 3); mundo.setRep('compacto'); app.extra.rep = 'compacto'; mostrarAgregados(app, mundo, i0); aviso('Red iónica de NaCl: cada ion queda rodeado por 6 iones de carga opuesta.', 'ok'); }, 'Red iónica'],

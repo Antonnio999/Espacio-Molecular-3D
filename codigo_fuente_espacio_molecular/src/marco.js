@@ -82,6 +82,7 @@ export function iniciarMarco(app) {
   bPanel.addEventListener('click', () => { app.panelEn(tamano() === 'completo' ? 'resumen' : 'completo'); recordar(); });
   bLeer.addEventListener('click', () => {
     const t = tamano();
+    if (compacto() && t === 'cerrado') app.anuncio.despejar();
     app.panelEn(compacto() ? (t === 'cerrado' ? 'completo' : 'cerrado') : t === 'resumen' ? 'completo' : 'resumen');
     recordar();
     if (tamano() !== 'cerrado') (compacto() ? $('btnOcultar') : bPanel).focus({ preventScroll: true });
@@ -134,7 +135,7 @@ export function iniciarMarco(app) {
     correrVista();
     if (foco) { const b = si ? hoja.el.querySelector('.hoja-x') : bHoja; if (b) b.focus({ preventScroll: true }); }
   };
-  bHoja.addEventListener('click', () => app.abrirHoja(!abierta(), { foco: true }));
+  bHoja.addEventListener('click', () => { if (compacto() && !abierta()) app.anuncio.despejar(); app.abrirHoja(!abierta(), { foco: true }); });
 
   /* ---------- volver a la escena con un solo toque (1.7.0) ---------- */
   // cierra la hoja que esté encima de la escena; dice si había alguna

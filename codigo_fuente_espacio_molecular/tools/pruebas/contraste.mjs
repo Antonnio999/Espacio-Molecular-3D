@@ -90,6 +90,14 @@ for (const [nombre, p] of PALETAS) {
   console.log(`${nombre.padEnd(11)} ${linea.join('  ')}`);
 }
 
+// ---------- las partes de un nombre («óxido de cromo(VI)»): cada una con su color, sobre cualquier superficie ----------
+{
+  const partes = [...css.matchAll(/^\.nm-([a-z]+) \{[^}]*?\bcolor: var\((--[\w-]+)\)/gm)], textos = PARES.filter((x) => x[3] >= 4.5 && x[2].length >= SUP.length).map((x) => x[1]);
+  casos++; if (partes.length < 3) { malos++; console.log(`MAL  nombres: solo ${partes.length} partes con color`); }
+  const peor = PALETAS.map(([n, p]) => { const minimo = n === 'contraste' ? 7 : 4.5; let k = 99; for (const [, parte, v] of partes) for (const f of SUP) { casos++; const r = contraste(color(p[v]), color(p[f])); k = Math.min(k, r); if (r < minimo || !textos.includes(v)) { malos++; console.log(`MAL  ${n}: «${parte}» de un nombre (${v}) sobre ${f} = ${r.toFixed(2)} : 1, mínimo ${minimo}`); } } return `${n} ${k.toFixed(1)}`; });
+  console.log(`\nPartes de un nombre (${partes.map((x) => x[1]).join(', ')}): ${peor.join(' · ')}`);
+}
+
 // ---------- gráfico en vivo ----------
 // las reglas .gv-* salen de la paleta (nada escrito a mano) y cada curva se lee sobre el fondo del gráfico en todos los temas
 {

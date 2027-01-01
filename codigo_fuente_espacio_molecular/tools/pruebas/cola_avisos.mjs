@@ -57,4 +57,14 @@ c = crearCola(); c.callar(true);
 ok(!c.poner(av('Todo volvió al comienzo')) && c.poner(av('Hay una fuga', 'alerta')), 'mientras un momento usa los controles, solo salen los de seguridad');
 c.callar(false); c.cerrar(); ok(c.poner(av('Todo volvió al comienzo')), 'después, todos');
 c = crearCola(); ok(c.poner(ex('A')) && !c.soltar(), 'sin nada guardado, soltar no cambia lo que se ve');
+// En el celular, al abrir una hoja se despiden los pasajeros: si se borran después, la hoja baja justo cuando se está leyendo
+c = crearCola(); c.poner(av('A')); c.poner(av('B')); c.despejar();
+ok(ve(c) === null && !c.enEspera().length, 'al abrir una hoja se van los avisos pasajeros, también los que esperan');
+c.poner(av('Hay una fuga', 'alerta')); c.poner(av('B')); c.despejar();
+ok(ve(c) === 'Hay una fuga' && !c.enEspera().length, 'el de alerta se queda');
+c = crearCola(); c.poner(av('A')); c.poner(av('Hay una fuga', 'alerta')); c.despejar();
+ok(ve(c) === 'Hay una fuga', 'y si esperaba, pasa adelante');
+c = crearCola(); c.retener(true); c.poner(ex('1')); c.despejar();
+ok(c.soltar() && ve(c) === '1', 'lo guardado para «Mostrar respuesta» no se pierde');
+c = crearCola(); c.despejar(); ok(ve(c) === null, 'sin avisos, no pasa nada');
 console.log(`Todo bien (${n} comprobaciones de la cola de avisos)`);

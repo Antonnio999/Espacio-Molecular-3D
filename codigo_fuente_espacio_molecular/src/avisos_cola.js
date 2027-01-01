@@ -40,6 +40,8 @@ export function crearCola({ minimo = MINIMO, tope = TOPE } = {}) {
     },
     cerrar: siguiente, // la × cierra el que se ve
     vaciar() { actual = null; espera = []; guardados = []; },
+    /** la persona abrió otra cosa: los pasajeros se van al tiro. Se quedan los de alerta y los guardados para «Mostrar respuesta» */
+    despejar() { espera = espera.filter((x) => x.nivel === 'alerta'); if (actual && actual.nivel !== 'alerta') siguiente(); },
     /** Modo docente: desde ahora los avisos que explican se guardan; con false se vuelve a lo normal y lo guardado se olvida */
     retener(si) { reteniendo = !!si; guardados = []; },
     callar(si) { callado = !!si; },

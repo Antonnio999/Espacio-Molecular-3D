@@ -11,7 +11,7 @@ export function iniciarHojaAtomos(app, pie) {
   const cierra = h('button', { class: 'hoja-x', title: 'Cerrar', 'aria-label': 'Cerrar «Átomos»', html: IC.x, onclick: () => A.abrir(false, true) });
   const el = h('aside', { id: 'hojaAtomos', hidden: true, 'aria-label': 'Átomos y herramientas' }, h('div', { class: 'ha-cab' }, titulo, cierra), cuerpo);
   const senal = h('span', { class: 'pie-senal', 'aria-hidden': 'true', hidden: true });
-  const btn = h('button', { class: 'rb', id: 'btnAtomos', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'hojaAtomos', onclick: () => A.abrir(el.hidden, true) }, h('span', { html: ATOMOS, class: 'pie-ico' }), h('span', { class: 'rb-t' }, 'Átomos'), senal);
+  const btn = h('button', { class: 'rb', id: 'btnAtomos', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'hojaAtomos', onclick: () => { if (el.hidden) app.anuncio.despejar(); A.abrir(el.hidden, true); } }, h('span', { html: ATOMOS, class: 'pie-ico' }), h('span', { class: 'rb-t' }, 'Átomos'), senal);
   const [bIco, bTxt] = btn.children;
   const info = h('button', { class: 'rb', id: 'btnInfo', hidden: true, onclick: () => cfg && cfg.info && cfg.info.alTocar() }, h('span', { html: IC.info, class: 'pie-ico' }), h('span', { class: 'rb-t' }, 'Info'));
   document.getElementById('inferior').before(el);
