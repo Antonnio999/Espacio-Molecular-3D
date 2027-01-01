@@ -1,13 +1,20 @@
 // OA 17 · Panel de evidencias: seis situaciones de la casa y del colegio. Se mira lo que pasa, se marcan las pistas
-// (gas, color, sólido nuevo, calor o luz, olor) y se decide si hubo una reacción química o un cambio físico.
+// (gas, color, sólido nuevo, calor o luz, olor) y se decide si hubo una reacción química o un cambio físico. Desde la 1.7.0 se mide la masa, la
+// temperatura y el gas, la lupa muestra las partículas y queda un registro a favor y en contra: los números salen de evidencias_calc.js.
 import * as THREE from 'three';
 import { h, seccion, reproductor, carrusel, ponerTexto, IC } from '../../ui.js';
-import { texto, liberarGrupo, crearClickeables, miniAtomos } from '../comun.js';
+import { texto, lista, liberarGrupo, crearClickeables, miniAtomos } from '../comun.js';
 import { taller, cierre, v3 } from './taller.js';
-import { montar, enTramo, vaso, fuego, nube, azar } from './reac_comun.js';
-import { mesa, torno, juntar, cajita, manga, cristales, geoClavo, burbujas as burbujasDe, velo, humo, termometro, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
+import { enTramo, vaso, fuego, nube, azar } from './reac_comun.js';
+import { mesa, balanzaDigital, torno, juntar, cajita, manga, cristales, geoClavo, burbujas as burbujasDe, velo, humo, termometro, enLiquido, ORDEN_DENTRO } from '../../piezas.js';
 import { sonido } from '../../sonido.js';
 import { crearRitmo, crearCruce } from '../../sonido_app.js';
+import { cifra } from './estequio_calc.js';
+import { DATOS, LUGARES_AGUA, estadoDe } from './evidencias_calc.js';
+import { lectura } from './kit_medidor.js';
+import { enSuLugar } from './kit_lupa.js';
+import { montaje, enLista } from './kit_montaje.js';
+import { EVIDENCIAS } from './retos_m1.js';
 
 export const PISTAS = [['gas', 'Gas'], ['color', 'Cambio de color'], ['solido', 'Sólido nuevo'], ['calor', 'Calor o luz'], ['olor', 'Olor nuevo']];
 const PASOS = [{ t: 'Antes', dur: 2.5 }, { t: 'Algo ocurre', dur: 3.5 }, { t: 'Resultado', dur: 2.5 }];
@@ -101,9 +108,9 @@ const MONTAJES = {
     // la pajita es un tubo: se ve la boca por donde se sopla
     tl.malla(tl.guardar(new THREE.LatheGeometry([[0.075, -1.92], [0.11, -1.92], [0.11, 1.92], [0.075, 1.92], [0.075, -1.92]].map(([x, y]) => new THREE.Vector2(x, y)), 16)), tl.mat({ color: '#D9824A', roughness: 0.6 }), 1.45, PISO + 2.7, 0).rotation.z = -0.64;
     const aliento = burbujasDe(tl, { n: 34, radio: 0.28, r: 0.09, puntos: 6, x: 0.35 });
-    const solido = nube(tl, 150, tl.mat({ color: '#FFFFFF', roughness: 0.9 }));
+    const solido = cristales(tl, { tipo: 'grano', n: 150, material: tl.mat({ color: '#FFFFFF', roughness: 0.9, flatShading: true }), enAgua: true });
     tl.cartel('Agua de cal', 0.42, -3, PISO + 1.1, 0.6);
-    tl.cartel('Pajita: aliento con CO₂', 0.42, 4.7, 1.55, 0);
+    tl.cartel('Pajita: aliento con CO₂', 0.42, 4.7, 1.05, 0);
     const claro = new THREE.Color('#C3E0F3'), blanco = new THREE.Color('#FFFFFF'), tono = new THREE.Color();
     return (k, t) => {
       const q = enTramo(k, 0.3, 0.8);
@@ -179,57 +186,84 @@ const MONTAJES = {
   },
 };
 
+// Regla 4: el error se ve en el caso y en la lupa
+export const ERRORES = {
+  'toda-burbuja': { nombre: 'No toda burbuja es reacción', efecto: (e) => e.montar({ caso: 'hervir' }), seVe: 'Sigue siendo agua.', explica: 'Las burbujas son agua en estado gaseoso.', corrige: 'Compare con el vinagre: ahí el gas es CO₂, que antes no estaba.' },
+  'papel-perdido': { nombre: 'El papel no desapareció', efecto: (e) => e.montar({ caso: 'papel' }), seVe: 'Queda ceniza.', explica: 'Con el oxígeno formó CO₂ y vapor de agua, que se fueron al aire.', corrige: 'Mire el medidor de gas.' },
+};
+// cuándo cambian las partículas de cada caso, con k de 0 a 1. Las del agua tienen su propio orden: fijas, juntas o lejos
+const CAMBIA = { hervir: [0.6, 1], hielo: [0.1, 0.92] }, signo = (x, d) => (Math.abs(x) < 0.05 ? 'sin cambio' : `${x > 0 ? '▲ +' : '▼ −'}${cifra(Math.abs(x), d)}`);
+const enAgua = (id) => { const [a, b] = LUGARES_AGUA[id]; return enSuLugar([[['h2o', a]], [['h2o', b]]], 2.7, 0.5); };
+
 export function escenaEvidencias(app, grupo) {
-  const tl = montar(app, grupo, new THREE.Box3(v3(-7.7, -3.3, -1), v3(7.7, 4.1, 1)));
+  const tl = taller(grupo); app.limitarGiro(v3(0, 0.14, 1), 65);
   const fin = cierre(app, 'cotidianas/evidencias', CASOS.map((c) => ({
     id: c.id, q: `${c.n}: ¿hubo una reacción química?`, op: ['Sí, se formó una sustancia nueva', 'No, es la misma sustancia'], ok: c.quimica ? 0 : 1,
     si: c.si, no: c.quimica ? 'Fíjese en lo que hay al final y que no estaba al comienzo.' : 'Pregúntese si la sustancia del final es otra, o la misma en otro estado.',
   })));
   const clics = crearClickeables(app);
   const marcas = Object.fromEntries(CASOS.map((c) => [c.id, new Set()]));
-  let caso = CASOS[0], est = null, sub = null, tls = null, juzgado = null, reloj = 0, ultimoPaso = -2;
+  let caso = CASOS[0], est = null, sub = null, tls = null, juzgado = null, reloj = 0, ultimoPaso = -2, clave = '';
+  const M = montaje(app, tl, {
+    que: 'el experimento', desde: [0.6, -1, 0.7], titulo: 'Las partículas', panel: 'Registro', errores: ERRORES, montar: ({ caso: id }) => { poner(id); M.capas.avanzar(2); rep.fijar(1e6); ver(rep.estado()); },
+    // con la lupa, el experimento se corre a la izquierda (de pie, baja); las tarjetas no se mueven
+    lugar: (q, p, l) => (q ? { g: l ? [0, -6, 0.85] : [0, -0.6, 0.9], lupa: [0, -0.9, 0.8] } : p ? { g: l ? [-4.6, -0.35, 0.9] : [0, 0], lupa: [5, -0.9, 0.8] } : { g: l ? [-3.3, -0.35, 0.86] : [0, 0], lupa: [4.3, -0.9, 0.78] }),
+    cajas: (q, p, l) => (q ? [-5.2, l ? -9.3 : -4.1, 5.2, 5.4] : p ? [-11.3, l ? -5 : -3.9, 11.3, 4.3] : [-7.7, l ? -4.5 : -3.9, 7.7, 4.1]), alColocar: repartir,
+    foto: () => ({ ...estadoDe(caso.id, kDe(rep.estado())), particulas: 0, paso: rep.estado().paso }), retos: EVIDENCIAS, estadoReto: () => ({ caso: caso.id, fin: rep.estado().fin }),
+  });
 
   /* ---------- el panel de evidencias: cinco tarjetas que se marcan tocándolas ---------- */
-  tl.cartel('Panel de evidencias: toque las pistas que observe', 0.46, 0, 3.75, 0);
+  const titulo = tl.cartel(' ', 0.46, 0, 3.75, 0);
   const TONOS = { libre: '#C9D1DE', marcada: '#1E6BFF', bien: '#1F8A4C', mal: '#C8323C', falto: '#C98A00' };
-  mesa(tl, { ancho: 9.4, fondo: 3.8, alto: 0.3, y: PISO, apoyos: [[0, 0, 1.8]] });
+  mesa(tl, { ancho: 9.4, fondo: 3.8, alto: 0.3, y: PISO - 0.62, apoyos: [[0, 0, 2.2, 1.6]], padre: M.g });
+  balanzaDigital(tl, { ancho: 4.6, alto: 0.5, hondo: 3.3, plato: 1.6, y: PISO - 0.62, padre: M.g });
+  const visor = tl.cartel(' ', 0.44, 0, PISO - 0.37, 1.74, { color: '#F1FFF7', contorno: '#1B2433', fijo: true }, M.g); M.letras(visor);
   const placa = tl.guardar(cajita(2.85, 0.86, 0.16, 0.07));
-  const tarjetas = PISTAS.map(([id, nombre], i) => {
-    const g = new THREE.Group(); g.position.set((i - 2) * 3.05, 2.8, 0); tl.raiz.add(g);
-    const m = tl.mat({ color: TONOS.libre, roughness: 0.6 });
-    tl.malla(placa, m, 0, 0, -0.1, g);
+  const tarjetas = PISTAS.map(([id, nombre]) => {
+    const g = new THREE.Group(); tl.raiz.add(g);
+    const m = tl.mat({ color: TONOS.libre, roughness: 0.6 }), o = tl.malla(placa, m, 0, 0, -0.1, g);
     const rot = tl.cartel(nombre, 0.46, 0, 0, 0.15, {}, g);
     clics.agregar(g, { nombre: `Marcar “${nombre}”`, punto: null, alClic: () => {
       const s = marcas[caso.id];
       if (s.has(id)) s.delete(id); else s.add(id);
       juzgado = null; pintarTarjetas();
     } });
-    return { id, nombre, g, m, rot, estado: 'libre' };
+    return { id, nombre, g, m, o, rot, estado: 'libre' };
   });
+  M.letras(titulo, ...tarjetas.map((t) => t.rot));
+  // en una fila; con el celular de pie, en dos, para que se puedan leer y tocar
+  function repartir(q, p) {
+    tarjetas.forEach(({ g, o }, i) => { if (q) g.position.set(((i % 3) - (i < 3 ? 1 : 0.5)) * 3.4, i < 3 ? 4.1 : 3, 0); else g.position.set((i - 2) * (p ? 4.5 : 3.05), p ? 3 : 2.8, 0); o.scale.set(q ? 1.13 : p ? 1.5 : 1, p ? 1.4 : 1, 1); }); // acostado, más altas: se tocan con el dedo
+    titulo.position.y = q ? 5 : p ? 3.95 : 3.75; tl.escribir(titulo, q ? 'Toque las pistas que observe' : 'Panel de evidencias: toque las pistas que observe'); pintarTarjetas();
+  }
   function pintarTarjetas() {
     const s = marcas[caso.id], acabo = !!juzgado;
     tarjetas.forEach((t) => {
       const marcada = s.has(t.id), estaba = caso.ve.includes(t.id);
       t.estado = !acabo ? (marcada ? 'marcada' : 'libre') : marcada ? (estaba ? 'bien' : 'mal') : estaba ? 'falto' : 'libre';
       t.m.color.set(TONOS[t.estado]);
-      tl.escribir(t.rot, { libre: t.nombre, marcada: `✓ ${t.nombre}`, bien: `✓ ${t.nombre}`, mal: `✗ ${t.nombre}`, falto: `Faltó: ${t.nombre}` }[t.estado]);
+      const n = (M.baja || t.estado === 'falto' || (M.alta && t.estado !== 'libre')) && { color: 'Color', solido: 'Sólido', calor: 'Calor', olor: 'Olor' }[t.id] || t.nombre; // en el celular la tarjeta es angosta
+      tl.escribir(t.rot, { libre: n, marcada: `✓ ${n}`, bien: `✓ ${n}`, mal: `✗ ${n}`, falto: `Faltó: ${n}` }[t.estado]);
     });
   }
 
-  const rep = reproductor({ pasos: PASOS, accion: { texto: CASOS[0].verbo, icono: IC.play } });
+  const rep = reproductor({ pasos: PASOS, accion: { texto: CASOS[0].verbo, icono: IC.play } }), kDe = (e) => (e.total ? e.t / e.total : 0);
   const car = carrusel(app, { etiqueta: 'Situación', valor: caso.id, unidad: 'situaciones', alCambiar: (id) => poner(id),
     items: CASOS.map((c) => ({ id: c.id, t: c.n, mini: miniAtomos(c.mini) })) });
-  const queHay = h('p', { class: 'ptxt' }), ec = h('p', { class: 'ptxt suave' });
+  car.classList.add('ev-car');
+  const mide = { masa: lectura({ nombre: 'Balanza', unidad: 'g', d: 1 }), temp: lectura({ nombre: 'Temperatura', unidad: '°C', d: 0 }), gas: lectura({ nombre: 'Gas que sale', unidad: 'L', d: 1 }) };
+  const queHay = h('p', { class: 'ptxt' }), ec = h('p', { class: 'ptxt suave' }), registro = h('div', { class: 'kg ev-reg', role: 'status' }), casaReg = h('div', {}, registro);
   app.panel.append(
     texto('Una <b>reacción química</b> forma sustancias nuevas. Las pistas ayudan, pero no bastan: hay que preguntarse si al final hay algo que antes no estaba.'),
-    h('div', { 'data-dock': '' }, car, rep),
-    seccion('Lo que se ve', queHay, ec),
-    texto('Marque las pistas en el panel de arriba y, al terminar, decida.', 'suave'));
+    h('div', { 'data-dock': '' }, car, rep), M.boton,
+    seccion('Lo que se ve', queHay, ec), M.notaCasa);
 
   function contar(e) {
     ponerTexto(queHay, e.fin ? caso.despues : caso.antes);
     ec.hidden = !e.fin;
     ponerTexto(ec, caso.ec);
+    const d = DATOS[caso.id], l = (t, x) => [h('p', { class: 'kg-t' }, t), lista(x)];
+    registro.replaceChildren(...(e.fin ? [...l('A favor de una reacción', d.favor), ...l('En contra, o que no basta', d.contra)] : [h('p', { class: 'kg-t' }, 'Registro de evidencias'), h('p', { class: 'gv-frase' }, 'Se completa al llegar al resultado.')]));
   }
   // cada caso suena solo mientras ocurre (el paso del medio), con k de 0 a 1
   const ritmo = crearRitmo(), cruza = crearCruce();
@@ -244,35 +278,46 @@ export function escenaEvidencias(app, grupo) {
     else if (caso.id === 'hervir') { sonido.mantener('llama', 0.3); if (k > 0.3) sonido.mantener('burbujas', 0.6 * Math.min(1, (k - 0.3) * 3)); }
     else if (caso.id === 'hielo' && ritmo(dt, 0.9)) sonido.tocar('gota', { x: 0.7, nivel: 0.7 });
   }
+  const pide = () => M.inicio(fin, `<b>${caso.n}.</b> Apriete <b>${caso.verbo}</b> y marque las pistas que observe.`);
   function poner(id) {
     caso = CASOS.find((c) => c.id === id);
     if (est) { liberarGrupo(app, sub); tls.salir(); }
-    sub = new THREE.Group(); tl.raiz.add(sub); tls = taller(sub);
-    est = MONTAJES[id](tls);
-    juzgado = null; ultimoPaso = -2;
+    sub = new THREE.Group(); M.g.add(sub); tls = taller(sub);
+    est = MONTAJES[id](tls); M.letras(...tls.raiz.children.filter((o) => o.isSprite));
+    juzgado = null; M.nota.poner(null); ultimoPaso = -2; clave = ''; app.ficha.ocultar();
+    M.L.receta({ ...DATOS[id].particulas, ...(LUGARES_AGUA[id] ? { plan: enAgua(id) } : {}) }); M.ecuacion(caso.ec);
     rep.configurar(PASOS, { texto: caso.verbo, icono: IC.play });
-    fin.decir(`<b>${caso.n}.</b> Apriete <b>${caso.verbo}</b> y marque las pistas que observe.`);
+    pide();
     pintarTarjetas();
     car.poner(id);
   }
-  poner(caso.id);
-  app.extra.vida = { caso: () => caso.id, marcadas: () => [...marcas[caso.id]], estados: () => tarjetas.map((t) => t.estado), t: () => rep.estado().t };
+  // el experimento, los números y las partículas salen del mismo k; si nada cambió, no se dibuja
+  function ver(e) {
+    const k = kDe(e), c = `${caso.id}|${k.toFixed(4)}|${reloj.toFixed(2)}`; if (c === clave) return; clave = c;
+    est(k, reloj); const d = estadoDe(caso.id, k), d0 = estadoDe(caso.id, 0), q = enTramo(k, ...(CAMBIA[caso.id] || [0.3, 0.8])), [a, b] = [d.particulas.antes, d.particulas.despues], misma = !caso.quimica;
+    for (const m in mide) { mide[m].poner(d[m]); mide[m].decir(signo(d[m] - d0[m], m === 'temp' ? 0 : 1)); }
+    tl.escribir(visor, `${cifra(d.masa, 1)} g`); M.num.poner(`${cifra(d.masa, 1)} g`, 'marca la balanza');
+    M.L.poner(q); M.contar(q > 0.999 ? `${misma ? 'Siguen las mismas' : 'Ahora hay'} ${enLista(b)}` : q < 0.001 || misma ? `Hay ${enLista(a)}` : 'Los átomos se reordenan');
+  }
+  M.listo({ medidores: Object.values(mide), numero: 'Balanza', arriba: casaReg, despues: [[registro, casaReg]] });
+  poner(caso.id); requestAnimationFrame(() => { if (grupo.parent) app.encuadrarLibre(M.caja(), M.dir); });
+  app.extra.vida = { ...M.vida, caso: () => caso.id, marcadas: () => [...marcas[caso.id]], estados: () => tarjetas.map((t) => t.estado), t: () => rep.estado().t };
 
   return {
     actualizar(dt, t) {
       dt = Math.min(dt, 1 / 20);
       const e = rep.actualizar(dt);
-      reloj += dt;
-      est(e.total ? e.t / e.total : 0, reloj);
+      if (e.andando) { reloj += dt; M.capas.avanzar(1); }
+      M.colocar(); ver(e); M.L.mirar(app.camera);
       oir(e, dt);
-      if (e.fin && !juzgado) { juzgado = true; pintarTarjetas(); contar(e); fin.preguntar(caso.id); }
-      else if (!e.fin && juzgado) { juzgado = null; pintarTarjetas(); contar(e); }
+      if (e.fin && !juzgado) { juzgado = true; M.capas.avanzar(2); M.nota.poner({ hervir: 'toda-burbuja', papel: 'papel-perdido' }[caso.id]); pintarTarjetas(); contar(e); /* solo lo que se ve: la respuesta la da la pregunta */ fin.decir(caso.despues.replace(/\..*/, '.')); fin.preguntar(caso.id); }
+      else if (!e.fin && juzgado) { juzgado = null; M.nota.poner(null); pintarTarjetas(); contar(e); pide(); }
       if (e.paso !== ultimoPaso) { ultimoPaso = e.paso; contar(e); }
       clics.actualizar(dt, t);
     },
-    alPasar: (ray) => clics.alPasar(ray),
-    alTocar: (ray) => clics.alTocar(ray),
-    caja: () => new THREE.Box3(v3(-7.7, -3.3, -1), v3(7.7, 4.1, 1)),
-    salir() { clics.limpiar(); if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); fin.quitar(); },
+    alPasar: (ray) => clics.alPasar(ray) || M.pasar(ray),
+    alTocar: (ray) => clics.alTocar(ray) || M.tocar(ray),
+    caja: M.caja, dir: M.dir,
+    salir() { clics.limpiar(); M.salir(); if (sub) { liberarGrupo(app, sub); tls.salir(); } tl.salir(); fin.quitar(); },
   };
 }

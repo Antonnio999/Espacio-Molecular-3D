@@ -1,11 +1,12 @@
-// OA 17 · Oxidación de metales: el experimento de los tres clavos (¿qué necesita el hierro para oxidarse?)
-// y cómo se protege un clavo (pintura, aceite y galvanizado) en agua con sal.
+// OA 17 · Oxidación de metales: el experimento de los tres clavos (¿qué necesita el hierro para oxidarse?), una placa de acero un año en la costa y en la
+// altura (hierro.js, 1.7.0) y cómo se protege un clavo (pintura, aceite y galvanizado) en agua con sal.
 import * as THREE from 'three';
 import { h, seccion, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, crearClickeables } from '../comun.js';
 import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { azar } from './reac_comun.js';
 import { tuboEnsayo, gradilla, mesa, geoClavo, geoCorcho, cristales, geoLiquido } from '../../piezas.js';
+import { costa } from './hierro.js';
 
 const DIAS = [{ t: 'Día 1', dur: 3 }, { t: 'Día 3', dur: 3 }, { t: 'Día 10', dur: 3.5 }];
 // días que han pasado según el instante del reproductor (cada paso llega a su día)
@@ -171,6 +172,6 @@ export function escenaOxidacion(app, grupo) {
     { id: 'proteger', q: '¿Por qué pintar un clavo evita que se oxide?', op: ['La capa impide que lleguen el agua y el oxígeno', 'La pintura enfría el hierro', 'La pintura transforma el hierro en plástico'], ok: 0,
       si: 'Si la pintura se raya, el óxido parte justo ahí.', no: 'Recuerde qué se necesita para oxidar.' },
   ]);
-  const esc = conPartes(app, grupo, [['clavos', 'Los 3 clavos', tresClavos(app, fin)], ['proteger', 'Cómo protegerlo', proteger(app, fin)]], { titulo: 'Oxidación' });
+  const esc = conPartes(app, grupo, [['clavos', 'Los 3 clavos', tresClavos(app, fin)], ['costa', 'Costa y altura', costa(app, fin)], ['proteger', 'Cómo protegerlo', proteger(app, fin)]], { titulo: 'Oxidación' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

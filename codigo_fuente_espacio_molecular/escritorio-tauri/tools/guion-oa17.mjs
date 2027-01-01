@@ -158,7 +158,7 @@ export async function correr(h) {
   /* ---------- rapidez ---------- */
   async function rapidez() {
     log('\n== Rapidez y choques ==');
-    await ir('cotidianas-rapidez', 2200); await panel('abierto');
+    await ir('cotidianas-rapidez', 2200); await panel('abierto'); await clic('#barra .segb', 'Ver el modelo', { pausa: 1200 }); // desde la 1.7.0 la sección abre en la papa
     await rapido(); await jugar(900);
     const lento = await vida('productos()');
     await revisar('rapidez-templada');

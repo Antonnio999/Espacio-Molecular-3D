@@ -23,9 +23,10 @@ export function estadoDe(v, limite) {
 }
 
 /** La fila de la página: nombre, número, barra con su límite y estado en palabras */
-function fila({ nombre, unidad = '', min, max, d, limite, palabras = {}, texto = cifra }) { // texto: otra manera de escribir el número, como «+3»
+function fila({ nombre, unidad = '', min = 0, max, d, limite, palabras = {}, texto = cifra }) { // texto: otra manera de escribir el número, como «+3»
   const n = h('b', { class: 'km-n' }), e = h('span', { class: 'km-e' }), i = h('i'), marca = limite ? h('u') : null;
   const barra = h('span', { class: 'km-b', 'aria-hidden': 'true' }, i, marca), el = h('div', { class: 'km', role: 'group', 'aria-label': nombre }, h('span', { class: 'km-t' }, nombre), h('span', { class: 'km-v' }, n, unidad ? h('small', {}, ` ${unidad}`) : null), barra, e);
+  if (max === undefined) barra.hidden = true; // solo el número
   const k = (v) => Math.min(1, Math.max(0, (v - min) / (max - min)));
   if (marca) marca.style.left = `${100 * k(limite.sobre !== undefined ? limite.sobre : limite.bajo !== undefined ? limite.bajo : limite.peligro)}%`;
   let antes = null;
@@ -57,6 +58,8 @@ export function balanza(tl, { nombre = 'Masa', unidad = 'g', min = 0, max = 100,
   const b = balanzaDigital(tl, op), y0 = b.g.position.y;
   return Object.assign(armar({ nombre, unidad, min, max, d, limite, palabras }, b.g, (k) => { b.g.position.y = y0 - 0.03 * k; }), { pieza: b });
 }
+/** Solo el número en la página, sin pieza en la escena */
+export const lectura = (op) => armar(op, null, () => {});
 /** Regla de pie con un tope que sube: para lo que se compara a ojo (tiempo, altura, cantidad) */
 export function escala(tl, { nombre, unidad = '', min = 0, max = 1, d = 0, limite, palabras, texto, x = 0, y = 0, z = 0, alto = 2, padre = tl.raiz, tono = '#1E5FE0' }) {
   const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
@@ -67,7 +70,7 @@ export function escala(tl, { nombre, unidad = '', min = 0, max = 1, d = 0, limit
 }
 
 /** La perilla: un deslizador ancho con − y + y su valor. Va siempre a la vista, sobre la barra; en el celular de pie ocupa todo el ancho y,
- *  acostado, va de arriba abajo al costado derecho. salto: cuánto mueven − y +, si no es un paso. alojar(app) la pone donde toca. No gira la cámara: está fuera del lienzo */
+ *  acostado, va de arriba abajo al costado derecho. salto: cuánto mueven − y +, si no es un paso. alojar(app) la pone donde toca; con hoja, solo el celular acostado la deja a la vista y en lo demás va con las cantidades (antes de «antes»). No gira la cámara: está fuera del lienzo */
 export function perilla({ etiqueta, nombre = etiqueta, min, max, paso, salto = paso, valor, texto, menos = 'Menos', mas = 'Más', alCambiar }) {
   const r = h('input', { type: 'range', min: String(min), max: String(max), step: String(paso), value: String(valor), 'aria-label': nombre, 'aria-valuetext': texto(valor) }), n = h('span', { class: 'dk-v', 'aria-hidden': 'true' }, texto(valor));
   const pintar = () => { const t = texto(+r.value); ponerTexto(n, t); r.setAttribute('aria-valuetext', t); bm.disabled = +r.value <= min; bp.disabled = +r.value >= +r.max; };
@@ -80,10 +83,10 @@ export function perilla({ etiqueta, nombre = etiqueta, min, max, paso, salto = p
     el, valor: () => +r.value,
     poner(v) { r.value = String(v); pintar(); },
     /** otro máximo, cuando depende de las cantidades */ tope(m) { r.max = String(m); pintar(); },
-    alojar(app) {
-      const lado = app.compacto() && app.raiz.clientWidth > app.raiz.clientHeight;
-      el.classList.toggle('kp-lado', lado); app.raiz.classList.add('con-perilla');
-      if (lado && el.parentElement !== app.centro) app.centro.append(el); else if (!lado && el.parentElement !== document.getElementById('inferior')) document.getElementById('barra').before(el);
+    alojar(app, hoja, antes = null) {
+      const lado = app.compacto() && app.raiz.clientWidth > app.raiz.clientHeight, casa = lado ? app.centro : hoja || document.getElementById('inferior');
+      el.classList.toggle('kp-lado', lado); app.raiz.classList.toggle('con-perilla', !hoja || app.compacto());
+      if (el.parentElement !== casa) casa.insertBefore(el, lado ? null : hoja ? antes : document.getElementById('barra'));
     },
     quitar(app) { el.remove(); app.raiz.classList.remove('con-perilla'); },
   };

@@ -82,13 +82,12 @@ export function emisor(tl, { forma = 'burbujas', max = 60, x = 0, y = 0, z = 0, 
         c.seguir(copiasDe);
         return;
       }
-      const usa = n * Math.min(1, fuerza);
+      const usa = n * Math.min(1, fuerza), opaca = (i, v) => { v = Math.fround(v); if (op && op.array[i] !== v) { op.array[i] = v; op.needsUpdate = true; } }; // solo si cambió: reescribir lo mismo no deja descansar a la escena
       c.poner((i) => {
-        if (fuerza < 0.02 || i >= usa) { if (op) op.setX(i, 0); return null; }
-        const o = P[i], v = (camino || F.va)(o, ((t / F.vida) * o.v + o.f) % 1, cfg); if (op) op.setX(i, v[4]);
+        if (fuerza < 0.02 || i >= usa) { opaca(i, 0); return null; }
+        const o = P[i], v = (camino || F.va)(o, ((t / F.vida) * o.v + o.f) % 1, cfg); opaca(i, v[4]);
         return v;
       });
-      if (op) op.needsUpdate = true;
     },
     llama({ alto: a = L.alto, puntas = L.puntas, ancho: w = L.ancho, fuera, dentro }) { L = { alto: a, puntas, ancho: w }; if (fuera) mat.uniforms.uFuera.value.copy(fuera); if (dentro) mat.uniforms.uDentro.value.copy(dentro); },
   };

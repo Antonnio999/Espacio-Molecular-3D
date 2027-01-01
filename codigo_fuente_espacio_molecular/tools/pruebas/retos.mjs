@@ -4,6 +4,9 @@ import { REACCIONES, reaccionDe } from '../../src/modos/escenas/pistas_calc.js';
 import { FABRICA, VECES_MAX } from '../../src/modos/escenas/reactor_calc.js';
 import { mesa, OFRECE } from '../../src/modos/escenas/mesa_calc.js';
 import { PIGMENTOS, ANIOS } from '../../src/modos/escenas/pigmentos_calc.js';
+import { LUGARES, MUESTRAS } from '../../src/modos/escenas/corrosion_calc.js';
+import { QUE, TROZOS, TEMP } from '../../src/modos/escenas/espuma_calc.js';
+import { DATOS } from '../../src/modos/escenas/evidencias_calc.js';
 import fs from 'node:fs';
 import './sin-navegador.mjs';
 import * as R from '../../src/retos_calc.js';
@@ -20,7 +23,11 @@ for (const [bloque, modo] of fuente.matchAll(/\{ id: '(\w+)', grupo:[\s\S]*?(?=\
 const saber = { oas: OAS.map((o) => o.id), habilidades: (oa) => HABILIDADES_OA[(OAS.find((o) => o.id === oa) || {}).curso] || {}, secciones };
 // lo propio de cada escenario: adónde puede llevar «Verlo en la escena» y qué puede haber en la mesa cuando se responde haciendo
 const en = (x, [a, b, p]) => x >= a && x <= b && Math.abs((x - a) / p - Math.round((x - a) / p)) < 1e-9;
+const prueba = (c) => !c || (!!QUE[c.que] && !!TROZOS[c.trozos] && en(c.temp, TEMP)), una = (l) => l[Math.floor(azar() * l.length)], alguna = () => ({ que: una(Object.keys(QUE)), temp: 5 + 5 * Math.floor(azar() * 8), trozos: una(Object.keys(TROZOS)) });
 const PROPIO = {
+  'cotidianas-oxidacion': { ver: (x) => en(x.h, [0, 10, 1]) && en(x.s, [0, 10, 1]) && MUESTRAS.includes(x.muestra), hacer: () => ({ lugar: una(Object.keys(LUGARES)), muestra: azar() < 0.7 ? 'placa' : una(MUESTRAS), fin: azar() < 0.8 }) },
+  'cotidianas-rapidez': { ver: (x) => !!x.ahora && prueba(x.ahora) && prueba(x.antes), hacer: (v) => ({ antes: azar() < 0.8 ? { ...(v.ver.antes || alguna()) } : null, ahora: azar() < 0.5 ? v.ver.ahora : alguna(), fin: azar() < 0.8 }) },
+  'cotidianas-evidencias': { ver: (x) => !!DATOS[x.caso], hacer: () => ({ caso: una(Object.keys(DATOS)), fin: azar() < 0.8 }) },
   'cotidianas-combustion': { ver: (x) => en(x, [40, 130, 5]), hacer: () => estado(40 + 5 * Math.floor(azar() * 19)) },
   'conservacion-abierto': { ver: (x) => CIERRES.includes(x.cierre) && en(x.vinagre, VINAGRE) && en(x.bicarbonato, BICARB), hacer: (v) => { const m = { ...v.ver, apretado: false, cierre: CIERRES[Math.floor(azar() * 4)], bicarbonato: azar() < 0.6 ? v.ver.bicarbonato : 1 }; return { reaccion: 'bicarbonato', ...m, hecho: azar() < 0.8, e: matrazCon(m) }; } },
   'estequiometria-limitante': { ver: (x) => x.gramos.length > 0 && x.gramos.length <= 5 && x.gramos.every((g) => en(g, TRAMO)), hacer: (v) => ({ activa: Math.floor(azar() * 5), botellas: [1, 2, 3, 4, 5].map((g, i) => ({ g: azar() < 0.5 && v.ver.gramos[i] ? v.ver.gramos[i] : g, hecha: azar() < 0.7, predijo: [null, 'acido', 'justo'][Math.floor(azar() * 3)] })) }) },

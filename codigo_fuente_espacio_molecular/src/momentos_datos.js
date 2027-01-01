@@ -321,7 +321,7 @@ export const MOMENTOS = {
   /* ---------- reacciones de todos los días ---------- */
   'cotidianas-evidencias': {
     ejemplo: true, espera: true,
-    m: [...['Antes', 'Algo ocurre', 'Resultado'].map((t, i) => m(t, ['suyo'], ['tramo', i])), m('Otro caso: hervir agua', ['ejemplo', 'hervir'], TODO)],
+    m: [...['Antes', 'Algo ocurre', 'Resultado'].map((t, i) => m(t, ['suyo'], ['tramo', i])), m('Otro caso: hervir agua', ['ejemplo', 'hervir'], TODO), m('Predecir: el hielo', ['ejemplo', 'hielo'], ['inicio'])],
     p: explicar(3, { de: 'cierre:*' }),
   },
   'cotidianas-fermentacion': {
@@ -336,12 +336,12 @@ export const MOMENTOS = {
   },
   'cotidianas-oxidacion': {
     espera: true,
-    m: [...['Día 1', 'Día 3', 'Día 10'].map((t, i) => m(t, ['elige', 'Los 3 clavos'], ['tramo', i])), m('Cómo protegerlo', ['elige', 'Cómo protegerlo'], TODO)],
+    m: [...['Día 1', 'Día 3', 'Día 10'].map((t, i) => m(t, ['elige', 'Los 3 clavos'], ['tramo', i])), m('Cómo protegerlo', ['elige', 'Cómo protegerlo'], TODO), m('Un año junto al mar', ['elige', 'Costa y altura'], ['elige', 'Huasco'], TODO)],
     p: explicar(3, { de: 'cierre:oxido' }),
   },
   'cotidianas-rapidez': {
     espera: true,
-    m: [...[['En frío', 'Fría', 'Pocas', false], ['En caliente', 'Caliente', 'Pocas', false], ['Con más partículas', 'Templada', 'Muchas', false], ['Con catalizador', 'Templada', 'Pocas', true]].map(([t, temp, cuantas, cata]) => m(t, ['elige', 'Temperatura y más'], ['elige', temp], ['elige', cuantas], ['pon', 'Catalizador', cata], TODO)),
+    m: [...[['En frío', 'Fría', 'Pocas', false], ['En caliente', 'Caliente', 'Pocas', false], ['Con más partículas', 'Templada', 'Muchas', false], ['Con catalizador', 'Templada', 'Pocas', true]].map(([t, temp, cuantas, cata]) => m(t, ['elige', 'Ver el modelo'], ['elige', temp], ['elige', cuantas], ['pon', 'Catalizador', cata], TODO)),
       m('Sólido molido', ['elige', 'Superficie'], ['elige', 'Templada'], ['elige', 'Molido'], TODO)],
     p: explicar(5, { de: 'cierre:superficie' }),
   },

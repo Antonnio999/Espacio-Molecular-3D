@@ -10,6 +10,9 @@ import { ionCation, ionAnion, revisarNombre } from './nomenclatura_calc.js';
 import { PIGMENTOS, pigmento, eoDe, textoEO, cuentaEO } from './pigmentos_calc.js';
 import { reaccionDe, solucion, balanceada, veces, atomosEn, ELEMENTO, tx } from './pistas_calc.js';
 import { FABRICA, fabricar, ecuacionDe } from './reactor_calc.js';
+import { LUGARES, POR_GRAMO, estado as placaDe } from './corrosion_calc.js';
+import { altura, cambios, describir, QUE as AGREGA } from './espuma_calc.js';
+import { DATOS } from './evidencias_calc.js';
 
 const S = 'cotidianas-combustion', A1 = escenario(S, '1m-17');
 const IND = {
@@ -498,4 +501,198 @@ const X3 = D4('reactor-3', 3, IG[1], 'j', 'sex', 'Que para saber cuál limita se
 });
 export const REACTOR = [X1, X2, X3];
 
-export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG), [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP), [SR]: de(ECUACIONES, [IND.ecuacion, IB[0], IB[1]]), [SX]: de(REACTOR, IG) };
+/* ---------- A2 · Hierro en la costa y en la altura ---------- */
+// lo que comparten los tres retos de «deje la escena así»: la tarea, las alternativas y la explicación vienen en la fila
+const DEJE = { tarea: (v) => v.tarea, opciones: (v) => v.ops, porque: (v) => v.si }, FALTA = ['falta-tiempo', 'Falta que termine', 'Está todo bien puesto, pero todavía no llega al final.', 'Apriete el botón azul y espere.'];
+const SH = 'cotidianas-oxidacion', A2 = escenario(SH, '1m-17'), nL = (...l) => l.map((k) => LUGARES[k].n).join(' > ');
+const enLugar = (k, muestra = 'placa') => ({ h: LUGARES[k].h, s: LUGARES[k].s, muestra });
+const H1 = A2('hierro-1', 1, IND.cambios, 'f', 'he', 'Que el hierro se oxida más donde el aire trae humedad y sal.', {
+  gente: 1, filas: [
+    ['Deje la placa un año en el lugar medido donde más se oxida.', enLugar('huasco'), '¿Cómo se ordenan, del que más corroe al que menos?', [nL('huasco', 'pascua', 'putre'), [nL('putre', 'pascua', 'huasco'), 'al-reves'], [nL('pascua', 'putre', 'huasco'), 'al-reves']], 'En un año: 67 µm en Huasco, 52 en Isla de Pascua y cerca de 10 en Putre.'],
+    ['Deje la placa un año en el lugar medido donde menos se oxida.', enLugar('putre'), '¿Por qué en Putre el hierro se oxida menos?', ['El aire es más seco y no trae sal del mar', ['El sol de la altura borra la herrumbre', 'causa'], ['En la altura hay más oxígeno', 'causa']], 'Sin sal y con menos humedad, la reacción avanza poco.'],
+    ['Logre que la placa sin pintar casi no se oxide en un año.', enLugar('taller'), '¿Qué le falta al aire del taller para oxidar el hierro?', ['Humedad', ['Oxígeno', 'oxigeno'], ['Calor', 'causa']], 'Hay oxígeno, pero casi no hay agua, y el hierro necesita las dos cosas.'],
+    ['Deje la placa un año en Isla de Pascua.', enLugar('pascua'), '¿Qué tienen en común Huasco e Isla de Pascua?', ['Aire húmedo que trae sal del mar', ['Aire con más oxígeno que el resto', 'oxigeno'], ['Más días de calor intenso', 'causa']], 'Están junto al mar: la humedad y la sal apuran la oxidación.'],
+    ['Proteja la placa durante un año en Huasco.', enLugar('huasco', 'limpia'), '¿Qué conviene hacer antes de pintar una reja oxidada?', ['Sacar todo el óxido', ['Poner dos capas de pintura encima', 'encima'], ['Mojarla para que la pintura pegue', 'encima']], 'Sobre el metal limpio, la pintura tapa el paso del agua y del oxígeno.'],
+    ['Muestre qué pasa en Huasco si se pinta encima del óxido.', enLugar('huasco', 'sucia'), '¿Por qué la pintura termina saltándose?', ['El óxido sigue creciendo por debajo', ['La sal disuelve toda la pintura', 'causa'], ['El hierro se achica al oxidarse', 'causa']], 'El óxido deja pasar agua y aire, crece y empuja la pintura.'],
+  ],
+  de: (tarea, ver, q, ops, si) => ({ tarea, ver, q, ops, si, lugar: Object.keys(LUGARES).find((k) => LUGARES[k].h === ver.h && LUGARES[k].s === ver.s), error: ver.muestra === 'limpia' ? 'pintar-sucio' : null }),
+  enunciado: (v, modo) => (modo === 'elegir' ? `${v.quien}, cuida una reja de fierro. ${v.q}` : `${v.quien}, quiere probar una placa de acero.`), ...DEJE,
+  solucion: (v) => ({ ...v.ver, lugar: v.lugar, fin: true }),
+  revisar: (r, v) => (!r || r.muestra !== v.ver.muestra ? 'otra-muestra' : r.lugar !== v.lugar ? 'otro-lugar' : r.fin ? 'bien' : 'falta-tiempo'),
+  trampas: [
+    ['otro-lugar', 'No es ese lugar', 'Con ese aire no pasa lo que se pide.', 'Compare lo que marca la sonda en cada lugar.'],
+    ['otra-muestra', 'Mire la muestra', 'En la balanza hay otra muestra.', 'Cámbiela en la lista junto a los lugares.'],
+    FALTA,
+    ['al-reves', 'Mire de nuevo la sonda', 'Ese orden no calza con lo que se midió.', 'La costa, con aire húmedo y salado, va primero.'],
+    ['oxigeno', 'Oxígeno hay en todos', 'El aire tiene casi la misma parte de oxígeno en todos los lugares.', 'Compare las perillas de humedad y de sal.', 'entorno-aire'],
+    ['causa', 'Busque qué cambia', 'Eso no es lo que influye aquí.', 'Mire las perillas y la lupa: qué hay junto al metal.'],
+    ['encima', 'El óxido seguiría abajo', 'La pintura termina levantándose.', 'Elija «Pintada sobre el óxido» y deje pasar el año.'],
+  ],
+  senal: 'Señal: la sonda sube más donde hay humedad y sal a la vez.',
+  pistas: ['Elija un lugar y apriete «Pasa un año».', 'Compare cuántos µm de metal se perdieron.', 'El orden medido es Huasco, Isla de Pascua y Putre.'],
+});
+const finales = (c, ...l) => l.filter((x) => x !== c).map((valor) => ({ valor, id: 'el-final' })), umDe = (h, s) => Math.round(placaDe({ h, s, mes: 12 }).um);
+const H2 = A2('hierro-2', 2, IND.cambios, 'h', 'es', 'Que para saber qué influye se cambia una sola cosa y se deja fija la otra.', {
+  unidad: 'µm', gente: 8, filas: [[8, [0, 5]], [[4, 9], 0], [6, [0, 4]], [[5, 8], 5], [7, [2, 8]], [[3, 9], 3], [8, [0, 8]]],
+  de(h, s) { const sal = Array.isArray(s), [a, b] = sal ? s : h, f = sal ? h : s, u = sal ? [umDe(h, a), umDe(h, b)] : [umDe(a, s), umDe(b, s)]; return { sal, a, b, f, u, c: u[1] - u[0], q: sal ? 'la sal' : 'la humedad', o: sal ? 'la humedad' : 'la sal', ver: { h: sal ? h : b, s: sal ? b : s, muestra: 'placa' }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, dejó ${v.o} en ${v.f} y subió ${v.q} de ${v.a} a ${v.b}. ${modo === 'escribir' ? '¿Cuántos µm más de metal se pierden en un año?' : '¿Qué puede concluir?'}`,
+  opciones: (v) => [`El aumento se debe a ${v.q}`, [`El aumento se debe a ${v.o}`, 'factor-fijo'], ['No se puede saber: cambió una sola cosa', 'una-sola'], ['El aumento se debe a las dos', 'factor-fijo']],
+  solucion: (v) => String(v.c), revisar: (r, v) => numero(r, v.c, finales(v.c, ...v.u), 0.5),
+  trampas: [
+    ['factor-fijo', 'Ese no cambió', (v) => `Recuerde que ${v.o} quedó igual en las dos pruebas.`, 'Solo puede influir lo que cambió.'],
+    ['una-sola', 'Justamente por eso se sabe', 'Cambiar una sola cosa es lo que permite saber cuál influyó.', 'Si cambiaran las dos, ahí no se sabría.', 'cotidianas-rapidez'],
+    ['el-final', 'Reste', 'Ese es el metal perdido en una de las dos pruebas.', 'Reste la segunda menos la primera.'],
+    ...cifras(42, 'La diferencia es mayor.', 'La diferencia es menor.', 'Mida las dos pruebas con la sonda, al mes 12, y reste.'),
+  ],
+  pistas: (v) => ['Haga dos pruebas de un año cada una.', `En las dos, ${v.o} va en ${v.f}.`, `La primera marca ${v.u[0]} µm y la segunda, ${v.u[1]} µm.`],
+  porque: (v) => `Con ${v.q} en ${v.a} se pierden ${v.u[0]} µm y con ${v.b}, ${v.u[1]} µm: ${v.c} más. Como ${v.o} no cambió, se debe a ${v.q}.`,
+});
+const H3 = A2('hierro-3', 3, IND.balance, 'j', 'sx', 'Que la balanza sube por el oxígeno que se une al hierro, y cuánto.', {
+  unidad: 'g', gente: 15, filas: [5.6, 11.2, 2.8, 16.8, 8.4, 22.4, 14],
+  de: (fe) => ({ fe, c: fe * (POR_GRAMO - 1), ver: enLugar('huasco'), error: 'pesa-menos' }),
+  enunciado: (v) => `${v.quien}, pesa una reja antes y después. Se oxidaron ${g1(v.fe)} g de hierro y no se cayó nada. ¿Cuántos gramos subió la balanza?`,
+  explica: 'Explique de dónde salen esos gramos.',
+  pauta: () => ['el metal brillante quedó cubierto de óxido rojizo.', 'la balanza marcó más que al principio.', 'los átomos de hierro siguen ahí, ahora unidos con oxígeno que vino del aire.'],
+  solucion: (v) => g1(v.c), revisar: (r, v) => numero(r, v.c, [{ valor: v.fe * POR_GRAMO, id: 'el-oxido' }, { valor: v.fe, id: 'el-hierro' }, { valor: (v.fe * 16) / 55.85, id: 'uno-a-uno' }], 0.06),
+  trampas: [
+    ['el-oxido', 'Eso pesa todo el óxido', 'Ahí va también el hierro, que ya estaba en la balanza.', 'Réstele el hierro que se oxidó.'],
+    ['el-hierro', 'Ese es el hierro', 'Ese hierro ya estaba en la balanza.', 'Calcule el oxígeno que se le unió.'],
+    ['uno-a-uno', 'No es uno con uno', 'En Fe₂O₃ hay 3 átomos de oxígeno por cada 2 de hierro.', 'Use 4 Fe + 3 O₂ → 2 Fe₂O₃.', 'estequiometria-formula'],
+    ...cifras('1,7', 'Se le unió más oxígeno.', 'Se le unió menos oxígeno.', 'Cada gramo de hierro da 1,43 g de óxido.', 'estequiometria-proporciones'),
+  ],
+  pistas: (v) => ['Para las cuentas se usa 4 Fe + 3 O₂ → 2 Fe₂O₃.', 'Cada gramo de hierro forma 1,43 g de óxido.', `Son ${g1(v.fe)} × 1,43 = ${g1(v.fe * POR_GRAMO)} g de óxido. Ahora reste el hierro.`],
+  porque: (v) => `${g1(v.fe)} g de hierro forman ${g1(v.fe * POR_GRAMO)} g de óxido. La diferencia, ${g1(v.c)} g, es oxígeno del aire.`,
+});
+export const HIERRO = [H1, H2, H3];
+
+/* ---------- A4 · Agua oxigenada y una papa ---------- */
+const SE = 'cotidianas-rapidez', A4 = escenario(SE, '1m-17'), papa = (que, temp = 20, trozos = 'trozos') => ({ que, temp, trozos });
+const U1 = A4('espuma-1', 1, IND.cambios, 'f', 'he', 'Que lo que se agrega, su tamaño y la temperatura cambian la rapidez.', {
+  gente: 4, filas: [
+    ['Ponga papa cruda a 20 °C y elija los trozos que dan espuma más rápido.', papa('cruda', 20, 'molido'), '¿Con qué papa sube más rápido la espuma?', ['Muy picada', ['Entera, porque es más grande', 'superficie'], ['Da lo mismo, pesan igual', 'superficie']], 'Es la misma papa, con más superficie tocando el agua oxigenada.'],
+    ['Encuentre lo que da espuma más rápido a 20 °C.', papa('mn'), '¿Cuánto MnO₂ queda cuando la espuma termina?', ['Lo mismo que se echó', ['Nada: se gastó', 'gasta'], ['Cerca de la mitad', 'gasta']], 'Es un catalizador: apura la reacción y queda igual que al empezar.'],
+    ['Logre que la papa a 20 °C casi no dé espuma.', papa('cocida'), '¿Por qué la papa cocida casi no hace espuma?', ['El calor deformó su enzima', ['Ya gastó toda su enzima', 'gasta'], ['Quedó más blanda que la cruda', 'superficie']], 'Al hervirla, la catalasa perdió su forma y ya no ayuda.'],
+    ['Pruebe a 20 °C el óxido que aquí casi no ayuda.', papa('fe'), '¿Todos los óxidos de metal apuran esta reacción?', ['No: el de manganeso sí; el de hierro, casi nada', ['Sí, todos los óxidos la apuran igual', 'todos'], ['No, ningún óxido puede apurarla', 'todos']], 'Cada catalizador sirve solo para ciertas reacciones.'],
+    ['Mida la papa cruda en trozos a 35 °C.', papa('cruda', 35), '¿Qué gas llena las burbujas de la espuma?', ['Oxígeno', ['Vapor de agua', 'otro-gas'], ['Hidrógeno', 'otro-gas']], 'El agua oxigenada se descompone en agua y oxígeno.'],
+    ['Pruebe qué pasa a 20 °C sin agregar nada.', papa('nada'), '¿El agua oxigenada guardada en su frasco se descompone?', ['Sí, pero muy lento', ['No, nunca', 'sola'], ['Sí, tan rápido como con papa', 'sola']], 'Ocurre sola, pero en un minuto casi no se nota.'],
+  ],
+  de: (tarea, c, q, ops, si) => ({ tarea, ver: { ahora: c }, q, ops, si, error: null }),
+  enunciado: (v, modo) => (modo === 'elegir' ? `${v.quien}, hizo la prueba. ${v.q}` : `${v.quien}, tiene agua oxigenada con detergente.`), ...DEJE,
+  solucion: (v) => ({ ahora: v.ver.ahora, fin: true }),
+  revisar: (r, v) => { const a = r && r.ahora, c = v.ver.ahora; return !a || a.que !== c.que ? 'otra-cosa' : a.temp !== c.temp ? 'otra-temperatura' : AGREGA[c.que].papa && a.trozos !== c.trozos ? 'otro-tamano' : r.fin ? 'bien' : 'falta-tiempo'; },
+  trampas: [
+    ['otra-cosa', 'Agregue otra cosa', 'Con eso no pasa lo que se pide.', 'Pruebe cada opción de «Echar» y compare las espumas.'],
+    ['otra-temperatura', 'Mire la temperatura', 'No es la temperatura que se pide.', 'Muévala con su perilla.'],
+    ['otro-tamano', 'Mire el tamaño', 'No es el tamaño que se pide.', 'Cámbielo en «Trozos».'],
+    FALTA,
+    ['superficie', 'Piense en la superficie', 'Cuenta cuánta papa toca el líquido, no cuán grande o blanda es.', 'Compare el cubo entero con el muy picado.'],
+    ['gasta', 'El catalizador no se gasta', 'Participa, pero al final hay la misma cantidad que al empezar.', 'Mírelo en el centro de la lupa.'],
+    ['todos', 'Depende de cada uno', 'Los dos óxidos se comportan muy distinto en esta prueba.', 'Mida uno después del otro.'],
+    ['otro-gas', 'Mire la ecuación', 'Las burbujas traen lo que se forma además del agua.', '2 H₂O₂ → 2 H₂O + O₂.', 'reacciones'],
+    ['sola', 'Ocurre, pero muy lento', 'Sin catalizador también ocurre, solo que apenas se nota.', 'Elija «Nada» y mire cuánto sube en 60 segundos.'],
+  ],
+  senal: 'Señal: mire cuánto subió la espuma en los primeros 10 segundos.',
+  pistas: ['Elija qué echar, la temperatura y los trozos.', 'Apriete «Echar» y mire la altura a los 10 segundos.', 'De más a menos rápido: MnO₂, papa cruda, Fe₂O₃. La papa cocida casi no ayuda.'],
+});
+const FACTOR = { temp: 'la temperatura', trozos: 'el tamaño de los trozos', que: 'lo que se agrega' }, da2 = (a, b) => ({ antes: a, ahora: b });
+const U2 = A4('espuma-2', 2, IND.cambios, 'd', 'he', 'Que una prueba justa cambia una sola cosa a la vez.', {
+  gente: 11, filas: [['temp', papa('cruda', 10), papa('cruda', 30)], ['trozos', papa('cruda', 20, 'entero'), papa('cruda', 20, 'molido')], ['que', papa('mn'), papa('fe')], ['temp', papa('mn', 5), papa('mn', 25)], ['trozos', papa('cruda', 30, 'trozos'), papa('cruda', 30, 'entero')], ['que', papa('cruda', 25), papa('cocida', 25)], ['temp', papa('cruda', 15, 'molido'), papa('cruda', 35, 'molido')]],
+  de(f, a, b) { const otro = f === 'temp' ? { ...b, que: b.que === 'mn' ? 'fe' : 'cocida' } : { ...b, temp: b.temp + 15 }; return { f, a, b, otro, ajeno: f === 'temp' ? { ...a, que: otro.que } : { ...a, temp: a.temp + 15 }, n: FACTOR[f], ver: da2(a, b), error: 'dos-cambios' }; },
+  enunciado: (v, modo) => (modo === 'elegir' ? `${v.quien}, quiere saber cómo influye ${v.n}. Ya probó: ${describir(v.a)}. ¿Cuál es su segunda prueba?` : `${v.quien}, quiere saber cómo influye ${v.n}.`),
+  tarea: (v) => `Haga dos pruebas seguidas que muestren solo el efecto de ${v.n}.`,
+  opciones: (v) => [describir(v.b), [describir(v.otro), 'dos-cambios'], [describir(v.ajeno), 'otra-variable']],
+  solucion: (v) => ({ ...v.ver, fin: true }),
+  revisar(r, v) { if (!r || !r.antes || !r.fin) return 'falta-prueba'; const l = cambios(r.antes, r.ahora); return !l.length ? 'sin-cambio' : l.length > 1 ? 'dos-cambios' : l[0] === v.f ? 'bien' : 'otra-variable'; },
+  trampas: [
+    ['dos-cambios', 'Cambiaron dos cosas', 'Si cambian dos cosas a la vez, no se puede saber cuál influyó.', 'Deje todo igual, menos lo que quiere estudiar.'],
+    ['otra-variable', 'Cambió otra cosa', (v) => `La única diferencia tiene que ser ${v.n}.`, 'Deje lo demás igual que en la primera prueba.'],
+    ['sin-cambio', 'Son iguales', 'Repetir sirve para confirmar, pero no muestra qué influye.', 'Cambie una cosa en la segunda.'],
+    ['falta-prueba', 'Faltan pruebas', 'Se necesitan dos pruebas terminadas.', 'Haga una, cambie una sola cosa y haga la otra.'],
+  ],
+  pistas: (v) => ['Haga primero una prueba completa: queda dibujada como «Antes».', `Cambie solo ${v.n}.`, `Por ejemplo: ${describir(v.a)} y después ${describir(v.b)}.`],
+  porque: (v) => `Como solo cambió ${v.n}, la diferencia entre las dos espumas se debe a eso.`,
+});
+const alt = (c, t) => Math.round(altura(c, t));
+const U3 = A4('espuma-3', 3, IND.balance, 'j', 'sx', 'Que un catalizador cambia la rapidez, pero no la cantidad que se forma.', {
+  unidad: 'unidades por segundo', gente: 18, filas: [[papa('cruda'), 10, 20], [papa('mn', 5), 0, 10], [papa('cruda', 20, 'entero'), 10, 30], [papa('cruda', 30), 0, 10], [papa('cruda', 10), 20, 40], [papa('mn', 15), 0, 10], [papa('cruda', 20, 'molido'), 10, 20]],
+  de(c, t1, t2) { const h1 = alt(c, t1), h2 = alt(c, t2); return { c: (h2 - h1) / (t2 - t1), t1, t2, h1, h2, n: describir(c), ver: { ahora: c }, error: null }; },
+  enunciado: (v) => `${v.quien}, midió con ${v.n}: a los ${v.t1} s la espuma iba en ${v.h1} y a los ${v.t2} s, en ${v.h2}. ¿Cuántas unidades subió por segundo en ese tramo?`,
+  explica: 'Con MnO₂ y con papa muy picada la espuma llega a la misma altura. Explique qué cambió y qué no.',
+  pauta: () => ['una espuma subió de golpe y la otra, de a poco.', 'las dos curvas terminan a la misma altura, pero en distinto tiempo.', 'se descompuso la misma cantidad de H₂O₂ y el catalizador quedó igual.'],
+  solucion: (v) => cifra(v.c, 2), revisar: (r, v) => numero(r, v.c, [{ valor: v.h2 - v.h1, id: 'sin-dividir' }, { valor: v.h2 / v.t2, id: 'desde-cero' }, { valor: (v.t2 - v.t1) / (v.h2 - v.h1), id: 'al-reves' }].filter((x) => Math.abs(x.valor - v.c) > 0.06), 0.051),
+  trampas: [
+    ['sin-dividir', 'Falta dividir', 'Eso subió en todo el tramo, no en un segundo.', 'Divida por los segundos que pasaron.'],
+    ['desde-cero', 'Solo ese tramo', 'Dividió toda la altura por todo el tiempo.', 'Use la diferencia entre las dos medidas.'],
+    ['al-reves', 'Dividió al revés', 'Eso son segundos por cada unidad de espuma.', 'Divida las unidades por los segundos.'],
+    ...cifras('1,8', 'Subió más rápido.', 'Subió más lento.', 'Reste las alturas, reste los tiempos y divida.'),
+  ],
+  pistas: (v) => ['Calcule cuánto subió y cuánto tiempo pasó.', `Subió ${v.h2} − ${v.h1} = ${v.h2 - v.h1} unidades en ${v.t2} − ${v.t1} = ${v.t2 - v.t1} segundos.`, 'Divida las unidades por los segundos.'],
+  porque: (v) => `Subió ${v.h2 - v.h1} unidades en ${v.t2 - v.t1} segundos: ${cifra(v.c, 1)} por segundo.`,
+});
+export const ESPUMA = [U1, U2, U3];
+
+/* ---------- Panel de evidencias ---------- */
+const SV = 'cotidianas-evidencias', EV = escenario(SV, '1m-17'), CASO = { bicarbonato: 'el vinagre con bicarbonato', cobre: 'el clavo en sulfato de cobre', cal: 'el agua de cal', papel: 'el papel que se quema', hervir: 'el agua que hierve', hielo: 'el hielo que se derrite' };
+const V1 = EV('evidencias-1', 1, IND.cambios, 'f', 'he', 'Que una pista sola no basta: importa si se formó una sustancia nueva.', {
+  gente: 6, filas: [
+    ['Busque un caso con burbujas que no sea una reacción química.', 'hervir', '¿Qué hay dentro de las burbujas del agua que hierve?', ['Agua en estado gaseoso', ['Oxígeno e hidrógeno separados', 'rompe'], ['Aire que entra por el vidrio', 'rompe']], 'Son las mismas moléculas, más separadas: no es una sustancia nueva.'],
+    ['Busque la reacción en que el vaso se enfría.', 'bicarbonato', '¿Cuál es la mejor evidencia de que ahí hubo una reacción?', ['Aparece CO₂, que antes no estaba', ['El vinagre se mueve al echarlo', 'aspecto'], ['El polvo deja de verse', 'aspecto']], 'El CO₂ no estaba en ninguno de los dos: es una sustancia nueva.'],
+    ['Busque la reacción en que el metal queda cubierto de otro metal.', 'cobre', '¿Qué es lo rojizo que cubre el clavo?', ['Cobre que estaba en la disolución', ['Óxido que soltó el clavo', 'aspecto'], ['Pintura azul que cambió de tono', 'aspecto']], 'Los iones de cobre de la disolución quedaron como metal sobre el clavo.'],
+    ['Busque el cambio físico en que la balanza no se mueve.', 'hielo', '¿Por qué derretir hielo no es una reacción química?', ['Sigue siendo agua, en otro estado', ['Porque ocurre muy lento', 'aspecto'], ['Porque no salen burbujas', 'aspecto']], 'Son las mismas moléculas: solo dejaron de estar ordenadas y fijas.'],
+    ['Busque la reacción en que la balanza sube.', 'cal', '¿Por qué sube un poco la masa del agua de cal?', ['Entró CO₂ del aliento', ['El sólido blanco pesa más que el agua', 'atomos'], ['El agua se puso más espesa', 'atomos']], 'Parte del CO₂ quedó en el vaso, formando carbonato de calcio.'],
+    ['Busque la reacción que entrega más calor.', 'papel', '¿Adónde se fue la masa que le falta a la ceniza?', ['Al aire, como CO₂ y agua', ['Se destruyó con el fuego', 'atomos'], ['Se convirtió en luz y calor', 'atomos']], 'Los átomos del papel siguen ahí: la mayoría se fue en gases.'],
+  ],
+  de: (tarea, caso, q, ops, si) => ({ tarea, ver: { caso }, q, ops, si, error: null }),
+  enunciado: (v, modo) => (modo === 'elegir' ? `${v.quien}, revisa ${CASO[v.ver.caso]}. ${v.q}` : `${v.quien}, recorre los seis casos.`), ...DEJE, tarea: (v) => `${v.tarea} Déjelo terminar.`,
+  solucion: (v) => ({ ...v.ver, fin: true }), revisar: (r, v) => (!r || r.caso !== v.ver.caso ? 'otro-caso' : r.fin ? 'bien' : 'falta-tiempo'),
+  trampas: [
+    ['otro-caso', 'No es ese caso', 'Ahí no pasa lo que se pide.', 'Recorra los seis con las flechas.'],
+    FALTA,
+    ['aspecto', 'Mire qué sustancia hay', 'Eso no dice si apareció una sustancia nueva.', 'Compare en la lupa el antes y el después.'],
+    ['rompe', 'Siguen siendo H₂O', 'Al hervir, las moléculas se alejan, pero no se rompen.', 'Cuente los átomos de cada molécula en la lupa.', 'materia-estados'],
+    ['atomos', 'Siga los átomos', 'La materia no desaparece: entra o sale del vaso.', 'Mire si el gas entra o sale.', 'conservacion-abierto'],
+  ],
+  senal: 'Señal: si en la lupa cambian las moléculas, hubo una reacción.',
+  pistas: ['Recorra los casos y mire la masa, la temperatura y el gas.', 'Compare las moléculas de la lupa antes y después.', 'Hervir y derretir dejan las mismas moléculas. En los otros cuatro cambian.'],
+});
+const corta = (x) => cifra(x, x % 1 ? 1 : 0), MIDE = { masa: ['la masa', 'g'], temp: ['la temperatura', '°C'] }, medida = (caso, m, k) => +DATOS[caso][m](k).toFixed(m === 'temp' ? 0 : 1);
+const V2 = EV('evidencias-2', 2, IND.cambios, 'h', 'es', 'Que medir muestra lo que el ojo no ve, y que hay que pensar por qué cambió.', {
+  gente: 13, filas: [
+    ['bicarbonato', 'masa', 'Porque salió CO₂ del vaso', ['Porque se perdieron átomos', 'pierde'], ['Porque el vaso se enfrió', 'razon']],
+    ['bicarbonato', 'temp', 'Porque la reacción absorbe energía', ['Porque el bicarbonato estaba helado', 'razon'], ['Porque la energía desapareció', 'pierde']],
+    ['hervir', 'masa', 'Porque salió vapor de agua', ['Porque el agua se destruyó', 'pierde'], ['Porque el calor pesa menos', 'razon']],
+    ['papel', 'masa', 'Porque salieron gases', ['Porque el fuego destruyó la materia', 'pierde'], ['Porque la ceniza es más liviana', 'razon']],
+    ['hielo', 'masa', 'Porque son las mismas moléculas', ['Porque derretirse es muy lento', 'razon'], ['Porque lo perdido vuelve a entrar', 'pierde']],
+    ['cobre', 'masa', 'Porque nada entró ni salió', ['Porque no hubo reacción', 'razon'], ['Porque el cobre se destruyó', 'pierde']],
+  ],
+  de(caso, m, ...ops) { const a = medida(caso, m, 0), b = medida(caso, m, 1); return { caso, m, ops, a, b, c: Math.abs(+(b - a).toFixed(1)), ver: { caso }, error: null }; },
+  enunciado: (v, modo) => `${v.quien}, mide ${CASO[v.caso]}. ${modo === 'escribir' ? `¿En cuántos ${v.m === 'temp' ? 'grados' : 'gramos'} cambia ${MIDE[v.m][0]}? Si no cambia, escriba 0.` : `${v.m === 'temp' ? 'La temperatura baja' : v.c ? 'La balanza baja' : 'La balanza no cambia'}. ¿Por qué?`}`,
+  opciones: (v) => v.ops, solucion: (v) => corta(v.c),
+  revisar: (r, v) => numero(r, v.c, finales(v.c, v.a, v.b), 0.051),
+  trampas: [
+    ['pierde', 'Nada se destruye', 'Los átomos y la energía no desaparecen: pasan a otro lugar.', 'Busque qué salió del vaso.', 'conservacion-abierto'],
+    ['razon', 'Esa no es la causa', 'Eso puede ser cierto, pero no explica la medida.', 'Mire en la lupa qué entra, qué sale y qué queda.'],
+    ['el-final', 'Reste', 'Esa es una de las dos medidas, no cuánto cambió.', 'Reste la de antes y la de después.'],
+    ...cifras('3,5', 'Cambia más.', 'Cambia menos.', 'Lea el medidor en «Antes» y otra vez en «Resultado».'),
+  ],
+  pistas: (v) => ['Elija el caso y lea el medidor antes de empezar.', 'Déjelo llegar al resultado y vuelva a leer.', `Antes marca ${corta(v.a)} y después, ${corta(v.b)}.`],
+  porque: (v) => `Pasa de ${corta(v.a)} a ${corta(v.b)} ${MIDE[v.m][1]}. ${v.ops[0].replace('Porque', 'Es porque')}.`,
+});
+const V3 = EV('evidencias-3', 3, IND.ecuacion, 'j', 'ex', 'Que se decide con evidencias a favor y en contra, no con una sola pista.', {
+  gente: 20, filas: [
+    ['una manzana cortada que se pone café', 1, 'hielo'], ['una vela que se derrite sobre la mesa', 0, 'hielo'], ['una leche que se corta al echarle limón', 1, 'cal'], ['un perfume que se evapora de la muñeca', 0, 'hervir'], ['una tostada que se quema', 1, 'papel'], ['sal que desaparece en agua y vuelve al secarse', 0, 'hervir'], ['una pastilla que burbujea en agua', 1, 'bicarbonato'],
+  ],
+  de: (t, quim, caso) => ({ t, quim, caso, ver: { caso }, error: null }),
+  enunciado: (v) => `${v.quien}, observa ${v.t}. ¿Qué conclusión está mejor fundada?`, explica: (v) => `Explique su decisión sobre ${v.t} con evidencias a favor y en contra.`,
+  opciones: (v) => (v.quim ? ['Es química: aparece una sustancia que antes no estaba', ['Es física: no salió fuego ni humo', 'falta-pista'], ['Es química: cualquier cambio a la vista lo es', 'pista']] : ['Es física: la sustancia sigue siendo la misma', ['Es química: cambió de aspecto', 'pista'], ['Es química: ya no se ve igual y eso no se devuelve', 'pista']]),
+  solucion: () => 'bien', pauta: (v) => (v.quim ? ['algo nuevo, como otro color, un sólido, gas u olor.', 'si cambia la masa o la temperatura, o cómo se podría medir.', 'las moléculas del final son distintas de las del comienzo.'] : ['cambia la forma, el estado o deja de verse.', 'si se recupera la misma sustancia, o cómo se podría comprobar.', 'son las mismas moléculas, con otro orden o más separadas.']),
+  trampas: [
+    ['pista', 'El aspecto no basta', 'El hielo que se derrite también cambia de aspecto.', 'Pregúntese si la sustancia del final es otra.'],
+    ['falta-pista', 'No hace falta fuego', 'Hay reacciones sin llama ni humo, como la del clavo.', 'Busque si apareció algo que antes no estaba.'],
+  ],
+  pistas: ['Piense qué sustancia había al comienzo y cuál hay al final.', 'Busque también lo que va en contra: ¿se puede recuperar lo del comienzo?', 'Si las moléculas son las mismas, es un cambio físico.'],
+  porque: (v) => (v.quim ? 'Al final hay una sustancia nueva: los átomos quedaron unidos de otra manera.' : 'Cambia el estado o la forma, pero las partículas son las mismas.'),
+});
+export const EVIDENCIAS = [V1, V2, V3];
+
+export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG), [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP), [SR]: de(ECUACIONES, [IND.ecuacion, IB[0], IB[1]]), [SX]: de(REACTOR, IG), [SH]: de(HIERRO, [IND.cambios, IND.balance]), [SE]: de(ESPUMA, [IND.cambios, IND.balance]), [SV]: de(EVIDENCIAS, [IND.cambios, IND.ecuacion]) };

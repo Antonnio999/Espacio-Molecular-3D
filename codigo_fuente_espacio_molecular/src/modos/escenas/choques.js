@@ -1,5 +1,6 @@
 // OA 17 · Rapidez de una reacción: teoría de choques. Temperatura, cantidad de partículas, catalizador y superficie de
-// contacto, con gráfico en vivo y la curva de la prueba anterior para comparar.
+// contacto, con gráfico en vivo y la curva de la prueba anterior para comparar. Desde la 1.7.0 parte en el experimento de la papa (espuma.js) y esta
+// caja es «Ver el modelo»: su botón conserva la clave de antes, porque de ella dependen los enlaces y QR de la 1.6.0.
 import * as THREE from 'three';
 import { h, seccion, segmentado, interruptor, reproductor, ponerTexto, IC } from '../../ui.js';
 import { texto, lista } from '../comun.js';
@@ -7,6 +8,7 @@ import { cierre, conPartes, cajaDe, v3 } from './taller.js';
 import { graficoVivo } from './grafico_vivo.js';
 import { simular, productosEn, superficie, CAJA, DURA, PASO, RADIO, UNION, LADO, cubos } from './choques_calc.js';
 import { sonido } from '../../sonido.js';
+import { papa } from './espuma.js';
 
 const NOMBRE = { fria: 'fría', templada: 'templada', caliente: 'caliente' };
 
@@ -135,6 +137,7 @@ export function escenaChoques(app, grupo) {
     { id: 'superficie', q: '¿Por qué el sólido molido reacciona más rápido?', op: ['Porque tiene más superficie donde chocar', 'Porque hay más cantidad de B', 'Porque pesa menos'], ok: 0,
       si: 'Es la misma cantidad de B, pero con muchas más caras a la vista.', no: 'Cuente los cubitos: son los mismos en los tres casos.' },
   ]);
-  const esc = conPartes(app, grupo, [['factores', 'Temperatura y más', montaje(app, fin, 'gas')], ['superficie', 'Superficie', montaje(app, fin, 'solido')]], { titulo: 'Rapidez de reacción' });
+  const esc = conPartes(app, grupo, [['espuma', 'Papa y espuma', papa(app, fin)], ['factores', 'Ver el modelo', montaje(app, fin, 'gas')], ['superficie', 'Superficie', montaje(app, fin, 'solido')]], { titulo: 'Rapidez de reacción' }), [papas, caja] = ['espuma', 'factores'].map((id) => app.panel.querySelector(`[data-vistas] [data-v="${id}"]`)); // se buscan ahora: después pasan a la barra
+  caja.dataset.clave = 'Temperatura y más'; papas.dataset.viaja = ''; app.ganchos.alAbrirEnlace = (trae) => { if (!trae) caja.click(); }; // un enlace de antes abre donde abría
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

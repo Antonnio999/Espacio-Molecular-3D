@@ -104,7 +104,7 @@ export async function correr({ js, esperar, log, comprobar, falla, captura, ir, 
 
   /* ---------- 5. en el celular, un recuadro a la vez ---------- */
   if (celular) for (const [s, sel] of [['atomo-armar', '.panel-der'], ['cotidianas-rapidez', '#graficoVivo']]) {
-    await ir(s); await panel('oculto'); await js(`document.getElementById('btnHoja').click()`); await esperar(350);
+    await ir(s); await panel('oculto'); if (s === 'cotidianas-rapidez') { await js(`[...document.querySelectorAll('.segb')].find((b) => b.textContent.trim() === 'Ver el modelo').click()`); await esperar(900); } await js(`document.getElementById('btnHoja').click()`); await esperar(350);
     const der = () => js(`document.querySelector('${sel}').offsetWidth ? 'abierto' : 'cerrado'`);
     comprobar(await der() === 'abierto', `${T} ${s}: la hoja derecha se abre con su botón`);
     await panel('abierto'); await esperar(200);

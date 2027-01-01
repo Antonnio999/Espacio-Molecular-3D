@@ -6,6 +6,8 @@ export default {
     al(C, '¿Cuál es la única prueba segura de un cambio químico?', ['Que se formen sustancias nuevas', 'Que cambie de color', 'Que salgan burbujas'], 0, 'El color, las burbujas o el calor son pistas. El agua que hierve también burbujea y es la misma sustancia.'),
     ab(A, 'Clasifiquen: derretir chocolate, tostar pan, disolver azúcar y encender un fósforo. ¿Cuáles son cambios químicos?', 'Tostar pan y encender el fósforo: aparecen sustancias nuevas. Derretir y disolver son cambios físicos.', '¿En cuáles se puede recuperar lo que había?'),
     vf(D, 'Un cambio químico nunca se puede revertir.', false, 'Muchos sí: una batería recargable lo hace cada vez que se conecta al cargador. Y algunos cambios físicos, como moler una roca, son difíciles de deshacer.', '¿Qué pasa por dentro al cargar un celular?'),
+    al(A, 'El agua hierve y salen burbujas. ¿Qué evidencia va en contra de que sea una reacción química?', ['Al enfriar el vapor se recupera la misma agua', 'Las burbujas suben hasta la superficie', 'El vaso está muy caliente'], 0, 'Si se recupera la misma sustancia, no se formó otra: son las mismas moléculas de H₂O.'),
+    ab(D, 'Mezclan dos líquidos y el vaso se entibia. ¿Basta para decir que hubo una reacción?', 'No. Algunas sustancias entregan calor solo al diluirse. Falta otra evidencia: un gas, un sólido o un color nuevo.', '¿Qué más medirían u observarían?'),
   ],
   'cotidianas-fermentacion': [
     pr('Una botella lleva levadura con agua tibia y azúcar; otra, lo mismo sin azúcar. ¿Cuál inflará el globo?', 'La que tiene azúcar: es el alimento de la levadura, que al usarlo libera CO₂.'),
@@ -26,12 +28,16 @@ export default {
     al(C, '¿Qué le pasa al hierro cuando se oxida?', ['Cede electrones', 'Gana electrones', 'Pierde protones'], 0, 'El hierro cede electrones y el oxígeno los recibe. Se forma óxido de hierro hidratado: la herrumbre.'),
     ab(A, 'En un barco se ponen bloques de zinc pegados al casco de hierro. ¿Para qué?', 'El zinc cede electrones con más facilidad y se oxida en lugar del hierro. Se gasta y se cambia: se llama ánodo de sacrificio.', '¿Cuál de los dos metales prefiere ceder electrones?'),
     vf(D, 'El aluminio no se oxida, por eso no se ve herrumbre en las ventanas.', false, 'Se oxida enseguida, pero su óxido forma una capa muy delgada y firme que protege lo de abajo. La herrumbre, en cambio, se descascara.', '¿Todos los óxidos se comportan igual?'),
+    al(C, 'Se oxidan 10 g de hierro y no se cae nada de óxido. ¿Qué marca la balanza?', ['Más que al principio', 'Menos que al principio', 'Lo mismo que al principio'], 0, 'Cada gramo de hierro se une con cerca de 0,43 g de oxígeno: 10 g de hierro dan 14,3 g de óxido.', '¿Qué llegó desde el aire?'),
+    ab(A, 'Queremos saber si la sal apura la oxidación. ¿Qué pondrían en cada vaso?', 'El mismo clavo, la misma agua y los mismos días: un vaso con sal y otro sin sal.', '¿Qué debe quedar igual en los dos?'),
   ],
   'cotidianas-rapidez': [
     pr('Echamos una pastilla efervescente entera y otra molida. ¿Cuál terminará primero?', 'La molida: tiene más superficie en contacto con el agua y hay más choques.'),
     al(C, '¿Por qué una reacción va más rápido al calentar?', ['Hay más choques y con más energía', 'Hay más partículas', 'Aparecen productos distintos'], 0, 'Más choques alcanzan la energía necesaria para romper enlaces: la energía de activación.'),
     ab(A, 'Guardamos la leche en el refrigerador. ¿Se detiene su descomposición?', 'Solo se hace más lenta: las reacciones y las bacterias trabajan menos en frío. Por eso igual vence.', '¿Qué fecha trae la caja?'),
     vf(D, 'Un catalizador hace que se forme más producto.', false, 'Hace que se forme más rápido. La cantidad depende de los reactivos. El catalizador, además, queda igual al final.', 'Más rápido y más cantidad no son lo mismo.'),
+    al(A, 'Dos espumas llegan a la misma altura: una en 10 segundos y otra en 60. ¿Qué tienen igual?', ['La cantidad de agua oxigenada que reaccionó', 'La rapidez de la reacción', 'El catalizador que se usó'], 0, 'La altura final depende de cuánta agua oxigenada había, no del catalizador.', '¿Qué muestra la altura y qué muestra el tiempo?'),
+    ab(C, 'Echamos papa cruda en agua oxigenada y sale mucha espuma; con papa cocida, casi nada. ¿Por qué?', 'La papa tiene catalasa, una enzima que apura la reacción. El calor la deformó y dejó de funcionar.', '¿Qué le pasa a la clara de huevo al cocerla?'),
   ],
   'cotidianas-tipos': [
     pr('Una sustancia sola se separa en dos al calentarla. ¿Qué tipo de reacción es?', 'Descomposición: AB → A + B. Es lo contrario de una síntesis.'),

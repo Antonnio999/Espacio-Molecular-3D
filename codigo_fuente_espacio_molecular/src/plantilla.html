@@ -2568,6 +2568,7 @@ itr-b[data-n] { cursor: pointer; }
   .dock .segb { padding-inline: var(--e-2); }
   #barra > .dock > .dk-primero { order: -1; }
   .dock.solo-n .cr-c { width: 92px; }
+  #inferior:has(.dock .ev-car) #pie .pie-ico, #inferior:has(.dock .ev-car) #pie button:has(svg + *) svg { display: none; } #inferior:has(.ev-car) .rp-pasos { display: none; } /* Evidencias: cinco hojas, seis casos y «Capas» en una fila; el avance se ve en el botón */
   #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c { width: 70px; } /* con la barra rápida al lado, la flecha «siguiente» quedaba bajo «Capas» */
   #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c.vacio { justify-content: center; padding: 0 3px; text-align: center; } /* «18 ejemplos» no cabía: queda solo «Su armado», en dos líneas */
   #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c.vacio .cr-nom { font-size: var(--t-1); white-space: normal; }
@@ -2630,7 +2631,7 @@ itr-b[data-n] { cursor: pointer; }
 /* ---------- kit de 1.° medio (1.7.0): medidores, perilla y retos ---------- */
 #arribaCentro > .km-casa { padding: var(--e-2) var(--e-3); font-size: var(--t-2); }
 #arribaCentro > .km-casa:not(:has(*)) { display: none; }
-.km-tabla { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: var(--e-1) var(--e-4); text-align: left; } .km-tabla.dos { grid-template-columns: repeat(2, minmax(190px, 1fr)); }
+.km-tabla { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: var(--e-1) var(--e-4); text-align: left; } .km-tabla.dos { grid-template-columns: repeat(2, minmax(190px, 1fr)); } .km-tabla:not(:has(.km ~ .km)) { grid-template-columns: 1fr; }
 .km { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px var(--e-2); font-size: var(--t-1); font-weight: 700; color: var(--tinta); }
 .km-t { color: var(--suave); }
 .km-v { white-space: nowrap; }
@@ -2651,7 +2652,7 @@ itr-b[data-n] { cursor: pointer; }
 .kp .kp-b { flex: none; width: var(--toque); min-width: var(--toque); height: var(--toque); min-height: var(--toque); padding: 0; font-size: 22px; font-weight: 900; line-height: 1; }
 .kp .dk-v { min-width: 3.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .kp-lado { position: fixed; z-index: var(--z-aviso); right: calc(8px + var(--sd)); top: calc(62px + var(--st)); bottom: calc(var(--sobre) + 8px); width: 60px; height: auto; flex-direction: column-reverse; justify-content: space-between; gap: 2px; padding: 4px 0; }
-.kp-lado .dk-t { display: none; }
+.kp-lado .dk-t { display: none; } .kp-lado[aria-label^="Hum"] .dk-t { display: block; font-size: var(--t-1); } /* «5 de 10» solo no dice de qué */
 .kp-lado input[type="range"] { flex: 1 1 0; width: 48px; height: auto; min-height: 40px; writing-mode: vertical-lr; direction: rtl; }
 .kp-lado .dk-v { font-size: 13px; min-width: 0; }
 #app:has(:is(.panel-der:not(.oculto), #hojaAtomos:not([hidden]), #ficha:not([hidden]))) .kp-lado { right: calc(min(320px, 44%) + 16px + var(--sd)); } /* la hoja de la derecha y la perilla, una al lado de la otra */
@@ -2660,10 +2661,10 @@ itr-b[data-n] { cursor: pointer; }
 .kp-par { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); } .kp-par .kp { flex: 1 1 320px; min-width: 300px; max-width: 460px; width: auto; }
 .kp-sel { box-sizing: border-box; display: flex; align-items: center; gap: var(--e-2); height: 52px; padding: 0 6px 0 var(--e-2); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); } .kp-sel .seg { flex-wrap: nowrap; } .kp-sel .segb { padding: 0 var(--e-3); white-space: nowrap; }
 .kp-par.rx-par .kp { flex-basis: 250px; min-width: 250px; } .rx-par .dk-v { flex: none; white-space: nowrap; } .rx-par .kp input { width: 44px; }
-#hojaAtomos .kp-par { flex-flow: column nowrap; gap: 2px; } #hojaAtomos .kp-sel { height: auto; border: 0; box-shadow: none; padding: 0 var(--e-2); justify-content: center; } #hojaAtomos .kp-sel .segb { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-2); } #hojaAtomos .kp { flex: none; min-width: 0; width: 100%; height: 50px; border: 0; box-shadow: none; padding: 0 var(--e-2); }
+#hojaAtomos .kp-par { flex-flow: column nowrap; gap: 2px; } #hojaAtomos .kp-sel .seg:has(> :nth-child(5)) .segb { font-size: var(--t-2); } #hojaAtomos .kp-sel { height: auto; border: 0; box-shadow: none; padding: 0 var(--e-2); justify-content: center; } #hojaAtomos .kp-sel .segb { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-2); } #hojaAtomos .kp { flex: none; min-width: 0; width: 100%; height: 50px; border: 0; box-shadow: none; padding: 0 var(--e-2); }
 #hojaAtomos .kp .dk-t { flex: none; min-width: 5.6em; } #hojaAtomos .interr { min-height: var(--toque); }
 #arribaCentro > .km-grande { display: none; }
-.kg { margin-bottom: var(--e-3); } .kg-t { margin: 0 0 4px; font-weight: 800; } .kg-l { stroke: var(--vivo); } .kg-p { fill: var(--vivo); } .kg .gv-rot { fill: var(--tinta); }
+.kg { margin-bottom: var(--e-3); } .ev-reg .plista { margin: 0 0 var(--e-3); } .kg-t { margin: 0 0 4px; font-weight: 800; } .kg-l { stroke: var(--vivo); } .kg-p { fill: var(--vivo); } .kg .gv-rot { fill: var(--tinta); }
 .kr { display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-2); line-height: 1.4; }
 .kr p { margin: 0; }
 .kr-niv, .kr-modos, .kr-fila, .kr-auto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2716,6 +2717,7 @@ itr-b[data-n] { cursor: pointer; }
   #app:not(.docente):has(#panel:not(.oculto)):not(:has(.panel-der:not(.oculto))) .pig-dos { position: fixed; left: var(--centro-izq); top: 140px; width: 232px; } }
 @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { .pig-aviso .cel-no { display: none; } #arribaCentro > .pig-aviso { padding: 4px var(--e-2); font-size: 13px; } .pig-dos { padding: 4px var(--e-2); font-size: 13px; line-height: 1.22; }
   #hojaAtomos .pig-seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; } #hojaAtomos .pig-seg .segb { flex-direction: column; gap: 2px; padding: 4px 0; } #hojaAtomos .pig-seg .segb > span { text-align: center; font-size: 12px; }
+  #hojaAtomos .es-par .segb { white-space: normal; }
   #hojaAtomos .kp-sel.pig-op { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .pig-op .interr { flex-direction: column; gap: 2px; min-height: var(--toque); padding: 2px 0; font-size: 12px; } }
 @media (max-width: 760px) and (orientation: portrait) { .pig-dos { position: fixed; left: calc(8px + var(--si)); right: calc(8px + var(--sd)); bottom: calc(var(--sobre) + 8px); } #app:has(:is(.panel-der:not(.oculto), #hojaAtomos:not([hidden]), #ficha:not([hidden]), #panel:not(.oculto))) .pig-dos { visibility: hidden; } }
 @media (max-height: 520px) and (orientation: landscape) { #arribaCentro > .pig-aviso { max-width: 270px; } .pig-dos { position: fixed; left: calc(8px + var(--si)); top: calc(62px + var(--st)); width: 236px; } .centro-abajo #arribaCentro:has(.pig-aviso) { align-items: flex-start; } .centro-abajo .pig-dos { position: static; } .kp:has(~ .pig-op) .dk-v { white-space: nowrap; } }

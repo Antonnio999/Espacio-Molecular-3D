@@ -158,6 +158,20 @@ export const AVISOS = {
     'La demora en hervir compara solo la energía que entrega cada reacción; no cuenta el calor que se pierde ni la olla.',
     'La lupa muestra 6 moléculas de metano y redondea el oxígeno a moléculas enteras.',
   ],
+  'cotidianas/evidencias': [
+    'Las cantidades son un ejemplo, sin contar el vaso. Las masas y los litros salen de la ecuación; la temperatura es aproximada.',
+    'La lupa muestra pocas moléculas. La celulosa del papel es una cadena larguísima: se ve un eslabón.',
+  ],
+  'cotidianas/oxidacion#costa': [
+    'Lo medido son tres números: lo que perdió el acero en un año en Huasco, Isla de Pascua y Putre (Vera y otros, 2012). La humedad y la sal de 0 a 10, el taller, los meses y lo que queda entre medio son un modelo.',
+    'La balanza supone que no se cae nada de óxido. De verdad, la lluvia y el viento se llevan una parte.',
+    'El relieve está exagerado: 67 µm es menos que el grosor de una hoja de papel.',
+  ],
+  'cotidianas/rapidez#espuma': [
+    'El orden es real: MnO₂ muy rápido, papa cruda más lenta, Fe₂O₃ y papa cocida casi nada (Royal Society of Chemistry, s. f.). Las alturas son «unidades de espuma» de un modelo, no centímetros.',
+    'La lupa muestra 10 moléculas de H₂O₂ y un catalizador mucho más chico que el real: una catalasa tiene miles de átomos.',
+    'Un minuto se muestra en 6 segundos. La reacción también entibia el líquido; aquí la temperatura queda fija.',
+  ],
   'cotidianas/rapidez': [
     'A y B son partículas de ejemplo y son pocas; en un gas real hay muchísimas más y cada una choca miles de millones de veces por segundo.',
     'Aquí solo importa la energía del choque. En la realidad también importa por qué lado chocan.',
@@ -188,4 +202,6 @@ export const NOMBRE_PARTE = {
   'estequiometria/limitante#globos': 'Globos con vinagre y bicarbonato',
   'estequiometria/proporciones#reactor': 'Reactor de agua y amoníaco',
   'estequiometria/limitante#valla': 'Valla de hierro y O₂',
+  'cotidianas/oxidacion#costa': 'Hierro en la costa y en la altura',
+  'cotidianas/rapidez#espuma': 'Agua oxigenada y una papa',
 };

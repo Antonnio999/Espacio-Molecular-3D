@@ -1,4 +1,4 @@
-// Mini-dioramas de 1.° medio (1.7.0), uno por escenario. M1 dice cuál (a1; b1 y d2 están en guion-m1-globo.mjs; c1 y c2, en guion-m1-cargas.mjs; b3 y d4, en guion-m1-balance.mjs). Con clics reales.
+// Mini-dioramas de 1.° medio (1.7.0), uno por escenario. M1 dice cuál (a1; b1 y d2 están en guion-m1-globo.mjs; c1 y c2, en guion-m1-cargas.mjs; b3 y d4, en guion-m1-balance.mjs; a2, a4 y evidencias, en guion-m1-hierro.mjs). Con clics reales.
 //
 //   M1=a1 node tools/probar-clics.mjs --guion=m1 --tamanos=1366x768,844x390,390x844 --salida=m1
 //   Por partes: M1_PARTES=entrada,perilla,capas,errores,calma,retos,teclado,enlaces,momentos,convive (b1 suma cierres y lamina; d2, botellas y lamina) · A pedido: capturas (los 6 temas), memoria (b1 y d2), mirar
@@ -7,8 +7,9 @@ import { ayudantes } from './guion-comun.mjs';
 import { B1, D2 } from './guion-m1-globo.mjs';
 import { C1, C2 } from './guion-m1-cargas.mjs';
 import { B3, D4 } from './guion-m1-balance.mjs';
+import { A2, A4, EV } from './guion-m1-hierro.mjs';
 
-const PARTES = {}, A_PEDIDO = ['capturas', 'mirar', 'memoria'], SEC = { a1: 'cotidianas-combustion', b1: 'conservacion-abierto', d2: 'estequiometria-limitante', c1: 'nomenclatura-fabrica', c2: 'nomenclatura-pigmentos', b3: 'reacciones', d4: 'estequiometria-proporciones' }, DE = { a1: PARTES, b1: B1, d2: D2, c1: C1, c2: C2, b3: B3, d4: D4 }, V = '__em3d.extra.vida';
+const PARTES = {}, A_PEDIDO = ['capturas', 'mirar', 'memoria'], SEC = { a1: 'cotidianas-combustion', b1: 'conservacion-abierto', d2: 'estequiometria-limitante', c1: 'nomenclatura-fabrica', c2: 'nomenclatura-pigmentos', b3: 'reacciones', d4: 'estequiometria-proporciones', a2: 'cotidianas-oxidacion', a4: 'cotidianas-rapidez', evidencias: 'cotidianas-evidencias' }, DE = { a1: PARTES, b1: B1, d2: D2, c1: C1, c2: C2, b3: B3, d4: D4, a2: A2, a4: A4, evidencias: EV }, V = '__em3d.extra.vida';
 const CAPAS = `[...document.querySelectorAll('.capas-caja')].some((e) => e.getClientRects().length > 0)`;
 
 export async function correr(h) {

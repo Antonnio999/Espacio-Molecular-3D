@@ -33,7 +33,7 @@ export const FUENTES = {
   ozmen03: { c: 'Özmen y Ayas, 2003', r: 'Özmen, H. y Ayas, A. (2003). Chemistry Education Research and Practice, 4(3), 279-290.' },
   taneo25: { c: 'Taneo, Narca y Sanchez, 2025', r: 'Taneo, Narca y Sanchez (2025). Orbital: The Electronic Journal of Chemistry, 17(1), 131-144.' },
   furio02: { c: 'Furió, Azcona y Guisasola, 2002', r: 'Furió, C., Azcona, R. y Guisasola, J. (2002). Enseñanza de las Ciencias, 20(2), 229-242.' },
-  mineduc16b: { c: 'Mineduc, 2016b', r: 'Ministerio de Educación de Chile (2016b). Ciencias Naturales, Programa de Estudio, Primero medio, págs. 346, 350, 351, 366, 382 y 396.' },
+  mineduc16b: { c: 'Mineduc, 2016b', r: 'Ministerio de Educación de Chile (2016b). Ciencias Naturales, Programa de Estudio, Primero medio, págs. 346, 348, 350, 351, 366, 382 y 396.' },
   minsal17: { c: 'Ministerio de Salud, 2017', r: 'Ministerio de Salud de Chile (25 de mayo de 2017). Recomendaciones para evitar intoxicaciones por monóxido de carbono, Magallanes (minsal.cl).' },
   wood06: { c: 'Wood y Breyfogle, 2006', r: 'Wood, C. y Breyfogle, B. (2006). Journal of Chemical Education, 83(5), 741.' },
   ciaaw: { c: 'CIAAW, s. f.', r: 'Commission on Isotopic Abundances and Atomic Weights (s. f.). Abridged standard atomic weights (ciaaw.org).' },
@@ -46,8 +46,14 @@ export const FUENTES = {
   shi: { c: 'Science History Institute, s. f.', r: 'Science History Institute (s. f.). Antoine-Laurent Lavoisier (sciencehistory.org).' },
   nobel18: { c: 'Nobel Prize Outreach, s. f.', r: 'Nobel Prize Outreach (s. f.). Fritz Haber: Facts. The Nobel Prize in Chemistry 1918 (nobelprize.org).' },
   redimin26: { c: 'Revista Digital Minera, 2026', r: 'Revista Digital Minera (25 de octubre de 2026). El fertilizante sintético que puso a las salitreras chilenas frente a un rival mundial (redimin.cl).' },
+  vera12: { c: 'Vera y otros, 2012', r: 'Vera, R., Puentes, M., Araya, R., Rojas, P. y Carvajal, A. (2012). Mapa de corrosión atmosférica de Chile: resultados después de un año de exposición. Revista de la Construcción, 11(2), 61-72.' },
+  cakmakci10: { c: 'Cakmakci, 2010', r: 'Cakmakci, G. (2010). Journal of Chemical Education, 87(4), 449-455.' },
+  rsc: { c: 'Royal Society of Chemistry, s. f.', r: 'Royal Society of Chemistry (s. f.). Hydrogen peroxide decomposition using different catalysts (edu.rsc.org).' },
+  saupe: { c: 'Saupe, s. f.', r: 'Saupe, S. (s. f.). Spuds McSaupe plays with peroxide. College of Saint Benedict and Saint John’s University (employees.csbsju.edu).' },
+  fulhame: { c: 'Fulhame, 1794', r: 'Fulhame, E. (1794). An essay on combustion. J. Cooper. Edición digital de Project Gutenberg.' },
+  jarvis20: { c: 'Jarvis, 2020', r: 'Jarvis, C. (17 de junio de 2020). Elizabeth Fulhame, a forgotten chemistry pioneer. Physics Today.' },
   gauchon07: { c: 'Gauchon y Méheut, 2007', r: 'Gauchon, L. y Méheut, M. (2007). Chemistry Education Research and Practice, 8(4), 362-375.' },
 };
 
 // las que respaldan la secuencia, los datos o los indicadores de una ficha, además de las de sus ideas erróneas
-export const ADEMAS = { 'reacciones': ['shi', 'mineduc16b'], 'estequiometria-proporciones': ['nobel18', 'redimin26', 'mineduc16b', 'ciaaw'], 'conservacion-abierto': ['mineduc16b', 'ciaaw'], 'estequiometria-limitante': ['wood06', 'mineduc16b', 'ciaaw'], 'nomenclatura-fabrica': ['connelly05', 'hartshorn15', 'mineduc16b'], 'nomenclatura-pigmentos': ['atsdr', 'pouyet15', 'physworld15', 'mindat', 'hartshorn15', 'mineduc16b'] };
+export const ADEMAS = { 'cotidianas-evidencias': ['mineduc16b', 'ciaaw'], 'cotidianas-oxidacion': ['vera12', 'mineduc16b'], 'cotidianas-rapidez': ['rsc', 'saupe', 'fulhame', 'jarvis20', 'mineduc16b'], 'reacciones': ['shi', 'mineduc16b'], 'estequiometria-proporciones': ['nobel18', 'redimin26', 'mineduc16b', 'ciaaw'], 'conservacion-abierto': ['mineduc16b', 'ciaaw'], 'estequiometria-limitante': ['wood06', 'mineduc16b', 'ciaaw'], 'nomenclatura-fabrica': ['connelly05', 'hartshorn15', 'mineduc16b'], 'nomenclatura-pigmentos': ['atsdr', 'pouyet15', 'physworld15', 'mindat', 'hartshorn15', 'mineduc16b'] };

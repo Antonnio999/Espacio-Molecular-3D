@@ -79,6 +79,17 @@ export function acomodar(listas, r, suelta = false) { // suelta: una lista corta
   return { esc, grupos, fila: espacio * r };
 }
 
+/** Lo mismo, con cada molécula en el lugar que se le diga, en un vidrio de radio 1: lados = [antes, después], y cada uno [[clave, [[x, y, turno], …]], …] */
+export const enSuLugar = (lados, r, esc, turnos = 0) => ({ esc, turnos, fila: 0.24 * r, grupos: lados.map((l) => {
+  const at = [], en = [], mol = [];
+  for (const [k, P] of l) for (const [x, y, turno = null] of P) {
+    const e = especie(k), base = at.length, c = [1, 2, 3].map((d) => e.at.reduce((s, a) => s + a[d], 0) / e.at.length), cx = x * r, cy = y * r, [iz, de] = anchoDe(k); mol.push({ k, base, n: e.at.length, cx, cy, w: ((iz + de) / 2) * esc, turno });
+    for (const [s, ax, ay, az] of e.at) at.push({ s, x: cx + (ax - c[0]) * esc, y: cy + (ay - c[1]) * esc, z: (az - c[2]) * esc, cx, cy, turno });
+    for (const [i, j, orden, tipo] of e.b) if (tipo !== 'ion') en.push([base + i, base + j, orden]);
+  }
+  return { at, en, mol };
+}) });
+
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 /** lupa(tl, { receta, r }) → { g, receta(R), poner(k), sobran, moleculas }. k de 0 (antes) a 1 (después) */
