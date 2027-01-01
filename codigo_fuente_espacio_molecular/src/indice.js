@@ -124,12 +124,13 @@ const OTROS = {
   'conservacion-abierto': 'ley de lavoisier, balanza, sistema cerrado, vinagre con bicarbonato, matraz, globo, tapon, frasco con valvula, manometro, presion, niebla, retos',
   'conservacion-asado': 'asado, carbon, parrilla, por que el carbon pierde masa',
   'conservacion-datos': 'grafico, error de medicion, analizar datos, tabla de datos',
-  'nomenclatura-fabrica': 'nombres de compuestos, formar compuestos, cationes y aniones, combinar iones, formulas quimicas, sales y oxidos',
+  'nomenclatura-fabrica': 'nombres de compuestos, formar compuestos, cationes y aniones, combinar iones, formulas quimicas, sales y oxidos, mesa de cargas, balanza de cargas, parentesis, subindice, oxosales, oxisales, ternarios, retos',
   'nomenclatura-estados': 'numero de oxidacion, valencia, estado de oxidacion',
   'nomenclatura-formacion': 'oxido acido hidroxido y sal, hidracidos, oxoacidos, como se forma una sal',
   'nomenclatura-clasificar': 'binario, ternario, clasificar compuestos',
   'nomenclatura-nombres': 'nomenclatura, stock, tradicional, iupac, poner nombre, sistematica, como se llama el compuesto',
   'nomenclatura-casa': 'productos de limpieza, quimica en la cocina, sustancias de la casa',
+  'nomenclatura-pigmentos': 'pinturas, colores, pigmentos, tintes, cuadro, arte, van gogh, cadmio, ocre, cuprita, cal, retos',
   'estequiometria-mol': 'el mol, numero de avogadro, docena, moles, cuanto es un mol, 6,02',
   'estequiometria-molar': 'peso molecular, calcular masa molar, gramos por mol, composicion porcentual',
   'estequiometria-proporciones': 'receta, regla de tres, cuantos gramos se forman, relacion molar',
@@ -194,6 +195,8 @@ const ESCENAS = {
   'cotidianas-atmosfera': [[1, 'La Tierra sin gases de invernadero'], [3, 'El doble de CO₂', 'calentamiento global'], 4, [5, 'Esmog de invierno', 'smog, contaminacion']],
   'estequiometria-mol': [[3, 'Un mol de partículas'], 4],
   'estequiometria-limitante': [[1, 'Panes y queso', 'receta'], 4, [5, 'El globo que deja de crecer', 'globos, botellas, bicarbonato']],
+  'nomenclatura-fabrica': [[4, 'El paréntesis en la fórmula', 'hidroxido de calcio, cal apagada']],
+  'nomenclatura-pigmentos': [[3, 'El amarillo que se aclara', 'cuadro antiguo, sulfuro de cadmio, sulfato de cadmio, van gogh']],
   'conservacion-abierto': [[4, 'La reacción con globo'], [5, 'El frasco con válvula', 'manometro, presion']],
   'conservacion-asado': [2],
 };
@@ -277,7 +280,7 @@ export const ACCIONES = [
 ];
 
 /* ---------- compuestos que se arman en la Fábrica ---------- */
-const CATIONES = 'Li1 Na1 K1 Mg2 Ca2 Ba2 Al3 Zn2 Ag1 Fe2 Fe3 Cu1 Cu2 Pb2 Pb4 Sn2 Sn4 NH4'.split(' '), ANIONES = 'O H Cl S OH NO3 SO4 CO3 PO4'.split(' ');
+const CATIONES = 'Li1 Na1 K1 Mg2 Ca2 Ba2 Al3 Zn2 Ag1 Fe2 Fe3 Cu1 Cu2 Pb2 Pb4 Sn2 Sn4 NH4 Cd2'.split(' '), ANIONES = 'O H Cl S OH NO3 SO4 CO3 PO4'.split(' ');
 const nombresDe = (c) => [...new Set([c.nombres.tradicional, c.nombres.stock, c.nombres.sistematica, ...lista(c.comun), ...Object.values(c.tambien || {}).flat()].filter(Boolean))];
 function compuesto(c, par) {
   const [t, ...alt] = nombresDe(c), stock = c.nombres.stock || t;

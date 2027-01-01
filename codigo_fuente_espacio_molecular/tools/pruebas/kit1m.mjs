@@ -127,8 +127,8 @@ ok('se nota un error sin efecto o sin explicación', fallasDeErrores({ a: { ...E
 }
 
 /* ---------- cada escenario trae sus cinco partes ---------- */
-const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante' }; // uno por ficha: se agrega aquí al construirlo
-const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js' }; // B1 y D2 comparten la misma reacción
+const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante', 'mesa_cargas.js': 'nomenclatura-fabrica', 'nom_pigmentos.js': 'nomenclatura-pigmentos' }; // uno por ficha: se agrega aquí al construirlo
+const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js', 'mesa_cargas.js': 'mesa_calc.js', 'nom_pigmentos.js': 'pigmentos_calc.js' }; // B1 y D2 comparten la misma reacción
 {
   const PARTES = { fenomeno: /\bdiorama\(tl/, lupa: /\blupa\(tl/, medidores: /\btablero\(medidores/, errores: /\bconsecuencia\(esc/, retos: /\btableroRetos\(app/ }, faltan = (t) => Object.keys(PARTES).filter((k) => !PARTES[k].test(t));
   for (const [a, k] of Object.entries(ESCENARIOS)) {

@@ -1,4 +1,4 @@
-// Modo docente 2.0 (Fase 4 de la 1.4.0): las 92 secciones y la clase de ejemplo. Con probar-clics.mjs:
+// Modo docente 2.0 (Fase 4 de la 1.4.0): las 93 secciones y la clase de ejemplo. Con probar-clics.mjs:
 //   node tools/probar-clics.mjs --guion=docente2 --salida=doc2 --tamanos=1366x768,1920x1080,844x390,390x844
 // Variables de entorno, para correrlo por partes (siempre un solo Edge a la vez):
 //   D2=pantalla,directo,hojas,teclas,clase,respuestas   qué se revisa        D2_PARTE=2/6   un sexto de las secciones

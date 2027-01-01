@@ -58,7 +58,7 @@ export function tableroRetos(app, { retos, estado, verEnEscena, alCambiar = () =
     hacer: () => [h('p', { class: 'kr-t' }, da(reto.tarea, v)), h('div', { class: 'kr-fila' }, boton('Comprobar', () => revisar(null), 'primario'))],
     elegir: () => [h('div', { class: 'kr-ops', role: 'group', 'aria-label': 'Alternativas' }, ...orden.map((o) => { const b = boton(o.t, () => { b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); revisar(o.id); }); b.setAttribute('aria-pressed', 'false'); return b; }))],
     escribir: () => {
-      const c = h('input', { type: 'text', inputmode: 'decimal', class: 'kr-num', autocomplete: 'off', maxlength: '14', 'aria-label': `Su respuesta${reto.unidad ? `, en ${reto.unidad}` : ''}`, value: modo === 'escribir' && dada ? dada : '' }), ir = () => { if (c.value.trim()) revisar(c.value); else c.focus(); };
+      const c = h('input', { type: 'text', inputmode: reto.letras ? 'text' : 'decimal', class: 'kr-num', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: reto.letras ? '40' : '14', 'aria-label': `Su respuesta${reto.unidad ? `, en ${reto.unidad}` : ''}`, value: modo === 'escribir' && dada ? dada : '' }), ir = () => { if (c.value.trim()) revisar(c.value); else c.focus(); };
       c.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ir(); } });
       return [h('div', { class: 'kr-fila' }, c, reto.unidad ? h('span', {}, reto.unidad) : null, boton('Comprobar', ir, 'primario'))];
     },

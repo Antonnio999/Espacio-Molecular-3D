@@ -1,4 +1,4 @@
-// Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 92 secciones. También vigila el carácter: tonos puros, sin ruido, sin graves ni filo.
+// Sonido (1.4.1): el motor sin audio, con un audio de mentira y el mapa de las 93 secciones. También vigila el carácter: tonos puros, sin ruido, sin graves ni filo.
 //   node --no-warnings tools/pruebas/sonido.mjs
 import fs from 'node:fs';
 import { crearSonido, sonido, GOLPES, CAPAS, TOPE_VOCES, TOPE_CAPAS, VOLUMEN, FUNDIDO, FUNDIDO_CAPA, GRAVES, AGUDOS, ATAQUE, UI, TECHO, CODO, curvaTecho } from '../../src/sonido.js';
@@ -209,9 +209,9 @@ es('y despierta con el sonido siguiente', s.tocar('clic') === true && ctx.state 
 const roto = crearSonido({ Contexto: class { constructor() { throw new Error('bloqueado'); } }, guardado: { leer: () => true, escribir() {} } });
 es('si el navegador bloquea el audio, la app sigue igual', roto.desbloquear() === false && roto.tocar('clic') === false && roto.mantener('agua') === false && !roto.disponible);
 
-/* ---------- 9 · el mapa cubre las 92 secciones ---------- */
+/* ---------- 9 · el mapa cubre las 93 secciones ---------- */
 const claves = Object.keys(MAPA);
-es('la lista oficial tiene 92 secciones', SECCIONES.length === 92, `${SECCIONES.length}`);
+es('la lista oficial tiene 93 secciones', SECCIONES.length === 93, `${SECCIONES.length}`);
 es('todas están en el mapa', SECCIONES.every((k) => MAPA[k]), SECCIONES.filter((k) => !MAPA[k]).join());
 es('el mapa no inventa secciones', claves.every((k) => SECCIONES.includes(k)), claves.filter((k) => !SECCIONES.includes(k)).join());
 es('cada sección pertenece a un grupo del probador', claves.every((k) => GRUPOS_SONIDO.some(([g]) => k === g || k.startsWith(g + '-'))));

@@ -126,6 +126,8 @@ export default {
     al(C, '¿Qué fórmula está bien escrita para iones Mg²⁺ y OH⁻?', ['Mg(OH)₂', 'MgOH₂', 'Mg₂OH'], 0, 'El paréntesis indica que hay dos grupos OH completos. MgOH₂ diría otra cosa.'),
     ab(A, 'Escriban la fórmula del sulfato de sodio con Na⁺ y SO₄²⁻.', 'Na₂SO₄: dos sodios (+2) compensan un sulfato (−2). No hace falta paréntesis, porque hay un solo sulfato.', 'Partan por la carga más grande.'),
     vf(D, 'La fórmula NaCl indica que un sodio y un cloro forman una pareja en el cristal.', false, 'Indica la proporción, uno a uno. En la red, cada ion está rodeado por seis del signo contrario.', '¿Dónde empieza y dónde termina una «molécula» de sal?'),
+    vf(D, 'En Al₂O₃, el 3 dice que cada oxígeno tiene carga 3.', false, 'El subíndice dice cuántos iones hay, no cuánta carga. Hay tres O²⁻, cada uno con carga −2.', 'Cuenten los iones en la mesa: ¿cuántos de cada uno hay?'),
+    pr('NaOH se escribe sin paréntesis y Ca(OH)₂ lo lleva. ¿Por qué?', 'El Ca²⁺ necesita dos OH⁻. El paréntesis encierra al ion completo para decir que se repite. El Na⁺ necesita uno solo.', 'Sin paréntesis, CaOH₂ tendría un solo oxígeno.'),
   ],
   'nomenclatura-estados': [
     pr('En el H₂SO₄, el hidrógeno es +1 y el oxígeno, −2. ¿Qué número tendrá el azufre?', '+6: 2 × (+1) + S + 4 × (−2) = 0, así que S = +6.'),
@@ -156,5 +158,11 @@ export default {
     al(C, '¿Cuál es el nombre químico del bicarbonato de la cocina?', ['Hidrogenocarbonato de sodio', 'Carbonato de calcio', 'Hidróxido de sodio'], 0, 'NaHCO₃. Libera CO₂ con un ácido o con calor, y por eso infla los queques.'),
     ab(A, 'Una etiqueta dice «hipoclorito de sodio al 5 %». ¿Qué significa y cómo se usaría con cuidado?', 'De cada 100 g de producto, 5 g son NaClO y el resto es, sobre todo, agua. Se usa diluido, con ventilación, solo con agua y lejos de los niños.', '¿De qué está hecho el otro 95 %?'),
     vf(D, 'Lo natural es seguro y lo químico, peligroso.', false, 'Todo es químico, también el agua. Hay venenos naturales y remedios de laboratorio que salvan vidas. Importan la sustancia, la dosis y el uso.', '¿Un hongo venenoso es natural?'),
+  ],
+  'nomenclatura-pigmentos': [
+    pr('Este cuadro pasará 100 años con luz y aire húmedo. ¿Cuál de sus cinco colores cambiará?', 'El amarillo de cadmio: el CdS pasa a CdSO₄, que no tiene color. Los otros cuatro no cambian en este modelo.'),
+    al(C, '¿Qué dice el (IV) en «óxido de manganeso(IV)»?', ['Que el manganeso tiene estado +4', 'Que hay cuatro átomos de manganeso', 'Que hay cuatro oxígenos'], 0, 'En MnO₂ hay dos oxígenos de −2. Suman −4, así que el manganeso tiene +4.'),
+    ab(A, 'En la zona pálida de un cuadro antiguo hay sulfato de cadmio. ¿Cómo sabrían si lo formó la luz o si ya venía en el pigmento?', 'Hay que comparar con una zona que nunca recibió luz, como la tapada por el marco. Si ahí también hay sulfato, pudo quedar de la fabricación.', '¿Qué parte del cuadro estuvo siempre a oscuras?'),
+    vf(D, 'El amarillo de cadmio es tóxico porque es artificial.', false, 'Es tóxico por el cadmio. También hay un mineral natural de CdS, la greenockita, y tampoco se debe respirar. Lo natural no siempre es seguro.', '¿Un mineral no puede ser tóxico?'),
   ],
 };

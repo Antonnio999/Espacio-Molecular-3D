@@ -267,7 +267,7 @@ export const CIERRES = Object.freeze([
   'estequiometria/limitante', 'estequiometria/mol', 'estequiometria/molar', 'estequiometria/proporciones', 'estequiometria/rendimiento',
   'experimentos/conveccion', 'experimentos/temperatura', 'generacion/generador', 'generacion/matriz', 'generacion/panel', 'generacion/pila',
   'modelos/chadwick', 'modelos/leyes', 'modelos/millikan', 'nomenclatura/casa', 'nomenclatura/clasificar', 'nomenclatura/estados',
-  'nomenclatura/fabrica', 'nomenclatura/formacion', 'sustancias/alotropos', 'sustancias/clasificar', 'sustancias/zoom', 'tabla/alcalinos',
+  'nomenclatura/fabrica', 'nomenclatura/formacion', 'nomenclatura/pigmentos', 'sustancias/alotropos', 'sustancias/clasificar', 'sustancias/zoom', 'tabla/alcalinos',
   'vida/cadenas', 'vida/carbono', 'vida/nitrogeno', 'vida/recursos', 'vida/tierra', 'vida/traza',
 ]);
 // “Transferencia de calor” junta dos pestañas: su cierre se llama 'experimentos/conveccion' (igual que el progreso)

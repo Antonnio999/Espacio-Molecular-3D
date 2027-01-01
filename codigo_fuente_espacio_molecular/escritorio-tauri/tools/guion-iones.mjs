@@ -2,7 +2,7 @@
 // suyo (un ion con su carga, por ejemplo), no se repite encima: se veían «Cl» y «Cl⁻» juntos en la planta del litio.
 //
 //   ION=litio node tools/probar-clics.mjs --guion=iones --tamanos=1366x768,390x844 --salida=iones
-//   ION=todas ION_PARTE=1/4 node tools/probar-clics.mjs --guion=iones --salida=iones1   (las 92 secciones, con cada opción de su barra)
+//   ION=todas ION_PARTE=1/4 node tools/probar-clics.mjs --guion=iones --salida=iones1   (las 93 secciones, con cada opción de su barra)
 //   A pedido: ION=capturas (la planta y la batería, con y sin señas; ION_NOMBRE e ION_COLOR)
 import { SECCIONES, parteDe } from './edge.mjs';
 

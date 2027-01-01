@@ -1,4 +1,4 @@
-// Modo docente 2.0 · datos de los momentos (92 secciones), preguntas aprobadas y reglas de avance.
+// Modo docente 2.0 · datos de los momentos (93 secciones), preguntas aprobadas y reglas de avance.
 //   node --no-warnings tools/pruebas/momentos.mjs
 import fs from 'node:fs';
 import * as C from '../../src/momentos_calc.js';
@@ -10,7 +10,7 @@ let mal = 0, n = 0;
 const ok = (que, si, detalle = '') => { n++; if (!si) { mal++; console.log(`MAL  ${que}${detalle ? ` → ${detalle}` : ''}`); } };
 const igual = (que, a, b) => ok(que, JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
 
-/* ---------- las 92 secciones ---------- */
+/* ---------- las 93 secciones ---------- */
 // index.js importa las escenas 3D: aquí se lee su texto, donde cada módulo dice sus partes (Inicio tiene dos vistas y no las anota)
 const raiz = new URL('../../src/', import.meta.url);
 const leer = (f) => fs.readFileSync(new URL(f, raiz), 'utf8');
@@ -20,14 +20,14 @@ const secciones = [...indice.matchAll(/\{ id: '(\w+)', grupo:[\s\S]*?(?=\n  \{ i
   const subs = /subs: \[([\s\S]*?)\]/.exec(bloque);
   return subs ? [...subs[1].matchAll(/\{ id: '(\w+)'/g)].map((x) => C.claveSeccion(id, x[1])) : [id];
 });
-igual('92 secciones', secciones.length, 92);
+igual('93 secciones', secciones.length, 93);
 const faltas = C.revisarMomentos(MOMENTOS, SIN_MOMENTOS, secciones);
 ok('cada sección tiene sus momentos o un motivo', faltas.length === 0, faltas.join(' · '));
-igual('89 con momentos y 3 sin', [Object.keys(MOMENTOS).length, Object.keys(SIN_MOMENTOS).sort().join()], [89, 'desafios,inicio-mapa,inicio-tarjetas']);
-igual('347 momentos', Object.values(MOMENTOS).reduce((a, x) => a + x.m.length, 0), 347);
-ok('las 89 tienen una pregunta', Object.values(MOMENTOS).every((x) => x.p));
+igual('90 con momentos y 3 sin', [Object.keys(MOMENTOS).length, Object.keys(SIN_MOMENTOS).sort().join()], [90, 'desafios,inicio-mapa,inicio-tarjetas']);
+igual('352 momentos', Object.values(MOMENTOS).reduce((a, x) => a + x.m.length, 0), 352);
+ok('las 90 tienen una pregunta', Object.values(MOMENTOS).every((x) => x.p));
 const tipos = Object.values(MOMENTOS).reduce((a, x) => ({ ...a, [x.p.tipo]: (a[x.p.tipo] || 0) + 1 }), {});
-igual('por tipo', [tipos.predecir, tipos.observar, tipos.explicar, tipos.repasar], [35, 6, 47, 1]);
+igual('por tipo', [tipos.predecir, tipos.observar, tipos.explicar, tipos.repasar], [36, 6, 47, 1]);
 { // la revisión sí encuentra lo que está mal
   const mala = C.revisarMomentos({ a: { m: [{ n: 'x', haz: [] }] }, b: { m: [{ n: 'uno', haz: [] }, { n: 'uno', haz: [] }], p: { en: 4, tipo: 'raro', q: '¿?', r: 'r' } }, z: { m: [] } }, { c: 'no' }, ['a', 'b', 'c', 'd']);
   ok('la revisión encuentra los errores', ['a: debe', 'b: dos', 'b: la pregunta apunta', 'b: tipo', 'c: falta', 'd: sin', 'z: esa'].every((t) => mala.some((x) => x.startsWith(t))), mala.join(' · '));

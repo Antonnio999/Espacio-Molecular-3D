@@ -1,6 +1,6 @@
 // «Interrogar al curso» / «Practicar sin nombres» (1.5.0, bloque D): ninguna respuesta queda a la vista, se muestran de a una y todo vuelve igual.
 //
-//   ITR=secciones ITR_PARTE=1/4 node tools/probar-clics.mjs --guion=interrogar --tamanos=1366x768 --salida=itr    las 92 secciones, por partes
+//   ITR=secciones ITR_PARTE=1/4 node tools/probar-clics.mjs --guion=interrogar --tamanos=1366x768 --salida=itr    las 93 secciones, por partes
 //   ITR=mostrar,teclas,pagina,docente,temas node tools/probar-clics.mjs --guion=interrogar --tamanos=1366x768,390x844,844x390,1920x1080 --salida=itr
 //   ITR=memoria · ITR=capturas                                                                                  una pasada cada una
 //
@@ -91,7 +91,7 @@ function utiles(h, medida) {
   };
 }
 
-/* ---------- las 92 secciones: 0 respuestas a la vista ---------- */
+/* ---------- las 93 secciones: 0 respuestas a la vista ---------- */
 PARTES.secciones = async ({ js, ir, esperar, comprobar, solapes, log, fugas, medida, cel }) => {
   const lista = parteDe((process.env.ITR_SOLO || '').split(',').filter(Boolean).length ? process.env.ITR_SOLO.split(',') : SECCIONES.filter((s) => !s.startsWith('inicio')), process.env.ITR_PARTE || '');
   for (const s of lista) {

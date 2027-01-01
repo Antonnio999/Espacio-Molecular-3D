@@ -415,8 +415,12 @@ export const MOMENTOS = {
 
   /* ---------- nombres y fórmulas ---------- */
   'nomenclatura-fabrica': {
-    m: [m('Iones sueltos', ['pon', 'Fuerzas eléctricas', false], ['gancho', 'sueltos']), m('Compuesto neutro', ['pon', 'Fuerzas eléctricas', false], ['gancho', 'sueltos'], ['toca', 'Completar solo']), m('Fuerzas entre iones', ['gancho', 'sueltos'], ['toca', 'Completar solo'], ['pon', 'Fuerzas eléctricas', true])],
+    m: [m('Iones sueltos', ['pon', 'Fuerzas eléctricas', false], ['gancho', 'sueltos']), m('Compuesto neutro', ['pon', 'Fuerzas eléctricas', false], ['gancho', 'sueltos'], ['toca', 'Completar solo']), m('Fuerzas entre iones', ['gancho', 'sueltos'], ['toca', 'Completar solo'], ['pon', 'Fuerzas eléctricas', true]), m('El paréntesis de Ca(OH)₂', ['pon', 'Fuerzas eléctricas', false], ['gancho', 'compuesto', 'Ca2', 'OH'])],
     p: explicar(2, { de: 'cierre:alumina' }),
+  },
+  'nomenclatura-pigmentos': {
+    m: [[{}, 'Recién pintado'], [{ anios: 50 }, '50 años con luz y humedad'], [{ anios: 100 }, '100 años con luz y humedad'], [{ anios: 100, luz: false, humedad: false }, '100 años bien cuidado']].map(([r, t]) => m(t, ['gancho', 'pigmentos', { pig: 'cds', todos: true, ...r }])),
+    p: predecir(3, { q: 'El cuadro pasará 100 años con luz y aire húmedo. ¿Qué parte cambiará y por qué?', r: 'El sol: el amarillo de cadmio (CdS) pasa a sulfato de cadmio (CdSO₄), que no tiene color. Los otros pigmentos no cambian en este modelo.' }),
   },
   'nomenclatura-estados': {
     m: [...[['Cloro −1', '−1'], ['Cloro +1', '+1'], ['Cloro +7', '+7']].map(([t, b]) => m(t, ['elige', 'Escalera del cloro'], ['elige', b])), m('Deducir otro', ['elige', 'Deducir'])],

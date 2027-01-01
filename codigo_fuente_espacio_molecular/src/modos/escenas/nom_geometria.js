@@ -143,7 +143,7 @@ export function molecula(formula, familia = '') {
 /* ---------- iones ---------- */
 // radio con que se dibuja cada ion suelto: los cationes chicos, los aniones grandes (proporciones aproximadas)
 export const RADIO_ION = {
-  H: 0.3, Li: 0.38, Na: 0.46, K: 0.56, Ag: 0.52, Mg: 0.4, Ca: 0.5, Ba: 0.6, Zn: 0.4, Al: 0.36, Fe: 0.42, Cu: 0.42, Pb: 0.54, Sn: 0.5, Au: 0.54,
+  H: 0.3, Li: 0.38, Na: 0.46, K: 0.56, Ag: 0.52, Mg: 0.4, Ca: 0.5, Ba: 0.6, Zn: 0.4, Cd: 0.48, Al: 0.36, Fe: 0.42, Cu: 0.42, Pb: 0.54, Sn: 0.5, Au: 0.54,
   Ni: 0.42, Co: 0.42, Hg: 0.52, Cr: 0.42, Mn: 0.42, F: 0.6, Cl: 0.74, Br: 0.8, I: 0.88, S: 0.78, O: 0.64, N: 0.7,
 };
 // cat y an son los iones del motor (ionCation / ionAnion): cómo se ve cada uno y cuánto ocupa

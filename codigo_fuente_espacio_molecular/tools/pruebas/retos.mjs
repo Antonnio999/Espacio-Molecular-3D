@@ -1,5 +1,7 @@
 // El motor único de retos (1.7.0): cada reto está completo, el sorteo no repite, los errores se reconocen y lo guardado aguanta datos dañados.
 //   node --no-warnings tools/pruebas/retos.mjs
+import { mesa, OFRECE } from '../../src/modos/escenas/mesa_calc.js';
+import { PIGMENTOS, ANIOS } from '../../src/modos/escenas/pigmentos_calc.js';
 import fs from 'node:fs';
 import './sin-navegador.mjs';
 import * as R from '../../src/retos_calc.js';
@@ -20,6 +22,8 @@ const PROPIO = {
   'cotidianas-combustion': { ver: (x) => en(x, [40, 130, 5]), hacer: () => estado(40 + 5 * Math.floor(azar() * 19)) },
   'conservacion-abierto': { ver: (x) => CIERRES.includes(x.cierre) && en(x.vinagre, VINAGRE) && en(x.bicarbonato, BICARB), hacer: (v) => { const m = { ...v.ver, apretado: false, cierre: CIERRES[Math.floor(azar() * 4)], bicarbonato: azar() < 0.6 ? v.ver.bicarbonato : 1 }; return { reaccion: 'bicarbonato', ...m, hecho: azar() < 0.8, e: matrazCon(m) }; } },
   'estequiometria-limitante': { ver: (x) => x.gramos.length > 0 && x.gramos.length <= 5 && x.gramos.every((g) => en(g, TRAMO)), hacer: (v) => ({ activa: Math.floor(azar() * 5), botellas: [1, 2, 3, 4, 5].map((g, i) => ({ g: azar() < 0.5 && v.ver.gramos[i] ? v.ver.gramos[i] : g, hecha: azar() < 0.7, predijo: [null, 'acido', 'justo'][Math.floor(azar() * 3)] })) }) },
+  'nomenclatura-fabrica': { ver: (x) => OFRECE.cat.includes(x.cat) && OFRECE.an.includes(x.an) && mesa(x.cat, x.an, x.nC, x.nA).lista, hacer: (v) => ({ cat: azar() < 0.8 ? v.cat : OFRECE.cat[Math.floor(azar() * OFRECE.cat.length)], an: azar() < 0.8 ? v.an : OFRECE.an[Math.floor(azar() * OFRECE.an.length)], nC: Math.floor(azar() * 5), nA: Math.floor(azar() * 5) }) },
+  'nomenclatura-pigmentos': { ver: (x) => PIGMENTOS.some((p) => p.id === x.pig) && (x.anios === undefined || ANIOS.includes(x.anios)), hacer: () => ({ pig: PIGMENTOS[Math.floor(azar() * 5)].id, pintado: azar() < 0.7 }) },
 };
 let s = 7; const azar = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
 
@@ -42,7 +46,7 @@ for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
         }
         if (m === 'explicar') ok(`${r.id} ${i + 1}: la pauta mira lo visto, lo medido y las partículas`, /vio/.test(r.pauta(v)[0]) && /mid/.test(r.pauta(v)[1]) && /partículas/.test(r.pauta(v)[2]));
       }
-      const e = R.evaluar(r, v, r.modosRespuesta[0], r.solucion(v, r.modosRespuesta[0]) && r.modosRespuesta[0] !== 'elegir' ? r.solucion(v) : 'bien'); ok(`${r.id} ${i + 1}: la solución da bien y dice por qué`, e.bien && e.simbolo === '✔' && e.mensaje.length > 20, JSON.stringify(e));
+      const e = R.evaluar(r, v, r.modosRespuesta[0], r.solucion(v, r.modosRespuesta[0]) && r.modosRespuesta[0] !== 'elegir' ? r.solucion(v, r.modosRespuesta[0]) : 'bien'); ok(`${r.id} ${i + 1}: la solución da bien y dice por qué`, e.bien && e.simbolo === '✔' && e.mensaje.length > 20, JSON.stringify(e));
       ok(`${r.id} ${i + 1}: «Verlo en la escena» lleva a algo posible`, PROPIO[k].ver(v.ver), JSON.stringify(v.ver));
     });
     ok(`${r.id}: quienes aparecen no se repiten`, new Set(r.variantes.map((v) => v.quien.split(' ')[0])).size === r.variantes.length);

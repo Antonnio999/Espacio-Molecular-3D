@@ -46,10 +46,10 @@ const anchoDe = (k) => {
 };
 /** Reparte cada lista dentro de un vidrio de radio r, todas a la misma escala. Cada molécula ocupa lo que mide (el CO₂ es más ancho que el agua):
  *  no se enciman ni pisan el aro. → { esc, grupos: [{ at, en }, …] } */
-export function acomodar(listas, r) {
-  const L = listas.map((l) => l.flatMap(([k, n]) => Array(n).fill(k))), total = Math.max(1, ...L.map((l) => l.length)), { lugares, espacio } = lugaresEn(total);
-  const filas = L.map((l) => { const F = new Map(); lugares.slice(Math.floor((total - l.length) / 2)).slice(0, l.length).forEach(([, y], i) => { if (!F.has(y)) F.set(y, []); F.get(y).push(l[i]); }); return [...F]; });
-  const cuerda = (y) => 2 * r * 0.95 * Math.sqrt(Math.max(0.05, 1 - (Math.abs(y) + espacio * 0.36) ** 2)), suma = (f) => f.reduce((s, k) => s + anchoDe(k)[0] + anchoDe(k)[1], 0), AIRE = 0.02 * r;
+export function acomodar(listas, r, suelta = false) { // suelta: una lista corta usa sus propias filas y se ve más grande
+  const L = listas.map((l) => l.flatMap(([k, n]) => Array(n).fill(k))), total = Math.max(1, ...L.map((l) => l.length)), { lugares, espacio } = lugaresEn(total), de = (l) => (suelta ? lugaresEn(l.length).lugares : lugares.slice(Math.floor((total - l.length) / 2)).slice(0, l.length));
+  const filas = L.map((l) => { const F = new Map(); de(l).forEach(([, y], i) => { if (!F.has(y)) F.set(y, []); F.get(y).push(l[i]); }); return [...F]; });
+  const cuerda = (y) => 2 * r * (suelta ? 0.86 : 0.95) * Math.sqrt(Math.max(0.05, 1 - (Math.abs(y) + espacio * 0.36) ** 2)), suma = (f) => f.reduce((s, k) => s + anchoDe(k)[0] + anchoDe(k)[1], 0), AIRE = 0.02 * r;
   const tope = (espacio * r) / 2.1, limite = (F) => Math.min(...F.map(([y, f]) => (cuerda(y) - AIRE * (f.length - 1)) / suma(f)));
   // si una fila de moléculas anchas obliga a achicar todo, las anchas se reparten: cada una va a la fila donde más espacio sobra
   const repartidas = filas.map((F) => {
@@ -171,7 +171,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       const clave = JSON.stringify(nueva); if (clave === R) return; R = clave;
       const a = queCabe(nueva.antes, tope), recorta = a.sobran > 0, b = recorta ? { lista: a.lista.map((x) => [...x]) } : { lista: nueva.despues };
       sobran = a.sobran; const nA = a.lista.reduce((s, [, n]) => s + n, 0), nB = b.lista.reduce((s, [, n]) => s + n, 0); total = Math.max(nA, nB);
-      const R0 = acomodar([a.lista, b.lista], r); esc = R0.esc; fila = R0.fila; [A, B] = R0.grupos;
+      const R0 = acomodar([a.lista, b.lista], r, nueva.suelta); esc = R0.esc; fila = R0.fila; [A, B] = R0.grupos;
       // lo que está igual en los dos lados viaja entero, cada molécula a su lugar más cercano
       const puestas = new Set();
       B.mol.forEach((m) => { let v = -1, d = Infinity; A.mol.forEach((q, i) => { if (q.k !== m.k || puestas.has(i)) return; const e = (q.cx - m.cx) ** 2 + (q.cy - m.cy) ** 2; if (e < d) { d = e; v = i; } }); if (v < 0) return; puestas.add(v); m.va = A.mol[v]; const f = { i: v, marca: false }; m.fija = f; for (let j = 0; j < m.n; j++) { A.at[A.mol[v].base + j].fija = f; A.at[A.mol[v].base + j].a = m.base + j; B.at[m.base + j].ya = true; } });
@@ -189,6 +189,8 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       const k = Math.max(0, k0); k0 = -1; poner(k);
     },
     poner,
+    /** La deja sin moléculas, para dibujar otra cosa dentro (una red). poner(k) las trae de vuelta */
+    vaciar() { for (const l of lotes.values()) { l.c.seguir([]); l.t.poner(() => null); } if (palos.c) palos.c.seguir([]); if (M.velo) M.velo.visible = false; k0 = -1; },
     /** Qué molécula hay bajo un toque: { k, marca } (marca: su rótulo, si lo tiene), o null fuera de la lupa */
     quien(ray) {
       if (!g.visible || !A) return null;

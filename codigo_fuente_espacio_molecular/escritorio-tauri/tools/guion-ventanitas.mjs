@@ -1,5 +1,5 @@
 // Las listas que se abren desde un botón (ejemplos, «Capas», secciones, «Más»): enteras dentro de la pantalla o, si son largas, con
-// deslizamiento, y con su primera y su última opción al alcance. Recorre las 92 secciones, sin mover el mouse. Con probar-clics.mjs:
+// deslizamiento, y con su primera y su última opción al alcance. Recorre las 93 secciones, sin mover el mouse. Con probar-clics.mjs:
 //   node tools/probar-clics.mjs --guion=ventanitas --salida=ventanitas --tamanos=1366x768,390x844,844x390
 //   VENTANITAS=enlace-formacion,vida-traza node tools/probar-clics.mjs --guion=ventanitas
 import { SECCIONES } from './edge.mjs';

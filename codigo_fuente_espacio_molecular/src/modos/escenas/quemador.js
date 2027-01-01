@@ -150,7 +150,7 @@ export function cocina(app, fin) {
     zona.querySelectorAll('.psec').forEach((s) => { s.dataset.rotulo = ''; });
 
     /* ---------- retos ---------- */
-    const pd = panelDerecho(app, 'Retos', { abierto: false, clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && !retos) abrirRetos(); } });
+    const pd = panelDerecho(app, 'Retos', { abierto: false, clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && app.compacto()) app.anuncio.quitarAviso(); if (si && !retos) abrirRetos(); } });
     function abrirRetos() {
       retos = tableroRetos(app, { retos: QUEMADOR, estado: () => e, verEnEscena(r, v, res) {
         if (app.compacto()) app.abrirHoja(false);

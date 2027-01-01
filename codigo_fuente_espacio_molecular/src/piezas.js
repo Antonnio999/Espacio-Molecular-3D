@@ -660,6 +660,7 @@ export function copias(guardar, geo, material, n, padre) {
     get lista() { return cuales; }, get forma() { return cuales.length ? fina.geometry : null; },
     poner(lista, geo) {
       if (!lista.length && !cuales.length) return;
+      if (fina && fina.geometry === geo && fina.material === m.material && lista.length === cuales.length && lista.every((i, k) => i === cuales[k])) return; // ya está así: reescribirlo despertaba el dibujo en reposo
       if (!fina) { fina = guardar(new THREE.InstancedMesh(geo, m.material, this.tope)); fina.frustumCulled = false; fina.raycast = () => {}; fina.receiveShadow = m.receiveShadow; fina.userData.cercana = true; m.add(fina); }
       cuales = lista; if (lista.length) fina.geometry = geo; copiarCerca();
     },

@@ -2,7 +2,7 @@
 // element.click() funciona aunque el botón esté tapado o se vuelva a insertar en cada cuadro; un clic de verdad, no.
 //
 //   node tools/probar-clics.mjs                          (antes: node ../tools/build.mjs)
-//        recorre las 92 secciones y pulsa cada control de la barra de abajo, de la zona de arriba, del tablero y, con el
+//        recorre las 93 secciones y pulsa cada control de la barra de abajo, de la zona de arriba, del tablero y, con el
 //        recuadro izquierdo abierto, los de adentro
 //   node tools/probar-clics.mjs --zonas=panel            (solo barra, tablero o panel; separadas por comas)
 //   node tools/probar-clics.mjs --solo=reacciones,libre --tamanos=1366x768,844x390,390x844

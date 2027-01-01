@@ -23,7 +23,7 @@ export function estadoDe(v, limite) {
 }
 
 /** La fila de la página: nombre, número, barra con su límite y estado en palabras */
-function fila({ nombre, unidad = '', min, max, d, limite, palabras = {} }) {
+function fila({ nombre, unidad = '', min, max, d, limite, palabras = {}, texto = cifra }) { // texto: otra manera de escribir el número, como «+3»
   const n = h('b', { class: 'km-n' }), e = h('span', { class: 'km-e' }), i = h('i'), marca = limite ? h('u') : null;
   const barra = h('span', { class: 'km-b', 'aria-hidden': 'true' }, i, marca), el = h('div', { class: 'km', role: 'group', 'aria-label': nombre }, h('span', { class: 'km-t' }, nombre), h('span', { class: 'km-v' }, n, unidad ? h('small', {}, ` ${unidad}`) : null), barra, e);
   const k = (v) => Math.min(1, Math.max(0, (v - min) / (max - min)));
@@ -32,7 +32,7 @@ function fila({ nombre, unidad = '', min, max, d, limite, palabras = {} }) {
   return { el, k, decir: (t) => ponerTexto(e, t), poner(v) {
     if (v === antes) return antes;
     antes = v; const s = estadoDe(v, limite), [sim, pal] = ESTADOS[s];
-    ponerTexto(n, cifra(v, d)); ponerTexto(e, `${sim} ${palabras[s] || pal}`); el.dataset.estado = s; i.style.width = `${100 * k(v)}%`;
+    ponerTexto(n, texto(v, d)); ponerTexto(e, `${sim} ${palabras[s] || pal}`); el.dataset.estado = s; i.style.width = `${100 * k(v)}%`;
     return s;
   } };
 }
@@ -58,12 +58,12 @@ export function balanza(tl, { nombre = 'Masa', unidad = 'g', min = 0, max = 100,
   return Object.assign(armar({ nombre, unidad, min, max, d, limite, palabras }, b.g, (k) => { b.g.position.y = y0 - 0.03 * k; }), { pieza: b });
 }
 /** Regla de pie con un tope que sube: para lo que se compara a ojo (tiempo, altura, cantidad) */
-export function escala(tl, { nombre, unidad = '', min = 0, max = 1, d = 0, limite, palabras, x = 0, y = 0, z = 0, alto = 2, padre = tl.raiz, tono = '#1E5FE0' }) {
+export function escala(tl, { nombre, unidad = '', min = 0, max = 1, d = 0, limite, palabras, texto, x = 0, y = 0, z = 0, alto = 2, padre = tl.raiz, tono = '#1E5FE0' }) {
   const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
   const rayas = Array.from({ length: 6 }, (_, i) => [[new THREE.BoxGeometry(i % 5 ? 0.16 : 0.26, 0.025, 0.02), [0.12, 0.12 + (alto * i) / 5, 0.07]], '#33405A']);
   tl.malla(tl.guardar(juntarTonos([[[cajita(0.62, alto + 0.24, 0.1, 0.04), [0, alto / 2 + 0.12, 0]], '#F6F4EE'], [[cajita(0.9, 0.12, 0.5, 0.04), [0, 0, 0]], '#3A4558'], ...rayas])), tl.mat({ vertexColors: true, roughness: 0.6 }), 0, 0, 0, g);
   const m = tl.mat({ color: tono, roughness: 0.4 }), b = tl.malla(tl.guardar(new THREE.BoxGeometry(0.2, 1, 0.06).translate(0, 0.5, 0)), m, -0.12, 0.12, 0.07, g);
-  return armar({ nombre, unidad, min, max, d, limite, palabras }, g, (k, s) => { b.scale.y = Math.max(0.01, alto * k); m.color.set(s === 'bien' ? tono : TONO[s]); });
+  return armar({ nombre, unidad, min, max, d, limite, palabras, texto }, g, (k, s) => { b.scale.y = Math.max(0.01, alto * k); m.color.set(s === 'bien' ? tono : TONO[s]); });
 }
 
 /** La perilla: un deslizador ancho con − y + y su valor. Va siempre a la vista, sobre la barra; en el celular de pie ocupa todo el ancho y,

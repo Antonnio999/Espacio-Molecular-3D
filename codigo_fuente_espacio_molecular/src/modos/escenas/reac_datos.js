@@ -9,7 +9,10 @@ export const EXTRA = {
   feso4: { f: 'FeSO4', n: 'Sulfato de hierro', at: [['O', 0.44, -1.2, -0.05], ['S', -0.41, 0, 0], ['O', -1.26, 0.05, -1.2], ['O', -1.26, -0.05, 1.2], ['O', 0.44, 1.2, 0.05], ['Fe', 2.06, 0, 0]], b: [[0, 1, 1], [1, 2, 2], [1, 3, 2], [1, 4, 1], ion(0, 5), ion(4, 5)] },
   acetatoNa: { f: 'CH3COONa', n: 'Acetato de sodio', at: [['C', -0.96, -0.08, 0], ['C', 0.48, 0.3, 0], ['O', 0.93, 1.43, 0], ['O', 1.3, -0.77, 0], ['H', -1.19, -0.66, 0.9], ['H', -1.57, 0.82, 0], ['H', -1.19, -0.66, -0.9], ['Na', 2.9, -0.9, 0]], b: [[0, 1, 1], [1, 2, 2], [1, 3, 1], [0, 4, 1], [0, 5, 1], [0, 6, 1], ion(3, 7)] },
   fe2o3: { f: 'Fe2O3', n: 'Óxido de hierro', at: [['Fe', -0.8, 0, 0], ['Fe', 0.8, 0, 0], ['O', 0, 0.55, 0], ['O', -1.6, -0.6, 0], ['O', 1.6, -0.6, 0]], b: [ion(0, 2), ion(1, 2), ion(0, 3), ion(1, 4)] },
+  // el amarillo de cadmio y lo que queda cuando se degrada: el mismo sulfato, con cadmio en lugar de hierro
+  cds: { f: 'CdS', n: 'Sulfuro de cadmio', at: [['Cd', -0.95, 0, 0], ['S', 0.95, 0, 0]], b: [ion(0, 1)] },
 };
+EXTRA.cdso4 = { ...EXTRA.feso4, f: 'CdSO4', n: 'Sulfato de cadmio', at: EXTRA.feso4.at.map(([s, ...x]) => [s === 'Fe' ? 'Cd' : s, ...x]) };
 const BIB = Object.fromEntries(MOLECULAS.map((m) => [m.k, m]));
 
 // una especie: molécula de la biblioteca, de la lista de arriba o un átomo suelto (su símbolo)

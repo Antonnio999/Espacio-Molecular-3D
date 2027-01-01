@@ -62,7 +62,7 @@ export function crearNitidez(app) {
         if (g !== base) return;
       }
     } else px = enPantalla(_p.set(e[12], e[13], e[14]), propia);
-    const g = formaLisa(o.geometry, px, o.isInstancedMesh ? o.count : 1);
+    const g = formaLisa(o.geometry, px, o.isInstancedMesh ? o.count : 1, o.userData.cerca && o.userData.cerca.caras); // caras: el presupuesto propio de una malla con copias
     if (g !== o.geometry) o.geometry = g;
   }
   return {

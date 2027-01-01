@@ -273,7 +273,7 @@ export function escenaBalanza(app, grupo) {
 
   /* ---------- retos ---------- */
   let retos = null;
-  const pd = panelDerecho(app, 'Retos', { abierto: false, clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && !retos) abrirRetos(); } });
+  const pd = panelDerecho(app, 'Retos', { abierto: false, clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && app.compacto()) app.anuncio.quitarAviso(); if (si && !retos) abrirRetos(); } });
   function abrirRetos() {
     retos = tableroRetos(app, { retos: MATRAZ, estado: () => ({ reaccion: op.reaccion, cierre: op.recipiente, vinagre: op.vinagre, bicarbonato: op.bicarbonato, hecho: rep.estado().fin, e: L(1) }), verEnEscena(r, v, res) {
       if (app.compacto()) app.abrirHoja(false);

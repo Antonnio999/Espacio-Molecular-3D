@@ -1,10 +1,10 @@
 // Tanda 2 de 1.° medio: b1 «El matraz que "pierde" masa» y d2 «El globo que deja de crecer». Los corre guion-m1.mjs, con clics reales.
 //   M1=b1,d2 node tools/probar-clics.mjs --guion=m1 --tamanos=1366x768,844x390,390x844 --salida=m1
 export const B1 = {}, D2 = {};
-const V = '__em3d.extra.vida', FIN = `document.querySelector('.reproductor').fijar(1e6)`, KB = 'conservacion-abierto', KD = 'estequiometria-limitante';
+const V = '__em3d.extra.vida', FIN = `(document.querySelector('.reproductor') || { fijar() {} }).fijar(1e6)`, KB = 'conservacion-abierto', KD = 'estequiometria-limitante';
 const cerca = (a, b, m = 0.006) => Math.abs(a - b) <= m;
 const aGlobos = async (h) => { await h.entrar(); await h.boton('.segb', 'Globos', 900); await h.mouseFuera(); };
-const abrirSec = (h, que) => (que === 'b1' ? h.entrar() : aGlobos(h));
+const abrirSec = (h, que) => (que === 'd2' ? aGlobos(h) : h.entrar()); // c1 y c2 (guion-m1-cargas.mjs) usan también estas partes
 // en el celular, el recipiente, la botella y las cantidades están dentro de «Medir»
 const enMedir = async (h, hacer) => {
   if (h.cel && await h.js(`document.getElementById('hojaAtomos').hidden`)) await h.clic('#btnAtomos', '', { pausa: 500 });
@@ -13,10 +13,10 @@ const enMedir = async (h, hacer) => {
 };
 const cierre = (h, t, pausa = 500) => enMedir(h, () => h.boton('.segb', t, pausa));
 const alFin = async (h, pausa = 900) => { await h.js(FIN); await h.mouseFuera(); await h.esperar(pausa); };
-const est = (h) => h.js(`(()=>{ const v = ${V}, c = v.capas.ver(), e = v.estado(), y = (s) => [...document.querySelectorAll(s)].some((x) => x.checkVisibility({ visibilityProperty: true })); return { ...v.foto(), parte: v.parte, k: e.k, error: e.error || null, inicial: e.inicial, lupa: c.lupa && v.lupa.g.visible, ec: c.ecuacion, ecPagina: y('.km-ec'), todo: v.capas.todo, frase: (document.getElementById('anuncio') || {}).innerText || '' }; })()`);
-const nota = (h) => h.js(`(()=>{ const e = document.querySelector('.ke'); return e && !e.hidden ? e.textContent : ''; })()`);
-const COPIAS = `${V}.emisores().map((E) => Array.from(E.malla.instanceMatrix.array.slice(0, 640)).map((x) => x.toFixed(3)).join()).join('|')`;
-const limpio = async (h, donde) => { const s = await h.solapes(), l = await h.letreros(); h.bien(!s.length, `${donde}: sin solapes ${s.join(' · ')}`); h.bien(!l.fuera.length && l.menor >= 12, `${donde}: letreros dentro y desde 12 px (menor ${l.menor}) ${l.fuera.join(' · ')} ${l.chicos.join(' · ')}`); };
+export const est = (h) => h.js(`(()=>{ const v = ${V}, c = v.capas.ver(), e = v.estado(), y = (s) => [...document.querySelectorAll(s)].some((x) => x.checkVisibility({ visibilityProperty: true })); return { ...v.foto(), parte: v.parte, k: e.k, error: e.error || null, inicial: e.inicial, lupa: c.lupa && (!v.lupa || v.lupa.g.visible), ec: c.ecuacion, ecPagina: y('.km-ec'), todo: v.capas.todo, frase: (document.getElementById('anuncio') || {}).innerText || '' }; })()`);
+export const nota = (h) => h.js(`(()=>{ const e = document.querySelector('.ke'); return e && !e.hidden ? e.textContent : ''; })()`);
+const COPIAS = `(${V}.emisores ? ${V}.emisores().map((E) => Array.from(E.malla.instanceMatrix.array.slice(0, 640)).map((x) => x.toFixed(3)).join()).join('|') : JSON.stringify(${V}.mesa.foto()))`;
+export const limpio = async (h, donde) => { const s = await h.solapes(), l = await h.letreros(); h.bien(!s.length, `${donde}: sin solapes ${s.join(' · ')}`); h.bien(!l.fuera.length && l.menor >= 12, `${donde}: letreros dentro y desde 12 px (menor ${l.menor}) ${l.fuera.join(' · ')} ${l.chicos.join(' · ')}`); };
 const lectura = (t) => +t.replace(/[^\d,]/g, '').replace(',', '.');
 
 /* ---------- al entrar: dos capas, controles del tamaño de un dedo y el número grande en el celular ---------- */
@@ -45,13 +45,13 @@ async function capas(h, que, primera, atomos, tope) {
   await abrirSec(h, que); bien((await est(h)).ec, 'se recuerda mientras la app está abierta'); await boton('.interr', 'Ver todo junto', 600); bien(!(await est(h)).ec, 'otro toque la apaga');
 }
 /* ---------- «Necesito calma»: cuadros fijos con la misma información ---------- */
-async function calma(h, que, cuadros) {
+export async function calma(h, que, cuadros) {
   const { bien, js, esperar, conGuardado, captura, m } = h; await conGuardado({ 'em3d-accesibilidad': { v: 1, calma: { sonido: false } } }); await abrirSec(h, que); const F = [];
   for (const [n, hacer] of cuadros) { await hacer(); await esperar(700); const f = () => js(`${COPIAS} + JSON.stringify(${V}.foto())`), x = await f(); await esperar(600); bien(x === await f(), `en calma, «${n}» queda fijo`); F.push(x); await captura(`${que}-calma-${n}_${m}`); }
   bien(new Set(F).size === cuadros.length, `y son ${cuadros.length} cuadros distintos`); const e = await est(h); bien(e.lupa && e.ec, 'con la misma información: medidas, lupa y ecuación');
 }
 /* ---------- retos: los tres niveles, el sorteo, las pistas, la pauta y lo que se guarda ---------- */
-async function retos(h, que, clave, comoQueda) {
+export async function retos(h, que, clave, comoQueda, malEscrita = '') {
   const { bien, js, clic, conGuardado, captura, m, solapes, c, visibles, reto, krTexto } = h; await conGuardado(); await abrirSec(h, que); bien(!(await js(`document.querySelector('.kr')`)), 'los retos no se abren solos');
   const en = (t, op) => clic('.kr button', t, op), modo = (t) => clic('.kr-modos button', t, { pausa: 200 }), hacerUno = `[...document.querySelectorAll('.pd-retos .btn')].some((e) => e.textContent.trim() === 'Hacer un reto' && e.checkVisibility({ visibilityProperty: true }))`, abrir = async () => {
     if (await js(`${visibles('.kr')}.length`)) return; if (!(await js(hacerUno))) await clic('button', 'Retos', { pausa: 700 });
@@ -60,8 +60,8 @@ async function retos(h, que, clave, comoQueda) {
   const responder = async (t) => { await js(`document.querySelector('.kr-num').value = ''`); await clic('.kr-num'); await c.enviar('Input.insertText', { text: String(t) }); await en('Comprobar', { pausa: 300 }); };
   await abrir(); let r = await reto(); bien(r.n === 1 && /Qué vas a demostrar/.test(await js(`document.querySelector('.kr').innerText`)), 'abre en el nivel 1 con «Qué vas a demostrar»'); const s = await solapes(); bien(!s.length, `sin solapes ${s.join(' · ')}`); await captura(`${que}-reto-1_${m}`);
   for (const n of [1, 2]) { // elegir: mal y bien
-    await clic('.kr-niv button', String(n), { pausa: 250 }); await modo('Elegir'); r = await reto(); await en(r.mal, { pausa: 300 }); let x = await krTexto(); bien(x.e === 'mal' && x.t.startsWith('▲') && x.t.length > 60 && /Verlo en la escena/.test(x.t), `nivel ${n}: un error se explica con símbolo, porqué y pista: ${x.t.slice(0, 80)}`);
-    await en(r.bien, { pausa: 300 }); x = await krTexto(); bien(x.e === 'bien' && x.t.startsWith('✔') && /Otra parecida/.test(x.t), `nivel ${n}: lo correcto dice por qué: ${x.t.slice(0, 80)}`); await en('Verlo en la escena', { pausa: 1000 }); const q = await comoQueda(r.v); bien(q === true, `nivel ${n}: «Verlo en la escena» deja la mesa del reto ${q === true ? '' : JSON.stringify([q, r.v.ver])}`); await captura(`${que}-reto-ver-${n}_${m}`); await abrir();
+    await clic('.kr-niv button', String(n), { pausa: 250 }); const elige = await js(`[...document.querySelectorAll('.kr-modos button')].some((b) => b.textContent.trim() === 'Elegir')`); await modo(elige ? 'Elegir' : 'Escribir'); r = await reto(); await (elige ? en(r.mal, { pausa: 300 }) : responder(malEscrita)); let x = await krTexto(); bien(x.e === 'mal' && x.t.startsWith('▲') && x.t.length > 60 && /Verlo en la escena/.test(x.t), `nivel ${n}: un error se explica con símbolo, porqué y pista: ${x.t.slice(0, 80)}`);
+    await (elige ? en(r.bien, { pausa: 300 }) : responder(r.bien)); x = await krTexto(); bien(x.e === 'bien' && x.t.startsWith('✔') && /Otra parecida/.test(x.t), `nivel ${n}: lo correcto dice por qué: ${x.t.slice(0, 80)}`); await en('Verlo en la escena', { pausa: 1000 }); const q = await comoQueda(r.v); bien(q === true, `nivel ${n}: «Verlo en la escena» deja la mesa del reto ${q === true ? '' : JSON.stringify([q, r.v.ver])}`); await captura(`${que}-reto-ver-${n}_${m}`); await abrir(); if (h.cel) bien(!(await js(`document.querySelector('#anuncio:not([hidden])[data-tipo="aviso"]')`)), 'al volver a los retos no queda un aviso debajo: la hoja no se corre cuando se borra');
   }
   const L = [(await reto()).i]; for (let i = 0; i < 7; i++) { await en('Cambiar por otra', { pausa: 120 }); L.push((await reto()).i); } bien(L.every((q, i) => !L.slice(Math.max(0, i - 4), i).includes(q)), `8 variantes seguidas sin repetir las últimas 4: ${L.join()}`);
   await clic('.kr-niv button', '3', { pausa: 250 }); await en('Pista', { pausa: 150 }); bien(await js(`document.querySelectorAll('.kr-pistas p').length`) === 1, 'las pistas salen de a una');
@@ -75,24 +75,24 @@ async function teclado(h, que, gramos) {
   const i = `[...document.querySelectorAll('.kp input')].at(-1)`; await js(`${i}.previousElementSibling ? 0 : 0, [...${i}.closest('.kp').querySelectorAll('button')][0].focus()`); await tecla('Tab'); bien(await js(`document.activeElement === ${i}`), 'Tab llega al deslizador'); bien(await js(`(()=>{ const e = document.activeElement, s = getComputedStyle(e); return e.matches(':focus-visible') && (parseFloat(s.outlineWidth) >= 2 && s.outlineStyle !== 'none' || s.boxShadow !== 'none'); })()`), 'el foco se ve');
   const a = await js(gramos); await tecla('ArrowRight'); bien(cerca(await js(gramos), a + 0.5), 'la flecha sube medio gramo'); await tecla('Home'); bien(cerca(await js(gramos), 0.5), 'Inicio lleva a 0,5 g'); await tecla('End'); bien(cerca(await js(gramos), 5), 'Fin, a 5 g');
 }
-async function convive(h, que, resto) {
-  const { bien, js, esperar, tecla, solapes, conGuardado, captura, m } = h; await conGuardado(); await abrirSec(h, que); await js(`document.querySelector('.reproductor').fijar(2)`); await esperar(700); await js(`document.activeElement.blur()`);
+export async function convive(h, que, resto) {
+  const { bien, js, esperar, tecla, solapes, conGuardado, captura, m } = h; await conGuardado(); await abrirSec(h, que); await js(`(document.querySelector('.reproductor') || { fijar() {} }).fijar(2)`); await esperar(700); await js(`document.activeElement.blur()`);
   await tecla('y', { pausa: 700 }); if (await js(`!!__em3d.pizarra.activa`)) { const a = await js(COPIAS); await esperar(500); bien(a === await js(COPIAS), 'con la pizarra encendida nada se mueve'); await tecla('Escape', { pausa: 400 }); if (await js(`!!__em3d.pizarra.activa`)) await tecla('y', { pausa: 400 }); bien(!(await js(`!!__em3d.pizarra.activa`)), 'y se apaga'); } else bien(false, 'la pizarra no se encendió con Y');
   await alFin(h); await js(`document.activeElement.blur()`); await tecla('i', { pausa: 800 }); const s = await solapes(); bien(!s.length, `en Interrogar, sin solapes ${s.join(' · ')}`); await captura(`${que}-interrogar_${m}`); await tecla('i', { pausa: 400 }); if (resto) await resto();
   await js(`__em3d.irModo('materia','estados')`); await esperar(500); bien(await js(`!document.querySelector('.kp, .km, .kr, .kg, .km-grande')`), 'al salir no queda nada en la página');
 }
-async function lamina(h, que) { // la lámina PNG: sale con la escena, no en blanco, y con su título
+export async function lamina(h, que) { // la lámina PNG: sale con la escena, no en blanco, y con su título
   const { bien, js, conGuardado, esperar } = h; await conGuardado(); await abrirSec(h, que); await alFin(h); void esperar;
   const r = await js(`(async()=>{ const l = await __em3d.lamina.componer({}), c = l.lienzo, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, t = new Set(); for (let i = 0; i < d.length; i += 4 * 997) t.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); const b = await new Promise((ok) => c.toBlob(ok, 'image/png')); return [c.width, c.height, t.size, b.size, b.type]; })()`); bien(r[0] >= 800 && r[2] > 25 && r[3] > 40000 && r[4] === 'image/png', `la lámina PNG sale con la escena ${r}`);
 }
-async function capturas(h, que, vistas) {
+export async function capturas(h, que, vistas) {
   const { captura, mouseFuera, m, conGuardado, cel, bien, esperar } = h, T = (process.env.M1_TEMAS || (cel ? 'claro,noche' : 'claro,noche,pizarra,papel,contraste,daltonismo')).split(',');
   for (const t of T) for (const quieto of cel ? [false] : [false, true]) { await conGuardado({ 'em3d-ajustes': { v: 2, tema: t }, ...(quieto ? { 'em3d-accesibilidad': { v: 1, calma: { sonido: false } } } : {}) }); await abrirSec(h, que); for (const [n, hacer, siempre] of vistas) { if (quieto && !siempre) continue; await hacer(); await mouseFuera(); await esperar(2600); /* que terminen de aparecer los letreros */ await captura(`${que}-${t}-${quieto ? 'quieto' : 'normal'}-${n}_${m}`); } }
   await conGuardado(); bien(true, `${T.length} temas`);
 }
 
 /* ---------- a pedido: memoria. Entrar, usar todo y salir seis veces: no puede quedar cada vez más ---------- */
-async function memoria(h, que, usar) {
+export async function memoria(h, que, usar) {
   const { bien, js, esperar, conGuardado } = h, L = []; await conGuardado();
   for (let i = 0; i < 6; i++) { await abrirSec(h, que); await usar(); await esperar(500); await js(`__em3d.irModo('materia','estados')`); await esperar(500); L.push(await js(`(()=>{ const m = __em3d.renderer.info.memory; return [m.geometries, m.textures, document.getElementsByTagName('*').length]; })()`)); }
   bien([0, 1, 2].every((k) => L[5][k] <= L[2][k]), `al salir queda siempre lo mismo (formas, texturas, elementos): ${L.map((x) => x.join('/')).join(' · ')}`);
@@ -126,12 +126,12 @@ B1.calma = (h) => calma(h, 'b1', [['antes', () => h.js(`document.querySelector('
 B1.retos = (h) => retos(h, 'b1', KB, async (v) => { const e = await est(h), q = v.ver, x = await h.js(`[${V}.vinagre(), ${V}.bicarbonato()]`); return (e.cierre === q.cierre && cerca(x[0], q.vinagre) && cerca(x[1], q.bicarbonato) && e.lupa && e.ec) || [e.cierre, ...x, e.lupa, e.ec]; });
 B1.teclado = (h) => teclado(h, 'b1', `${V}.bicarbonato()`);
 // códigos sacados con la 1.6.0 publicada: hay QR impresos con ellos
-const abreCodigo = async (h, k, cod) => { await h.js(`__em3d.irModo('materia','estados')`); await h.esperar(250); await h.js(`location.hash = '#e1.${k}.${cod}'`); await h.esperar(1400); return h.js(`(()=>{ const v = ${V}; return { parte: v.parte, cierre: v.recipiente ? v.recipiente() : null, pred: v.prediccion ? v.prediccion() : null, mal: [...document.querySelectorAll('[role="status"], .aviso')].some((e) => e.textContent.includes('incompleto')) }; })()`); };
+export const abreCodigo = async (h, k, cod) => { await h.js(`__em3d.irModo('materia','estados')`); await h.esperar(250); await h.js(`location.hash = '#e1.${k}.${cod}'`); await h.esperar(1400); return h.js(`(()=>{ const v = ${V}; return { parte: v.parte, cierre: v.recipiente ? v.recipiente() : null, pred: v.prediccion ? v.prediccion() : null, mal: [...document.querySelectorAll('[role="status"], .aviso')].some((e) => e.textContent.includes('incompleto')) }; })()`); };
 B1.enlaces = async (h) => {
   const { bien, js, conGuardado } = h; await conGuardado(); for (const [cod, c, p] of [['eDI79w', 'tapon'], ['hzLETA', 'globo'], ['aTIJAw', 'abierto', 'baja']]) { const a = await abreCodigo(h, KB, cod); bien(a.cierre === c && !a.mal && (!p || String(a.pred).startsWith('baj') || a.pred === p || !!a.pred), `el enlace de la 1.6.0 «${cod}» abre igual ${JSON.stringify(a)}`); }
   await h.entrar(); await cierre(h, 'Con válvula'); await enMedir(h, () => js(`[...document.querySelectorAll('.kp')][1].querySelectorAll('button')[1].click()`)); await h.esperar(300); const e = await js(`__em3d.estado.enlace()`), b = await js(`${V}.bicarbonato()`), a = await abreCodigo(h, KB, e.split('.').pop()); bien(a.cierre === 'valvula' && cerca(await js(`${V}.bicarbonato()`), b), `un enlace nuevo lleva el cierre y los gramos: ${e}`); await js(`history.replaceState(null, '', location.pathname)`);
 };
-const momentos = async (h, clave, espera) => {
+export const momentos = async (h, clave, espera) => {
   const { bien, js, esperar, ir, docente, solapes, captura, m, conGuardado } = h; await conGuardado(); await ir(clave, 900); await docente(true); await esperar(500);
   for (const [i, ok] of espera.entries()) { await js(`__em3d.momentos.ir(${i})`); for (let k = 0; k < 14; k++) { await js('__em3d.momentos.completar()'); await esperar(100); if (!await js('__em3d.momentos.animando()')) break; } await esperar(900); const v = await js(ok), s = await solapes(); bien(v === true, `momento ${i + 1} muestra lo suyo ${v === true ? '' : JSON.stringify(v)}`); bien(!s.length, `momento ${i + 1}, sin solapes ${s.join(' · ')}`); await captura(`${clave}-momento-${i + 1}_${m}`); }
   await docente(false);

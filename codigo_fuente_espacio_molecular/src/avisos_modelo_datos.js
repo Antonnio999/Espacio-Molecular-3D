@@ -47,6 +47,11 @@ export const AVISOS = {
     'Cada partícula de la lupa representa muchísimas: muestra la proporción, no la cantidad real.',
     'La goma del globo aprieta un poco el gas: aquí no se toma en cuenta.',
   ],
+  'nomenclatura/pigmentos': [
+    'Los años, la luz y la humedad siguen un modelo sencillo de esta app: sirven para comparar, no para fechar un cuadro.',
+    'En la lupa los iones se ven enormes. En el polvo de verdad hay muchísimos en cada grano.',
+    'Aquí el amarillo cambia solo por la luz y la humedad. En un cuadro real influyen también el barniz, la mezcla y cómo se fabricó.',
+  ],
   'estequiometria/limitante#valla': [
     'La valla es una maqueta: el hierro real se oxida en semanas o años y necesita agua y aire húmedo; aquí se muestra acelerado.',
     'Se supone que todo el hierro reacciona con el O₂ y forma solo Fe₂O₃; en la realidad también se forman otros óxidos e hidróxidos.',

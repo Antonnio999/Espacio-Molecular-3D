@@ -1,7 +1,7 @@
 // «Para docentes» (1.6.0): la ficha de cada sección, sus botones, lo que no se muestra sin preguntar, las notas propias y la hoja para imprimir.
 //
 //   FD=abrir,cambiar,acciones,sala,notas,breve,lectura,temas node tools/probar-clics.mjs --guion=fichas --tamanos=1920x1080,1366x768,390x844,844x390 --salida=panel-docentes-lote
-//   FD=papel    (una pasada, en 1366x768): las 24 fichas en 45 y 90 minutos caben en una plana (PDF hecho por el propio Edge)
+//   FD=papel    (una pasada, en 1366x768): las 25 fichas en 45 y 90 minutos caben en una plana (PDF hecho por el propio Edge)
 //   FD=memoria · FD=capturas                                                                                una pasada cada una
 import fs from 'node:fs';
 import path from 'node:path';
@@ -112,17 +112,17 @@ PARTES.abrir = async ({ js, ir, recargar, tecla, clic, bien, abierta, foco, sinS
   bien(errores.length === antes, `sin errores de consola${errores.length > antes ? `: ${errores.slice(antes).join(' | ')}` : ''}`);
 };
 
-/* ---------- las 24: la ficha sigue a la sección ---------- */
+/* ---------- las 25: la ficha sigue a la sección ---------- */
 PARTES.cambiar = async ({ js, ir, bien, abre, seccion, esperar, todoAbierto, errores, solapes, tecla }) => {
   const antes = errores.length; await ir(CLAVES[0]); await abre();
-  bien((await js(`document.querySelectorAll('#fdCual option').length`)) === 24, 'la lista trae las 24 fichas'); const mal = [];
+  bien((await js(`document.querySelectorAll('#fdCual option').length`)) === 25, 'la lista trae las 25 fichas'); const mal = [];
   for (const k of [...CLAVES.slice(1), CLAVES[0]]) {
     await js(`(() => { const s = document.getElementById('fdCual'); s.value = ${Q(k)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`); await esperar(260); await todoAbierto(); await esperar(40);
     const f = FICHAS[k], v = await js(`(() => { const t = (s) => document.querySelector(s); return { sec: t('.fd-seccion').textContent === __em3d.nombreSeccion(__em3d.modoId, __em3d.subId), cual: t('#fdCual').value, foco: document.activeElement.id, filas: document.querySelectorAll('.fd-tabla tbody tr').length, oa: t('.fd-oa').textContent, dice: t('.fd-tabla td b').textContent, partes: document.querySelectorAll('.fd-parte').length, min: [...document.querySelectorAll('.fd-min')].map((e) => parseInt(e.textContent)), y: t('#fichaDocente .dlg-cuerpo').scrollTop }; })()`);
     if (await seccion() !== k || !v.sec || v.cual !== k || v.foco !== 'fdCual' || v.filas !== f.creen.length + (RETOS_M1[k] ? RETOS_M1[k].retos.length : 0) || !v.dice.includes(f.creen[0].dice) || v.partes !== (RETOS_M1[k] ? 9 : 8) || Q(v.min) !== Q(f.t[0]) || v.y !== 0) mal.push(`${k}: ${Q(v)}`);
     const m = await js(JS_CABE), s = await solapes(); if (m.length || s.length) mal.push(`${k}: ${[...m, ...s].join(' · ')}`);
   }
-  bien(!mal.length, `en las 24, la ficha cambia con la sección y todo cabe${mal.length ? `: ${mal.join(' || ')}` : ''}`);
+  bien(!mal.length, `en las 25, la ficha cambia con la sección y todo cabe${mal.length ? `: ${mal.join(' || ')}` : ''}`);
   await js(`[...document.querySelectorAll('.fd-dur .segb')][1].click()`); const t = await js(`[...document.querySelectorAll('.fd-min')].reduce((a, e) => a + parseInt(e.textContent), 0)`); bien(t === 90 && await js(`!!document.querySelector('.fd-mas')`), `con 90 minutos, los tiempos suman ${t} y aparece lo que se agrega`);
   // la sección también puede cambiar por fuera
   await js(`__em3d.irModo('circuitos', 'casa')`); await esperar(300); bien((await js(`document.getElementById('fdCual').value`)) === 'circuitos-casa', 'si la sección cambia por otro lado, la ficha también'); await tecla('Escape');
@@ -162,7 +162,7 @@ PARTES.sala = async ({ js, ir, bien, abierta, tecla, clic, docente, esperar, sin
   await js(`[...document.querySelectorAll('.doc-ui button')].find((b) => /⋯|Más/.test(b.textContent + (b.getAttribute('aria-label') || ''))).click()`); await esperar(300); await clic('.doc-ui .cl-op', 'Ficha para docentes'); bien(await abierta() && (await filtra()).tapa, 'desde «⋯» también pregunta'); await tecla('Escape'); await docente(false);
   // desde la portada, con el Modo docente encendido: la lista no trae respuestas, y al elegir una sección pregunta
   await docente(true); await js(`__em3d.irModo('inicio')`); await esperar(500); await tecla('o'); f = await filtra(); const lista = await js(`document.querySelectorAll('.fd-indice .btn').length`), sigue = await js(`!!__em3d.ajustes.docente`);
-  await js(`[...document.querySelectorAll('.fd-indice .btn')].find((b) => b.textContent === __em3d.nombreSeccion('enlace', 'ionico')).click()`); await esperar(500); f = await filtra(); bien(lista === 24 && (f.tapa === sigue) && !(sigue && (f.dice || f.r || f.partes)) && await abierta(), `de la portada a una sección, en Modo docente, también pregunta (docente ${sigue}, ${Q(f)})`); await tecla('Escape'); await docente(false); await ir('enlace-ionico');
+  await js(`[...document.querySelectorAll('.fd-indice .btn')].find((b) => b.textContent === __em3d.nombreSeccion('enlace', 'ionico')).click()`); await esperar(500); f = await filtra(); bien(lista === 25 && (f.tapa === sigue) && !(sigue && (f.dice || f.r || f.partes)) && await abierta(), `de la portada a una sección, en Modo docente, también pregunta (docente ${sigue}, ${Q(f)})`); await tecla('Escape'); await docente(false); await ir('enlace-ionico');
   await js(`(__em3d.interrogar.alternar(), 1)`); await esperar(500); await tecla('o'); f = await filtra(); bien(f.tapa && !f.partes && !f.dice && /Está interrogando/.test(await js(`document.querySelector('.fd-tapa').textContent`)), 'interrogando también pregunta');
   await tecla('Escape'); bien(await js(`__em3d.interrogar.activo`), 'y al volver los nombres siguen tapados'); await js(`(__em3d.interrogar.alternar(), 1)`);
 };
@@ -188,7 +188,7 @@ PARTES.breve = async ({ js, ir, bien, abre, abierta, todoAbierto, cabe, sinSolap
     await ir(k).catch(() => {}); const s = await seccion(); if (s !== k) continue; await abre(); await todoAbierto(); const t = await js(`document.getElementById('fichaDocente').textContent`);
     bien(/todavía no tiene una ficha completa/.test(t) && !/undefined|null|\[object/.test(t) && !/Suelen pensar/.test(t), `${k}: lo dice y muestra solo lo que ya hay (${await js(`[...document.querySelectorAll('.fd-parte h3')].map((e) => e.textContent).join(' | ')`)})`); await cabe(k); await sinSolapes(k); if (k === 'enlace-metalico') await captura(`breve_${medida}`); await tecla('Escape');
   }
-  await js(`__em3d.irModo('inicio')`); await esperar(500); await tecla('o'); bien(await abierta() && (await js(`document.querySelectorAll('.fd-indice .btn').length`)) === 24, 'en la portada ofrece las 24 fichas'); await cabe('la portada'); await sinSolapes('la portada'); await captura(`indice_${medida}`);
+  await js(`__em3d.irModo('inicio')`); await esperar(500); await tecla('o'); bien(await abierta() && (await js(`document.querySelectorAll('.fd-indice .btn').length`)) === 25, 'en la portada ofrece las 25 fichas'); await cabe('la portada'); await sinSolapes('la portada'); await captura(`indice_${medida}`);
   await clic('.fd-indice .btn', '', { n: 5, pausa: 800 }); bien(await abierta() && CLAVES.includes(await seccion()) && (await js(`document.querySelectorAll('.fd-parte').length`)) === 8, `al elegir una, entra a la sección y muestra su ficha (${await seccion()})`); await tecla('Escape');
 };
 

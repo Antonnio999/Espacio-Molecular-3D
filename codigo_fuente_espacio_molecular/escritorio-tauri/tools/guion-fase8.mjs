@@ -512,7 +512,7 @@ export async function correr(h) {
   await clic('#ficha .ficha-acc .btn', 'Practicar', { pausa: 1500 });
   comprobar((await js(`__em3d.modoId + '/' + __em3d.subId`)) === 'nomenclatura/nombres', 'el enlace lleva a practicar nombres');
 
-  /* ---------- las 92 secciones con el modo docente encendido (solo a 1366×768, el proyector más justo) ---------- */
+  /* ---------- las 93 secciones con el modo docente encendido (solo a 1366×768, el proyector más justo) ---------- */
   if (W !== 1366) return;
   await docente(true);
   let conSolapes = 0;

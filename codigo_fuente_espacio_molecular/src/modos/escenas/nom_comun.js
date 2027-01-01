@@ -1,5 +1,5 @@
-// Piezas compartidas por las escenas de “Compuestos y nomenclatura” (OA 19): iones y moléculas en 3D, medidor de
-// carga neta, el tablero con los tres nombres (con su anatomía en colores), tarjetas de iones y la leyenda CPK.
+// Piezas compartidas por las escenas de “Compuestos y nomenclatura” (OA 19): iones y moléculas en 3D,
+// el tablero con los tres nombres (con su anatomía en colores), tarjetas de iones y la leyenda CPK.
 import * as THREE from 'three';
 import { h, pestanasTeclado } from '../../ui.js';
 import { GEO, matColor, ponerCilindro, flecha as flecha3d, ponerFlecha } from '../../graficos.js';
@@ -8,13 +8,12 @@ import { molde } from '../../lotes.js';
 import { atomo } from './reac_comun.js';
 import { v3 } from './taller.js';
 import { sobreLaBarra } from '../comun.js';
-import { rotulo, escribir, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
+import { rotulo, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
 import { anatomia } from './nomenclatura_calc.js';
 
 export const nombreElemento = (s) => (EL[s]?.n || s).toLowerCase();
 const RADIO_COV = { H: 0.24, B: 0.36, C: 0.36, N: 0.35, O: 0.34, F: 0.34, Si: 0.46, P: 0.44, S: 0.42, Cl: 0.42, Se: 0.46, Br: 0.48, I: 0.54 };
 export const radioMol = (s) => RADIO_COV[s] || 0.46;
-const VERDE = { color: '#FFFFFF', fondo: '#15803D', borde: '#15803D' };
 
 /* ---------- moléculas e iones ---------- */
 const _u = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
@@ -76,31 +75,6 @@ export function dibujarModelo(tl, padre, modelo, { escala = 1, simbolos = true, 
     }
   }
   return { g, iones, medio: [mx, my] };
-}
-
-/* ---------- medidor de carga neta: barra roja hacia la derecha (+) o azul hacia la izquierda (−) ---------- */
-export function medidorCarga(tl, x, y, medioAncho = 3.6) {
-  const fondo = tl.mat({ color: '#D5DBE5', roughness: 0.8 });
-  const rojo = tl.mat({ color: '#D9363E', roughness: 0.5 }), azul = tl.mat({ color: '#2563EB', roughness: 0.5 });
-  tl.caja(medioAncho * 2, 0.16, 0.12, fondo, x, y, 0);
-  tl.caja(0.09, 0.52, 0.16, tl.mat({ color: '#5B667A' }), x, y, 0.02);
-  const barra = tl.caja(1, 0.34, 0.18, rojo, x, y, 0.03);
-  const txt = rotulo(tl, 'Carga neta 0', x, y + 0.66, { prio: 3, alto: 0.62 });
-  const mas = rotulo(tl, '+', x + medioAncho + 0.4, y, { alto: 0.5, extra: COLOR_ROJO });
-  const menos = rotulo(tl, '−', x - medioAncho - 0.4, y, { alto: 0.5, extra: COLOR_FUERTE });
-  mas.userData.prio = menos.userData.prio = 1;
-  const neutro = rotulo(tl, '✓ Neutro: carga neta 0', x, y + 0.66, { prio: 3, alto: 0.62, extra: VERDE });
-  return {
-    poner(q, completo, tope = 8) {
-      const k = Math.min(1, Math.abs(q) / tope);
-      barra.visible = q !== 0;
-      barra.material = q > 0 ? rojo : azul;
-      barra.scale.x = Math.max(0.001, k * medioAncho);
-      barra.position.x = x + (q > 0 ? 1 : -1) * (k * medioAncho) / 2;
-      txt.visible = !completo; neutro.visible = completo;
-      escribir(tl, txt, `Carga neta ${q === 0 ? '0' : textoCarga(q)}`);
-    },
-  };
 }
 
 /* ---------- fuerzas eléctricas: flechas de atracción (verde) y de repulsión (naranja) ---------- */

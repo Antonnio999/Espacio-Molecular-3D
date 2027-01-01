@@ -109,7 +109,7 @@ comprobar(/clase guardada/.test(C.leerGuion('{"formato":"em3d-preset","version":
 /* ---------- lo que guardó la 1.6.0 ----------
    Un guion nombra las preguntas del banco por su lugar (b1, b2…): agregar una en medio cambiaría cuál es cuál. Las nuevas van siempre al final. */
 {
-  const CUATRO = 4, claves = Object.keys(PREGUNTAS).sort(), huella4 = createHash('sha256').update(claves.map((k) => [k, ...PREGUNTAS[k].slice(0, CUATRO).map((x) => x.q)].join('|')).join('\n')).digest('hex').slice(0, 16);
+  const CUATRO = 4, DESPUES = ['nomenclatura-pigmentos'], /* secciones que nacieron después de la 1.6.0 */ claves = Object.keys(PREGUNTAS).filter((k) => !DESPUES.includes(k)).sort(), huella4 = createHash('sha256').update(claves.map((k) => [k, ...PREGUNTAS[k].slice(0, CUATRO).map((x) => x.q)].join('|')).join('\n')).digest('hex').slice(0, 16);
   comprobar(claves.length === 89 && huella4 === '5961ea0d2161f019', 'las 356 preguntas de la 1.6.0 siguen siendo b1 a b4, con el mismo enunciado y en el mismo orden', `${claves.length} ${huella4}`);
   const conOtra = (i) => createHash('sha256').update(claves.map((k) => { const l = PREGUNTAS[k].map((x) => x.q); if (k === 'cotidianas-combustion') l.splice(i, 0, '¿Otra?'); return [k, ...l.slice(0, CUATRO)].join('|'); }).join('\n')).digest('hex').slice(0, 16);
   comprobar(conOtra(2) !== huella4 && conOtra(4) === huella4, 'poner una en medio hace fallar esta prueba; ponerla al final, no');

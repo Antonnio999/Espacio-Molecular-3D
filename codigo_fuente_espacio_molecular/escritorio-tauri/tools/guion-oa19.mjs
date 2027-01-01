@@ -6,7 +6,7 @@
 import { ayudantes } from './guion-comun.mjs';
 
 const PARTES = (process.env.OA19 || 'acceso,fabrica,estados,formacion,clasificar,nombres,casa,todas').split(',');
-const SUBS = ['fabrica', 'estados', 'formacion', 'clasificar', 'nombres', 'casa'];
+const SUBS = ['fabrica', 'estados', 'formacion', 'clasificar', 'nombres', 'casa']; // «La caja de pigmentos» (1.7.0) tiene su guion: M1=c2, en guion-m1-cargas.mjs
 const PESTANA = { fabrica: 'Fábrica', estados: 'Estados', formacion: 'Árbol', clasificar: '¿Binario?', nombres: 'Nombres', casa: 'En la casa' };
 const HITOS = { fabrica: 2, estados: 2, formacion: 3, clasificar: 2, nombres: 3, casa: 2 };
 
@@ -37,7 +37,7 @@ export async function correr(h) {
     await ir('inicio-mapa', 1800);
     await clic('.mp-oa', 'OA 19Formación de compuestos', { pausa: 700 });
     const n = await js(`document.querySelectorAll('.mp-sec').length`);
-    comprobar(n === 9, `el mapa muestra ${n} secciones en OA 19`);
+    comprobar(n === 10, `el mapa muestra ${n} secciones en OA 19`);
     const s = await solapes(); comprobar(!s.length, `mapa sin solapes ${s.join(' · ')}`);
     await foto('acceso-mapa');
     await clic('.mp-sec', 'Practicar nombres', { pausa: 1800 });
@@ -71,10 +71,10 @@ export async function correr(h) {
   }
   async function fabrica() {
     log('\n== Fábrica ==');
-    await abrir('fabrica');
+    await abrir('fabrica'); // la mesa de cargas (1.7.0) tiene su propio guion (M1=c1): aquí van los nombres, las moléculas y los hitos
     await es('listo()', false, 'parte sin completar');
     await revisar('fabrica-inicio');
-    await boton('Completar solo', 1200);
+    await seg('La mesa', 900); await boton('Completar solo', 4200);
     await es('formula()', 'Al2O3', 'aluminio y óxido'); await es('neta()', 0, 'carga neta');
     await enTablon('óxido de aluminio'); await enTablon('trióxido de dialuminio'); await enTablon('2 × (+3) + 3 × (−2) = 0');
     await responder('Para que la carga neta sea 0');
@@ -88,10 +88,9 @@ export async function correr(h) {
     await tarjeta('cat', 'Na1'); await tarjeta('an', 'Cl');
     await es('formula()', 'NaCl', 'sodio y cloruro'); await enTablon('cloruro de sodio');
     await revisar('fabrica-sal');
-    await abrirDetalle('Aniones con oxígeno');
     await tarjeta('cat', 'Fe3'); await tarjeta('an', 'SO4');
     await revisar('fabrica-suelto');
-    await boton('Completar solo', 1200);
+    await boton('Completar solo', 4200);
     await es('formula()', 'Fe2(SO4)3', 'sulfato de hierro');
     await enTablon('sulfato férrico'); await enTablon('sulfato de hierro(III)');
     await responder('Iónico entre los iones');
@@ -99,17 +98,17 @@ export async function correr(h) {
     // sumando a mano
     await tarjeta('cat', 'Mg2'); await tarjeta('an', 'N');
     await boton('Vaciar', 400);
-    for (let i = 0; i < 3; i++) await boton('＋ Mg', 700);
+    for (let i = 0; i < 3; i++) await clic('.kp button', '+', { n: 0, pausa: 300 });
     await es('listo()', false, '3 Mg sin nitruro');
-    for (let i = 0; i < 2; i++) await boton('＋ N', 700);
+    for (let i = 0; i < 2; i++) await clic('.kp button', '+', { n: 1, pausa: 300 }); await esperar(3200);
     await es('formula()', 'Mg3N2', 'nitruro de magnesio'); await enTablon('dinitruro de trimagnesio');
     await revisar('fabrica-mg3n2');
+    await abrirDetalle('Moléculas: no van a la mesa');
     await tarjeta('cat', 'H1'); await tarjeta('an', 'Cl'); await completar();
     await enTablon('cloruro de hidrógeno');
     await seg('Disuelto en agua', 900);
     await enTablon('ácido clorhídrico'); await dice('H₃O⁺');
     await revisar('fabrica-hcl-agua');
-    await abrirDetalle('No metales');
     await tarjeta('cat', 'C4'); await tarjeta('an', 'O'); await completar();
     await es('formula()', 'CO2', 'carbono y óxido'); await enTablon('dióxido de carbono');
     await dice('δ+'); await dice('δ−');

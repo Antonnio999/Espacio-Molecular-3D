@@ -11,6 +11,7 @@ export const METALES = {
   Ca: { n: 'calcio', eo: [2], raiz: 'calc' },
   Ba: { n: 'bario', eo: [2], raiz: 'bar' },
   Zn: { n: 'zinc', eo: [2], raiz: null, alias: ['cinc'] },
+  Cd: { n: 'cadmio', eo: [2], raiz: null }, // 1.7.0: el amarillo de la caja de pigmentos
   Al: { n: 'aluminio', eo: [3], raiz: 'alumin' },
   Fe: { n: 'hierro', eo: [2, 3], raiz: 'ferr', alias: ['fierro'] },
   Cu: { n: 'cobre', eo: [1, 2], raiz: 'cupr' },

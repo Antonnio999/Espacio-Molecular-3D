@@ -194,7 +194,9 @@ caso('respuestas', 'nombre → fórmula', ['ácido sulfúrico', 'sulfato de hier
   ['H2SO4', 'Fe2(SO4)3', 'Fe2O3', 'HCl', 'NH3']);
 
 /* ---------- 13. invariantes sobre TODO el catálogo ---------- */
-const todos = N.todos();
+const todos = N.todos(), deClase = (k) => todos.filter((c) => c.clase === k).length, conCd = todos.filter((c) => /Cd/.test(c.formula));
+caso('catálogo', 'cuántos compuestos hay (el cadmio, de la 1.7.0, suma 32 a los 1.044 de antes)', [todos.length, todos.length - conCd.length, deClase('binario'), deClase('ternario'), deClase('cuaternario')], [1076, 1044, 289, 768, 19]);
+caso('catálogo', 'los del cadmio que usan la mesa y los pigmentos', ['CdS', 'CdO', 'CdSO4', 'CdCO3', 'Cd(OH)2', 'CdCl2'].filter((f) => !conCd.some((c) => c.formula === f)), []);
 const sinNombre = todos.filter((c) => !c.nombres.stock && !c.nombres.sistematica);
 caso('catálogo', 'todos tienen nombre Stock o sistemático', sinNombre.map((c) => c.formula), []);
 const ilegibles = todos.filter((c) => { try { masaMolar(c.formula); return false; } catch { return true; } });

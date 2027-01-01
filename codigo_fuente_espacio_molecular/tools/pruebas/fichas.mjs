@@ -1,4 +1,4 @@
-// «Para docentes» (1.6.0): las 24 fichas contra el resto de la app (OA, secciones, momentos), sus fuentes, los tiempos y las notas propias.
+// «Para docentes» (1.6.0): las 25 fichas contra el resto de la app (OA, secciones, momentos), sus fuentes, los tiempos y las notas propias.
 //   node --no-warnings tools/pruebas/fichas.mjs
 import fs from 'node:fs';
 import { FICHAS } from '../../src/fichas_docente/index.js';
@@ -20,11 +20,11 @@ const suma = (l) => l.reduce((a, b) => a + b, 0);
 
 /* ---------- cobertura ---------- */
 const claves = Object.keys(FICHAS);
-igual('24 secciones con ficha', claves.length, 24);
+igual('25 secciones con ficha', claves.length, 25);
 const archivos = fs.readdirSync(new URL('../../src/fichas_docente/', import.meta.url)).filter((f) => !['index.js', 'fuentes.js'].includes(f));
 { // un archivo por módulo, y ninguno pisa a otro
   const lista = (await Promise.all(archivos.map((f) => import(`../../src/fichas_docente/${f}`)))).flatMap((x, i) => Object.keys(x.default).map((k) => [k, archivos[i]]));
-  igual('ninguna clave repetida entre archivos', [lista.length, new Set(lista.map(([k]) => k)).size], [24, 24]);
+  igual('ninguna clave repetida entre archivos', [lista.length, new Set(lista.map(([k]) => k)).size], [25, 25]);
   igual('cada ficha está en el archivo de su módulo', lista.filter(([k, f]) => `${k.split('-')[0]}.js` !== f), []);
 }
 const conOficial = OAS.filter((o) => textoOficial(o));
@@ -81,7 +81,7 @@ for (const [k, f] of Object.entries(FICHAS)) {
   ok('las fuentes que se suman son de una ficha y existen', Object.entries(ADEMAS).every(([k, l]) => FICHAS[k] && l.length && l.every((f) => FUENTES[f]) && l.every((f) => F.armarFicha(k, null).fuentes.includes(FUENTES[f].r))));
   igual('no sobra ninguna fuente', Object.keys(FUENTES).filter((k) => !usadas.has(k)), []);
   ok('cada fuente trae cita corta y referencia', Object.values(FUENTES).every((x) => x.c.length > 2 && x.r.length > 25));
-  ok('la mayoría de las fuentes dice su año', Object.values(FUENTES).filter((x) => /\b(19|20)\d\d[a-z]?\b/.test(x.r)).length >= Object.keys(FUENTES).length - 5);
+  ok('la mayoría de las fuentes dice su año, o que no tiene fecha', Object.values(FUENTES).filter((x) => /\b(19|20)\d\d[a-z]?\b|\(s\. f\.\)/.test(x.r)).length >= Object.keys(FUENTES).length - 5);
 }
 { // redacción: sin etiquetas ni restos, sin repetir y con los signos completos
   const malos = textos.filter(([, t]) => /[<>]\/?[a-z]|&\w+;|undefined|\bTODO\b|XXX|\s{2}|\.\.\.|\s[,.;?!]/.test(t));

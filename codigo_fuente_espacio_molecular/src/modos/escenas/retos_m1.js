@@ -3,8 +3,11 @@
 // Indicadores: Programa de Estudio Ciencias Naturales 1° medio, Mineduc 2016, Unidad 1 de Química, copiados de la fuente con su página.
 import { escenario, numero, cifras } from '../../retos_calc.js';
 import { estado } from './quemador_calc.js';
-import { cifra } from './estequio_calc.js';
+import { cifra, txFormula } from './estequio_calc.js';
 import { matrazCon, botella, QUIEBRE } from './globo_calc.js';
+import { mesa as mesaDe, proporcion, leerEscrita, bajar } from './mesa_calc.js';
+import { ionCation, ionAnion, revisarNombre } from './nomenclatura_calc.js';
+import { PIGMENTOS, pigmento, eoDe, textoEO, cuentaEO } from './pigmentos_calc.js';
 
 const S = 'cotidianas-combustion', A1 = escenario(S, '1m-17');
 const IND = {
@@ -231,6 +234,144 @@ const G3 = DD('globos-3', 3, IG[2], 'j', 'sex', 'Que el reactivo que se acaba pr
 });
 export const GLOBOS = [G1, G2, G3];
 
+/* ---------- C1 · La mesa de equilibrio de cargas (OA 19: Unidad 3, página 382) ---------- */
+const SF = 'nomenclatura-fabrica', CC = escenario(SF, '1m-19');
+const IC = [
+  ['Identifican características químicas de los elementos que explican sus posibles combinaciones y denominación.', 382],
+  ['Aplican el modelo de nomenclatura en compuestos binarios y ternarios teniendo presente las fuerzas que interactúan en el interior de cada molécula.', 382],
+  ['Definen el uso de las nomenclaturas inorgánicas (IUPAC y Stock) como modelo de caracterización de moléculas.', 382],
+];
+// cada variante es una pareja de iones: todo lo demás sale de la mesa
+const pareja = (cat, an) => { const [nC, nA] = proporcion(ionCation(cat), ionAnion(an)), e = mesaDe(cat, an, nC, nA), f = e.simbolos.formula; return { cat, an, nC, nA, f, e, tx: bajar(f), c: e.cat.tx, a: e.an.tx, mal: bajar(f.replace(/[()]/g, '')), ver: { cat, an, nC, nA } }; };
+// lo que hay sobre la mesa: ¿es esa pareja y quedó neutra?
+const enLaMesa = (r, v, otra = 'otros-iones') => {
+  if (!r || r.an !== v.an || r.cat !== v.cat) return r && r.an === v.an && ionCation(r.cat).s === ionCation(v.cat).s ? otra : 'otros-iones';
+  const e = mesaDe(r.cat, r.an, r.nC, r.nA); return e.lista ? 'bien' : !r.nC || !r.nA ? 'falta-un-ion' : e.error === 'sin-simplificar' ? 'sin-simplificar' : 'carga-sin-sumar';
+};
+const bloque = (v) => { const [ion, otro] = v.e.an.poli && v.nA > 1 || !v.e.cat.poli ? [v.e.an, v.e.cat] : [v.e.cat, v.e.an]; return { ion, otro, primero: { O: 'oxígeno', N: 'nitrógeno', S: 'azufre', C: 'carbono' }[ion.s === 'NH4' ? 'N' : ion.X || 'O'] }; };
+const DE_LA_MESA = [
+  ['otros-iones', 'Son otros iones', (v) => `Aquí hacen falta ${v.c} y ${v.a}.`, 'Elija los dos iones en las bandejas.'],
+  ['falta-un-ion', 'Falta un lado', 'Los iones de un solo signo se repelen: hacen falta de los dos.', 'Agregue iones en la bandeja vacía.'],
+  ['carga-sin-sumar', 'La carga no suma 0', (v) => `Con esa cantidad, ${v.c} y ${v.a} no suman 0: la mesa queda inclinada.`, 'Cuente los bloques rojos y los azules: tienen que ser iguales.'],
+  ['sin-simplificar', 'Se puede con menos', 'La carga suma 0, pero la fórmula usa los números más chicos.', 'Divida los dos números por el mismo valor.'],
+  ['parentesis-de-mas', 'Ese paréntesis sobra', 'El paréntesis solo hace falta cuando un ion de varios átomos va dos veces o más.', 'Mire el marco: con un solo bloque se borra.'],
+];
+const C1 = CC('mesa-1', 1, IC[0], 'i', 'he', 'Que dos iones forman un compuesto cuando sus cargas suman 0.', {
+  gente: 0, filas: [['Na1', 'Cl'], ['Na1', 'OH'], ['Ca2', 'CO3'], ['Na1', 'NO3'], ['Cu2', 'SO4'], ['NH4', 'Cl'], ['Ca2', 'O'], ['Cd2', 'S']], de: pareja,
+  enunciado: (v, modo) => `${v.quien}, tiene ${v.c} y ${v.a}. ${modo === 'elegir' ? '¿Qué fórmula forman?' : '¿Cuántos de cada uno nivelan la mesa?'}`,
+  tarea: (v) => `Ponga ${v.c} y ${v.a} hasta que la mesa quede nivelada.`,
+  opciones(v) {
+    const { cat, an } = v.e, p = (i, n) => (i.poli ? `(${bajar(i.s === 'NH4' ? 'NH4' : Object.entries(i.conteo).map(([s, c]) => s + (c > 1 ? c : '')).join(''))})${bajar(n)}` : `${i.s}${bajar(n)}`), s = (i) => p(i, '').replace(/[()]/g, '');
+    return [v.tx, [`${s(cat)}${p(an, 2)}`, 'carga-sin-sumar'], cat.carga > 1 ? [`${p(cat, 2)}${p(an, 2)}`, 'sin-simplificar'] : [`${p(cat, 2)}${s(an)}`, 'carga-sin-sumar'], ...(an.poli ? [[`${s(cat)}${p(an, '')}`, 'parentesis-de-mas']] : [])];
+  },
+  solucion: (v) => v.ver, revisar: (r, v) => enLaMesa(r, v), trampas: DE_LA_MESA,
+  senal: 'Señal: cada bloque es una carga. La mesa se nivela con igual cantidad de los dos lados.',
+  pistas: (v) => ['Mire el número y el signo que lleva cada ion.', 'Sume las cargas de los dos: si da 0, basta con uno de cada uno.', `${v.c} con ${v.a}: uno y uno.`],
+  porque: (v) => `Un ${v.c} y un ${v.a} suman 0 y forman ${v.tx}.${v.e.an.poli || v.e.cat.poli ? ' Como hay un solo bloque de varios átomos, no lleva paréntesis.' : ''}`,
+});
+const C2 = CC('mesa-2', 2, IC[1], 'i', 'sh', 'Que el número de abajo dice cuántos iones hay, y que el paréntesis encierra al ion completo cuando se repite.', {
+  gente: 8, letras: true, filas: [['Al3', 'O'], ['Ca2', 'OH'], ['Ca2', 'NO3'], ['Mg2', 'OH'], ['NH4', 'SO4'], ['Na1', 'CO3'], ['Al3', 'OH'], ['Mg2', 'Cl']], de: pareja,
+  enunciado: (v, modo) => `${v.quien}, junta ${v.c} con ${v.a}. ${modo === 'hacer' ? '¿Cuántos de cada uno hacen falta?' : '¿Cómo se escribe la fórmula?'}`,
+  tarea: (v) => `Nivele la mesa con ${v.c} y ${v.a}, usando los números más chicos.`,
+  solucion: (v, modo) => (modo === 'escribir' ? v.f : v.ver), revisar: (r, v, modo) => (modo === 'escribir' ? leerEscrita(r, v.cat, v.an).id : enLaMesa(r, v)),
+  trampas: [...DE_LA_MESA,
+    ['sin-parentesis', 'Falta el paréntesis', (v) => { const b = bloque(v); return `Así escrito hay un solo ${b.primero}. ¿Cuántos ${b.ion.tx} necesita el ${b.otro.tx}?`; }, 'Encierre el ion completo en un paréntesis y deje el número afuera.'],
+    ['ilegible', 'No se entiende la fórmula', 'Escriba los símbolos y los números, por ejemplo Ca(OH)2.', 'Primero va el ion positivo y después el negativo.'],
+  ],
+  pistas: (v) => ['Busque cuántos de cada uno hacen que la carga sume 0.', `Sirven ${v.nC} de ${v.c} y ${v.nA} de ${v.a}.`, v.f.includes('(') ? 'El ion de varios átomos se repite: va entre paréntesis.' : 'Aquí no se repite ningún ion de varios átomos: no lleva paréntesis.'],
+  porque: (v) => `${v.nC} × ${v.c} con ${v.nA} × ${v.a} suman 0: ${v.tx}. ${v.f.includes('(') ? `El paréntesis encierra al ${bloque(v).ion.tx} completo.` : 'No lleva paréntesis.'}`,
+});
+const METAL = { Cu: 'cobre', Fe: 'hierro', Al: 'aluminio', Pb: 'plomo' };
+const C3 = CC('mesa-3', 3, IC[2], 'j', 'shx', 'Que la carga del metal se puede calcular desde la fórmula.', {
+  lleva: 'nomenclatura-estados', gente: 16, filas: [['Cu1', 'O'], ['Fe3', 'OH'], ['Al3', 'SO4'], ['Cu2', 'O'], ['Fe2', 'SO4'], ['Cu2', 'NO3'], ['Fe3', 'SO4'], ['Pb4', 'O']],
+  de(cat, an) { const v = pareja(cat, an), s = v.e.cat.s; return { ...v, s, metal: METAL[s], q: v.e.cat.carga, qa: -v.e.an.carga }; },
+  enunciado: (v, modo) => `${v.quien}, encuentra un frasco que dice ${v.tx}. ${modo === 'hacer' ? `¿Qué ion de ${v.metal} tiene?` : `¿Qué carga tiene cada ${v.s}?`}`,
+  tarea: (v) => `Arme ${v.tx} en la mesa: elija bien el ion de ${v.metal}.`, explica: (v) => `Explique cómo se sabe la carga del ${v.metal} sin que la etiqueta la diga.`,
+  pauta: (v) => [`la mesa queda nivelada con ${v.nC} de ${v.metal} y ${v.nA} de ${v.a}.`, `los ${v.a} suman −${v.qa * v.nA}, así que el ${v.metal} tiene que sumar +${v.qa * v.nA}.`, `esa carga se reparte entre ${v.nC === 1 ? 'un solo ion' : `${v.nC} iones`}: +${v.q} cada uno.`],
+  solucion: (v, modo) => (modo === 'escribir' ? `+${v.q}` : v.ver),
+  revisar: (r, v, modo) => (modo === 'hacer' ? enLaMesa(r, v, 'otra-carga') : numero(String(r).replace(/[+⁺]/g, ''), v.q, [{ valor: v.nC, id: 'cuenta-iones' }, { valor: v.qa * v.nA, id: 'carga-total' }, { valor: v.nA, id: 'cuenta-iones' }].filter((x) => x.valor !== v.q))),
+  trampas: [...DE_LA_MESA.slice(0, 4),
+    ['otra-carga', 'Es otro ion de ese metal', (v) => `Con ese ion de ${v.metal} se forma otra fórmula, no ${v.tx}.`, 'Algunos metales tienen más de una carga: pruebe con la otra.'],
+    ['cuenta-iones', 'Ese número cuenta iones', 'El número de abajo dice cuántos iones hay, no cuánta carga tienen.', 'Sume primero la carga de los aniones.'],
+    ['carga-total', 'Esa es la carga de todos', 'Calculó la carga total. Falta repartirla entre los iones del metal.', 'Divida por el número que va debajo del metal.'],
+    ...cifras('+2', 'Cada ion del metal tiene más carga que esa.', 'Cada ion del metal tiene menos carga que esa.', 'La carga del metal tiene que igualar a la de los aniones.'),
+  ],
+  pistas: (v) => [`Cada ${v.a} tiene carga −${v.qa}.`, 'Procedimiento: carga del anión × cuántos hay. Después divida por cuántos iones de metal hay.', `${v.nA} × (−${v.qa}) = −${v.qa * v.nA}, y hay ${v.nC} de ${v.metal}.`],
+  porque: (v) => `${v.nA} × (−${v.qa}) = −${v.qa * v.nA}. Para llegar a 0, ${v.nC === 1 ? 'el' : `los ${v.nC} de`} ${v.metal} ${v.nC === 1 ? 'aporta' : 'aportan'} +${v.qa * v.nA}: +${v.q} cada uno.`,
+});
+export const MESA = [C1, C2, C3];
+
+/* ---------- C2 · La caja de pigmentos ---------- */
+const SIMBOLO = { Cd: 'cadmio', S: 'azufre', Fe: 'hierro', O: 'oxígeno', Mn: 'manganeso', Ca: 'calcio', C: 'carbono', Cu: 'cobre' };
+const hechoDe = (f) => Object.keys(eoDe(f)).map((s) => SIMBOLO[s]).join(', ').replace(/, ([^,]+)$/, ' y $1');
+const SP = 'nomenclatura-pigmentos', PP = escenario(SP, '1m-19');
+const IP = [
+  ['Interpretan características de los compuestos binarios y ternarios mediante sus propiedades fisicoquímicas.', 382],
+  IC[2], IC[1],
+];
+const otroPolvo = (r, v) => (r.pig === v.pig ? (r.pintado ? 'bien' : 'sin-pintar') : v.p.f.endsWith('O') || /^(Fe2O3|MnO2)$/.test(v.p.f) ? (['fe2o3', 'mno2', 'cu2o'].includes(r.pig) ? 'otro-oxido' : 'otro-polvo') : 'otro-polvo');
+const P1 = PP('pigmentos-1', 1, IP[0], 'i', 'he', 'Que cada compuesto tiene un color propio, y que su fórmula permite reconocerlo.', {
+  gente: 3, filas: [['cds', 0], ['fe2o3', 1], ['mno2', 0], ['caco3', 1], ['cu2o', 0], ['mno2', 1], ['cds', 1], ['cu2o', 1]],
+  de: (pig, porFormula) => { const p = pigmento(pig); return { pig, p, porFormula, ver: { pig } }; },
+  enunciado: (v, modo) => (modo === 'hacer' ? `${v.quien}, tiene una lista que pide ${v.porFormula ? v.p.r.c.nombres.stock : `un polvo de color ${v.p.color}`}. ¿Qué polvo de la caja es?` : `${v.quien}, ${v.porFormula ? `lee ${txFormula(v.p.f)} en un frasco. ¿De qué color es ese polvo?` : `busca el polvo de color ${v.p.color}. ¿Qué fórmula tiene?`}`),
+  tarea: 'Elija el polvo y prepare la pintura hasta que quede en el cuadro.',
+  opciones(v) { const q = (p) => (v.porFormula ? p.color : txFormula(p.f)), i = PIGMENTOS.indexOf(v.p); return [q(v.p), ...[1, 2, 3].map((k) => { const o = PIGMENTOS[(i + k) % 5]; return [q(o), otroPolvo({ pig: o.id }, v)]; })]; },
+  solucion: (v) => ({ pig: v.pig, pintado: true }), revisar: (r, v) => (r && r.pig ? otroPolvo(r, v) : 'otro'),
+  trampas: [
+    ['otro-polvo', 'Es otro compuesto', (v) => `Aquí se busca el que tiene ${hechoDe(v.p.f)}.`, 'Compare los elementos del nombre con los símbolos de la fórmula.'],
+    ['otro-oxido', 'También es un óxido, pero de otro metal', (v) => `Los óxidos tienen oxígeno con un metal. Aquí el metal es ${SIMBOLO[v.p.r.c.formula.match(/^[A-Z][a-z]?/)[0]]}.`, 'Mire el primer símbolo de la fórmula: es el metal.'],
+    ['sin-pintar', 'El polvo es ese, falta pintar', 'Eligió bien. Ahora hay que molerlo, mezclarlo con aceite y pintar.', 'Apriete «Preparar pintura» y espere a que termine.'],
+  ],
+  senal: 'Señal: cada hueco de la caja tiene un polvo, y el botón muestra su fórmula.',
+  pistas: (v) => ['Busque en la fórmula qué elementos tiene.', `Este polvo tiene ${hechoDe(v.p.f)}.`, `Es ${v.p.nombre}: pinta ${v.p.zona.toLowerCase()} del cuadro.`],
+  porque: (v) => `${txFormula(v.p.f)} es ${v.p.r.c.nombres.stock}: un polvo de color ${v.p.color}.`,
+});
+// los nombres, en el sistema que se pide. El MnO₂ no tiene nombre tradicional con -oso o -ico
+const SIS = { tradicional: 'tradicional', stock: 'de Stock', sistematica: 'sistemático' };
+const P2 = PP('pigmentos-2', 2, IP[1], 'i', 'se', 'Que un mismo compuesto tiene un nombre en cada sistema, y que el número romano va solo si hace falta.', {
+  gente: 11, letras: true, lleva: 'nomenclatura-nombres',
+  filas: [['fe2o3', 'stock'], ['cu2o', 'sistematica'], ['mno2', 'stock'], ['caco3', 'tradicional'], ['cds', 'stock'], ['fe2o3', 'tradicional'], ['cu2o', 'stock'], ['mno2', 'sistematica'], ['fe2o3', 'sistematica'], ['cu2o', 'tradicional']],
+  de: (pig, sis) => { const p = pigmento(pig); return { pig, p, sis, c: p.r.c, n: p.r.c.nombres[sis], ver: { pig } }; },
+  enunciado: (v) => `${v.quien}, ordena una caja de pinturas y encuentra ${txFormula(v.p.f)}. ¿Cuál es su nombre ${SIS[v.sis]}?`,
+  opciones(v) {
+    const otros = ['tradicional', 'stock', 'sistematica'].map((s) => v.c.nombres[s]).filter((n) => n && n !== v.n), l = [...new Set(otros)].map((n) => [n, 'otro-sistema']);
+    const mal = { fe2o3: ['óxido de hierro(II)', 'numero-mal'], cu2o: ['óxido de cobre(II)', 'numero-mal'], mno2: ['óxido de manganeso(II)', 'numero-mal'], caco3: ['carburo de calcio', 'otro-compuesto'], cds: ['sulfato de cadmio', 'otro-compuesto'] }[v.pig];
+    return [v.n, mal, ...l, ...({ cds: [['sulfuro de cadmio(II)', 'numero-sobra']], mno2: [['óxido de magnesio', 'otro-compuesto']] }[v.pig] || [])].slice(0, 4);
+  },
+  solucion: (v) => v.n,
+  revisar: (r, v) => ({ bien: 'bien', otroSistema: 'otro-sistema', numeroMal: 'numero-mal', faltaNumero: 'falta-numero', numeroSobra: 'numero-sobra', prefijoMal: 'prefijo-mal' }[revisarNombre(String(r), v.c, v.sis)] || (/[a-zñáéíóú]{4}/i.test(r) ? 'otro-compuesto' : 'ilegible')),
+  trampas: [
+    ['otro-sistema', 'Ese nombre es de otro sistema', (v) => `El nombre es de este compuesto, pero se pide el ${SIS[v.sis]}.`, 'Con -oso o -ico es tradicional; con número romano, de Stock; con di o tri, sistemático.'],
+    ['numero-mal', 'El número romano es otro', 'El romano dice el estado de oxidación del metal, no cuántos átomos hay.', 'Cada oxígeno vale −2: calcule cuánto le toca a cada metal.', 'nomenclatura-estados'],
+    ['falta-numero', 'Falta el número romano', 'Ese metal tiene más de un estado de oxidación: hay que decir cuál.', 'Escríbalo entre paréntesis y sin espacio, como en cobre(II).'],
+    ['numero-sobra', 'Aquí el número sobra', 'Ese metal tiene un solo estado de oxidación: no se escribe.', 'El cadmio siempre es +2 y el calcio también.'],
+    ['prefijo-mal', 'El prefijo no calza', 'Los prefijos dicen cuántos átomos hay de cada uno.', 'Cuente los números de abajo: 2 es di y 3 es tri.'],
+    ['otro-compuesto', 'Ese nombre es de otra sustancia', (v) => `${txFormula(v.p.f)} tiene ${hechoDe(v.p.f)}.`, 'Diga primero el no metal, terminado en -uro u óxido, y después el metal.'],
+    ['ilegible', 'No se entiende el nombre', 'Escriba el nombre completo, por ejemplo: óxido de cobre(II).', 'Empiece por «óxido de», «sulfuro de» o «carbonato de».'],
+  ],
+  pistas: (v) => ['Mire los elementos: el segundo de la fórmula se nombra primero.', { tradicional: 'Con un solo estado no lleva terminación. Con dos: -oso el menor, -ico el mayor.', stock: 'Calcule el estado del metal. Se escribe en romano solo si tiene más de uno.', sistematica: 'Cuente los átomos: di es 2 y tri es 3. Un solo metal no lleva prefijo.' }[v.sis], `En los otros sistemas se llama ${[...new Set(['tradicional', 'stock', 'sistematica'].map((s) => v.c.nombres[s]).filter((n) => n && n !== v.n))].join(' o ') || 'igual'}.`],
+  porque: (v) => `${txFormula(v.p.f)} es ${v.n}. ${textoEO(v.p.f)}.`,
+});
+const P3 = PP('pigmentos-3', 3, IP[2], 'j', 'sx', 'Que el estado de oxidación se calcula desde la fórmula, aunque el nombre no lo diga.', {
+  gente: 1, lleva: 'nomenclatura-estados', filas: [['MnO2', 'Mn'], ['Cu2O', 'Cu'], ['Fe2O3', 'Fe'], ['CaCO3', 'C'], ['CdSO4', 'S'], ['CdS', 'Cd']],
+  de(f, el) { const { eo, n, resto } = cuentaEO(f, el), p = PIGMENTOS.find((x) => x.f === f); return { f, el, eo, n, resto: -resto, tx: txFormula(f), nombre: SIMBOLO[el], ver: p ? { pig: p.id } : { pig: 'cds', anios: 100 } }; },
+  enunciado: (v) => `${v.quien}, lee ${v.tx} en la ficha de un cuadro. ¿Qué estado de oxidación tiene ${v.nombre === 'azufre' ? 'el azufre' : `el ${v.nombre}`}?`,
+  explica: (v) => `Explique cómo se calcula el estado del ${v.nombre} en ${v.tx}.`,
+  pauta: (v) => [`la lupa o la fórmula muestra ${v.n === 1 ? 'un solo átomo' : `${v.n} átomos`} de ${v.nombre}.`, `los demás elementos suman −${v.resto}: cada ${v.f === 'CdS' ? 'azufre vale −2' : 'oxígeno vale −2'}${/^C[ad].O/.test(v.f) ? ` y el ${v.f[1] === 'a' ? 'calcio' : 'cadmio'}, +2` : ''}.`, `el compuesto es neutro, así que al ${v.nombre} le toca +${v.eo}${v.n > 1 ? ' por átomo' : ''}.`],
+  solucion: (v) => `+${v.eo}`,
+  revisar: (r, v) => { const t = String(r).replace(/[⁺−–]/g, (c) => (c === '⁺' ? '+' : '-')); return /^\s*-\s*\d/.test(t) && +t.replace(/[^\d]/g, '') ? 'signo' : numero(t.replace('+', ''), v.eo, [{ valor: v.resto, id: 'suma-total' }, { valor: +(v.f.match(/(\d)$/) || [0, 1])[1], id: 'cuenta-atomos' }, { valor: 2, id: 'copia-oxigeno' }].filter((x) => x.valor !== v.eo)); },
+  trampas: [
+    ['signo', 'El signo es el contrario', 'El oxígeno y el azufre atraen más los electrones y llevan el signo menos.', 'Si el oxígeno es −2, el resto tiene que compensar con más.'],
+    ['suma-total', 'Eso suman todos juntos', 'Calculó bien la suma. Falta repartirla entre los átomos que hay.', 'Divida por el número que va debajo de ese símbolo.'],
+    ['cuenta-atomos', 'Ese número cuenta átomos', 'El número de abajo dice cuántos átomos hay, no su estado.', 'Multiplique: cada oxígeno vale −2.'],
+    ['copia-oxigeno', 'El 2 es del oxígeno', 'Cada oxígeno vale −2, pero aquí la cuenta es distinta.', 'Sume todos los oxígenos antes de igualar a 0.'],
+    ...cifras('+4', 'Con ese número el compuesto queda negativo.', 'Con ese número el compuesto queda positivo.', 'La suma de todos tiene que dar 0.'),
+  ],
+  pistas: (v) => ['En un compuesto neutro, todo suma 0.', v.f === 'CdS' ? 'El azufre vale −2 en este compuesto.' : 'Procedimiento: cada oxígeno vale −2. Multiplique por cuántos hay y busque lo que falta para 0.', `Los demás suman −${v.resto} y hay ${v.n} de ${v.nombre}.`],
+  porque: (v) => `Los demás suman −${v.resto}. ${v.n > 1 ? `Repartido entre ${v.n}, a` : 'A'} cada ${v.nombre} le toca +${v.eo}.`,
+});
+export const PIGMENTO = [P1, P2, P3];
+
 /** Por sección: los tres retos de cada escenario. Sus indicadores son los que esos retos miden */
 const de = (retos, declara) => ({ retos, indicadores: declara.map(([t, p]) => ({ t, p })) });
-export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG) };
+export const RETOS_M1 = { [S]: de(QUEMADOR, Object.values(IND)), [SB]: de(MATRAZ, IB), [SG]: de(GLOBOS, IG), [SF]: de(MESA, IC), [SP]: de(PIGMENTO, IP) };

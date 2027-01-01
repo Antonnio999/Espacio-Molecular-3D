@@ -43,9 +43,9 @@ const B = I.buscador(), armar = performance.now() - t, E = B.entradas, deTipo = 
 ok('se arma rápido', armar < 400, `${armar.toFixed(0)} ms`);
 igual('sin repetidos', E.map((e) => e.id).filter((x, i, l) => l.indexOf(x) !== i), []);
 const secciones = I.MODOS.flatMap((m) => (m.id === 'inicio' ? ['inicio-tarjetas', 'inicio-mapa'] : m.subs ? m.subs.map((s) => `${m.id}-${s.id}`) : [m.id]));
-igual('las 92 secciones', secciones.length, 92);
+igual('las 93 secciones', secciones.length, 93);
 igual('todas las secciones están', secciones.filter((k) => !E.some((e) => e.id === `seccion:${k}`)), []);
-igual('118 elementos, 120 moléculas, 178 conceptos y 13 OA', [deTipo('elemento').length, deTipo('molecula').length, deTipo('concepto').length, deTipo('oa').length], [118, 120, 178, 13]);
+igual('118 elementos, 120 moléculas, 180 conceptos y 13 OA', [deTipo('elemento').length, deTipo('molecula').length, deTipo('concepto').length, deTipo('oa').length], [118, 120, 180, 13]);
 ok('cada entrada dice qué es, qué va a pasar y a dónde lleva', E.every((e) => I.TIPO[e.tipo] && e.t && e.d && e.va && e.va.a));
 ok('todas llevan a una sección que existe', E.filter((e) => e.va.a === 'seccion').every((e) => { const m = I.MODOS.find((x) => x.id === e.va.modo); return m && (e.va.modo === 'inicio' || (m.subs ? m.subs.some((s) => s.id === e.va.sub) : e.va.sub === null)); }));
 // las secciones con un selector de ejemplos los tienen en el índice; «¿Elemento, compuesto o mezcla?» no: sus nombres son la respuesta

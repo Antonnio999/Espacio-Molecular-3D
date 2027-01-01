@@ -136,11 +136,12 @@ export const MAPA = {
   'conservacion-datos': { toque: 'nota', directo: [['cons_datos.js', ['acierto', 'aviso']]], oye: 'Acierto al completar el análisis.' },
 
   /* ---------- nomenclatura ---------- */
-  'nomenclatura-fabrica': { toque: 'choque', directo: [['nom_fabrica.js', ['agarrar', 'agarrar:soltar', 'enlace:completa']]], oye: 'Iones que se agregan y un acorde cuando la fórmula queda neutra.' },
+  'nomenclatura-fabrica': { toque: 'choque', directo: [['nom_fabrica.js', ['agarrar:soltar', 'enlace:completa']]], oye: 'Iones que se agregan y un acorde cuando la fórmula queda neutra.' },
   'nomenclatura-estados': { toque: 'metal:suave', directo: [['nom_estados.js', ['acierto', 'aviso', 'metal:suave']]], oye: 'Balanza de cargas, acierto y aviso amable.' },
   'nomenclatura-formacion': { toque: 'choque', pasos: { Formar: 'enlace' }, directo: [['nom_arbol.js', ['enlace']]], oye: 'Encaje al formar cada compuesto.' },
   'nomenclatura-clasificar': { toque: 'agarrar', directo: [['nom_clasificar.js', ['acierto', 'aviso']]], oye: 'Acierto y aviso al llevar cada compuesto a su canasto.' },
   'nomenclatura-nombres': { toque: 'nota', directo: [['nom_nombres.js', ['acierto', 'aviso', 'acierto:logro']]], oye: 'Acierto, aviso amable y un acorde al lograr el nivel.' },
+  'nomenclatura-pigmentos': { toque: 'vidrio', directo: [['comun.js', ['toque']]], oye: 'Toque al elegir cada polvo.' },
   'nomenclatura-casa': { toque: 'vidrio', directo: [['comun.js', ['toque']]], oye: 'Toque de envase al elegir cada producto.' },
 
   desafios: { toque: 'agarrar', directo: [['desafios.js', ['acierto:logro', 'aviso']], ['interaccion.js', ['agarrar', 'enlace']]], oye: 'Agarrar, encajar, acierto al lograrlo y aviso amable si falta algo.' },

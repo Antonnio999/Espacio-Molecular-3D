@@ -29,7 +29,7 @@ export function fallasDe(r, saber = {}) {
   const V = r.variantes || [], T = r.trampas || [];
   if (V.length < MIN_VARIANTES) f.push(`necesita ${MIN_VARIANTES} variantes`);
   if (n > 1 && T.length < 2) f.push('necesita dos trampas');
-  for (const t of T) for (const k of ['id', 'nombre', 'mensaje', 'pista', 'lleva']) if (!hay(t[k])) f.push(`a la trampa ${t.id || '?'} le falta ${k}`);
+  for (const t of T) for (const k of ['id', 'nombre', 'mensaje', 'pista', 'lleva']) if (!(typeof t[k] === 'function' ? V.length && V.every((v) => hay(t[k](v))) : hay(t[k]))) f.push(`a la trampa ${t.id || '?'} le falta ${k}`);
   V.forEach((v, i) => {
     for (const m of modos) if (!hay(da(r.enunciado, v, m))) f.push(`variante ${i + 1}: falta enunciado (${m})`);
     if (!hay(da(r.porque, v))) f.push(`variante ${i + 1}: falta porque`);

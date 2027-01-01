@@ -166,7 +166,7 @@ export function globos(app, fin) {
 
     /* ---------- retos ---------- */
     let retos = null;
-    const movil = app.compacto(), casaR = h('div', {}), pd = panelDerecho(app, movil ? 'Retos' : 'Gráfico y retos', { corto: 'Retos', clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && app.compacto() && !retos) abrirRetos(); } });
+    const movil = app.compacto(), casaR = h('div', {}), pd = panelDerecho(app, movil ? 'Retos' : 'Gráfico y retos', { corto: 'Retos', clase: 'pd-retos', icono: RETO, alCambiar(si) { if (si && app.compacto()) app.anuncio.quitarAviso(); if (si && app.compacto() && !retos) abrirRetos(); } });
     pd.cuerpo.append(casaG, casaR); casaR.append(boton('Hacer un reto', () => { abrirRetos(); const q = casaR.querySelector('.kr-q'); if (q) q.focus(); }, 'primario'));
     function abrirRetos() {
       retos = tableroRetos(app, { retos: GLOBOS, estado: () => ({ activa, botellas: B.map((b) => ({ g: b.g, hecha: b.hecha, predijo: b.predijo })) }), verEnEscena(r, v, res) {
