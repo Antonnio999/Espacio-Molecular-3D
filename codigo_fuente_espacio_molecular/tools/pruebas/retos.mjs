@@ -68,6 +68,13 @@ for (const [que, r] of [['sin OA', { ...n1, oa: '' }], ['OA inventado', { ...n1,
   ['N3 sin explicar', { ...n3, modosRespuesta: ['escribir'] }], ['5 variantes', { ...n2, variantes: n2.variantes.slice(0, 5) }], ['una trampa', { ...n2, trampas: n2.trampas.slice(0, 1) }], ['trampa sin pista', { ...n2, trampas: n2.trampas.map((t, i) => (i ? t : { ...t, pista: '' })) }],
   ['dos pistas', { ...n2, pistas: () => ['a', 'b'] }], ['pauta de 2', { ...n3, pauta: () => ['a', 'b'] }], ['lleva a una sección que no existe', { ...n1, lleva: 'nada-nada' }], ['solución que no da bien', { ...n3, solucion: () => '99' }], ['sin porque', { ...n1, porque: '' }]]) ok(`se nota un reto ${que}`, R.fallasDe(r, saber).length > 0);
 
+/* ---------- la plantilla: un reto nuevo se escribe con sus datos y nada más ---------- */
+{
+  const r = R.escenario('cotidianas-combustion', '1m-17')('prueba', 2, [n2.indicador.t, 346], 'h', 'es', 'Que sirve.', { gente: 20, filas: [1, 2, 3, 4, 5, 6], de: (x) => ({ x }), enunciado: (v) => `${v.quien}: ${v.x}`, opciones: (v) => [`${v.x}`, ['a', 'uno'], ['b', 'otro-mas']], solucion: (v) => String(v.x), revisar: (q, v) => R.numero(q, v.x, [{ valor: 40, id: 'uno' }]), trampas: [['uno', 'Uno', 'M', 'P'], ['otro-mas', 'Dos', 'M', 'P', 'reacciones'], ...R.cifras(3, 'Corto', 'Largo', 'P')], pistas: ['a', 'b', 'c'], porque: 'Porque sí.' });
+  ok('sale completo', !R.fallasDe(r, saber).length, R.fallasDe(r, saber).join(' · ')); ok('reparte las personas sin repetir y da la vuelta', r.variantes[0].quien === R.GENTE[20] && r.variantes[1].quien === R.GENTE[0] && new Set(R.GENTE.map((g) => g.split(',')[0])).size === R.GENTE.length);
+  ok('sin lleva, la trampa vuelve a su sección', r.trampas[0].lleva === 'cotidianas-combustion' && r.trampas[1].lleva === 'reacciones'); ok('el número dice si falta, sobra o no se lee', ['1', '9', 'hola', '40', '3'].map((q) => r.revisar(q, r.variantes[2], 'escribir')).join() === 'faltan,de-mas,ilegible,uno,bien');
+}
+
 /* ---------- sorteo ---------- */
 for (const total of [6, 7, 8]) { const L = []; let peor = 0; for (let i = 0; i < 200; i++) { const x = R.sortear(total, L.slice(-4), azar); if (L.slice(-4).includes(x)) peor++; L.push(x); } ok(`${total} variantes: 200 sorteos sin repetir las últimas 4`, peor === 0 && new Set(L).size === total); }
 ok('con dos variantes alterna y con una no se cuelga', R.sortear(2, [0], azar) === 1 && R.sortear(1, [0], azar) === 0);

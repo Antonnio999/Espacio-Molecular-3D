@@ -77,7 +77,7 @@ export function cocina(app, fin) {
     const medidores = [sCO, fH, eT];
 
     /* ---------- lupa, letreros y encuadre ---------- */
-    const L = lupa(tl, { r: 3, desde: [0, 0, 0] }), pista = { lupa: false, ec: false };
+    const L = lupa(tl, { r: 3, desde: [0, 0, 0], caras: LIVIANO ? [9, 6, 8, 5] : [14, 9, 11, 7] }) /* con 85 y 95 % de aire hay 30 moléculas: más chicas y con menos caras */, pista = { lupa: false, ec: false };
     const tCO = tl.cartel('Sonda de CO', 0.4, -2.95, 2.08, 0.6, {}, g), tAire = tl.cartel('Entrada de aire', 0.4, X - 2.05, -0.36, 1.75, {}, g), tT = tl.cartel('Demora\nen hervir', 0.74, 3.45, 2.98, 0.3, {}, g);
     const tLupa = tl.cartel('Lo que pasa en la llama', 0.46, 0, 0, 0), tCuenta = tl.cartel('Entran', 0.46, 0, 0, 0), tEc = tl.cartel('CH₄ + 2 O₂ → CO₂ + 2 H₂O', 0.5, 0, 0, 0), tSobra = tl.cartel('Sobra', 0.4, 0, 0, 0);
     for (const s of [tCO, tAire, tT, tLupa, tCuenta, tEc, tSobra]) { const n = s.userData.lineas || 1; s.userData.minPx = 22.6 * n; s.userData.agranda = 2.6; } // letra de 13 px o más en todos los tamaños

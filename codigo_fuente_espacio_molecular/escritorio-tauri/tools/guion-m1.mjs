@@ -63,6 +63,7 @@ PARTES.entrada = async (h) => {
   await perillaLibre(h, 'al entrar');
   if (cel) bien(W < H ? p.w > W * 0.85 : p.h > p.w && p.x > W / 2, W < H ? 'de pie, la perilla va a lo ancho' : 'acostado, la perilla va al costado, de arriba abajo');
   if (cel) bien(await js(`${visibles('button')}.some((e) => e.textContent.trim() === 'Medir')`), 'el botón «Medir» está en la barra de abajo'); else bien(await js(`${visibles('.km')}.length === 3`), 'los tres medidores están arriba');
+  if (cel && W < H) { const pie = await js(`${visibles('#pie .rb-t, #barra .capas-t')}.map((e) => [e.textContent, e.scrollWidth - e.clientWidth, parseFloat(getComputedStyle(e).fontSize)])`); bien(pie.length >= 5 && pie.every(([, falta, t]) => falta <= 0 && t >= 12), `los rótulos de la barra de abajo se leen enteros ${JSON.stringify(pie)}`); bien(await js(`/^Preguntas/.test(document.getElementById('preguntasBtn').getAttribute('aria-label'))`), 'y «Preg.» se sigue llamando «Preguntas» para el lector de pantalla'); }
   bien((await js(`__em3d.nombreSeccion('cotidianas', 'combustion')`)) === 'Combustión completa e incompleta', 'conserva su nombre');
 };
 
@@ -91,13 +92,14 @@ PARTES.capas = async (h) => {
   const { entrar, est, bien, boton, jugar, js, solapes, letreros, conGuardado, mouseFuera, esperar } = h;
   await conGuardado(); await entrar();
   await boton('.segb', 'Poco', 900); let e = await est(); bien(e.lupa && !e.ec && e.aire === 70, `el primer cambio suma la lupa y nada más ${JSON.stringify(e)}`);
-  await jugar(); e = await est(); bien(e.lupa && e.ec, 'al terminar la reacción se suma la ecuación'); await mouseFuera(); await esperar(700);
+  await jugar(); e = await est(); bien(e.lupa && e.ec, 'al terminar la reacción se suma la ecuación');
+  const pasos = await js(`${visibles('.rp-paso .rp-t')}.map((e) => e.textContent).join('|')`), dice = await js(`document.querySelector('#anuncio .fr-txt').textContent`); bien(['', 'Se forman enlaces nuevos', 'Se rompen enlaces|Los átomos se reordenan|Se forman enlaces nuevos'].includes(pasos) && /Se forman enlaces nuevos/.test(dice), `terminada, la tira de pasos no contradice a la frase: «${pasos}» y «${dice}»`); await mouseFuera(); await esperar(700);
   const s = await solapes(), l = await letreros(); bien(!s.length, `con las tres capas, sin solapes ${s.join(' · ')}`); bien(!l.fuera.length && l.menor >= 12, `letreros dentro y desde 12 px (menor ${l.menor}) ${l.fuera.join(' · ')} ${l.chicos.join(' · ')}`);
-  const iguales = await js(`(()=>{ const v = __em3d.extra.vida, L = v.lupa.g; let n = 0; L.traverse((o) => { if (o.isInstancedMesh && o.userData.conSimbolo) n += o.count; }); return [n, v.lupa.moleculas, v.lupa.sobran]; })()`); bien(iguales[0] === 46 && iguales[2] === 0, `en la lupa están los 46 átomos (6 CH₄ y 8 O₂) ${iguales}`);
+  const iguales = await js(`(()=>{ const v = __em3d.extra.vida, L = v.lupa.g; let n = 0; L.traverse((o) => { if (o.isInstancedMesh && o.userData.conSimbolo) n += o.count; }); return [n, v.lupa.moleculas, v.lupa.sobran]; })()`); bien(iguales[0] === 39 && iguales[2] === 0, `en la lupa están los 39 átomos (5 CH₄ y 7 O₂) ${iguales}`);
   await entrar(); bien(!(await est()).lupa, 'al volver a entrar parte otra vez con dos');
   await boton('.interr', 'Ver todo junto', 900); e = await est(); bien(e.lupa && e.ec && e.todo, '«Ver todo junto» muestra las tres');
   // lo que se dibuja, en todo el recorrido de la perilla y con las tres capas puestas: el tope de la ficha de A1 en PC (el del celular, 18.000, lo mide medir-dioramas con --tactil=si)
-  const tri = await js(`(async()=>{ const L = []; for (const v of [40, 50, 60, 70, 85, 100, 110, 130]) { const r = document.querySelector('.kp input'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((s) => setTimeout(s, 180)); const i = __em3d.renderer.info.render; L.push([v, i.triangles, i.calls]); } return L; })()`), T = 34000, mas = Math.max(...tri.map((x) => x[1]));
+  const tri = await js(`(async()=>{ const L = []; for (const v of [40, 50, 60, 70, 85, 95, 110, 130]) { const r = document.querySelector('.kp input'); r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((s) => setTimeout(s, 180)); const i = __em3d.renderer.info.render; L.push([v, i.triangles, i.calls]); } return L; })()`), T = 34000, mas = Math.max(...tri.map((x) => x[1]));
   bien(mas <= T, `nunca pasa de ${T} triángulos (máximo ${mas}, con ${Math.max(...tri.map((x) => x[2]))} llamadas)`);
   await entrar(); e = await est(); bien(e.lupa && e.ec, 'y se recuerda mientras la app está abierta'); const t = await solapes(); bien(!t.length, `sin solapes ${t.join(' · ')}`);
   await boton('.interr', 'Ver todo junto', 600); bien(!(await est()).ec, 'otro toque la apaga'); await h.abrirPagina(); await entrar(); bien(!(await est()).todo, 'al abrir la app de nuevo está apagado');

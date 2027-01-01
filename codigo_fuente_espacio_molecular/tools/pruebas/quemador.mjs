@@ -30,6 +30,15 @@ for (let i = 0; i <= 180; i++) {
 }
 for (let c = 1; c <= 12; c++) for (let o = 1; o <= 30; o++) { const r = Q.repartir(c, o); ok(`${c} CH₄ y ${o} O₂: enteros y exactos`, Object.values(r).every((x) => Number.isInteger(x) && x >= 0) && r.co2 + r.co + r.C + r.ch4 === c && 2 * r.co2 + r.co + r.h2o + 2 * r.o2 === 2 * o && r.h2o === 2 * (c - r.ch4), JSON.stringify(r)); ok(`${c} CH₄ y ${o} O₂: completa solo con el doble`, (r.co2 === c) === (o >= 2 * c)); }
 
+/* ---------- la lupa, la ecuación y los medidores dicen lo mismo (en cada paso de la perilla) ---------- */
+for (let a = Q.AIRE_MIN; a <= Q.AIRE_MAX; a += Q.PASO) {
+  const { medidas: m, particulas: d, simbolos: y } = Q.estado(a), n = d.antes[0][1], sale = Object.fromEntries(d.despues), cada100 = (k) => (100 * (sale[k] || 0)) / n, lejos = Math.max(Math.abs(cada100('co') - m.co), Math.abs(cada100('C') - m.hollin), Math.abs(cada100('ch4') - m.gas));
+  ok(`${a} %: la lupa calza con los medidores`, lejos <= (a >= 60 || a === 50 ? 1e-9 : a === 55 ? 1.2 : 6.1), `lejos ${lejos.toFixed(1)}: ${Q.contar(d.despues)} de ${n}, medidores ${JSON.stringify(m)}`);
+  if (a < 100) ok(`${a} %: en la lupa nunca falta el CO`, sale.co >= 1, Q.contar(d.despues));
+  const c = deTexto(y.ecuacion.split(' → ')[1]), de = (l, k) => (l.find((x) => x[0] === k) || [0, 0])[1]; ok(`${a} %: la ecuación lleva la misma razón que la lupa`, ['co', 'C', 'co2'].every((k) => de(c, k) * sale.h2o === (sale[k] || 0) * de(c, 'h2o')), y.ecuacion);
+}
+{ const p = Q.estado(70); ok('70 %: 5 CH₄ + 7 O₂ → 4 CO + C + 10 H₂O, 80 y 20 de cada 100', p.simbolos.ecuacion === '5 CH₄ + 7 O₂ → 4 CO + C + 10 H₂O' && Q.contar(p.particulas.antes) === '5 CH₄ + 7 O₂' && Q.contar(p.particulas.despues) === '4 CO + C + 10 H₂O' && p.medidas.co === 80 && p.medidas.hollin === 20, p.simbolos.ecuacion); }
+
 /* ---------- los tres atajos de siempre y lo que dicen ---------- */
 const e = (k) => Q.estado(Q.ATAJOS[k]);
 ok('«Mucho»: CH₄ + 2 O₂', e('mucho').simbolos.ecuacion === 'CH₄ + 2 O₂ → CO₂ + 2 H₂O', e('mucho').simbolos.ecuacion);

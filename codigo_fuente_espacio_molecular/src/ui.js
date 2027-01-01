@@ -644,6 +644,7 @@ export function reproductor({ pasos = [], accion = {}, alCambiar } = {}) {
     if (clave === previo && !forzar) return;
     previo = clave;
     bvel.textContent = `×${String(vel).replace('.', ',')}`;
+    zona.classList.toggle('fin', e.fin); // en la barra corta, terminado deja el nombre del último paso y no el del primero
     [...zona.children].forEach((b, i) => {
       const activo = !e.nuevo && i === e.paso && !e.fin;
       const hecho = e.fin || (!e.nuevo && i < e.paso);
@@ -818,7 +819,7 @@ export function crearAnuncios(app) {
   const nPend = () => P.filter((p) => !p.hecha).length;
   const insignia = h('span', { class: 'preguntas-n', 'aria-hidden': 'true' });
   const btn = h('button', { class: 'rb preguntas-btn', id: 'preguntasBtn', title: 'Preguntas para cerrar la sección', 'aria-expanded': 'false', 'aria-controls': 'preguntasCaja', hidden: true },
-    h('span', { class: 'preguntas-ico', 'aria-hidden': 'true' }, '?'), h('span', { class: 'rb-t preguntas-txt' }, 'Preguntas'), insignia);
+    h('span', { class: 'preguntas-ico', 'aria-hidden': 'true' }, '?'), h('span', { class: 'rb-t preguntas-txt' }, 'Preg.'), insignia); // solo se ve en el celular de pie: con seis botones «Preguntas» no cabe entero. El nombre completo va en aria-label
   const tit = h('h3', { class: 'pq-tit', id: 'preguntasTit', 'aria-live': 'polite' });
   const ant = h('button', { class: 'pq-nav', title: 'Pregunta anterior', 'aria-label': 'Pregunta anterior', html: IC.izq, onclick: () => moverSel(-1) });
   const sig = h('button', { class: 'pq-nav', title: 'Pregunta siguiente', 'aria-label': 'Pregunta siguiente', html: IC.der, onclick: () => moverSel(1) });

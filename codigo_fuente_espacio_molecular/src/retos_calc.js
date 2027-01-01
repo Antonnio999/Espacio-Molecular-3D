@@ -103,6 +103,31 @@ export function revisarNumero(resp, correcto, trampas = [], minimo) {
   return d === 'ilegible' || d === 'negativo' || d === 'lejos' || d === 'redondeo' ? { ilegible: 'ilegible', negativo: 'ilegible', redondeo: 'casi', lejos: 'otro' }[d] : d;
 }
 
+/* ---------- escribir un reto con lo que de verdad cambia ----------
+   Un escenario declara su sección y su OA una vez; cada reto, sus textos y sus filas de datos. Lo que se repetía en cada uno (las maneras de
+   responder, los errores de escribir un número, los encabezados de la pauta, las personas) vive aquí. Las reglas de fallasDe() no cambian. */
+/** Personas de muchos oficios y lugares. Un reto con gente: n toma las que siguen desde la n */
+export const GENTE = ['Camila, dueña de una lavandería en Talcahuano', 'Esteban, chofer de bus en Copiapó', 'Lientur, guardaparque de Conguillío', 'Olga, jubilada de San Antonio', 'Vicente, estudiante de Rengo', 'Paola, ingeniera de una planta de Los Andes', 'Rubén, conserje de un edificio de Ñuñoa',
+  'Millaray, química de una planta de Quillota', 'Germán, profesor de Porvenir', 'Trinidad, estudiante de Colina', 'Orlando, panadero de Castro', 'Julieta, nutricionista de Angol', 'Hernán, agricultor de Ovalle', 'Ayún, técnica de un laboratorio de Temuco',
+  'Berta, artesana de Pomaire', 'Alonso, pescador de Dichato', 'Ingrid, minera de El Salvador', 'Tomás, paramédico de Los Ángeles', 'Danae, bombera de Valdivia', 'Matías, cocinero de Pucón', 'Amalia, estudiante de Ancud'];
+const MANERA = { h: 'hacer', e: 'elegir', s: 'escribir', x: 'explicar' }, VISTO = ['Qué se vio: ', 'Qué se midió: ', 'Qué pasó con las partículas: '];
+/** Las tres trampas de todo número escrito: le falta, se pasó o no se entiende */
+export const cifras = (ejemplo, corto, largo, pista, lleva) => [['faltan', 'Es más', corto, pista, lleva], ['de-mas', 'Es menos', largo, pista, lleva], ['ilegible', 'Escriba un número', `La respuesta tiene que ser un número, por ejemplo ${ejemplo}.`, 'Si lleva decimales, use la coma.', lleva]];
+/** Un número escrito: ¿es uno de los errores conocidos? Si no, dice si se quedó corto o se pasó */
+export const numero = (r, c, sabidos, minimo, menos = 'faltan', mas = 'de-mas') => { const x = revisarNumero(r, c, sabidos, minimo); return x !== 'otro' && x !== 'casi' ? x : Number(String(r).replace(',', '.')) < c ? menos : mas; };
+/** escenario(sección, oa) → reto(id, nivel, [indicador, página], habilidad, maneras, qué demuestra, datos). En datos:
+ *  maneras: letras de MANERA, en el orden en que se ofrecen («he») · filas + de(…): cada fila son los datos de una variante, y de() la arma ·
+ *  trampas: [id, nombre, mensaje, pista, lleva] (sin lleva, esta misma sección) · opciones(v): la correcta es un texto y las demás, [texto, trampa] ·
+ *  revisar(r, v, modo): solo lo escrito o lo hecho en la escena; elegir y explicar se revisan solos · pauta(v): los tres puntos, sin encabezado */
+export const escenario = (seccion, oa) => (id, nivel, [t, p], habilidad, maneras, demuestra, { gente, filas, de = (x) => x, trampas = [], opciones, pauta, revisar, ...d }) => ({
+  id, seccion, oa, nivel, indicador: { t, p }, habilidad, demuestra, lleva: seccion, ...d, modosRespuesta: [...maneras].map((k) => MANERA[k]),
+  variantes: filas.map((f, i) => { const q = Array.isArray(f) ? f : [f]; return gente === undefined ? { quien: q[0], ...de(...q.slice(1)) } : { quien: GENTE[(gente + i) % GENTE.length], ...de(...q) }; }),
+  trampas: trampas.map(([i, nombre, mensaje, pista, lleva = seccion]) => ({ id: i, nombre, mensaje, pista, lleva })),
+  ...(opciones ? { opciones: (v) => opciones(v).map((o) => (typeof o === 'string' ? { t: o, id: 'bien' } : { t: o[0], id: o[1] })) } : {}),
+  ...(pauta ? { pauta: (v) => pauta(v).map((x, i) => VISTO[i] + x) } : {}),
+  revisar: (r, v, modo) => (modo === 'elegir' ? r : modo === 'explicar' ? (r === 'pauta' ? 'bien' : 'otro') : revisar(r, v, modo)),
+});
+
 /* ---------- tabla de especificaciones (para la ficha del docente) ---------- */
 /** Qué indicador mide cada reto: una fila por reto. Sirve para verla, imprimirla y para que la prueba busque vacíos */
 export const tablaDe = (retos) => retos.map((r) => ({ indicador: r.indicador.t, pagina: r.indicador.p, nivel: r.nivel, nombre: NIVELES[r.nivel], habilidad: r.habilidad, demuestra: r.demuestra, maneras: r.modosRespuesta.map((m, i) => (i ? MODOS_RESPUESTA[m].toLowerCase() : MODOS_RESPUESTA[m])).join(' o '), variantes: r.variantes.length }));

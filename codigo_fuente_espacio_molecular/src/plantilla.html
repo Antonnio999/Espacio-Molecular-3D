@@ -2196,7 +2196,7 @@ itr-b[data-n] { cursor: pointer; }
 .rp-paso[aria-current="step"] .rp-n { border-color: var(--vivo); background: var(--vivo); color: var(--sobre-vivo); }
 /* si no caben todos los nombres queda el del paso actual (antes de empezar, el del primero) */
 .dock.corta .rp-paso:not([aria-current]) .rp-t { display: none; }
-.dock.corta .rp-pasos:not(:has([aria-current])) .rp-paso:first-child .rp-t { display: inline; }
+.dock.corta .rp-pasos:not(.fin, :has([aria-current])) .rp-paso:first-child .rp-t, .dock.corta .rp-pasos.fin .rp-paso:last-child .rp-t { display: inline; } /* al terminar, el del último: el mismo que dice la frase */
 #barra .dock.solo-n .rp-t { display: none; }
 .rp-vel { font-size: var(--t-1); }
 .capas { position: relative; }
@@ -2469,7 +2469,7 @@ itr-b[data-n] { cursor: pointer; }
   .dock > [data-dock]:has(.reproductor), .dock .reproductor { display: contents; }
   .dock .rp-pasos { order: -3; flex: 1 1 calc(100% - 54px); justify-content: center; margin: 0; }
   .dock .rp-paso:not([aria-current]) .rp-t { display: none; }
-  .dock .rp-pasos:not(:has([aria-current])) .rp-paso:first-child .rp-t { display: inline; }
+  .dock .rp-pasos:not(.fin, :has([aria-current])) .rp-paso:first-child .rp-t, .dock .rp-pasos.fin .rp-paso:last-child .rp-t { display: inline; }
   /* siete pasos o más: se reparten el ancho para que ninguno quede cortado ni debajo de «repetir» */
   .dock .rp-pasos:has(.rp-paso:nth-child(7)) { min-width: 0; }
   .dock .rp-pasos .rp-paso:is(:nth-child(7), :has(~ .rp-paso:nth-child(7)), .rp-paso:nth-child(7) ~ .rp-paso) { flex: 1 1 0; min-width: 32px; max-width: 44px; padding: 0; margin-left: 0; }
@@ -2507,7 +2507,7 @@ itr-b[data-n] { cursor: pointer; }
   .dock .bandeja .cnt-v { min-width: 22px; }
   .dock .bd-cuenta { display: contents; }
   .dock .bd-cuenta .cnt-n { order: -1; }
-  .rp-paso[aria-current], .rp-pasos:not(:has([aria-current])) .rp-paso:first-child { flex: 0 1 auto; min-width: 0; }
+  .rp-paso[aria-current], .rp-pasos:not(.fin, :has([aria-current])) .rp-paso:first-child, .rp-pasos.fin .rp-paso:last-child { flex: 0 1 auto; min-width: 0; }
   /* la ficha del enlace va a todo el ancho y en pocas líneas: angosta le quitaba media pantalla a los átomos */
   .ficha-enlace { left: 8px; right: 8px; width: auto; }
   #app:has(#panel:not(.oculto)) .ficha-enlace { display: none; } /* con «Leer» abierto tapaba su título y la ✕ */
