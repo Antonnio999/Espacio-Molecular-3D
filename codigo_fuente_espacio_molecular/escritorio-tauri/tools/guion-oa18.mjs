@@ -14,6 +14,8 @@ export async function correr(h) {
   const { c, js, esperar, log, comprobar, clic, mouseFuera, panel, captura, solapes, ir } = h;
   const { foto, vida, seccion, anuncio, jugar, rapido, responder, revisar } = ayudantes(h);
   const dicho = () => js(`(()=>{const l=[]; __em3d.scene.traverseVisible(o=>{ if(o.isSprite && o.userData.dice) l.push(o.userData.dice.replace(/\\n/g,' ')); }); return l.join(' | ');})()`);
+  // el resultado se dice una sola vez: en la frase de abajo y no otra vez como título sobre el montaje (1.7.0)
+  const unaVez = async (t) => { const f = await anuncio(), d = await dicho(); comprobar(f.includes(t) && !d.includes(t), `la frase dice “${t}” y el 3D no lo repite${f.includes(t) && !d.includes(t) ? '' : ` (frase: ${f.slice(0, 160)} · 3D: ${d.slice(0, 300)})`}`); };
   const dice = async (t, nombre) => { const d = await dicho(); comprobar(d.includes(t), `${nombre || 'letrero'}: “${t}”${d.includes(t) ? '' : ` (se ve: ${d.slice(0, 500)})`}`); };
   const cerca = (a, b, nombre, d = 0.005) => comprobar(Math.abs(a - b) <= d, `${nombre}: ${(+a).toFixed(3)} (debe ser ${b})`);
   const avance = () => js(`(()=>{const e=document.getElementById('modoAvance'); return e.hidden ? '' : e.textContent;})()`);
@@ -81,20 +83,20 @@ export async function correr(h) {
     await seg('Baja');
     await jugar(900);
     cerca(await vida('lectura()'), 114.83, 'vinagre abierto');
-    await dice('114,83 g'); await dice('La balanza marca 0,79 g menos'); await dice('Fuera O 6 C 3');
+    await dice('114,83 g'); await unaVez('La balanza marca 0,79 g menos'); await dice('Fuera O 6 C 3');
     const texPanel = await js(`document.getElementById('panel').textContent + ' ## ' + [...document.querySelectorAll('.nota-estado')].map((e) => e.textContent).join(' | ')`);
     comprobar(texPanel.includes('✓ acertó'), `la predicción “Baja” acierta${texPanel.includes('✓ acertó') ? '' : ` (${texPanel.slice(-300)})`}`);
     await responder('No: salió como CO₂');
     await revisar('abierto-bicarbonato');
     await seg('Con tapón', 900); await seg('Igual'); await jugar(900);
-    cerca(await vida('lectura()'), 115.62, 'vinagre con tapón'); await dice('La masa no cambió');
+    cerca(await vida('lectura()'), 115.62, 'vinagre con tapón'); await unaVez('La masa no cambió');
     await responder('No, se conservó');
     await revisar('abierto-tapon');
     await seg('Con globo', 900); await jugar(900);
-    cerca(await vida('lectura()'), 117.2, 'vinagre con globo'); await dice('0,52 g menos');
+    cerca(await vida('lectura()'), 117.2, 'vinagre con globo'); await unaVez('0,52 g menos');
     await revisar('abierto-globo');
     await capa('Balanza en campana sin aire'); await jugar(900);
-    cerca(await vida('lectura()'), 117.72, 'con campana sin aire'); await dice('La masa no cambió'); await dice('Campana sin aire');
+    cerca(await vida('lectura()'), 117.72, 'con campana sin aire'); await unaVez('La masa no cambió'); await dice('Campana sin aire');
     await revisar('abierto-campana');
     await capa('Balanza en campana sin aire');
     await capa('Termómetro'); await jugar(900); await dice('18 °C');
@@ -108,13 +110,13 @@ export async function correr(h) {
     comprobar((await vida('reaccion()')) === 'herrumbre', `carrusel: ${await vida('reaccion()')}`);
     comprobar((await vida('recipiente()')) === 'abierto', 'con la virutilla se pasa a abierto');
     comprobar(await js(`document.querySelector('.segb[data-v="globo"]').disabled`), 'el globo queda desactivado');
-    await jugar(900); cerca(await vida('lectura()'), 36.98, 'virutilla abierta'); await dice('0,86 g más');
+    await jugar(900); cerca(await vida('lectura()'), 36.98, 'virutilla abierta'); await unaVez('0,86 g más');
     await revisar('abierto-virutilla');
     await mover('Hierro que arde', 50); await jugar(900); cerca(await vida('lectura()'), 36.55, 'con la mitad del hierro');
     await mover('Hierro que arde', 100);
     await seg('Con tapón', 900); await jugar(900);
     cerca(await vida('lectura()'), 36.12, 'virutilla tapada');
-    await dice('La masa no cambió');
+    await unaVez('La masa no cambió');
     await revisar('abierto-virutilla-tapon');
 
     await siguiente();

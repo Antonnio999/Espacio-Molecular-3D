@@ -139,7 +139,7 @@ export function reactor(app, fin, st) {
       const sobran = [0, 1].map((i) => [k[i], e.sobra[i]]).filter((q) => q[1]);
       L.receta({ antes: [[k[0], a], [k[1], b]], despues: [[k[2], e.final[2]], ...sobran], marcas: { despues: sobran.map((q) => [...q, 'sobra']) }, velo: sobran.length > 0, plan: plano(id, a, b, 3) });
       app.ficha.ocultar(); app.despertar();
-      fin.decir(`<b>Entran ${dice(id, [a, b, 0])}.</b> Prediga qué va a sobrar y apriete <b>Reaccionar</b>.`);
+      const pie = esAlta(app); fin.decir(pie ? '' : `<b>Entran ${dice(id, [a, b, 0])}.</b> Prediga qué va a sobrar y apriete <b>Reaccionar</b>.`); if (pie) app.anuncio.quitarGuia(); // de pie, el número grande ya dice qué entra: sin la frase, la escena gana 60 px
     }
     /** deja el reactor como lo pide un reto o un error, ya terminado */
     function montar({ id: q = id, a: m, b: n }) { a = m; b = n; elegir(q); capas.avanzar(2); rep.fijar(e.max * DUR); L.poner(1); }

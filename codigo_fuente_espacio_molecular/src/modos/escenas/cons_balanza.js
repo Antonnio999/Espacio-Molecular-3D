@@ -392,8 +392,8 @@ export function escenaBalanza(app, grupo) {
       limP.peligro = rec === 'valvula' ? 99 : SALTA * 0.9; palP.cuidado = rec === 'valvula' ? 'El frasco aguanta' : 'Sube'; palP.bien = r.macro.salto ? 'Saltó el corcho' : 'Igual al aire';
       mMasa.poner(r.lectura); mMasa.decir(`${v.dm < 0 ? '▼' : v.dm > 0 ? '▲' : '='} ${cambio}`); mGlobo.poner(r.medidas.globo); mGlobo.decir(rec !== 'globo' ? 'Sin globo' : op.apretado ? 'Apretado' : r.medidas.globo ? 'Inflado' : 'Desinflado'); mPres.poner(r.medidas.presion);
       num.poner(`${cifra(r.lectura, d)} g`, k ? cambio : 'al empezar');
-      const cabe = !(alta && pista.lupa); antes.visible = cabe; tMan.visible = !(alta || baja) || !pista.lupa || manguera.visible;
-      titulo.visible = cabe && !e.fin; igualT.visible = cabe && e.fin && v.estado !== 'perdida' && v.estado !== 'ganancia'; menos.visible = cabe && e.fin && (v.estado === 'perdida' || v.estado === 'ganancia');
+      const cabe = !pista.lupa /* con la lupa a la vista, la frase de abajo y el número de arriba ya lo dicen: el título sería la tercera vez */; antes.visible = cabe || !alta; tMan.visible = !(alta || baja) || !pista.lupa || manguera.visible;
+      const varia = /perdida|ganancia/.test(v.estado); titulo.visible = cabe && !e.fin; igualT.visible = cabe && e.fin && !varia; menos.visible = cabe && e.fin && varia;
       escribir(tl, titulo, `${REACCIONES[R].nombre} · ${NOMBRE_REC[rec].toLowerCase()}`);
       escribir(tl, igualT, frase); escribir(tl, menos, frase);
       nota.poner(e.fin && !op.vacio ? rf.error : null);
