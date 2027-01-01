@@ -28,7 +28,7 @@ export default {
     oa: '1m-20', hab: 'j',
     antes: [['Los coeficientes dicen en qué proporción se combinan las partículas.', 'reacciones'], ['Con la masa molar se pasa de gramos a mol.', 'estequiometria-molar']],
     creen: [
-      { dice: 'En una reacción los dos reactantes se gastan por completo.', porque: 'En los ejercicios de balancear nunca sobra nada.', muestra: 'Con 3 N₂ y 6 H₂ se forman 4 NH₃ y queda 1 N₂ sin reaccionar.', m: 2, q: 'Hay 8 panes y 2 láminas de queso. Si cada sándwich lleva 2 panes y 1 queso, ¿se acaban los dos?', r: 'No: se acaba el queso y sobran 4 panes.', f: 'gauchon07' },
+      { dice: 'En una reacción los dos reactantes se gastan por completo.', porque: 'En los ejercicios de balancear nunca sobra nada.', muestra: 'Vuelque las cinco botellas y toque la de 2 g: sobran 1,1 g de ácido. En la de 5 g sobran 1,5 g de bicarbonato, y su globo queda igual que el de 4 g.', m: 5, q: 'Con 5 g de bicarbonato en el mismo vinagre, ¿se acaban los dos?', r: 'No: se acaba el ácido y queda bicarbonato en el fondo. Por eso el globo ya no crece.', f: 'gauchon07' },
       { dice: 'Si la ecuación dice 1 de N₂ y 3 de H₂, reaccionan 1 g y 3 g.', porque: 'Los coeficientes se leen como si fueran gramos.', muestra: 'Ponga 10 g de cada uno. Con esa idea se acabaría primero el H₂; la escena muestra que limita el N₂. Hay que pasar a mol.', m: 3, q: 'Con 10 g de N₂ y 10 g de H₂, ¿cuál se acaba primero?', r: 'El N₂: son 0,36 mol contra 4,96 mol de H₂, y se necesitan 3 de H₂ por cada 1 de N₂.', f: 'furio02' },
     ],
     preg: [
@@ -38,15 +38,15 @@ export default {
     ],
     c5: [
       ['Con 8 panes y 2 láminas de queso, ¿cuántos sándwiches salen y qué sobra?', 1],
-      ['Cambien las cantidades y busquen una combinación en que no sobre nada.', 1],
+      ['Predigan qué va a sobrar en cada botella, vuelquen y miren dónde el gráfico deja de subir.', 5],
       ['Concepto clave: el reactivo limitante es el que alcanza para menos veces la reacción. Él decide cuánto producto se forma.', 2],
       ['Repitan con gramos: pasen a mol, dividan por el coeficiente y comparen.', 3],
-      ['Caso de la valla: ¿qué limita la oxidación, el hierro o el oxígeno? Justifiquen con números.', 4, 'ticket'],
+      ['Resuelvan un reto por nivel y el caso de la valla: ¿qué limita, el hierro o el oxígeno? Justifiquen con números.', 4, 'ticket'],
     ],
     t: [[5, 11, 10, 13, 6], [6, 17, 14, 43, 10]],
-    mas: 'Con la misma cantidad de vinagre y 1, 2, 3 y 4 cucharaditas de bicarbonato, inflen globos y comparen: ¿desde cuál ya no crecen más?',
-    niveles: ['Queda producto y también algo que no reaccionó.', 'Partículas que se combinan en una proporción fija, hasta que una se acaba.', 'N₂ + 3 H₂ → 2 NH₃'],
-    apoyo: 'Quédese en la receta y en las moléculas, con fichas para mover. Deje los gramos para otra clase.',
+    mas: 'Háganlo de verdad: 50 mL de vinagre en cada botella y 1, 2, 3, 4 y 5 g de bicarbonato en los globos. Midan su ancho con huincha. Saldrán algo más chicos: parte del CO₂ queda disuelto.',
+    niveles: ['Globos que crecen hasta cierto tamaño, y polvo blanco que no reaccionó.', 'Partículas que se combinan en una proporción fija, hasta que una se acaba.', 'N₂ + 3 H₂ → 2 NH₃'],
+    apoyo: 'Si el curso responde que se acaban los dos, vuelva a «Panes y queso». Si responde que más bicarbonato siempre da más gas, vuelva a los globos y comparen la botella de 4 g con la de 5 g.',
     desafio: 'Calculen cuántos gramos de H₂ hacen falta para gastar 28 g de N₂ (cerca de 6,05 g).',
   },
 };

@@ -34,6 +34,9 @@ const ESCENAS = [
   ['puentes', 'fuerzas', 'puentes', 0], ['biomoleculas', 'entorno', 'bio', 0],
   // 1.° medio (1.7.0): la cocina
   ['combustion', 'cotidianas', 'combustion', 0], ['combustion-poco', 'cotidianas', 'combustion', 0, 'Poco'],
+  // y su Tanda 2: el matraz en la balanza y las cinco botellas
+  ['matraz', 'conservacion', 'abierto', 0], ['matraz-lleno', 'conservacion', 'abierto', 0, `=__em3d.extra.vida.errar('tapon-salta');`], ['matraz-globo', 'conservacion', 'abierto', 0, `=__em3d.extra.vida.errar('empuje');`],
+  ['globos', 'estequiometria', 'limitante', 0, `=document.querySelector('.segb[data-v="globos"]').click(); __paso(3); __em3d.extra.vida.errar('mas-es-mas');`],
   // dioramas y laboratorio (1.4.1)
   ['salar', 'entorno', 'litio', 0], ['planta', 'entorno', 'litio', 0, '2 · Planta'], ['bateria', 'entorno', 'litio', 0, '3 · Batería'],
   ['atmosfera', 'cotidianas', 'atmosfera', 0], ['lluvia', 'cotidianas', 'atmosfera', 0, 'Lluvia ácida'], ['esmog', 'cotidianas', 'atmosfera', 0, 'Esmog'],

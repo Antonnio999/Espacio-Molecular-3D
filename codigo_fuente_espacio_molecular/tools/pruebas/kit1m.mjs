@@ -8,6 +8,9 @@ import { queCabe, lugaresEn, acomodar, lupa } from '../../src/modos/escenas/kit_
 import { fallasDeErrores, consecuencia } from '../../src/modos/escenas/kit_errores.js';
 import { ERRORES } from '../../src/modos/escenas/quemador.js';
 import { estado } from '../../src/modos/escenas/quemador_calc.js';
+import { ERRORES as ERR_B1 } from '../../src/modos/escenas/cons_balanza.js';
+import { ERRORES as ERR_D2 } from '../../src/modos/escenas/est_globo.js';
+import { CIERRES, CLASICO, VINAGRE, BICARB, BOTELLAS, TRAMO, botella, matrazCon } from '../../src/modos/escenas/globo_calc.js';
 import { taller } from '../../src/modos/escenas/taller.js';
 import { crearSesion } from '../../src/sesion.js';
 import { especie } from '../../src/modos/escenas/reac_datos.js';
@@ -97,14 +100,40 @@ ok('se nota un error sin efecto o sin explicación', fallasDeErrores({ a: { ...E
   for (const id of Object.keys(ERRORES)) { e = estado(110); const c = consecuencia(esc, id); ok(`${id}: la escena cambia y queda en ese error`, JSON.stringify(c.antes) !== JSON.stringify(c.despues) && e.error === id, `${e.error}`); }
   ok('un error que no existe no rompe', consecuencia(esc, 'nada') === null);
 }
+{ // B1: cada error deja la mesa en el caso que explica
+  ok('B1 declara 3 errores completos', Object.keys(ERR_B1).length === 3 && !fallasDeErrores(ERR_B1).length, fallasDeErrores(ERR_B1).join());
+  let e = matrazCon({ ...CLASICO, cierre: 'valvula', k: 0 }); const esc = { errores: ERR_B1, montar: (m) => { e = matrazCon({ ...CLASICO, ...m, k: 1 }); }, foto: () => ({ cierre: e.cierre, masa: e.medidas.masa, globo: e.medidas.globo, salto: e.macro.salto, niebla: e.macro.niebla }) };
+  for (const id of Object.keys(ERR_B1)) { e = matrazCon({ ...CLASICO, cierre: 'valvula', k: 0 }); const c = consecuencia(esc, id); ok(`B1 ${id}: la escena cambia, la balanza baja y queda en ese error`, JSON.stringify(c.antes) !== JSON.stringify(c.despues) && e.error === id && e.medidas.masa < e.inicial, `${e.error}`); }
+  consecuencia(esc, 'empuje'); ok('B1 empuje: marca menos y no salió ni un átomo', e.afuera === 0 && e.macro.niebla === 0 && e.masaReal === e.inicial);
+}
+{ // D2: los dos errores salen de volcar las cinco botellas
+  ok('D2 declara 2 errores completos', Object.keys(ERR_D2).length === 2 && !fallasDeErrores(ERR_D2).length, fallasDeErrores(ERR_D2).join());
+  let p = { gramos: [1], activa: 0 }, tocada = false; const esc = { errores: ERR_D2, montar: (m) => { p = m; tocada = !!m.tocar; }, foto: () => ({ ...p }) };
+  consecuencia(esc, 'mas-es-mas'); const g = p.gramos.map((x) => botella(x)); ok('D2 más no es más: el 5.º globo queda igual que el 4.º y sobra polvo', p.activa === 4 && g[4].diametro === g[3].diametro && g[4].sobra.g > g[3].sobra.g && g[4].estado === 'bicarbonato' && g[3].diametro > g[2].diametro, JSON.stringify(g.map((x) => x.diametro)));
+  consecuencia(esc, 'se-acabaron'); ok('D2 no se acaban los dos: toca una partícula que sobró', tocada && botella(p.gramos[p.activa]).sobran.n > 0);
+}
+// la lupa de los dos, con todo lo que se puede poner en la mesa: nada encimado, todos los átomos y dentro del tope
+{
+  const casos = new Map(), anota = (que, p) => casos.set(JSON.stringify(p), [que, p]);
+  for (let v = VINAGRE[0]; v <= VINAGRE[1]; v += VINAGRE[2]) for (let b = BICARB[0]; b <= BICARB[1]; b += BICARB[2]) anota(`B1 ${v} y ${b} g`, matrazCon({ vinagre: v, bicarbonato: b, cierre: CIERRES[0], k: 1 }).particulas);
+  for (let b = TRAMO[0]; b <= TRAMO[1]; b += TRAMO[2]) anota(`D2 ${b} g`, botella(b).particulas);
+  ok('las botellas de siempre están en el tramo del deslizador', BOTELLAS.every((b) => b >= TRAMO[0] && b <= TRAMO[1]));
+  for (const [que, p] of casos.values()) {
+    const { esc, grupos } = acomodar([p.antes, p.despues], 3), cuenta = (l) => l.reduce((s, [k, m]) => s + m * especie(k).at.length, 0);
+    grupos.forEach(({ at }, q) => { let peor = 9, orilla = 0; at.forEach((a, i) => { orilla = Math.max(orilla, Math.hypot(a.x, a.y) + radioDe(a.s) * esc); at.slice(i + 1).forEach((o) => { if (a.cx !== o.cx || a.cy !== o.cy) peor = Math.min(peor, Math.hypot(a.x - o.x, a.y - o.y) - (radioDe(a.s) + radioDe(o.s)) * esc); }); });
+      ok(`${que}, ${q ? 'lo que sale' : 'lo que entra'}: sin moléculas encimadas ni sobre el aro`, peor > -0.02 && orilla < 3 * 0.985 && at.length === cuenta([p.antes, p.despues][q]), `${peor.toFixed(3)} · ${orilla.toFixed(2)}`); });
+    ok(`${que}: entran y salen los mismos átomos`, cuenta(p.antes) === cuenta(p.despues));
+  }
+}
 
 /* ---------- cada escenario trae sus cinco partes ---------- */
-const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion' }; // uno por ficha: se agrega aquí al construirlo
+const ESCENARIOS = { 'quemador.js': 'cotidianas-combustion', 'cons_balanza.js': 'conservacion-abierto', 'est_globo.js': 'estequiometria-limitante' }; // uno por ficha: se agrega aquí al construirlo
+const CUENTAS = { 'cons_balanza.js': 'globo_calc.js', 'est_globo.js': 'globo_calc.js' }; // B1 y D2 comparten la misma reacción
 {
   const PARTES = { fenomeno: /\bdiorama\(tl/, lupa: /\blupa\(tl/, medidores: /\btablero\(medidores/, errores: /\bconsecuencia\(esc/, retos: /\btableroRetos\(app/ }, faltan = (t) => Object.keys(PARTES).filter((k) => !PARTES[k].test(t));
   for (const [a, k] of Object.entries(ESCENARIOS)) {
     const t = fs.readFileSync(new URL(`../../src/modos/escenas/${a}`, import.meta.url), 'utf8');
-    ok(`${a}: fenómeno, lupa, medidores, errores y retos`, !faltan(t).length, faltan(t).join()); ok(`${a}: tiene retos en la ficha del docente`, !!RETOS_M1[k]); ok(`${a}: sus cuentas están aparte, sin gráficos`, !/three|document\./.test(fs.readFileSync(new URL(`../../src/modos/escenas/${a.replace('.js', '_calc.js')}`, import.meta.url), 'utf8')));
+    ok(`${a}: fenómeno, lupa, medidores, errores y retos`, !faltan(t).length, faltan(t).join()); ok(`${a}: tiene retos en la ficha del docente`, !!RETOS_M1[k]); ok(`${a}: sus cuentas están aparte, sin gráficos`, !/three|document\./.test(fs.readFileSync(new URL(`../../src/modos/escenas/${CUENTAS[a] || a.replace('.js', '_calc.js')}`, import.meta.url), 'utf8')));
     ok(`${a}: si falta una, esta prueba lo dice`, faltan(t.replace(PARTES.lupa, 'nada(')).join() === 'lupa');
   }
   ok('todo escenario con retos está en esta lista', Object.keys(RETOS_M1).every((k) => Object.values(ESCENARIOS).includes(k)));

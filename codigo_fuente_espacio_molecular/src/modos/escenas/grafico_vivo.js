@@ -29,6 +29,18 @@ const tono = (color) => {
   return estiloLetrero({ color }, { ...t, halo: sup, fondo: sup, minimo: 4.5 }).color;
 };
 
+/** Un dibujo SVG de la página como imagen suelta, para el cuaderno: los colores vienen de la hoja de estilos y se escriben en cada pieza,
+ *  para que la copia se vea igual */
+export function retratoSvg(lienzo, titulo, W, H) {
+  const copia = lienzo.cloneNode(true), de = [lienzo, ...lienzo.querySelectorAll('*')], a = [copia, ...copia.querySelectorAll('*')];
+  de.forEach((n, i) => {
+    const cs = getComputedStyle(n);
+    for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'stroke-linecap', 'font-size', 'font-weight', 'font-family', 'paint-order', 'display']) a[i].style.setProperty(p, cs.getPropertyValue(p));
+  });
+  copia.setAttribute('xmlns', NS); copia.setAttribute('width', W); copia.setAttribute('height', H);
+  return { titulo, ancho: W, alto: H, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copia))}` };
+}
+
 /* series: [{ nombre, color }] · prediccion: { texto } · diferencia: sombrea entre las dos primeras curvas
    unidad y decimales: cómo se rotula cada valor (por omisión, °C con un decimal)
    alExplorar(x, valores) al pasar el mouse por un instante ya dibujado; alSalir() al sacarlo;
@@ -246,16 +258,9 @@ export function graficoVivo(app, { titulo, ejeX = '', ejeY = '°C', x = [0, 10],
       const cerrado = el.classList.contains('oculto');
       if (cerrado) el.classList.remove('oculto');
       dibujar();
-      const copia = lienzo.cloneNode(true);
-      // los colores vienen de la hoja de estilos: se escriben en cada pieza para que la copia se vea igual
-      const de = [lienzo, ...lienzo.querySelectorAll('*')], a = [copia, ...copia.querySelectorAll('*')];
-      de.forEach((n, i) => {
-        const cs = getComputedStyle(n);
-        for (const p of ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linejoin', 'stroke-linecap', 'font-size', 'font-weight', 'font-family', 'paint-order', 'display']) a[i].style.setProperty(p, cs.getPropertyValue(p));
-      });
+      const r = retratoSvg(lienzo, titulo, W, H);
       if (cerrado) el.classList.add('oculto');
-      copia.setAttribute('xmlns', NS); copia.setAttribute('width', W); copia.setAttribute('height', H);
-      return { titulo, ancho: W, alto: H, url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copia))}` };
+      return r;
     },
   };
   (app.fuentes || (app.fuentes = new Set())).add(fuente);

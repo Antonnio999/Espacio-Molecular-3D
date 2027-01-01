@@ -151,11 +151,12 @@ const CONCEPTOS = [
   ['esmog', 'Esmog', '1m-17', ['cotidianas/atmosfera'], 'Contaminación visible del aire de una ciudad por humo, gases y ozono cercano al suelo.', { claves: 'smog contaminacion ozono' }],
 
   /* ---------- OA 18: conservación de la masa ---------- */
-  ['conservacion', 'Ley de conservación de la masa', '1m-18', ['conservacion/abierto', 'modelos/leyes'], 'En una reacción la masa total no cambia: los átomos solo se reordenan, ni se crean ni se destruyen (Lavoisier).', { ver: ['sistema-cerrado', 'ecuacion'], claves: 'lavoisier materia' }],
+  ['conservacion', 'Ley de conservación de la masa', '1m-18', ['conservacion/abierto', 'modelos/leyes'], 'En una reacción la masa total no cambia: los átomos solo se reordenan, ni se crean ni se destruyen (Lavoisier).', { ver: ['sistema-cerrado', 'ecuacion'], claves: 'lavoisier materia balanza matraz' }],
   ['ecuacion', 'Ecuación química', '1m-18', ['reacciones'], 'Representación de una reacción con fórmulas, una flecha y coeficientes.', { ver: ['coeficiente', 'balance'] }],
   ['balance', 'Balancear una ecuación', '1m-18', ['reacciones'], 'Ajustar los coeficientes para que haya los mismos átomos de cada elemento a ambos lados.', { ver: ['ecuacion', 'coeficiente'] }],
   ['coeficiente', 'Coeficiente estequiométrico', '1m-18', ['reacciones', 'estequiometria/proporciones'], 'Número delante de una fórmula que indica cuántas partículas (o moles) participan. No cambia la fórmula.', { ver: ['mol'] }],
-  ['sistema-cerrado', 'Sistema abierto y cerrado', '1m-18', ['conservacion/abierto'], 'En el cerrado no entra ni sale materia y la balanza marca lo mismo; en el abierto un gas puede escapar o entrar.', { ver: ['conservacion'] }],
+  ['sistema-cerrado', 'Sistema abierto y cerrado', '1m-18', ['conservacion/abierto'], 'En el cerrado no entra ni sale materia y la balanza marca lo mismo; en el abierto un gas puede escapar o entrar.', { ver: ['conservacion', 'manometro'], claves: 'tapon globo valvula' }],
+  ['manometro', 'Manómetro', '1m-18', ['conservacion/abierto'], 'Instrumento que mide la presión de un gas. Sube cuando se junta más gas en el mismo espacio.', { ver: ['sistema-cerrado'], claves: 'presion atmosfera atm' }],
   ['precipitado', 'Precipitado', '1m-18', ['conservacion/abierto', 'cotidianas/evidencias'], 'Sólido que aparece al mezclar disoluciones porque se forma un compuesto que casi no se disuelve.', { claves: 'sedimento turbio' }],
 
   /* ---------- OA 19: compuestos y nomenclatura ---------- */
@@ -179,8 +180,8 @@ const CONCEPTOS = [
   ['avogadro', 'Número de Avogadro', '1m-20', ['estequiometria/mol'], 'Cantidad de partículas que hay en un mol: 6,022 × 10²³.', { ver: ['mol'] }],
   ['masa-molar', 'Masa molar', '1m-20', ['estequiometria/molar'], 'Masa de un mol de una sustancia, en gramos por mol; se suma a partir de las masas atómicas de la fórmula.', { ver: ['mol', 'masa-atomica'] }],
   ['estequiometria', 'Estequiometría', '1m-20', ['estequiometria/proporciones'], 'Parte de la química que calcula las cantidades de reactantes y productos usando los coeficientes de la ecuación.', { ver: ['coeficiente', 'reactivo-limitante'] }],
-  ['reactivo-limitante', 'Reactivo limitante', '1m-20', ['estequiometria/limitante'], 'El que se acaba primero y por eso decide cuánto producto se puede formar.', { ver: ['exceso', 'rendimiento'] }],
-  ['exceso', 'Reactivo en exceso', '1m-20', ['estequiometria/limitante'], 'El que sobra cuando el limitante ya se gastó.', { ver: ['reactivo-limitante'] }],
+  ['reactivo-limitante', 'Reactivo limitante', '1m-20', ['estequiometria/limitante'], 'El que se acaba primero y por eso decide cuánto producto se puede formar.', { ver: ['exceso', 'rendimiento'], claves: 'globos botellas bicarbonato' }],
+  ['exceso', 'Reactivo en exceso', '1m-20', ['estequiometria/limitante'], 'El que sobra cuando el limitante ya se gastó.', { ver: ['reactivo-limitante'], claves: 'sobra sobrante' }],
   ['rendimiento', 'Rendimiento', '1m-20', ['estequiometria/rendimiento'], 'Porcentaje que se obtiene de verdad respecto de lo que se calculó como máximo (rendimiento teórico).', { ver: ['reactivo-limitante'], claves: 'teorico real porcentual' }],
   ['composicion', 'Composición porcentual', '1m-20', ['estequiometria/molar', 'estequiometria/formula'], 'Porcentaje de la masa de un compuesto que aporta cada elemento.', { ver: ['formula-empirica', 'masa-molar'] }],
   ['formula-empirica', 'Fórmula empírica', '1m-20', ['estequiometria/formula'], 'La proporción más simple en que están los átomos de un compuesto, como CH₂O.', { ver: ['formula-molecular'] }],

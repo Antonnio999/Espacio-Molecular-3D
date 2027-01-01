@@ -1,8 +1,10 @@
 // Kit de 1.° medio (1.7.0) · La lupa: una ventana redonda con las partículas, sincronizada con la perilla. No decide cantidades: las lee del
 // cálculo de la escena (receta = { antes: [[clave, cuántas], …], despues: […] }). Los mismos átomos parten como reactantes y terminan como productos.
 // Hasta 60 moléculas (30 en el celular). Lo que no cabe se dice en el contador: nunca se borra en silencio.
+// Lo que sale igual que entró viaja entero. La receta puede llevar marcas: { antes, despues } con [[clave, cuántas, 'sobra'], …] (aro y rótulo) y
+// velo: true, que apaga lo que ya reaccionó y deja adelante lo marcado.
 import * as THREE from 'three';
-import { matElemento, matColor, texTexto, estiloSimbolo } from '../../graficos.js';
+import { matElemento, matColor, texTexto, estiloSimbolo, temaActual } from '../../graficos.js';
 import { colorDe } from '../../quimica.js';
 import { copias } from '../../piezas.js';
 import { LIVIANO } from '../../dispositivo.js';
@@ -34,6 +36,8 @@ export function lugaresEn(n) {
   }
   return { lugares: [], espacio: 0.1 };
 }
+// aro y rótulo de una partícula marcada: [fondo, letra]. Contrastan con el fondo de la lupa en los seis temas
+const MARCA = { claro: ['#A8480A', '#FFFFFF'], noche: ['#FFC247', '#1A1300'], pizarra: ['#FFD76A', '#1A1300'], papel: ['#8F3F06', '#FFFFFF'], contraste: ['#FFFF00', '#000000'], daltonismo: ['#A8480A', '#FFFFFF'] };
 const ANCHOS = new Map();
 /** Lo que ocupa una molécula a lo ancho, con el radio de sus átomos: [a la izquierda, a la derecha] de su centro */
 const anchoDe = (k) => {
@@ -56,30 +60,31 @@ export function acomodar(listas, r) {
   });
   const esc = Math.min(tope, ...repartidas.map(limite));
   const grupos = repartidas.map((F) => {
-    const at = [], en = [];
+    const at = [], en = [], mol = [];
     for (const [y, f] of F) {
       const w = suma(f) * esc, n = f.length - 1, hueco = n ? Math.min((cuerda(y) - w) / n, Math.max(AIRE, espacio * r * 1.04 - w / f.length)) : 0;
       let x = -(w + hueco * n) / 2;
       for (const k of f) {
         const e = especie(k), base = at.length, [iz, de] = anchoDe(k), c = [0, 1, 2].map((d) => e.at.reduce((s, a) => s + a[d + 1], 0) / e.at.length), cx = x + iz * esc, cy = y * r;
+        mol.push({ k, base, n: e.at.length, cx, cy, w: ((iz + de) / 2) * esc });
         for (const [s, ax, ay, az] of e.at) at.push({ s, x: cx + (ax - c[0]) * esc, y: cy + (ay - c[1]) * esc, z: (az - c[2]) * esc, cx, cy });
         for (const [i, j, orden, tipo] of e.b) if (tipo !== 'ion') en.push([base + i, base + j, orden]);
         x += (iz + de) * esc + hueco;
       }
     }
-    return { at, en };
+    return { at, en, mol };
   });
-  return { esc, grupos };
+  return { esc, grupos, fila: espacio * r };
 }
 
 const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 /** lupa(tl, { receta, r }) → { g, receta(R), poner(k), sobran, moleculas }. k de 0 (antes) a 1 (después) */
-export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOPE_MOLECULAS, desde = null, padre = tl.raiz } = {}) {
+export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOPE_MOLECULAS, desde = null, caras = null, padre = tl.raiz } = {}) {
   const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
   const [fondo, orilla] = fondoDe();
   tl.malla(tl.guardar(new THREE.CircleGeometry(r, LIVIANO ? 40 : 56)), tl.basico({ color: fondo, toneMapped: false }), 0, 0, -0.62, g);
-  const aro = tl.malla(tl.guardar(new THREE.TorusGeometry(r, r * 0.028, 8, LIVIANO ? 48 : 72)), tl.mat({ color: orilla, roughness: 0.45, metalness: 0.2 }), 0, 0, -0.55, g);
+  const aro = tl.malla(tl.guardar(new THREE.TorusGeometry(r, r * 0.028, LIVIANO ? 6 : 8, LIVIANO ? 48 : 72)), tl.mat({ color: orilla, roughness: 0.45, metalness: 0.2 }), 0, 0, -0.55, g);
   // el rayo que une la lupa con el lugar que agranda
   let rayo = null;
   if (desde) { const f = tl.guardar(new THREE.BufferGeometry()); f.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); rayo = tl.malla(f, tl.basico({ color: orilla, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }), 0, 0, 0, padre); rayo.frustumCulled = false; rayo.renderOrder = 1; }
@@ -90,7 +95,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
   };
 
   // un lote por elemento, uno para los enlaces y uno por letra: la lupa entera son pocas llamadas de dibujo
-  const lotes = new Map(), geoBola = tl.guardar(new THREE.SphereGeometry(1, LIVIANO ? 10 : 16, LIVIANO ? 7 : 11)), geoChica = tl.guardar(new THREE.SphereGeometry(1, LIVIANO ? 8 : 13, LIVIANO ? 6 : 9)); // el hidrógeno es el más chico y el que más se repite
+  const lotes = new Map(), [c1, c2, c3, c4] = caras || (LIVIANO ? [10, 7, 8, 6] : [16, 11, 13, 9]), geoBola = tl.guardar(new THREE.SphereGeometry(1, c1, c2)), geoChica = tl.guardar(new THREE.SphereGeometry(1, c3, c4)); // el hidrógeno es el más chico y el que más se repite
   const palos = { n: 0, c: null, lista: [] };
   const lote = (s, n) => {
     let l = lotes.get(s);
@@ -105,15 +110,35 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
   };
   const obj = () => { const o = new THREE.Object3D(); o.visible = false; return o; };
 
-  let A = null, B = null, destino = [], sep = [], esc = 0.2, k0 = -1, R = null, sobran = 0, total = 0;
-  const cuerpos = [];
+  let A = null, B = null, destino = [], sep = [], esc = 0.2, k0 = -1, R = null, sobran = 0, total = 0, marcas = [], conVelo = false, zVelo = 0.5, fila = 1;
+  const cuerpos = [], M = { aro: null, rot: new Map(), velo: null };
+  // aros y rótulos: una malla para todos los aros y una por palabra
+  function armarMarcas() {
+    if (conVelo && !M.velo) { M.velo = tl.malla(tl.guardar(new THREE.CircleGeometry(r * 0.985, LIVIANO ? 40 : 56)), tl.basico({ color: fondo, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), 0, 0, 0, g); M.velo.renderOrder = 4; M.velo.raycast = () => {}; }
+    if (!marcas.length) return;
+    const [tono, letra] = MARCA[temaActual()] || MARCA.claro;
+    if (!M.aro) { M.aro = copias(tl.guardar, new THREE.RingGeometry(0.91, 1, LIVIANO ? 28 : 40), tl.basico({ color: tono, toneMapped: false }), 40, g); M.aro.malla.renderOrder = 5; M.ob = Array.from({ length: 40 }, obj); }
+    for (const { t } of marcas) if (!M.rot.has(t)) {
+      const tex = tl.guardar(texTexto(t, { color: letra, fondo: tono, cara: true, tam: 72, padding: 16, suelta: true })), c = copias(tl.guardar, new THREE.PlaneGeometry(tex.userData.aspecto, 1), tl.guardar(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })), 40, g);
+      c.malla.renderOrder = 6; M.rot.set(t, c);
+    }
+  }
+  const _m = (q, k) => { const s = q.va ? enTramo(k, 0.3, 0.95) : 1, a = q.va || q.mol; return [a.cx + (q.mol.cx - a.cx) * s, a.cy + (q.mol.cy - a.cy) * s]; };
+  function ponerMarcas(k) {
+    if (M.velo) M.velo.material.opacity = conVelo ? 0.62 * enTramo(k, 0.86, 1) : 0;
+    if (M.velo) { M.velo.visible = M.velo.material.opacity > 0.01; M.velo.position.z = zVelo; }
+    if (!M.aro) return;
+    const L = marcas.filter((q) => (q.lado === 'antes' ? k < 0.3 : k > 0.86)), z = conVelo ? zVelo * 3.4 : zVelo * 1.15;
+    M.ob.forEach((o, i) => { o.visible = i < L.length; if (o.visible) { o.position.set(..._m(L[i], k), z); o.scale.set(Math.max(L[i].mol.w, fila * 0.42) + 0.03 * r, fila * 0.48, 1); } }); M.aro.seguir(M.ob);
+    for (const [t, c] of M.rot) { const Q = L.filter((q) => q.t === t); c.poner((i) => { if (i >= Q.length) return null; const [x, y] = _m(Q[i], k); return [x, y - fila * 0.47, z + 0.02, Math.min(0.125 * r, 0.33 * fila)]; }); }
+  }
   function poner(k) {
     if (!A || Math.abs(k - k0) < 1e-5) return;
     k0 = k;
     const u = {};
     A.at.forEach((a, i) => {
-      const o = cuerpos[i], b = B.at[destino[i]], s = k <= 0.3 ? enTramo(k, 0, 0.3) : enTramo(k, 0.3, 0.95), de = k <= 0.3 ? a : sep[i], hasta = k <= 0.3 ? sep[i] : b;
-      o.position.set(de.x + (hasta.x - de.x) * s, de.y + (hasta.y - de.y) * s, de.z + (hasta.z - de.z) * s + (k > 0.3 ? Math.sin(Math.PI * s) * (0.12 + (i % 3) * 0.07) * r : 0));
+      const o = cuerpos[i], b = B.at[destino[i]], q = a.fija ? a.fija.i : i, s = k <= 0.3 ? enTramo(k, 0, 0.3) : enTramo(k, 0.3, 0.95), de = k <= 0.3 ? a : sep[i], hasta = k <= 0.3 ? sep[i] : b;
+      o.position.set(de.x + (hasta.x - de.x) * s, de.y + (hasta.y - de.y) * s, de.z + (hasta.z - de.z) * s + (k > 0.3 ? Math.sin(Math.PI * s) * (0.12 + (q % 3) * 0.07) * r : 0) + (a.fija && a.fija.marca && conVelo ? zVelo * 2.2 * enTramo(k, 0.8, 1) : 0));
       o.scale.setScalar(radioDe(a.s) * esc); o.visible = true; (u[a.s] = u[a.s] || []).push(o);
     });
     for (const [s, l] of lotes) {
@@ -121,7 +146,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       // la lupa entera mira a la cámara (mirar): la letra solo va adelantada, pegada a su átomo
       l.t.poner((i) => (i < L.length ? [L[i].position.x, L[i].position.y, L[i].position.z + L[i].scale.x * 1.02, L[i].scale.x * (s.length > 1 ? 0.62 : 0.78)] : null));
     }
-    const E = k < 0.16 ? A.en.map(([i, j, o]) => [cuerpos[i], cuerpos[j], o]) : k > 0.86 ? B.en.map(([i, j, o]) => [cuerpos[quien[i]], cuerpos[quien[j]], o]) : [];
+    const E = k < 0.16 ? A.en.map(([i, j, o]) => [cuerpos[i], cuerpos[j], o]) : k > 0.86 ? B.en.map(([i, j, o]) => [cuerpos[quien[i]], cuerpos[quien[j]], o]) : A.en.filter(([i]) => A.at[i].fija).map(([i, j, o]) => [cuerpos[i], cuerpos[j], o]);
     let n = 0;
     for (const [a, b, orden] of E) for (let c = 0; c < orden; c++) {
       const o = palos.lista[n++]; _p.copy(a.position); _q.copy(b.position); _u.subVectors(_q, _p); const largo = _u.length();
@@ -130,6 +155,7 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
     }
     for (let i = n; i < palos.lista.length; i++) palos.lista[i].visible = false;
     if (palos.c) palos.c.seguir(palos.lista);
+    ponerMarcas(k);
   }
   let quien = [], movida = true;
   const L = {
@@ -145,18 +171,32 @@ export function lupa(tl, { receta = null, x = 0, y = 0, z = 0, r = 3, tope = TOP
       const clave = JSON.stringify(nueva); if (clave === R) return; R = clave;
       const a = queCabe(nueva.antes, tope), recorta = a.sobran > 0, b = recorta ? { lista: a.lista.map((x) => [...x]) } : { lista: nueva.despues };
       sobran = a.sobran; const nA = a.lista.reduce((s, [, n]) => s + n, 0), nB = b.lista.reduce((s, [, n]) => s + n, 0); total = Math.max(nA, nB);
-      const R0 = acomodar([a.lista, b.lista], r); esc = R0.esc; [A, B] = R0.grupos;
-      const libres = B.at.map((q, i) => ({ s: q.s, i, x: q.x, y: q.y }));
-      destino = A.at.map((q) => { let m = -1, d = Infinity; libres.forEach((l, j) => { if (l.s !== q.s) return; const e = (l.x - q.x) ** 2 + (l.y - q.y) ** 2; if (e < d) { d = e; m = j; } }); return m < 0 ? 0 : libres.splice(m, 1)[0].i; });
+      const R0 = acomodar([a.lista, b.lista], r); esc = R0.esc; fila = R0.fila; [A, B] = R0.grupos;
+      // lo que está igual en los dos lados viaja entero, cada molécula a su lugar más cercano
+      const puestas = new Set();
+      B.mol.forEach((m) => { let v = -1, d = Infinity; A.mol.forEach((q, i) => { if (q.k !== m.k || puestas.has(i)) return; const e = (q.cx - m.cx) ** 2 + (q.cy - m.cy) ** 2; if (e < d) { d = e; v = i; } }); if (v < 0) return; puestas.add(v); m.va = A.mol[v]; const f = { i: v, marca: false }; m.fija = f; for (let j = 0; j < m.n; j++) { A.at[A.mol[v].base + j].fija = f; A.at[A.mol[v].base + j].a = m.base + j; B.at[m.base + j].ya = true; } });
+      const Q = nueva.marcas || {}; conVelo = !!nueva.velo && !recorta; marcas = [];
+      if (!recorta) for (const lado of ['antes', 'despues']) for (const [k, n, t] of Q[lado] || []) (lado === 'antes' ? A : B).mol.filter((m) => m.k === k).sort((x, y) => !!y.fija - !!x.fija).slice(0, n).forEach((m) => { if (m.fija) m.fija.marca = true; marcas.push({ lado, t, mol: m, va: m.va }); });
+      zVelo = Math.max(...B.at.map((q) => q.z + radioDe(q.s) * esc)) * 1.06; armarMarcas();
+      const libres = B.at.map((q, i) => ({ s: q.s, i, x: q.x, y: q.y, ya: q.ya })).filter((q) => !q.ya);
+      destino = A.at.map((q) => { if (q.fija) return q.a; let m = -1, d = Infinity; libres.forEach((l, j) => { if (l.s !== q.s) return; const e = (l.x - q.x) ** 2 + (l.y - q.y) ** 2; if (e < d) { d = e; m = j; } }); return m < 0 ? 0 : libres.splice(m, 1)[0].i; });
       quien = []; destino.forEach((d, i) => { quien[d] = i; });
-      sep = A.at.map((q) => { const dx = q.x - q.cx, dy = q.y - q.cy, l = Math.hypot(dx, dy) || 1; return { x: q.x + (dx / l) * 0.45 * esc, y: q.y + ((l === 1 && !dx && !dy ? 1 : dy) / l) * 0.45 * esc, z: q.z }; });
+      sep = A.at.map((q) => { if (q.fija) return q; const dx = q.x - q.cx, dy = q.y - q.cy, l = Math.hypot(dx, dy) || 1; return { x: q.x + (dx / l) * 0.45 * esc, y: q.y + ((l === 1 && !dx && !dy ? 1 : dy) / l) * 0.45 * esc, z: q.z }; });
       while (cuerpos.length < A.at.length) cuerpos.push(obj());
       const cuenta = {}; A.at.forEach((q) => { cuenta[q.s] = (cuenta[q.s] || 0) + 1; }); Object.entries(cuenta).forEach(([s, n]) => lote(s, n));
       const nP = Math.max(...[A, B].map((q) => q.en.reduce((s, e) => s + e[2], 0)));
-      if (nP > palos.n) { if (palos.c) { g.remove(palos.c.malla); palos.c.malla.dispose(); } palos.n = Math.ceil(nP * 1.3); palos.c = copias(tl.guardar, new THREE.CylinderGeometry(1, 1, 1, LIVIANO ? 6 : 8, 1, true), matColor('#B9C0CC'), palos.n, g); while (palos.lista.length < palos.n) palos.lista.push(obj()); }
+      if (nP > palos.n) { if (palos.c) { g.remove(palos.c.malla); palos.c.malla.dispose(); } palos.n = Math.ceil(nP * 1.3); palos.c = copias(tl.guardar, new THREE.CylinderGeometry(1, 1, 1, LIVIANO ? 5 : 8, 1, true), matColor('#B9C0CC'), palos.n, g); while (palos.lista.length < palos.n) palos.lista.push(obj()); }
       const k = Math.max(0, k0); k0 = -1; poner(k);
     },
     poner,
+    /** Qué molécula hay bajo un toque: { k, marca } (marca: su rótulo, si lo tiene), o null fuera de la lupa */
+    quien(ray) {
+      if (!g.visible || !A) return null;
+      const o = g.worldToLocal(_p.copy(ray.ray.origin)), d = _q.copy(ray.ray.origin).add(ray.ray.direction); g.worldToLocal(d); d.sub(o);
+      const f = (zVelo - o.z) / d.z, x = o.x + d.x * f, y = o.y + d.y * f; if (!(f > 0) || Math.hypot(x, y) > r) return null;
+      const m = (k0 > 0.6 ? B : A).mol.find((q) => Math.abs(q.cx - x) < q.w + 0.05 * r && Math.abs(q.cy - y) < fila * 0.5); if (!m) return { k: null, marca: null };
+      const c = marcas.find((q) => q.mol === m || q.va === m); return { k: m.k, marca: c ? c.t : null };
+    },
   };
   if (receta) L.receta(receta);
   return L;

@@ -13,15 +13,13 @@ import { LIVIANO } from '../../dispositivo.js';
 import { fondo } from '../../sonido_app.js';
 import { AIRE_MIN, AIRE_MAX, PASO, ATAJOS, estado, atajoDe, frase, contar } from './quemador_calc.js';
 import { diorama, crearCapas, botonCapas } from './kit_diorama.js';
-import { sonda, escala, tablero, perilla } from './kit_medidor.js';
+import { sonda, escala, tablero, perilla, MEDIR } from './kit_medidor.js';
 import { emisor } from './kit_emisor.js';
 import { lupa } from './kit_lupa.js';
 import { consecuencia, notaDeError } from './kit_errores.js';
-import { tableroRetos } from './kit_retos.js';
+import { tableroRetos, RETO } from './kit_retos.js';
 import { QUEMADOR } from './retos_m1.js';
 
-const MEDIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/><path d="M4 20h16"/></svg>';
-const RETO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const AZUL = ['#2458E6', '#A9D4FF'].map((c) => new THREE.Color(c)), AMARILLA = ['#F08A1C', '#FFE38A'].map((c) => new THREE.Color(c)), NARANJA = ['#C9430F', '#FFB347'].map((c) => new THREE.Color(c));
 const N_LLAMAS = 24, BASE_OLLA = 2.5;
 

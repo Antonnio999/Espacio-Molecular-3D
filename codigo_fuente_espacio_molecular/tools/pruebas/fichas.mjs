@@ -2,7 +2,7 @@
 //   node --no-warnings tools/pruebas/fichas.mjs
 import fs from 'node:fs';
 import { FICHAS } from '../../src/fichas_docente/index.js';
-import { FUENTES } from '../../src/fichas_docente/fuentes.js';
+import { FUENTES, ADEMAS } from '../../src/fichas_docente/fuentes.js';
 import * as F from '../../src/ficha_calc.js';
 import * as P from '../../src/preset_calc.js';
 import { OAS, HABILIDADES_OA, textoOficial } from '../../src/curriculo.js';
@@ -77,10 +77,11 @@ for (const [k, f] of Object.entries(FICHAS)) {
   f.niveles.forEach((t) => mira(k, 'nivel', t, 170));
 }
 {
-  const usadas = new Set(claves.flatMap((k) => FICHAS[k].creen.map((c) => c.f)));
+  const usadas = new Set(claves.flatMap((k) => [...FICHAS[k].creen.map((c) => c.f), ...(ADEMAS[k] || [])]));
+  ok('las fuentes que se suman son de una ficha y existen', Object.entries(ADEMAS).every(([k, l]) => FICHAS[k] && l.length && l.every((f) => FUENTES[f]) && l.every((f) => F.armarFicha(k, null).fuentes.includes(FUENTES[f].r))));
   igual('no sobra ninguna fuente', Object.keys(FUENTES).filter((k) => !usadas.has(k)), []);
   ok('cada fuente trae cita corta y referencia', Object.values(FUENTES).every((x) => x.c.length > 2 && x.r.length > 25));
-  ok('la mayoría de las fuentes dice su año', Object.values(FUENTES).filter((x) => /\b(19|20)\d\d[a-z]?\b/.test(x.r)).length >= Object.keys(FUENTES).length - 4);
+  ok('la mayoría de las fuentes dice su año', Object.values(FUENTES).filter((x) => /\b(19|20)\d\d[a-z]?\b/.test(x.r)).length >= Object.keys(FUENTES).length - 5);
 }
 { // redacción: sin etiquetas ni restos, sin repetir y con los signos completos
   const malos = textos.filter(([, t]) => /[<>]\/?[a-z]|&\w+;|undefined|\bTODO\b|XXX|\s{2}|\.\.\.|\s[,.;?!]/.test(t));

@@ -7,12 +7,20 @@ import { RETOS_M1 } from '../../src/modos/escenas/retos_m1.js';
 import { OAS, HABILIDADES_OA } from '../../src/curriculo.js';
 import { estado } from '../../src/modos/escenas/quemador_calc.js';
 import { armarFicha, textoFicha } from '../../src/ficha_calc.js';
+import { matrazCon, botella, CIERRES, VINAGRE, BICARB, TRAMO } from '../../src/modos/escenas/globo_calc.js';
 
 let mal = 0, n = 0;
 const ok = (que, v, extra = '') => { n++; if (!v) { mal++; console.log(`MAL  ${que}${extra !== '' ? `  → ${extra}` : ''}`); } };
 const fuente = fs.readFileSync(new URL('../../src/modos/index.js', import.meta.url), 'utf8'), secciones = [];
 for (const [bloque, modo] of fuente.matchAll(/\{ id: '(\w+)', grupo:[\s\S]*?(?=\n {2}\{ id:|\n\];)/g)) { const subs = bloque.match(/subs: \[(.*)\]/); if (!subs) secciones.push(modo); else for (const [, s] of subs[1].matchAll(/\{ id: '(\w+)'/g)) secciones.push(`${modo}-${s}`); }
 const saber = { oas: OAS.map((o) => o.id), habilidades: (oa) => HABILIDADES_OA[(OAS.find((o) => o.id === oa) || {}).curso] || {}, secciones };
+// lo propio de cada escenario: adónde puede llevar «Verlo en la escena» y qué puede haber en la mesa cuando se responde haciendo
+const en = (x, [a, b, p]) => x >= a && x <= b && Math.abs((x - a) / p - Math.round((x - a) / p)) < 1e-9;
+const PROPIO = {
+  'cotidianas-combustion': { ver: (x) => en(x, [40, 130, 5]), hacer: () => estado(40 + 5 * Math.floor(azar() * 19)) },
+  'conservacion-abierto': { ver: (x) => CIERRES.includes(x.cierre) && en(x.vinagre, VINAGRE) && en(x.bicarbonato, BICARB), hacer: (v) => { const m = { ...v.ver, apretado: false, cierre: CIERRES[Math.floor(azar() * 4)], bicarbonato: azar() < 0.6 ? v.ver.bicarbonato : 1 }; return { reaccion: 'bicarbonato', ...m, hecho: azar() < 0.8, e: matrazCon(m) }; } },
+  'estequiometria-limitante': { ver: (x) => x.gramos.length > 0 && x.gramos.length <= 5 && x.gramos.every((g) => en(g, TRAMO)), hacer: (v) => ({ activa: Math.floor(azar() * 5), botellas: [1, 2, 3, 4, 5].map((g, i) => ({ g: azar() < 0.5 && v.ver.gramos[i] ? v.ver.gramos[i] : g, hecha: azar() < 0.7, predijo: [null, 'acido', 'justo'][Math.floor(azar() * 3)] })) }) },
+};
 let s = 7; const azar = () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
 
 /* ---------- cada reto ---------- */
@@ -35,7 +43,7 @@ for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
         if (m === 'explicar') ok(`${r.id} ${i + 1}: la pauta mira lo visto, lo medido y las partículas`, /vio/.test(r.pauta(v)[0]) && /mid/.test(r.pauta(v)[1]) && /partículas/.test(r.pauta(v)[2]));
       }
       const e = R.evaluar(r, v, r.modosRespuesta[0], r.solucion(v, r.modosRespuesta[0]) && r.modosRespuesta[0] !== 'elegir' ? r.solucion(v) : 'bien'); ok(`${r.id} ${i + 1}: la solución da bien y dice por qué`, e.bien && e.simbolo === '✔' && e.mensaje.length > 20, JSON.stringify(e));
-      ok(`${r.id} ${i + 1}: «Verlo en la escena» lleva a un aire posible`, v.ver >= 40 && v.ver <= 130 && v.ver % 5 === 0, v.ver);
+      ok(`${r.id} ${i + 1}: «Verlo en la escena» lleva a algo posible`, PROPIO[k].ver(v.ver), JSON.stringify(v.ver));
     });
     ok(`${r.id}: quienes aparecen no se repiten`, new Set(r.variantes.map((v) => v.quien.split(' ')[0])).size === r.variantes.length);
   }
@@ -43,13 +51,15 @@ for (const [k, { retos, indicadores }] of Object.entries(RETOS_M1)) {
   let otro = 0; const cuales = {};
   for (let i = 0; i < 200; i++) {
     const r = retos[i % 3], v = r.variantes[Math.floor(azar() * r.variantes.length)], ms = r.modosRespuesta.filter((m) => m !== 'explicar'), m = ms[Math.floor(azar() * ms.length)];
-    const resp = m === 'hacer' ? estado(40 + 5 * Math.floor(azar() * 19)) : m === 'elegir' ? r.opciones(v)[Math.floor(azar() * r.opciones(v).length)].id : [String(Math.floor(azar() * 25)), `${Math.floor(azar() * 9)},5`, 'no sé', 'dos', '-3', ''][Math.floor(azar() * 14) > 8 ? 1 + Math.floor(azar() * 5) : 0];
+    const resp = m === 'hacer' ? PROPIO[k].hacer(v) : m === 'elegir' ? r.opciones(v)[Math.floor(azar() * r.opciones(v).length)].id : [String(Math.floor(azar() * 25)), `${Math.floor(azar() * 9)},5`, 'no sé', 'dos', '-3', ''][Math.floor(azar() * 14) > 8 ? 1 + Math.floor(azar() * 5) : 0];
     const e = R.evaluar(r, v, m, resp); cuales[e.id] = (cuales[e.id] || 0) + 1; if (e.id === 'otro') otro++;
-    ok(`${r.id}: respuesta «${m === 'hacer' ? resp.aire : resp}» dice algo útil`, e.mensaje && (e.bien || (e.pista && e.simbolo === '▲')), JSON.stringify(e));
+    ok(`${r.id}: respuesta «${m === 'hacer' ? 'hecho en la mesa' : resp}» dice algo útil`, e.mensaje && (e.bien || (e.pista && e.simbolo === '▲')), JSON.stringify(e));
   }
   ok(`${k}: menos del 15 % sin diagnóstico`, otro < 30, `${otro} de 200`); console.log(`${k}: ${otro} de 200 respuestas al azar sin diagnóstico · ${Object.keys(cuales).length} resultados distintos`);
 }
 ok('N3 del plan: 6 CH₄ con 10 O₂, faltan 2', (() => { const r = RETOS_M1['cotidianas-combustion'].retos[2], v = r.variantes.find((x) => x.n === 6 && x.o === 10); return r.revisar('2', v, 'escribir') === 'bien' && r.revisar('dos', v, 'escribir') === 'bien' && r.revisar('12', v, 'escribir') === 'total'; })());
+ok('B1 N3 del plan: con 5,0 g y vinagre de sobra baja 2,6 g', (() => { const r = RETOS_M1['conservacion-abierto'].retos[2], v = r.variantes.find((x) => x.b === 5); return ['2,6', '2,62', '2,6 g'].every((x) => r.revisar(x, v, 'escribir') === 'bien') && r.revisar('5', v, 'escribir') === 'todo' && r.revisar('3', v, 'escribir') === 'de-mas'; })());
+ok('D2 N3 del plan: 4,2 g con 2,4 g, limita el ácido y se forman 1,76 g', (() => { const r = RETOS_M1['estequiometria-limitante'].retos[2], v = r.variantes.find((x) => x.b === 4.2 && x.a === 2.4); return v.acido && r.opciones(v).find((o) => o.id === 'bien').t === 'El ácido acético' && r.revisar('1,76', v, 'escribir') === 'bien' && r.revisar('2,2', v, 'escribir') === 'del-que-sobra' && Math.abs(botella(4.2, 2.4).co2 - 1.76) < 0.005; })());
 ok('enunciados de dos frases y una pregunta como máximo', textos.every((t) => (t.match(/[.?](\s|$)/g) || []).length <= 3 && (t.match(/¿/g) || []).length <= 1), textos.find((t) => (t.match(/[.?](\s|$)/g) || []).length > 3));
 
 /* ---------- a un reto al que le falta algo, la prueba lo dice ---------- */

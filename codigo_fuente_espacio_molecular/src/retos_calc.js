@@ -95,7 +95,7 @@ export function evaluar(r, v, modo, resp) {
 /** Un número escrito a mano: lee «2», «2,5» o «dos», y le pregunta a diagnostico() qué error fue. trampas: [{ valor, id }] */
 const PALABRAS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis'];
 export function numeroEscrito(t) {
-  const s = String(t == null ? '' : t).trim().toLowerCase().replace(/\s*(moléculas?|de o₂|de o2|o₂|o2|veces|%)\s*/g, ' ').trim(), i = PALABRAS.indexOf(s === 'una' ? 'uno' : s === 'dieciseis' ? 'dieciséis' : s);
+  const s = String(t == null ? '' : t).trim().toLowerCase().replace(/\s*(moléculas?|de o₂|de o2|o₂|o2|veces|%)\s*/g, ' ').replace(/\s*g(ramos?)?\.?\s*$/, '').trim(), i = PALABRAS.indexOf(s === 'una' ? 'uno' : s === 'dieciseis' ? 'dieciséis' : s);
   return i >= 0 ? i : leerNumero(s);
 }
 export function revisarNumero(resp, correcto, trampas = [], minimo) {

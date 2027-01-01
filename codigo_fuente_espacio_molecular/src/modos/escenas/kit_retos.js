@@ -8,6 +8,7 @@ import { respuestaOculta, botonMostrar } from '../../docente.js';
 import { sonido } from '../../sonido.js';
 import { CLAVE_RETOS, MODOS_RESPUESTA, NIVELES, limpiar, nivelDe, recientesDe, anotar, sortear, ordenar, evaluar } from '../../retos_calc.js';
 
+export const RETO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg>';
 const da = (x, ...a) => (typeof x === 'function' ? x(...a) : x);
 const partir = (s) => { const [k] = s.split('#'), i = k.indexOf('-'); return i < 0 ? [k, null] : [k.slice(0, i), k.slice(i + 1)]; };
 let vuelta = 0;

@@ -348,13 +348,14 @@ export function erlenmeyer(tl, { r = 1.45, alto = 2.8, x = 0, y = 0, z = 0, esca
 export const geoCorcho = (r, alto = r * 1.05) => torno([[0, -alto * 0.45], [r * 0.8, -alto * 0.45], [r * 0.86, -alto * 0.4], [r * 1.1, alto * 0.48], [r * 1.04, alto * 0.55], [0, alto * 0.55]]);
 export const corcho = (tl, r, padre) => pieza(comun(tl, 'corcho|' + r, () => geoCorcho(r)), comun(tl, 'corcho', () => new THREE.MeshStandardMaterial({ color: '#B98A55', roughness: 0.95, map: microtex.esmerilado() })), padre);
 /** Globo puesto en una boca de radio r. inflar(k): de 0 (flojo, caído hacia un lado) a 1. El origen queda en el borde del vidrio */
-export const geoGlobo = () => torno(new THREE.SplineCurve([[0.24, 0], [0.32, 0.06], [0.55, 0.2], [0.82, 0.46], [0.97, 0.78], [1, 1.05], [0.93, 1.36], [0.74, 1.64], [0.42, 1.81], [0, 1.86]].map(([x, y]) => V2(x, y))).getPoints(18).map((p) => [Math.max(0, p.x), p.y]));
-export const geoCuelloGlobo = (r) => torno([[r * 1.12, -r * 0.62], [r * 1.24, -r * 0.6], [r * 1.24, -r * 0.46], [r * 1.12, -r * 0.42], [r * 1.12, r * 0.02], [r * 0.95, r * 0.22], [r * 0.6, r * 0.45], [r * 0.5, r * 0.62]]);
-export function globoDeGoma(tl, r, padre, { color = '#D8565A' } = {}) {
+export const geoGlobo = (n = 18, s = undefined) => torno(new THREE.SplineCurve([[0.24, 0], [0.32, 0.06], [0.55, 0.2], [0.82, 0.46], [0.97, 0.78], [1, 1.05], [0.93, 1.36], [0.74, 1.64], [0.42, 1.81], [0, 1.86]].map(([x, y]) => V2(x, y))).getPoints(n).map((p) => [Math.max(0, p.x), p.y]), s);
+export const geoCuelloGlobo = (r, s = undefined) => torno([[r * 1.12, -r * 0.62], [r * 1.24, -r * 0.6], [r * 1.24, -r * 0.46], [r * 1.12, -r * 0.42], [r * 1.12, r * 0.02], [r * 0.95, r * 0.22], [r * 0.6, r * 0.45], [r * 0.5, r * 0.62]], s);
+// detalle: [puntos del perfil, vueltas], para cuando van varios juntos y chicos
+export function globoDeGoma(tl, r, padre, { color = '#D8565A', detalle = [] } = {}) {
   const g = new THREE.Group(); padre.add(g);
   const goma = comun(tl, 'goma|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.32, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide }));
-  pieza(comun(tl, 'cuelloGlobo|' + r, () => geoCuelloGlobo(r)), comun(tl, 'gomaFirme|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.45, side: THREE.DoubleSide })), g);
-  const cuerpo = pieza(comun(tl, 'globo', geoGlobo), goma, g, 0, r * 0.4, 0, 5);
+  pieza(comun(tl, `cuelloGlobo|${r}|${detalle[1]}`, () => geoCuelloGlobo(r, detalle[1])), comun(tl, 'gomaFirme|' + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.45, side: THREE.DoubleSide })), g);
+  const cuerpo = pieza(comun(tl, `globo|${detalle}`, () => geoGlobo(...detalle)), goma, g, 0, r * 0.4, 0, 5);
   return {
     g, cuerpo, goma,
     // rx, ry: radio y medio alto del globo, en las medidas del envase

@@ -381,7 +381,7 @@ export const MOMENTOS = {
   },
   'estequiometria-limitante': {
     espera: true,
-    m: [m('Panes y queso', ['elige', 'Receta'], TODO), m('Con moléculas', ['elige', 'Moléculas'], TODO), m('En gramos', ['elige', 'En gramos'], TODO), m('La valla de hierro', ['elige', 'Valla de hierro'], TODO)],
+    m: [m('Panes y queso', ['elige', 'Receta'], TODO), m('Con moléculas', ['elige', 'Moléculas'], TODO), m('En gramos', ['elige', 'En gramos'], TODO), m('La valla de hierro', ['elige', 'Valla de hierro'], TODO), m('El globo que deja de crecer', ['elige', 'Globos'], ['toca', 'Volcar las cinco'])],
     p: predecir(1, { de: 'cierre:receta' }),
   },
   'estequiometria-rendimiento': {
@@ -401,7 +401,7 @@ export const MOMENTOS = {
 
   /* ---------- conservación de la masa ---------- */
   'conservacion-abierto': {
-    m: [...['Pesar antes', 'Reaccionan', 'Pesar después'].map((t, i) => m(t, ['elige', 'Abierto'], ['tramo', i])), m('Repetir con globo', ['elige', 'Con globo'], TODO)],
+    m: [...['Pesar antes', 'Reaccionan', 'Pesar después'].map((t, i) => m(t, ['elige', 'Abierto'], ['tramo', i])), m('Repetir con globo', ['elige', 'Con globo'], TODO), m('Con el frasco de válvula', ['elige', 'Con válvula'], TODO)],
     p: explicar(3, { de: 'cierre:abierto' }),
   },
   'conservacion-asado': {

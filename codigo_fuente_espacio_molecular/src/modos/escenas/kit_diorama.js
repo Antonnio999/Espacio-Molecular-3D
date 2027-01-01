@@ -43,4 +43,4 @@ export function crearCapas({ capas = 3, alCambiar = () => {}, memoria = sesion }
   };
 }
 /** El botón de esa regla */
-export const botonCapas = (capas) => interruptor('Ver todo junto', capas.todo, (v) => capas.ponerTodo(v), 'Muestra a la vez la cocina, las partículas y la ecuación');
+export const botonCapas = (capas, que = 'la cocina') => interruptor('Ver todo junto', capas.todo, (v) => capas.ponerTodo(v), `Muestra a la vez ${que}, las partículas y la ecuación`);

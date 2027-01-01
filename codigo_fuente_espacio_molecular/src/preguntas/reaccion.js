@@ -80,6 +80,8 @@ export default {
     al(C, '¿Qué reactivo es el limitante?', ['El que se acaba primero', 'El que tiene menos masa', 'El que está de más'], 0, 'No siempre es el que está en menor cantidad: depende de la proporción de la ecuación.'),
     ab(A, 'Para 2 H₂ + O₂ → 2 H₂O hay 5 mol de H₂ y 3 mol de O₂. ¿Cuál limita y qué sobra?', 'Limita el H₂: 5 mol necesitan 2,5 mol de O₂. Se forman 5 mol de agua y sobran 0,5 mol de O₂.', '¿Cuánto O₂ necesitan los 5 mol de H₂?'),
     ab(D, 'En una industria, ¿por qué se pone a propósito un reactivo de más?', 'Para que se aproveche entero el más caro o el más difícil de separar. El que sobra suele ser barato y a veces se vuelve a usar.', '¿Cuál prefieren que se acabe?'),
+    pr('En la misma cantidad de vinagre ponemos 1, 2, 3, 4 y 5 g de bicarbonato. ¿Cómo quedarán los cinco globos?', 'Cada vez más grandes hasta cerca de 3,5 g. Desde ahí quedan iguales, porque se acabó el ácido.'),
+    al(C, 'El globo de 4 g y el de 5 g quedaron iguales. ¿Qué hay que agregar para que el segundo crezca más?', ['Más vinagre', 'Más bicarbonato', 'Más agua'], 0, 'El ácido se acabó primero: es el limitante. Bicarbonato ya sobra.'),
   ],
   'estequiometria-rendimiento': [
     pr('Calculamos que se formarán 10 g de cobre. ¿Creen que en la balanza habrá más, menos o justo 10 g?', 'Casi siempre algo menos: queda en el filtro, en el vaso o sin reaccionar.'),
@@ -104,6 +106,8 @@ export default {
     al(C, '¿Qué es un sistema cerrado?', ['El que no intercambia materia con el exterior', 'El que está a oscuras', 'El que no cambia de temperatura'], 0, 'La energía sí puede entrar y salir. La materia, no.'),
     ab(A, 'Diseñen un experimento para mostrar que el gas también pesa. ¿Qué necesitan?', 'Por ejemplo, pesar una botella cerrada con vinagre y un globo con bicarbonato, juntarlos sin abrir y volver a pesar. Después se deja salir el gas y se compara.', 'Hay que atrapar el gas primero.'),
     ab(D, 'En la balanza, la botella con el globo inflado marca un poquito menos. ¿Falló la ley?', 'No: el globo inflado ocupa más lugar y el aire lo empuja hacia arriba, igual que el agua empuja a un nadador. La masa es la misma.', '¿Qué cambió de tamaño?'),
+    pr('El tapón salta mientras el matraz está en la balanza. ¿Qué marcará justo antes y justo después?', 'Antes, lo mismo que al empezar. Después baja de golpe, porque sale el CO₂. El corcho cae en el plato y sigue pesando.'),
+    al(C, '¿Con qué cierre se comprueba mejor que la masa no cambia?', ['Con el frasco de válvula', 'Con el matraz abierto', 'Con el globo'], 0, 'No sale nada y no cambia de tamaño. El globo tampoco deja salir gas, pero el aire lo empuja y la balanza marca un poco menos.'),
   ],
   'conservacion-asado': [
     pr('Partimos con 2 kg de carbón y quedan 100 g de ceniza. ¿Cuánto CO₂ creen que salió: menos de 2 kg o más?', 'Más: cerca de 7 kg. A cada carbono, de masa 12, se le unen dos oxígenos del aire, que suman 32.', '¿Qué se le agrega al carbono al quemarse?'),

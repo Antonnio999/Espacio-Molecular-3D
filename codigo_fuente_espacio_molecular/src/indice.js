@@ -121,7 +121,7 @@ const OTROS = {
   'cotidianas-neutralizacion': 'acido y base, ph, repollo morado, indicador, vinagre y bicarbonato, acidez, antiacido, limon',
   'cotidianas-atmosfera': 'efecto invernadero, calentamiento global, cambio climatico, contaminacion, smog, lluvia acida, santiago',
   reacciones: 'balancear, balancear ecuaciones, equilibrar ecuaciones, ecuacion quimica, igualar ecuaciones, reactantes y productos, coeficientes',
-  'conservacion-abierto': 'ley de lavoisier, balanza, sistema cerrado, vinagre con bicarbonato',
+  'conservacion-abierto': 'ley de lavoisier, balanza, sistema cerrado, vinagre con bicarbonato, matraz, globo, tapon, frasco con valvula, manometro, presion, niebla, retos',
   'conservacion-asado': 'asado, carbon, parrilla, por que el carbon pierde masa',
   'conservacion-datos': 'grafico, error de medicion, analizar datos, tabla de datos',
   'nomenclatura-fabrica': 'nombres de compuestos, formar compuestos, cationes y aniones, combinar iones, formulas quimicas, sales y oxidos',
@@ -133,7 +133,7 @@ const OTROS = {
   'estequiometria-mol': 'el mol, numero de avogadro, docena, moles, cuanto es un mol, 6,02',
   'estequiometria-molar': 'peso molecular, calcular masa molar, gramos por mol, composicion porcentual',
   'estequiometria-proporciones': 'receta, regla de tres, cuantos gramos se forman, relacion molar',
-  'estequiometria-limitante': 'limitante, exceso, reactivo que se acaba, panes con queso, que reactivo sobra',
+  'estequiometria-limitante': 'limitante, exceso, reactivo que se acaba, panes con queso, que reactivo sobra, globos, botellas, vinagre con bicarbonato, grafico que deja de subir, retos',
   'estequiometria-rendimiento': 'rendimiento porcentual, rendimiento real y teorico, zinc con sulfato de cobre',
   'estequiometria-fotosintesis': 'cuanto oxigeno produce una planta, glucosa y oxigeno',
   'estequiometria-formula': 'formula minima, analisis por combustion, porcentaje a formula',
@@ -193,8 +193,8 @@ const ESCENAS = {
   'cotidianas-neutralizacion': [[1, 'Repollo morado como indicador'], [4, 'Ácido y una gota de base']],
   'cotidianas-atmosfera': [[1, 'La Tierra sin gases de invernadero'], [3, 'El doble de CO₂', 'calentamiento global'], 4, [5, 'Esmog de invierno', 'smog, contaminacion']],
   'estequiometria-mol': [[3, 'Un mol de partículas'], 4],
-  'estequiometria-limitante': [[1, 'Panes y queso', 'receta'], 4],
-  'conservacion-abierto': [[4, 'La reacción con globo']],
+  'estequiometria-limitante': [[1, 'Panes y queso', 'receta'], 4, [5, 'El globo que deja de crecer', 'globos, botellas, bicarbonato']],
+  'conservacion-abierto': [[4, 'La reacción con globo'], [5, 'El frasco con válvula', 'manometro, presion']],
   'conservacion-asado': [2],
 };
 

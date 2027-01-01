@@ -33,7 +33,12 @@ export const FUENTES = {
   ozmen03: { c: 'Özmen y Ayas, 2003', r: 'Özmen, H. y Ayas, A. (2003). Chemistry Education Research and Practice, 4(3), 279-290.' },
   taneo25: { c: 'Taneo, Narca y Sanchez, 2025', r: 'Taneo, Narca y Sanchez (2025). Orbital: The Electronic Journal of Chemistry, 17(1), 131-144.' },
   furio02: { c: 'Furió, Azcona y Guisasola, 2002', r: 'Furió, C., Azcona, R. y Guisasola, J. (2002). Enseñanza de las Ciencias, 20(2), 229-242.' },
-  mineduc16b: { c: 'Mineduc, 2016b', r: 'Ministerio de Educación de Chile (2016b). Ciencias Naturales, Programa de Estudio, Primero medio, págs. 346, 350 y 351.' },
+  mineduc16b: { c: 'Mineduc, 2016b', r: 'Ministerio de Educación de Chile (2016b). Ciencias Naturales, Programa de Estudio, Primero medio, págs. 346, 350, 351, 366 y 396.' },
   minsal17: { c: 'Ministerio de Salud, 2017', r: 'Ministerio de Salud de Chile (25 de mayo de 2017). Recomendaciones para evitar intoxicaciones por monóxido de carbono, Magallanes (minsal.cl).' },
+  wood06: { c: 'Wood y Breyfogle, 2006', r: 'Wood, C. y Breyfogle, B. (2006). Journal of Chemical Education, 83(5), 741.' },
+  ciaaw: { c: 'CIAAW, s. f.', r: 'Commission on Isotopic Abundances and Atomic Weights (s. f.). Abridged standard atomic weights (ciaaw.org).' },
   gauchon07: { c: 'Gauchon y Méheut, 2007', r: 'Gauchon, L. y Méheut, M. (2007). Chemistry Education Research and Practice, 8(4), 362-375.' },
 };
+
+// las que respaldan la secuencia, los datos o los indicadores de una ficha, además de las de sus ideas erróneas
+export const ADEMAS = { 'conservacion-abierto': ['mineduc16b', 'ciaaw'], 'estequiometria-limitante': ['wood06', 'mineduc16b', 'ciaaw'] };

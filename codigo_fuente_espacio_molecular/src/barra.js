@@ -125,7 +125,7 @@ export function barraEnUnaFila(app) {
     soltarHuecos(d); d.classList.remove('corta', 'solo-n');
     const hay = () => !!d.querySelector('.capas');
     const P = piezas(d), sueltos = P.filter((e) => e.matches('.interr')), otros = !!d.querySelector(EJEMPLO) || sueltos.length < P.length;
-    if (otros && (sueltos.length > 1 || (sueltos.length && hay()))) sueltos.forEach((e) => guardar(d, e));
+    if (otros && (sueltos.length > 1 || (sueltos.length && (hay() || (app.compacto() && sueltos[0].closest('[data-guarda]')))))) /* data-guarda: en el celular va siempre en «Capas» */ sueltos.forEach((e) => guardar(d, e));
     // la primera pieza de una barra sin ejemplo ni acción principal es la que da sentido a la sección: se queda
     // (salvo acostado y con la barra rápida al lado: ahí no queda lugar para las dos)
     const rapida = ACOSTADO.matches && document.querySelector('#inferior > #hotbar:not([hidden])');

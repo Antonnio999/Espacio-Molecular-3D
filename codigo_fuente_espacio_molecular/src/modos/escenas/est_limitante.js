@@ -9,6 +9,7 @@ import { graficoVivo } from './grafico_vivo.js';
 import { cifra, masaMolar, molDeMasa, limitante, limitanteEnteros, txFormula } from './estequio_calc.js';
 import { ECS } from './estequio_datos.js';
 import { macroLimitante } from '../../macro_limitante.js';
+import { globos } from './est_globo.js';
 import { edicionLibre } from '../../edicion_libre.js';
 import { D, cociente } from '../../notacion_vista.js';
 import { rotulo, escribir, deslizador, tablaMasas, COLOR_FUERTE, COLOR_ROJO } from './estequio_comun.js';
@@ -292,6 +293,6 @@ export function escenaLimitante(app, grupo) {
     { id: 'masa', q: 'Con 10 g de N₂ y 10 g de H₂, ¿cuál limita?', op: ['El N₂: alcanza para menos veces la reacción', 'Ninguno, hay la misma masa', 'El H₂, porque es más liviano'], ok: 0,
       si: '10 g de N₂ son 0,357 mol (0,357 veces); 10 g de H₂ son 4,96 mol (1,65 veces).', no: 'Pase los gramos a mol y divida por el coeficiente.' },
   ]);
-  const esc = conPartes(app, grupo, [['receta', 'Receta', receta(app, fin)], ['moleculas', 'Moléculas', moleculas(app, fin)], ['gramos', 'En gramos', enGramos(app, fin)], ['valla', 'Valla de hierro', macroLimitante(app, fin)]], { titulo: 'Reactivo limitante' });
+  const esc = conPartes(app, grupo, [['receta', 'Receta', receta(app, fin)], ['moleculas', 'Moléculas', moleculas(app, fin)], ['gramos', 'En gramos', enGramos(app, fin)], ['valla', 'Valla<span class="cel-no"> de hierro</span>', macroLimitante(app, fin)], ['globos', 'Globos', globos(app, fin)]], { titulo: 'Reactivo limitante' });
   return { ...esc, salir() { esc.salir(); fin.quitar(); } };
 }

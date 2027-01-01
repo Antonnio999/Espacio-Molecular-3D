@@ -42,6 +42,11 @@ export const AVISOS = {
     'Se supone que la reacción es completa: el reactivo limitante se gasta del todo y nada se pierde ni se ensucia.',
     'El sándwich y las moléculas están simplificados: una reacción real depende de la temperatura, de la mezcla y del tiempo.',
   ],
+  'estequiometria/limitante#globos': [
+    'Las cuentas son a 25 °C y 1 atm y suponen que todo el CO₂ llega al globo. En la realidad una parte queda disuelta y los globos salen algo más chicos.',
+    'Cada partícula de la lupa representa muchísimas: muestra la proporción, no la cantidad real.',
+    'La goma del globo aprieta un poco el gas: aquí no se toma en cuenta.',
+  ],
   'estequiometria/limitante#valla': [
     'La valla es una maqueta: el hierro real se oxida en semanas o años y necesita agua y aire húmedo; aquí se muestra acelerado.',
     'Se supone que todo el hierro reacciona con el O₂ y forma solo Fe₂O₃; en la realidad también se forman otros óxidos e hidróxidos.',
@@ -63,6 +68,8 @@ export const AVISOS = {
   'conservacion/abierto': [
     'La balanza y el recipiente son una maqueta; en un experimento real también influyen el empuje del aire y la sensibilidad de la balanza.',
     'Las partículas están agrandadas y son pocas: sirven para seguir los átomos, no para medir masas.',
+    'El CO₂ no tiene color: la niebla se dibuja para ver por dónde baja.',
+    'Aquí el corcho salta siempre a las 3 atm. De verdad depende de cuán apretado está: nunca tape esta mezcla, el envase puede romperse.',
   ],
   'conservacion/asado': [
     'Los gases se dibujan como esferas que se escapan; en la realidad son invisibles y se reparten por todo el aire.',
@@ -167,5 +174,6 @@ export const AVISOS = {
 // nombre corto para el título del diálogo cuando la clave lleva '#parte'
 export const NOMBRE_PARTE = {
   'materia/mezclas#agua': 'Sal o azúcar con agua',
+  'estequiometria/limitante#globos': 'Globos con vinagre y bicarbonato',
   'estequiometria/limitante#valla': 'Valla de hierro y O₂',
 };

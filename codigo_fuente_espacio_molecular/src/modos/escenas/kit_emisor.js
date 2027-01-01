@@ -14,12 +14,14 @@ const POSE = 7.3; // el instante que se ve en calma
 const suave = (x, a, b) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const bola = (n) => new THREE.SphereGeometry(1, LIVIANO ? n - 2 : n, LIVIANO ? 5 : 7);
 // difusas y de frente a la cámara: humo y polvo
-const difuso = (tono, op) => new THREE.ShaderMaterial({
-  uniforms: { uTono: { value: new THREE.Color(tono) }, uOp: { value: op } }, transparent: true, depthWrite: false,
+// borde: 1 le pone una orilla punteada (Alto contraste: ahí una nube difusa no se distingue)
+const difuso = (tono, op, borde = 0) => new THREE.ShaderMaterial({
+  uniforms: { uTono: { value: new THREE.Color(tono) }, uOp: { value: op }, uBorde: { value: borde } }, transparent: true, depthWrite: false,
   vertexShader: `attribute float aOp; varying float vOp; varying vec2 vP;
     void main(){ vOp = aOp; vP = position.xy; mat4 M = modelViewMatrix * instanceMatrix; vec4 c = M * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * length(M[0].xyz); gl_Position = projectionMatrix * c; }`,
-  fragmentShader: `uniform vec3 uTono; uniform float uOp; varying float vOp; varying vec2 vP;
-    void main(){ float a = 1.0 - smoothstep(0.2, 1.0, length(vP)); gl_FragColor = vec4(uTono, a * vOp * uOp);
+  fragmentShader: `uniform vec3 uTono; uniform float uOp; uniform float uBorde; varying float vOp; varying vec2 vP;
+    void main(){ float r = length(vP), a = 1.0 - smoothstep(0.2, 1.0, r); if (uBorde > 0.5) a = max(a * 0.45, step(0.76, r) * step(r, 0.92) * step(0.0, sin(atan(vP.y, vP.x) * 9.0)) * 1.6);
+      gl_FragColor = vec4(uTono, min(1.0, a * vOp * uOp));
       #include <colorspace_fragment>
     }`,
 });
@@ -50,8 +52,9 @@ const FORMAS = {
 export const NOMBRES = Object.keys(FORMAS);
 
 /** emisor(tl, { forma, max }) → { malla, n, vivir(dt, fuerza), … }. La base va en x, y, z; alto y ancho: hasta dónde llega.
+ *  camino(o, f, cfg): otro recorrido para esa forma, con f de 0 a 1 → [x, y, z, tamaño, opacidad].
  *  Para la llama, lugares: [[x, z, giro], …]; cada lugar lleva dos copias (por fuera y por dentro). llama(m) la cambia: { alto, puntas, fuera, dentro } */
-export function emisor(tl, { forma = 'burbujas', max = 60, x = 0, y = 0, z = 0, ancho = 0.8, hondo = ancho, alto = 1.5, r, tono, semilla = 5, lugares = null, padre = tl.raiz } = {}) {
+export function emisor(tl, { forma = 'burbujas', max = 60, x = 0, y = 0, z = 0, ancho = 0.8, hondo = ancho, alto = 1.5, r, tono, semilla = 5, lugares = null, camino = null, borde = false, padre = tl.raiz } = {}) {
   const F = FORMAS[forma], n = F.llama ? cuantas(lugares.length * 2) : cuantas(max), geo = F.geo(), q = azarFijo(semilla);
   const g = new THREE.Group(); g.position.set(x, y, z); padre.add(g);
   const op = F.difuso ? new THREE.InstancedBufferAttribute(new Float32Array(n), 1) : null;
@@ -59,9 +62,9 @@ export function emisor(tl, { forma = 'burbujas', max = 60, x = 0, y = 0, z = 0, 
   let mat;
   if (F.llama) {
     mat = deLlama(); geo.setAttribute('aCapa', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i % 2), 1)); geo.setAttribute('aFase', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => (i >> 1) * 1.7), 1));
-  } else mat = F.difuso ? difuso(tono || F.tono, F.difuso) : F.basico ? new THREE.MeshBasicMaterial({ color: tono || F.tono }) : new THREE.MeshStandardMaterial({ color: tono || F.tono, ...F.mat });
+  } else mat = F.difuso ? difuso(tono || F.tono, F.difuso, borde ? 1 : 0) : F.basico ? new THREE.MeshBasicMaterial({ color: tono || F.tono }) : new THREE.MeshStandardMaterial({ color: tono || F.tono, ...F.mat });
   const c = copias(tl.guardar, geo, tl.guardar(mat), n, g); c.malla.renderOrder = F.llama ? 5 : 4; c.malla.userData.decorado = true;
-  const cfg = { alto, ancho, r: r || F.r }, P = Array.from({ length: n }, (_, i) => { const a = q() * 6.283, R = Math.sqrt(q()); return { x: Math.cos(a) * R * ancho, z: Math.sin(a) * R * hondo, f: (i + q() * 0.6) / n, f2: q(), t: 0.7 + 0.6 * q(), v: 0.8 + 0.4 * q(), va: a }; });
+  const cfg = { alto, ancho, r: r || F.r }, P = Array.from({ length: n }, (_, i) => { const a = q() * 6.283, R = Math.sqrt(q()); return { x: Math.cos(a) * R * ancho, z: Math.sin(a) * R * hondo, f: camino ? (i * 0.618034 + q() * 0.02) % 1 : (i + q() * 0.6) / n, /* con recorrido propio, repartidas parejo aunque se vean pocas */ f2: q(), t: 0.7 + 0.6 * q(), v: 0.8 + 0.4 * q(), va: a }; });
   let t = POSE, L = { alto: 1, puntas: 0, ancho: 1 };
   const copiasDe = F.llama ? Array.from({ length: n }, (_, i) => { const o = new THREE.Object3D(), [lx, lz, a = 0] = lugares[i >> 1]; o.position.set(lx, i % 2 ? 0.01 : 0, lz); o.rotation.y = a; return o; }) : null;
   const E = {
@@ -82,7 +85,7 @@ export function emisor(tl, { forma = 'burbujas', max = 60, x = 0, y = 0, z = 0, 
       const usa = n * Math.min(1, fuerza);
       c.poner((i) => {
         if (fuerza < 0.02 || i >= usa) { if (op) op.setX(i, 0); return null; }
-        const o = P[i], v = F.va(o, ((t / F.vida) * o.v + o.f) % 1, cfg); if (op) op.setX(i, v[4]);
+        const o = P[i], v = (camino || F.va)(o, ((t / F.vida) * o.v + o.f) % 1, cfg); if (op) op.setX(i, v[4]);
         return v;
       });
       if (op) op.needsUpdate = true;

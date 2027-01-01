@@ -8,9 +8,10 @@ import { medidorAguja, balanzaDigital, cajita, juntar, juntarTonos } from '../..
 export const SONDAS = {
   ph: { nombre: 'pH', unidad: '', min: 0, max: 14, d: 1 }, n: { nombre: 'Nitrógeno', unidad: 'mg/kg', min: 0, max: 60, d: 0 }, o2: { nombre: 'Oxígeno', unidad: '%', min: 0, max: 25, d: 1 },
   humedad: { nombre: 'Humedad', unidad: '%', min: 0, max: 100, d: 0 }, co: { nombre: 'CO', unidad: 'de cada 100', min: 0, max: 100, d: 0 }, uv: { nombre: 'Índice UV', unidad: '', min: 0, max: 14, d: 0 },
-  mn: { nombre: 'Manganeso', unidad: 'mg/L', min: 0, max: 2, d: 2 }, cu: { nombre: 'Cobre', unidad: 'mg/L', min: 0, max: 4, d: 2 },
+  presion: { nombre: 'Presión', unidad: 'atm', min: 0, max: 8, d: 1 }, mn: { nombre: 'Manganeso', unidad: 'mg/L', min: 0, max: 2, d: 2 }, cu: { nombre: 'Cobre', unidad: 'mg/L', min: 0, max: 4, d: 2 },
 };
 const ESTADOS = { bien: ['✔', 'Bien'], cuidado: ['▲', 'Atención'], peligro: ['▲▲', 'Peligro'] };
+export const MEDIR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/><path d="M4 20h16"/></svg>';
 const cifra = (v, d) => v.toFixed(d).replace('.', ',');
 
 /** En qué estado queda un valor. limite: { sobre, peligro } o { bajo } → 'bien' | 'cuidado' | 'peligro' */
@@ -28,7 +29,7 @@ function fila({ nombre, unidad = '', min, max, d, limite, palabras = {} }) {
   const k = (v) => Math.min(1, Math.max(0, (v - min) / (max - min)));
   if (marca) marca.style.left = `${100 * k(limite.sobre !== undefined ? limite.sobre : limite.bajo !== undefined ? limite.bajo : limite.peligro)}%`;
   let antes = null;
-  return { el, k, poner(v) {
+  return { el, k, decir: (t) => ponerTexto(e, t), poner(v) {
     if (v === antes) return antes;
     antes = v; const s = estadoDe(v, limite), [sim, pal] = ESTADOS[s];
     ponerTexto(n, cifra(v, d)); ponerTexto(e, `${sim} ${palabras[s] || pal}`); el.dataset.estado = s; i.style.width = `${100 * k(v)}%`;
@@ -39,7 +40,7 @@ function fila({ nombre, unidad = '', min, max, d, limite, palabras = {} }) {
 const TONO = { bien: '#1F8A57', cuidado: '#D98200', peligro: '#C8323C' };
 const armar = (op, g, mover) => {
   const f = fila(op); let valor = null, estado = 'bien';
-  const M = { g, el: f.el, nombre: op.nombre, get valor() { return valor; }, get estado() { return estado; }, poner(v) { if (v === valor) return estado; valor = v; f.poner(v); estado = f.el.dataset.estado; mover(f.k(v), estado); return estado; } };
+  const M = { g, el: f.el, nombre: op.nombre, /** otra palabra para el estado de ahora */ decir: f.decir, get valor() { return valor; }, get estado() { return estado; }, poner(v) { if (v === valor) return estado; valor = v; f.poner(v); estado = f.el.dataset.estado; mover(f.k(v), estado); return estado; } };
   return M;
 };
 
@@ -85,6 +86,20 @@ export function perilla({ etiqueta, nombre = etiqueta, min, max, paso, valor, te
     },
     quitar(app) { el.remove(); app.raiz.classList.remove('con-perilla'); },
   };
+}
+
+/** Varias perillas juntas, para las cantidades: en el computador van sobre la barra y en el celular, dentro de «Medir» (piezas: [[C.el, C.casa]]).
+ *  selector: [nombre, segmentado], lo que se elige antes de mover una cantidad (el recipiente, la botella) */
+export function cantidades(perillas, nombre = 'Cantidades', selector = null) {
+  const el = h('div', { class: 'kp-par', role: 'group', 'aria-label': nombre }, selector ? h('div', { class: 'kp-sel', role: 'group', 'aria-label': selector[0] }, selector[2] ? h('span', { class: 'dk-t' }, selector[0]) : null, selector[1]) : null, ...perillas.map((p) => p.el)), casa = h('div', { class: 'kp-casa' }, el);
+  document.getElementById('barra').before(casa);
+  return { el, casa, ver(si) { perillas.forEach((p) => { p.el.hidden = !si; }); }, quitar() { el.remove(); casa.remove(); } };
+}
+/** El número que manda, grande y fijo arriba. Solo se ve en el celular: ahí la tabla completa espera en «Medir». poner(número, detalle) */
+export function grande(app, nombre) {
+  const n = h('b', {}), d = h('span', {}), el = h('div', { class: 'consigna km-grande', role: 'group', 'aria-label': nombre }, n, d);
+  app.centro.append(el);
+  return { el, poner(a, b = '') { ponerTexto(n, a); ponerTexto(d, b); d.hidden = !b; }, quitar() { el.remove(); } };
 }
 
 /** Todos los números juntos, con lo que hay que saber para leerlos. Va arriba en el computador y en «Medir» en el celular */

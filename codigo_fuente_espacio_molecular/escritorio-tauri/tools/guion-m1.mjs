@@ -1,22 +1,23 @@
-// Mini-dioramas de 1.° medio (1.7.0), uno por escenario. M1 dice cuál. Con clics reales.
+// Mini-dioramas de 1.° medio (1.7.0), uno por escenario. M1 dice cuál (a1; b1 y d2 están en guion-m1-globo.mjs). Con clics reales.
 //
 //   M1=a1 node tools/probar-clics.mjs --guion=m1 --tamanos=1366x768,844x390,390x844 --salida=m1
-//   Por partes: M1_PARTES=entrada,perilla,capas,errores,calma,retos,teclado,enlaces,momentos,convive · A pedido: capturas (los 6 temas), mirar
+//   Por partes: M1_PARTES=entrada,perilla,capas,errores,calma,retos,teclado,enlaces,momentos,convive (b1 suma cierres y lamina; d2, botellas y lamina) · A pedido: capturas (los 6 temas), memoria (b1 y d2), mirar
 import path from 'node:path';
 import { ayudantes } from './guion-comun.mjs';
+import { B1, D2 } from './guion-m1-globo.mjs';
 
-const PARTES = {}, A_PEDIDO = ['capturas', 'mirar'], SEC = { a1: 'cotidianas-combustion' }, V = '__em3d.extra.vida';
+const PARTES = {}, A_PEDIDO = ['capturas', 'mirar'], SEC = { a1: 'cotidianas-combustion', b1: 'conservacion-abierto', d2: 'estequiometria-limitante' }, DE = { a1: PARTES, b1: B1, d2: D2 }, V = '__em3d.extra.vida';
 const CAPAS = `[...document.querySelectorAll('.capas-caja')].some((e) => e.getClientRects().length > 0)`;
 
 export async function correr(h) {
-  const pedidas = (process.env.M1_PARTES || '').split(',').filter(Boolean), cual = process.env.M1 || 'a1', s = SEC[cual], [W, H] = h.tam, m = `${W}x${H}`;
-  if (!s) { h.falla(`no existe el escenario ${cual}`); return; }
-  for (const [n, f] of Object.entries(PARTES)) {
+  const pedidas = (process.env.M1_PARTES || '').split(',').filter(Boolean), [W, H] = h.tam, m = `${W}x${H}`;
+  for (const cual of (process.env.M1 || 'a1').split(',')) { const s = SEC[cual]; if (!s) { h.falla(`no existe el escenario ${cual}`); continue; }
+  for (const [n, f] of Object.entries(DE[cual])) {
     if (pedidas.length ? !pedidas.includes(n) : A_PEDIDO.includes(n)) continue;
     h.log(`— ${cual} · ${n}`); h.donde(`m1:${cual}:${n}`); const antes = h.errores.length;
     await f({ ...h, ...ayudantes(h), W, H, m, s, bien: (v, t) => h.comprobar(v, `${m}: ${t}`), ...utiles(h, s) });
     h.comprobar(h.errores.length === antes, `${m}: ${n}: sin errores de consola${h.errores.length > antes ? `: ${h.errores.slice(antes).join(' | ')}` : ''}`);
-  }
+  } }
 }
 const GUARDADO = ['em3d-ajustes', 'em3d-accesibilidad', 'em3d-retos'];
 const TECLAS = { ArrowLeft: 37, ArrowRight: 39, Home: 36, End: 35, Tab: 9, Enter: 13, Escape: 27, ' ': 32 };
@@ -28,7 +29,7 @@ function utiles(h, s) {
     await c.enviar('Input.dispatchKeyEvent', { type: t ? 'keyDown' : 'rawKeyDown', ...b, ...(t ? { text: t } : {}) }); await c.enviar('Input.dispatchKeyEvent', { type: 'keyUp', ...b }); await esperar(pausa);
   };
   return {
-    cierraCapas, tecla, cel: h.tam[0] < 760 || h.tam[1] < 520,
+    cierraCapas, tecla, visibles, reto: () => reto(h), krTexto: () => krTexto(h), cel: h.tam[0] < 760 || h.tam[1] < 520, // las de los retos sirven a los tres escenarios
     // la página recién abierta, con lo que se le pida guardado
     conGuardado: async (o = {}) => { await js(`(()=>{ ${JSON.stringify(GUARDADO)}.forEach((k) => localStorage.removeItem(k)); for (const [k, v] of Object.entries(${JSON.stringify(o)})) localStorage.setItem(k, JSON.stringify(v)); history.replaceState(null, '', location.pathname); })()`); await h.abrirPagina(); },
     entrar: async (panel = 'oculto') => { await js(`__em3d.irModo('materia','estados')`); await esperar(300); await h.ir(s, 1200); await h.panel(panel); await esperar(900); },

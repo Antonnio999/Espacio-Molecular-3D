@@ -2483,6 +2483,7 @@ itr-b[data-n] { cursor: pointer; }
   .dock .cr-nom, .dock .cr-cnt { overflow: hidden; text-overflow: ellipsis; }
   .dock .cr-mini { display: none; }
   .dock .segb { padding-inline: 6px; }
+  :is(.dock, #anuncio) .cel-no { display: none; }
   /* la pregunta con sus respuestas tiene su propia fila */
   .dock > [data-junto] { order: -1; flex: 1 1 100%; justify-content: center; flex-wrap: wrap; }
   .dock.mide > [data-junto] { position: absolute; }
@@ -2556,6 +2557,7 @@ itr-b[data-n] { cursor: pointer; }
   .cr-cat { display: none; }
   .dock .cr-mini, .capas-b .capas-f { display: none; }
   .dock .segb { padding-inline: var(--e-2); }
+  #barra > .dock > .dk-primero { order: -1; }
   .dock.solo-n .cr-c { width: 92px; }
   #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c { width: 70px; } /* con la barra rápida al lado, la flecha «siguiente» quedaba bajo «Capas» */
   #app:has(#inferior > #hotbar:not([hidden])) .dock .cr-c.vacio { justify-content: center; padding: 0 3px; text-align: center; } /* «18 ejemplos» no cabía: queda solo «Su armado», en dos líneas */
@@ -2644,7 +2646,14 @@ itr-b[data-n] { cursor: pointer; }
 .kp-lado input[type="range"] { flex: 1 1 0; width: 48px; height: auto; min-height: 40px; writing-mode: vertical-lr; direction: rtl; }
 .kp-lado .dk-v { font-size: 13px; min-width: 0; }
 #app:has(:is(.panel-der:not(.oculto), #hojaAtomos:not([hidden]), #ficha:not([hidden]))) .kp-lado { right: calc(min(320px, 44%) + 16px + var(--sd)); } /* la hoja de la derecha y la perilla, una al lado de la otra */
-#app.docente:not(.doc-controles) .kp { display: none; }
+#app.docente:not(.doc-controles) :is(.kp, .kp-casa) { display: none; }
+.kp-casa { box-sizing: border-box; width: min(1120px, 100%); } .kp-casa:not(:has(*)), .kp[hidden] { display: none; }
+.kp-par { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-2); } .kp-par .kp { flex: 1 1 320px; min-width: 300px; max-width: 460px; width: auto; }
+.kp-sel { box-sizing: border-box; display: flex; align-items: center; gap: var(--e-2); height: 52px; padding: 0 6px 0 var(--e-2); background: var(--panel); border: 1px solid var(--borde); border-radius: var(--r-3); box-shadow: var(--s-1); } .kp-sel .seg { flex-wrap: nowrap; } .kp-sel .segb { padding: 0 var(--e-3); white-space: nowrap; }
+#hojaAtomos .kp-par { flex-flow: column nowrap; gap: 2px; } #hojaAtomos .kp-sel { height: auto; border: 0; box-shadow: none; padding: 0 var(--e-2); justify-content: center; } #hojaAtomos .kp-sel .segb { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-2); } #hojaAtomos .kp { flex: none; min-width: 0; width: 100%; height: 50px; border: 0; box-shadow: none; padding: 0 var(--e-2); }
+#hojaAtomos .kp .dk-t { flex: none; min-width: 5.6em; } #hojaAtomos .interr { min-height: var(--toque); }
+#arribaCentro > .km-grande { display: none; }
+.kg { margin-bottom: var(--e-3); } .kg-t { margin: 0 0 4px; font-weight: 800; } .kg-l { stroke: var(--vivo); } .kg-p { fill: var(--vivo); } .kg .gv-rot { fill: var(--tinta); }
 .kr { display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-2); line-height: 1.4; }
 .kr p { margin: 0; }
 .kr-niv, .kr-modos, .kr-fila, .kr-auto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -2670,8 +2679,13 @@ itr-b[data-n] { cursor: pointer; }
 .kr-pi { font-weight: 700; } .kr-ayuda { color: var(--suave); font-weight: 700; }
 .kr-pistas:not(:empty) { padding: var(--e-2) var(--e-3); border-radius: var(--r-2); background: var(--aviso-suave); display: grid; gap: 4px; }
 .kr :is(button, input, textarea, .kr-q):focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
-@media (max-width: 760px) and (orientation: portrait) { .kp { align-self: stretch; width: auto; height: 50px; } #app.con-perilla #barra .rp-t { display: none; } #app.con-perilla .dock .rp-pasos { order: 5; flex: 0 1 auto; margin: 0 4px; } #app.con-perilla .dock .rp-b.rp-b { order: 6; } }
-@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { .km-tabla { grid-template-columns: 1fr; gap: var(--e-2); padding: 0 var(--e-2); } .km-b { height: 12px; } }
+@media (max-width: 760px) and (orientation: portrait) { .kp { align-self: stretch; width: auto; height: 50px; } #app.con-perilla #barra .rp-t { display: none; } #app.con-perilla .dock .rp-pasos { order: 5; flex: 0 1 auto; margin: 0 4px; } #app.con-perilla .dock .rp-b.rp-b { order: 6; }
+  /* B1: arriba la predicción y «repetir»; abajo la acción y los pasos */
+  #barra .dock:has(> .dk-primero) .rp-t { display: none; } #barra .dock:has(> .dk-primero) :is(.baccion, .rp-pasos) { order: 5; flex: 0 1 auto; } #barra .dock:has(> .dk-primero) :is(.rp-b, [data-junto]) { order: -1; flex: 0 1 auto; } }
+@media (max-width: 380px) { #barra .dock .seg:has(> :nth-child(5)) .segb { padding-inline: 4px; } #hojaAtomos .kp-sel { padding: 0; } #hojaAtomos .kp-sel .segb { padding: 0 2px; } } /* las cinco pestañas y los cuatro recipientes, en una fila también a 360 */
+@media (max-height: 520px) and (orientation: landscape) { #app:has(.kp-par) #pie .preguntas-n { position: absolute; top: 1px; left: calc(50% + 5px); }
+  #hojaAtomos .kp { gap: var(--e-1); padding: 0 2px; } #hojaAtomos .kp .dk-v { min-width: 3em; } #hojaAtomos .kp-sel { padding: 0; } #hojaAtomos .kp-sel .segb { padding: 0 var(--e-1); } }
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) { .km-tabla { grid-template-columns: 1fr; gap: var(--e-2); padding: 0 var(--e-2); } .km-b { height: 12px; } #arribaCentro > .km-grande { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 0 var(--e-2); padding: 2px var(--e-3); font-size: var(--t-2); } .km-grande b { font-size: 26px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; } }
 /* ================= celular (1.7.0): la escena manda =================
    Arriba una fila y abajo una sola barra. Lo demás espera en hojas bajas (42 % del alto) que se cierran con la ×, deslizándolas o
    tocando la escena. Los botones del pie llevan su nombre debajo del dibujo, como en cualquier app del teléfono. */

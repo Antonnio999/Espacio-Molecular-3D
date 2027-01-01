@@ -712,7 +712,7 @@ export function textoControl(el) {
 // ¿la sección lo tiene a mano ahora? (guardado en una ventanita cerrada cuenta; escondido por la escena, no)
 export const disponible = (el) => {
   if (el.disabled) return false;
-  for (let n = el; n && n.id !== 'app'; n = n.parentElement) if ((n.hidden && !n.matches('.ventanita, #barra, .psec')) || n.style.display === 'none') return false;
+  for (let n = el; n && n.id !== 'app'; n = n.parentElement) if ((n.hidden && !n.matches('.ventanita, #barra, .psec, #hojaAtomos')) || n.style.display === 'none') return false;
   return true;
 };
 /** El control con ese texto. en: solo dentro de lo que calce con ese selector o ese aria-label */

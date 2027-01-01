@@ -5,7 +5,7 @@ import { oasDeSeccion } from './ticket_datos.js';
 import { MOMENTOS } from './momentos_datos.js';
 import { claveSeccion } from './momentos_calc.js';
 import { FICHAS } from './fichas_docente/index.js';
-import { FUENTES } from './fichas_docente/fuentes.js';
+import { FUENTES, ADEMAS } from './fichas_docente/fuentes.js';
 import { tablaDe } from './retos_calc.js';
 import { RETOS_M1 } from './modos/escenas/retos_m1.js';
 
@@ -43,7 +43,7 @@ export function armarFicha(modo, sub) {
     hab: f ? HABILIDADES_OA[o.curso][f.hab] : null, momentos: momentosDe(clave),
     // sin ficha: otras secciones del mismo OA que sí la tienen
     cerca: f ? [] : [...new Set(ids.flatMap(conFicha))],
-    fuentes: f ? [...new Set(f.creen.map((c) => c.f))].map((k) => FUENTES[k].r) : [],
+    fuentes: f ? [...new Set([...f.creen.map((c) => c.f), ...(ADEMAS[clave] || [])])].map((k) => FUENTES[k].r) : [],
     tabla: RETOS_M1[clave] ? tablaDe(RETOS_M1[clave].retos) : [], // qué mide cada reto (1.7.0)
   };
 }

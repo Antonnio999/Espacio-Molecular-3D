@@ -27,6 +27,9 @@ dice('N₂ + 3 H₂ ⇌ 2 NH₃', 'una molécula de ene dos, más tres de hache 
 dice('Zn → Zn²⁺ + 2 e⁻', 'una de zeta ene, produce una de ion zinc, carga dos más, más dos electrones');
 dice('4 Fe + 3 O₂ + 2n H₂O → 2 Fe₂O₃·nH₂O', 'cuatro de efe e, más tres de o dos, más dos ene de hache dos o, producen dos de efe e dos, o tres, por ene hache dos o');
 dice('CuSO₄·5H₂O', 'ce u ese o cuatro, cinco hache dos o'); dice('Li, Na, K…', 'ele i, ene a, K.'); dice('Si no hay sal, no cruje. He visto la red.', 'Si no hay sal, no cruje. He visto la red.');
+// 1.° medio: el matraz y los globos
+dice('NaHCO₃ + CH₃COOH → CH₃COONa + H₂O + CO₂', 'ene a hache ce o tres, más ce hache tres ce o o hache, producen ce hache tres ce o o ene a, más hache dos o, más ce o dos');
+dice('2,72 atm', 'dos coma setenta y dos atmósferas'); dice('La balanza marca 0,52 g menos.', 'La balanza marca cero coma cincuenta y dos gramos menos.');
 /* ---------- partículas, isótopos y configuración ---------- */
 dice('6 p⁺ · 6 n⁰ · 6 e⁻', '6 protones, 6 neutrones, 6 electrones'); dice('cede 1 e⁻', 'cede 1 electrón'); dice('un e⁻ libre', 'un electrón libre');
 dice('¹⁴C', 'carbono catorce'); dice('⁴He', 'helio cuatro'); dice('1s² 2s² 2p⁶', 'uno ese dos, dos ese dos, dos pe seis');

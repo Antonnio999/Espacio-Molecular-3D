@@ -31,7 +31,12 @@ export async function correr(h) {
     if (enCapas) await clic('#barra .capas-b', '', { pausa: 250 });
   }
   const abrir = async (sub, pausa = 2000) => { await ir(`conservacion-${sub}`, pausa); await panel('abierto'); };
-  const seg = async (texto, pausa = 500) => { await clic('#barra .segb', texto, { pausa }); };
+  // desde la 1.7.0 el recipiente va con las cantidades: sobre la barra en el PC y en la hoja «Medir» en el celular
+  const seg = async (texto, pausa = 500) => {
+    const oculto = await js(`(()=>{ const b = [...document.querySelectorAll('#hojaAtomos .segb')].find((x) => x.textContent.trim() === ${JSON.stringify(texto)}); return !!b && document.getElementById('hojaAtomos').hidden; })()`);
+    if (oculto) await clic('#btnAtomos', '', { pausa: 400 });
+    await clic('#barra .segb, .kp-sel .segb', texto, { pausa }); if (oculto) await js(`__em3d.atomos.abrir(false)`);
+  };
   const siguiente = async () => clic('#barra .carrusel .cr-f[aria-label="Siguiente"]', '', { pausa: 900 });
   const capa = async (texto) => {
     await clic('#barra .capas-b', '', { pausa: 250 });
@@ -102,7 +107,7 @@ export async function correr(h) {
     await siguiente();
     comprobar((await vida('reaccion()')) === 'herrumbre', `carrusel: ${await vida('reaccion()')}`);
     comprobar((await vida('recipiente()')) === 'abierto', 'con la virutilla se pasa a abierto');
-    comprobar(await js(`document.querySelector('#barra .segb[data-v="globo"]').disabled`), 'el globo queda desactivado');
+    comprobar(await js(`document.querySelector('.segb[data-v="globo"]').disabled`), 'el globo queda desactivado');
     await jugar(900); cerca(await vida('lectura()'), 36.98, 'virutilla abierta'); await dice('0,86 g más');
     await revisar('abierto-virutilla');
     await mover('Hierro que arde', 50); await jugar(900); cerca(await vida('lectura()'), 36.55, 'con la mitad del hierro');

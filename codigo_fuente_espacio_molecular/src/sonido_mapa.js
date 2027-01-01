@@ -125,13 +125,13 @@ export const MAPA = {
   'estequiometria-mol': { toque: 'metal:suave', pasos: { 'Una docena': 'choque', 'Una resma': 'choque', 'Un mol': 'nota:campana' }, directo: [PREGUNTAS], oye: 'Contar de a poco y una campana al llegar al mol.' },
   'estequiometria-molar': { toque: 'metal:suave', directo: [['est_molar.js', ['acierto', 'aviso']], PREGUNTAS], oye: 'Balanza, acierto y aviso amable.' },
   'estequiometria-proporciones': { toque: 'choque', pasos: { Reaccionan: ['choque', 'enlace'] }, directo: [['estequio_comun.js', ['acierto', 'aviso']], PREGUNTAS], oye: 'Encaje al reaccionar; acierto y aviso en los ejercicios.' },
-  'estequiometria-limitante': { toque: 'choque', pasos: { Armar: 'agarrar:soltar', Reaccionan: ['choque', 'enlace'] }, directo: [['estequio_comun.js', ['acierto', 'aviso']], PREGUNTAS], oye: 'Piezas que se arman y moléculas que encajan.' },
+  'estequiometria-limitante': { toque: 'choque', pasos: { Armar: 'agarrar:soltar', Reaccionan: ['choque', 'enlace'], 'Volcar y medir': 'cristal' }, directo: [['estequio_comun.js', ['acierto', 'aviso']], ['est_globo.js', ['~burbujas']], PREGUNTAS], oye: 'Piezas que se arman, moléculas que encajan y burbujas al volcar el bicarbonato.' },
   'estequiometria-rendimiento': { toque: 'vidrio', pasos: { Pesar: 'metal:suave', Disolver: 'cristal', 'Agregar zinc': 'metal:suave', Filtrar: '~agua:0.25', Secar: '~llama:0.25', 'Pesar el cobre': 'metal:suave' }, directo: [['estequio_comun.js', ['acierto', 'aviso']], PREGUNTAS], oye: 'El trabajo de laboratorio: balanza, cristal, filtro y secado.' },
   'estequiometria-fotosintesis': { toque: 'choque', pasos: { Fotosíntesis: 'foton:absorbe' }, directo: [PREGUNTAS], oye: 'La luz que la hoja absorbe.' },
   'estequiometria-formula': { toque: 'nota', pasos: { 'Pasar a mol': 'nota', 'Dividir por el menor': 'nota' }, directo: [['est_formula.js', ['acierto', 'aviso']], PREGUNTAS], oye: 'Una nota por cuenta; acierto y aviso amable.' },
 
   /* ---------- conservación ---------- */
-  'conservacion-abierto': { toque: 'vidrio', pasos: { 'Pesar antes': 'metal:suave', 'Pesar después': 'metal:suave' }, directo: [['cons_balanza.js', ['~burbujas', 'cristal', '~llama']], PREGUNTAS], oye: 'Balanza; efervescencia solo en la reacción que libera CO₂, crujido del sólido y llama en la virutilla.' },
+  'conservacion-abierto': { toque: 'vidrio', pasos: { 'Pesar antes': 'metal:suave', 'Pesar después': 'metal:suave' }, directo: [['cons_balanza.js', ['~burbujas', 'cristal', '~llama', 'rebote']], PREGUNTAS], oye: 'Balanza; efervescencia solo en la reacción que libera CO₂, el corcho que salta, crujido del sólido y llama en la virutilla.' },
   'conservacion-asado': { toque: 'metal:suave', pasos: { 'Encender el carbón': ['chispa:chica', '~llama:0.6'] }, directo: [PREGUNTAS], oye: 'El carbón que prende y la parrilla.' },
   'conservacion-datos': { toque: 'nota', directo: [['cons_datos.js', ['acierto', 'aviso']]], oye: 'Acierto al completar el análisis.' },
 

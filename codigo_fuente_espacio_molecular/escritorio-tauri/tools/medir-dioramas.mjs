@@ -47,6 +47,10 @@ const LAB = [
   ['llama', 'experimentos-llama', []], ['llama-na', 'experimentos-llama', [{ js: `__em3d.ganchos.enLlama('Na')` }, { ms: 900 }]],
   ['combustion', 'cotidianas-combustion', []], ['combustion-poco', 'cotidianas-combustion', ['Poco', { ms: 500 }]], ['combustion-casi', 'cotidianas-combustion', ['Muy poco', { ms: 500 }]],
   ['combustion-lleno', 'cotidianas-combustion', [{ js: "const r = document.querySelector('.kp input'); r.value = 130; r.dispatchEvent(new Event('input', { bubbles: true })); [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Ver todo junto').click(); document.querySelector('.reproductor').fijar(0);" }, { ms: 700 }]], // 1.° medio: la lupa con más moléculas
+  // 1.° medio, Tanda 2: el peor caso de cada error y todo junto
+  ['matraz-entrada', 'conservacion-abierto', []], ['matraz-salta', 'conservacion-abierto', [{ js: "__em3d.extra.vida.errar('tapon-salta')" }, { ms: 900 }]], ['matraz-globo', 'conservacion-abierto', [{ js: "__em3d.extra.vida.errar('empuje')" }, { ms: 900 }]],
+  ['matraz-lleno', 'conservacion-abierto', [{ js: "document.querySelector('.segb[data-v=\"abierto\"]').click(); const r = document.querySelectorAll('.kp input')[1]; r.value = 5; r.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('.reproductor').fijar(1e6);" }, { ms: 900 }]],
+  ['globos-entrada', 'estequiometria-limitante', [{ js: "document.querySelector('.segb[data-v=\"globos\"]').click()" }, { ms: 900 }]], ['globos-cinco', 'estequiometria-limitante', [{ js: "document.querySelector('.segb[data-v=\"globos\"]').click(); setTimeout(() => __em3d.extra.vida.errar('mas-es-mas'), 300);" }, { ms: 1300 }]],
   ['motor', 'cotidianas-combustion', [{ vista: 1 }, { t: 7.2 }]], ['calefactor', 'cotidianas-combustion', [{ vista: 2 }, { t: 8 }]],
   ['asado', 'conservacion-asado', []], ['asado-medio', 'conservacion-asado', [{ t: 3 }]], ['asado-fin', 'conservacion-asado', [{ t: 99 }]],
   ['evid-papel', 'cotidianas-evidencias', [{ carrusel: 3 }, { t: 3.2 }]], ['evid-hervir', 'cotidianas-evidencias', [{ carrusel: 4 }, { t: 4.5 }]],
@@ -98,7 +102,7 @@ const { c, tam, ir, quieta } = nav;
 const informe = [], medidas = [];
 const log = (s) => { console.log(s); informe.push(s); };
 let fallas = 0;
-const TOPES = { combustion: [34000, 18000] }; // los escenarios del kit de 1.° medio: [PC, celular]
+const TOPES = { combustion: [34000, 18000], matraz: [30000, 16000], globos: [36000, 18000] }; // los escenarios del kit de 1.° medio: [PC, celular]
 
 async function paso(p) {
   if (typeof p === 'string') return c.eval(`(()=>{const t=${JSON.stringify(p)}; const b=[...document.querySelectorAll('#panel button, #barra button, #arribaCentro button')].find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t); if(!b) throw new Error('no está '+t); b.click();})()`);
@@ -147,6 +151,8 @@ for (const tema of TEMAS) {
       medidas.push({ nombre, seccion, tam: T, tema, ...m });
       const liviano = TACTIL && cel, mal = [];
       if (!LIMPIA && Math.max(m.ancho, m.alto) < 60) mal.push('ocupa menos de 60 %');
+      // PIEZAS=1: además, qué mallas se llevan los triángulos
+      if (process.env.PIEZAS) log(`      ${await c.eval(`(()=>{ const M = {}; __em3d.scene.traverseVisible((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3, k = (o.isInstancedMesh ? o.count + ' × ' : '') + g.type.replace('Geometry', '') + ' ' + Math.round(n), m = o.material; M[k] = (M[k] || 0) + n * (o.isInstancedMesh ? o.count : 1) * (m.side === 2 && m.transparent && !m.forceSinglePass ? 2 : 1); }); return Object.entries(M).sort((a, b) => b[1] - a[1]).slice(0, 26).map(([k, v]) => k + ' = ' + v).join(' · '); })()`)}`);
       const tope = TOPES[nombre.split('-')[0]] || [60000, 30000];
       if (m.llamadas > (liviano ? 60 : 100)) mal.push('llamadas'); if (m.triangulos > tope[liviano ? 1 : 0]) mal.push('triángulos');
       fallas += mal.length ? 1 : 0;
