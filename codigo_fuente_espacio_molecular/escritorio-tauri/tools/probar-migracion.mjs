@@ -158,6 +158,8 @@ async function via(nombre, viejo, nuevo) {
   const esNueva = await js(`!!__em3d.interrogar && !!__em3d.compartir && !!__em3d.abrirBuscador`), rotulo = await js(`document.querySelector('#portada .pt-version').textContent`);
   ver(esNueva && rotulo === (nombre === 'escritorio' ? DESDE : `v${VERSION}`), `se abre la página nueva (la portada dice ${rotulo}${nombre === 'escritorio' ? ', la del programa instalado' : ''})`, { esNueva, rotulo });
   const g1 = await guardado(), i1 = await imagenes(), u1 = await enUso();
+  // el avance de cada tarjeta es el mismo; el total solo puede crecer, cuando la versión nueva trae más secciones en ese módulo (1.7.0: «La caja de pigmentos»)
+  { const A = u0.vistas.split('|'), B = u1.vistas.split('|'), n = (t) => /^(\d+) de (\d+) (.+)$/.exec(t); if (A.length === B.length && A.every((t, i) => { const x = n(t), y = n(B[i]); return t === B[i] || (x && y && x[1] === y[1] && +y[2] > +x[2] && x[3] === y[3]); })) u1.vistas = u0.vistas; }
   ver(!distintas(g0, g1).length, `las ${claves.length} claves guardadas siguen idénticas, sin una de más ni de menos`, distintas(g0, g1).map((k) => [k, g0[k], g1[k]]));
   ver(Q(i0) === Q(i1), 'la imagen del cuaderno sigue ahí, del mismo tamaño', { i0, i1 });
   ver(!distintas(u0, u1).length, `y se usan: paleta «${u1.tema}», calidad ${u1.calidad}, menús grandes, sonido encendido, letreros «${u1.letreros}», Modo docente, clase guardada y el avance de cada tarjeta`, distintas(u0, u1).map((k) => [k, u0[k], u1[k]]));
