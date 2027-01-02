@@ -2,6 +2,49 @@
 
 Lo que cambió en cada versión de Espacio Molecular 3D, de la más nueva a la más antigua.
 
+## 1.7.0 · 2 de enero de 2027 · el celular y las escenas de 1.° medio
+
+**En el celular**
+
+- La imagen se ve nítida en Android y en iPhone: la app usa los píxeles que de verdad tiene la pantalla y suaviza los bordes. En *Ajustes* se elige «Automática (nítida)», «Alta», «Media» o «Ahorro (batería)».
+- La escena ocupa cerca de dos tercios de la pantalla. «Leer», «Átomos» o «Medir», «Info» y «Capas» esperan en una sola barra, y sus hojas se cierran con la ×, tocando la escena o deslizándolas.
+- Un toque es de un dedo y corto: girar, acercar o arrastrar ya no abre fichas sin querer.
+- El botón «Atrás» del teléfono cierra primero lo que está abierto y avisa antes de salir.
+
+**Once escenas nuevas de 1.° medio**
+
+- *Combustión*: el quemador de la cocina, con el aire de 40 % a 130 %, la llama, el hollín y el monóxido de carbono.
+- *Oxidación*: el hierro en la costa y en la altura, con mediciones de Putre, Huasco e Isla de Pascua. Lo que es un modelo se dice en pantalla.
+- *Rapidez de reacción*: la papa y la espuma, con agua oxigenada, catalizadores, trozos y temperatura.
+- *Abierto o cerrado*: el matraz que «pierde» masa, con cuatro recipientes, balanza y manómetro.
+- *Reacciones y ecuaciones*: el balanceo vivo, en tres pasos, con las moléculas sobre una balanza y pistas de a una.
+- *Fábrica de compuestos*: la mesa de equilibrio de cargas, que se inclina hasta que los iones suman cero.
+- *La caja de pigmentos*, sección nueva: cinco pigmentos, su red de iones y el amarillo de cadmio que se aclara con la luz. El aviso de seguridad queda siempre a la vista.
+- *El mol* y *Masa molar*: la balanza de 1 mol, con siete sustancias y cubos a escala.
+- *Reactivo limitante*: el globo que deja de crecer, y del completo a las moléculas, que reemplaza al sándwich.
+- *Proporciones*: el reactor de agua y amoníaco.
+
+Cada escena va de lo que se ve a las moléculas y después a la ecuación. *Evidencias* se reforzó con balanza, temperatura, gas, lupa y un registro a favor y en contra.
+
+**Para la clase**
+
+- 39 retos formativos en tres niveles, con pistas y datos que cambian. La app guarda solo el nivel y los últimos datos usados: ni nombres ni notas.
+- 29 fichas de una plana. Si la sección tiene retos, el reverso de la hoja explica qué mide cada uno.
+- 384 preguntas para el curso. Las 28 nuevas se agregaron al final de su sección, para que los guiones guardados con la 1.6.0 sigan iguales.
+- El menú tiene un grupo propio para 1.° medio, y «Práctica» queda con los *Desafíos*.
+
+**Se corrigió**
+
+- Salir de una escena apenas se abre ya no da error.
+- Una escena terminada y quieta deja de dibujar aunque tenga líneas guía en sus letreros: gasta menos batería.
+- En el celular, las hojas ya no bajan cuando se borra un aviso.
+- En la paleta Pizarra se leen mejor los números romanos y la autoría de las láminas.
+- En una ventana chica (1000 × 640), los medidores y la escena ya no quedan debajo del panel «Retos».
+
+**Si viene de la 1.6.0**
+
+- Se conservan el avance, lo construido en el Laboratorio, los desafíos, el cuaderno, la clase guardada, las preguntas propias y los ajustes. Los enlaces y códigos QR de la 1.6.0 siguen sirviendo.
+
 ## 1.6.0 · 31 de diciembre de 2026 · la clase completa y la web sin internet
 
 **Para la clase**

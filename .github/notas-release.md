@@ -2,26 +2,23 @@
 
 Simulador de química en 3D para Ciencias Naturales. Funciona sin internet, no pide cuentas y no guarda datos de los estudiantes.
 
-Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2,5 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
+Esta es la **versión nueva recomendada** (hecha con Tauri). El instalador de Windows pesa cerca de **2,6 MB** (el anterior pesaba ~105 MB) y la app abre más rápido.
 
 ### Novedades en v{VERSION}
 
-- **Para docentes (tecla O):** 24 fichas de una plana para 12 OA de Física y Química. Cada una trae lo que conviene saber antes, lo que suelen creer los estudiantes, tres preguntas y la clase en cinco pasos (5E), de 45 o 90 minutos. Se copian, se imprimen y admiten sus propias notas.
-- **Secuencia de clase:** «Dar esta clase» proyecta los cinco pasos con sus minutos. También puede armar la suya con las escenas que quiera, ordenarla, imprimirla y guardarla en un archivo.
-- **Preguntas para el curso:** 356 preguntas nuevas en el Modo docente, con pista y con la respuesta guardada hasta que se pide. Un editor permite escribir las suyas y llevarlas en un archivo a otro computador.
-- **Pizarra sobre el 3D (tecla Y):** lápiz, resaltador, flecha, círculo y goma para rayar encima del modelo. Lo dibujado se selecciona, se mueve, se agranda y se gira, y la barra se deja donde acomode.
-- **Crear lámina:** la escena sale como imagen PNG para una guía, una prueba o una presentación, con fondo blanco, del tema o transparente. Puede llevar los nombres, o números con su pauta aparte.
-- **La web, sin internet:** basta abrirla una vez con conexión. Avisa cuando está «✓ Lista para usar sin internet», se instala como app en el computador o en el celular, y una versión nueva espera a que usted la acepte.
-- **Compartir lo que se arma:** en el *Laboratorio libre*, el código QR y el enlace (tecla Q) llevan la molécula armada, con sus átomos, sus enlaces y su forma.
-- **Fuerzas eléctricas:** globos nuevos, con las cargas + y − sobre la goma y un movimiento más natural, y el interruptor «Ver campo eléctrico», que dibuja las líneas de + a −.
-- **Mapa de Chile:** «Más información» cuenta qué pasa hoy en Tarapacá, Antofagasta y O’Higgins con el agua, la minería y el aire, con preguntas para investigar y 19 referencias en formato APA 7.
-- **Botón de la casa y Ajustes en 6 pestañas:** se vuelve al inicio de un toque sin perder nada, y cada ajuste está en su grupo: Apariencia, Lectura y voz, Movimiento y 3D, Teclado, Clase y La app.
-- **Laboratorio libre más cómodo:** al tocar un átomo la vista no se mueve y aparece una ficha corta. Lo armado lleva nombre solo si coincide con una sustancia del catálogo; si no, se muestra su fórmula.
-- **Correcciones:** los símbolos no parpadean al acercarse, los enlaces no se enciman, cada ion del litio lleva un solo símbolo, el celular de la batería se ve mientras se carga, y en *Reacciones y ecuaciones* la barra ya no parpadea al cambiar los coeficientes.
+- **El celular, más nítido y más simple:** la imagen se adapta a cada teléfono y los bordes ya no se ven dentados. La escena ocupa cerca de dos tercios de la pantalla, los controles esperan en hojas que se abren y se cierran de un toque, un roce no abre nada y el botón «Atrás» cierra primero lo que está abierto.
+- **Once escenas nuevas para 1.° medio:** el quemador de la cocina, el hierro en la costa y en la altura, la papa y la espuma, el matraz que «pierde» masa, el balanceo vivo de ecuaciones, la mesa de equilibrio de cargas, la caja de pigmentos, la balanza de 1 mol, el globo que deja de crecer, el reactor de agua y amoníaco, y del completo a las moléculas.
+- **De lo que se ve a la ecuación:** cada escena parte con una situación conocida. Después suma una lupa con las moléculas y, al final, la ecuación. Los errores más comunes también se pueden mostrar en la escena, con su explicación.
+- **Evidencias del cambio químico:** los seis casos de siempre ahora traen balanza, temperatura, gas, lupa y un registro a favor y en contra.
+- **39 retos formativos** en tres niveles (reconocer, relacionar y resolver), con pistas y datos que cambian en cada intento. No piden nombre ni ponen nota: la app recuerda solo el nivel y los últimos datos usados, en ese mismo equipo.
+- **Más apoyo para docentes:** ya son 29 fichas de una plana. Si la sección tiene retos, el reverso de la hoja explica qué mide cada uno.
+- **384 preguntas para el curso:** las 28 nuevas van al final de su sección, así los guiones guardados con la 1.6.0 siguen sirviendo tal como están.
+- **Menú más claro:** los módulos de 1.° medio tienen su propio grupo.
+- **Correcciones:** salir muy rápido de una escena ya no da error, los avisos del celular no mueven los botones, y en una ventana chica los medidores y la escena ya no quedan debajo del panel «Retos».
 
 Las opciones de lectura, voz, color y movimiento toman en cuenta criterios del Decreto 83 (Ministerio de Educación, 2015) y del Diseño Universal para el Aprendizaje, como ampliar la letra, usar contrastes, escuchar los textos y regular la velocidad de las animaciones. Son un apoyo para la clase: no son una certificación ni reemplazan las adecuaciones que decide cada establecimiento. El decreto rige para educación parvularia y básica.
 
-Si viene de la 1.5.0, se conservan su avance, lo que construyó, el cuaderno, la clase guardada y los ajustes. Si viene de una versión anterior a la 1.5.0, también son nuevos el buscador (Ctrl + K), *Interrogar al curso* (tecla I), el código QR de cada vista (tecla Q), la lectura cómoda, la lectura en voz alta y los colores de los átomos para daltonismo.
+Si viene de la 1.6.0, se conservan su avance, lo que construyó, el cuaderno, la clase guardada, sus preguntas y los ajustes, y los enlaces y códigos QR ya impresos siguen abriendo su escena. Si viene de una versión anterior a la 1.6.0, también son nuevos *Para docentes* (tecla O), la *Secuencia de clase*, la pizarra sobre el 3D (tecla Y), *Crear lámina* y la web sin internet.
 
 El detalle de cada versión está en el [registro de cambios](https://github.com/antonnio999/Espacio-Molecular-3D/blob/v{VERSION}/CHANGELOG.md).
 

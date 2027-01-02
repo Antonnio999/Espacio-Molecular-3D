@@ -7,8 +7,8 @@
 //     guarda aparte y espera a que la persona la acepte («¿Usarla ahora?») o a que cierre la aplicación. Nunca se recarga sola.
 //   · La copia anterior se borra recién cuando la nueva abrió bien una vez. Si la nueva no parte, se vuelve a la anterior.
 //   · Solo se atiende la página, el manifiesto y los íconos. Todo lo demás (version.json, documentos, descargas) va directo a internet.
-const CACHE = 'em3d-a0754276ac24';
-const INFO = { huella: 'a0754276ac24', fecha: '2026-12-31 10:06:56', app: '1.6.0', peso: Number('3524911') };
+const CACHE = 'em3d-c53b320fe878';
+const INFO = { huella: 'c53b320fe878', fecha: '2027-01-02 06:54:42', app: '1.7.0', peso: Number('3876560') };
 // la página va una sola vez: './' y './index.html' son la misma
 const PAGINA = './index.html';
 const OTROS = ['./manifest.webmanifest', './iconos/icono-192.png', './iconos/icono-512.png', './iconos/icono-mascara-192.png', './iconos/icono-mascara-512.png', './iconos/apple-touch-icon.png'];
