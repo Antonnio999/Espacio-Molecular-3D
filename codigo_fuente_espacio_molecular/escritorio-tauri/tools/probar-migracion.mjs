@@ -155,6 +155,11 @@ async function via(nombre, viejo, nuevo) {
   /* se abre la nueva */
   donde(`${nombre}: ${VERSION}`); carpeta = DESPUES;
   await abrir(nuevo);
+  // desde la 1.6.0 la web guarda la versión nueva aparte y sigue en la de siempre hasta que la persona acepta, o hasta que cierra y vuelve a abrir
+  if (nombre === 'web' && await js(`document.querySelector('#portada .pt-version').textContent`) === DESDE) {
+    let lista = false; for (let i = 0; i < 100 && !lista; i++) { lista = await js(`navigator.serviceWorker.getRegistration().then((r) => !!(r && r.waiting))`); if (!lista) await esperar(200); }
+    ver(lista && await js(`document.querySelector('#portada .pt-version').textContent`) === DESDE, `la ${VERSION} se guarda aparte y se sigue en la ${DESDE} sin interrumpir`, { lista }); await abrir(nuevo);
+  }
   const esNueva = await js(`!!__em3d.interrogar && !!__em3d.compartir && !!__em3d.abrirBuscador`), rotulo = await js(`document.querySelector('#portada .pt-version').textContent`);
   ver(esNueva && rotulo === (nombre === 'escritorio' ? DESDE : `v${VERSION}`), `se abre la página nueva (la portada dice ${rotulo}${nombre === 'escritorio' ? ', la del programa instalado' : ''})`, { esNueva, rotulo });
   const g1 = await guardado(), i1 = await imagenes(), u1 = await enUso();
