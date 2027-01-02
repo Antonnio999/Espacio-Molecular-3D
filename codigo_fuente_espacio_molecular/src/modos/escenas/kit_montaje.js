@@ -58,6 +58,7 @@ export function montaje(app, tl, op) {
   function abrirRetos() {
     retos = tableroRetos(app, { retos: op.retos, estado: op.estadoReto, verEnEscena(r, v, res) { if (app.compacto()) app.abrirHoja(false); if (!res.bien && op.errores[v.error]) consecuencia(esc, v.error); else op.montar(v.ver); } });
     casaR.replaceChildren(retos.el);
+    if (app.raiz.classList.contains('centro-angosto')) requestAnimationFrame(() => app.zonaCambio()); // en una ventana chica el reto tapaba la maqueta: la vista se corre al hueco que queda
   }
   const M = {
     g, L, capas, pista, nota, notaCasa, ecH, dir, caja, colocar, letras, tCuenta, tEc,

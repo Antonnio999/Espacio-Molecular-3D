@@ -214,6 +214,8 @@ export function iniciarMarco(app) {
         raiz.classList.toggle('centro-abajo', !cabe && !!(c || sal));
         px('--centro-izq', cabe ? a : ACOSTADO.matches && p ? p.right - A.left + 8 : 8); px('--centro-der', cabe ? b : ACOSTADO.matches ? der : 8);
       } else { raiz.classList.remove('centro-abajo'); px('--centro-izq', finIzq + 12); px('--centro-der', der); }
+      // ventana chica con «Leer» y la hoja de la derecha abiertas: los medidores no caben uno al lado del otro y van en renglones
+      raiz.classList.toggle('centro-angosto', !cel && A.width - finIzq - 12 - der < 530);
       // tableros: bajo los selectores de arriba (o el título, si va suelto) y al lado de los recuadros
       const ce = [...app.centro.children].map(rect).filter(Boolean), suelto = !cel && p && p.height < 70;
       px('--tb-izq', cel ? (ACOSTADO.matches && p ? p.right - A.left : 0) : suelto ? (rect($('panelPestana')) || rect(riel) || { right: A.left }).right - A.left : finIzq);

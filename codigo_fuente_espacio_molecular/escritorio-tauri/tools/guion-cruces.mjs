@@ -1,10 +1,10 @@
-// Situaciones cruzadas en las diez escenas de 1.° medio (1.7.0): lo que hace un curso de verdad, todo a la vez. Cambiar de pestaña a media animación, salir
+// Situaciones cruzadas en las doce secciones de 1.° medio (1.7.0): lo que hace un curso de verdad, todo a la vez. Cambiar de pestaña a media animación, salir
 // al tiro, encender la pizarra (Y) o Interrogar (I) y cambiar de escena, abrir dos enlaces seguidos y girar el teléfono con una hoja abierta.
 // Después de cada cosa: sin errores, sin restos en la página, y la escena quieta vuelve a descansar.
 //
 //   node tools/probar-clics.mjs --guion=cruces --tamanos=1366x768,390x844 --salida=cruces
 //   CRUCES=salir,vistas,herramientas,enlaces,girar,lamina,reposo (variable de entorno)   CRUCES_SOLO=cotidianas/rapidez
-const SECS = ['cotidianas/combustion', 'conservacion/abierto', 'estequiometria/limitante', 'nomenclatura/fabrica', 'nomenclatura/pigmentos', 'reacciones/', 'estequiometria/proporciones', 'cotidianas/oxidacion', 'cotidianas/rapidez', 'cotidianas/evidencias'];
+const SECS = ['cotidianas/combustion', 'conservacion/abierto', 'estequiometria/limitante', 'nomenclatura/fabrica', 'nomenclatura/pigmentos', 'reacciones/', 'estequiometria/proporciones', 'cotidianas/oxidacion', 'cotidianas/rapidez', 'cotidianas/evidencias', 'estequiometria/mol', 'estequiometria/molar'];
 const RESTOS = '.kp, .km, .kr, .kg, .ke, .km-grande, .kp-casa, .km-casa, .pig-dos, .pig-aviso, .pd-retos, .ev-reg, .ev-car, .rx-p, .gv';
 const VISTAS = `[...document.querySelectorAll('[data-v]')].filter((b) => b.closest('.seg, .segmentado, [data-vistas], [role="group"], [role="radiogroup"]'))`;
 export async function correr(h) {
